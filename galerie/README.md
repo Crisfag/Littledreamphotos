@@ -2384,6 +2384,7 @@ node tests/clientpicker.test.mjs       # « Choisir dans mes fiches clients » (
 node tests/privateslot.test.mjs        # créneau privé : lien secret, envoi au client, réservation par le lien, lien à usage unique (admin-server.mjs lancé)
 node tests/bookingpage.test.mjs        # page de réservation seule : ouverture, lien, QR, bouton, agenda intégré, lien privé, fermeture (admin-server.mjs lancé)
 node tests/agenda.test.mjs             # agenda : période et jours de la semaine, deux séances, agenda mensuel, chevauchement, journée retirée (admin-server.mjs lancé)
+node tests/booking-i18n.test.mjs       # Réservations et Bons cadeaux en anglais et en néerlandais : libellés, aucun reste de français, erreur du serveur traduite (admin-server.mjs lancé)
 node tests/feedback.test.mjs           # suggestions (envoi, réponse de la propriétaire, pastilles) et installation sur l'écran d'accueil (admin-server.mjs lancé)
 node tests/options.test.mjs           # options payantes : catalogue, cases à cocher dans la galerie, virement, relance, « Marquer comme reçu », autonome (admin-server.mjs lancé)
 node tests/giftcards.test.mjs         # bons cadeaux : vente sur le mini-site, page du bon, suivi et bon à la main, autonome (admin-server.mjs lancé)

@@ -210,6 +210,33 @@ admin = await client.request("GET", "/api/admin/portfolio");
 check("un message se supprime, et les autres sont désormais lus",
       admin.messages.length === 2 && admin.messages.every((m) => !m.unread));
 
+/* ---------- Onglet Portfolio en anglais et en néerlandais ---------- */
+
+// Restes de français dans le texte affiché (prénoms et adresses saisis par
+// le test mis à part).
+const FRENCH = /\b(votre|vos|les|des|avec|pour|une|sont|Enregistrer|Supprimer|Ajouter|Aucune?)\b|[àâéèêçùô«»]/;
+const frenchLeftovers = (text) => text.replace(/Léa|Liège|één|Eén/g, "").split("\n").filter((line) => FRENCH.test(line)).slice(0, 6);
+async function portfolioIn(lang) {
+  await page.evaluate((l) => fetch("/local/account/language", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: l }) }), lang);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".ad-pf-message", { timeout: 10000 });
+  // Sans le bandeau néerlandais ni le texte des messages (saisi en français).
+  return page.evaluate(() => {
+    const view = document.getElementById("ad-view");
+    const skip = [...view.querySelectorAll("#ad-nl-news, .ad-pf-message-body")].map((n) => n.innerText);
+    return skip.reduce((text, part) => text.replace(part, ""), view.innerText);
+  });
+}
+const english = await portfolioIn("en");
+check("en anglais : titres, boutons et messages traduits, sans reste de français",
+      ["Your portfolio is online", "Add photos", "Cover", "Portfolio address", "Publish the portfolio", "Messages received"].every((t) => english.includes(t)) &&
+      frenchLeftovers(english).length === 0, frenchLeftovers(english).join(" | "));
+const dutch = await portfolioIn("nl");
+check("en néerlandais : titres, boutons et messages traduits, sans reste de français",
+      ["Je portfolio staat online", "Foto's toevoegen", "Omslag", "Adres van het portfolio", "Portfolio publiceren", "Ontvangen berichten"].every((t) => dutch.includes(t)) &&
+      frenchLeftovers(dutch).length === 0, frenchLeftovers(dutch).join(" | "));
+await portfolioIn("fr");
+
 /* ---------- Racine du sous-domaine d'un studio Pro ---------- */
 
 await setTestPlan(API, account.email, "pro");

@@ -2248,37 +2248,85 @@
     return data.urls.studio && data.published ? data.urls.studio : data.urls.site;
   }
 
+  // Messages des modules serveur appelés par cet écran (portfolio.js,
+  // studio.js pour l'adresse, admin-server.mjs pour l'envoi des photos).
+  Object.assign(SERVER_EN, {
+    "Adresse de site invalide": "Invalid website address",
+    "Adresse du portfolio : au moins 3 caractères": "Portfolio address: at least 3 characters",
+    "Adresse du portfolio : ce nom est réservé": "Portfolio address: this name is reserved",
+    "Adresse du portfolio : lettres minuscules, chiffres et tirets seulement (30 caractères maximum, sans tiret au début ni à la fin)": "Portfolio address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)",
+    "Ajoutez au moins une photo avant de publier votre portfolio": "Add at least one photo before publishing your portfolio",
+    "Cette adresse est déjà prise par un autre studio": "This address is already taken by another studio",
+    "Choisissez l'adresse de votre portfolio": "Choose your portfolio address",
+    "Compte Instagram invalide (ex. @votre.studio)": "Invalid Instagram account (e.g. @your.studio)",
+    "8 prestations au plus": "8 services at most",
+    "40 photos au plus dans le portfolio": "40 photos at most in the portfolio",
+    "Format d'image inattendu": "Unexpected image format",
+    "Formulaire illisible": "Unreadable form",
+    "Image trop lourde": "Image too large",
+    "Image vide": "Empty image",
+    "L'ordre envoyé ne correspond pas aux photos du portfolio": "The order sent does not match the portfolio photos",
+    "Le portfolio n'a pas pu être mis à jour": "The portfolio could not be updated",
+    "Message introuvable": "Message not found",
+    "Numéro de téléphone invalide": "Invalid phone number",
+    "Portfolio introuvable": "Portfolio not found",
+    "Route inconnue": "Unknown route",
+  });
+  Object.assign(NL, {
+    "Invalid website address": "Ongeldig website-adres",
+    "Portfolio address: at least 3 characters": "Adres van het portfolio: minstens 3 tekens",
+    "Portfolio address: this name is reserved": "Adres van het portfolio: deze naam is gereserveerd",
+    "Portfolio address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)": "Adres van het portfolio: alleen kleine letters, cijfers en koppeltekens (maximaal 30 tekens, geen koppelteken aan het begin of einde)",
+    "Add at least one photo before publishing your portfolio": "Voeg minstens één foto toe voordat je je portfolio publiceert",
+    "This address is already taken by another studio": "Dit adres is al in gebruik bij een andere studio",
+    "Choose your portfolio address": "Kies het adres van je portfolio",
+    "Invalid Instagram account (e.g. @your.studio)": "Ongeldig Instagram-account (bv. @jouw.studio)",
+    "8 services at most": "Maximaal 8 diensten",
+    "40 photos at most in the portfolio": "Maximaal 40 foto's in het portfolio",
+    "Unexpected image format": "Onverwacht afbeeldingsformaat",
+    "Unreadable form": "Onleesbaar formulier",
+    "Image too large": "Afbeelding te groot",
+    "Empty image": "Lege afbeelding",
+    "The order sent does not match the portfolio photos": "De volgorde komt niet overeen met de foto's van het portfolio",
+    "The portfolio could not be updated": "Het portfolio kon niet worden bijgewerkt",
+    "Message not found": "Bericht niet gevonden",
+    "Invalid phone number": "Ongeldig telefoonnummer",
+    "Portfolio not found": "Portfolio niet gevonden",
+    "Unknown route": "Onbekende route",
+  });
+
   function portfolioPhotoTile(photo, index, count) {
+    var n = index + 1;
     return '<li class="ad-pf-photo" data-id="' + esc(photo.id) + '">' +
-      '<img src="/local/portfolio/photos/' + encodeURIComponent(photo.id) + '" alt="Photo ' + (index + 1) + '" loading="lazy" />' +
-      (index === 0 ? '<span class="ad-pf-cover">Couverture</span>' : "") +
+      '<img src="/local/portfolio/photos/' + encodeURIComponent(photo.id) + '" alt="' + L("Photo ", "Photo ", "Foto ") + n + '" loading="lazy" />' +
+      (index === 0 ? '<span class="ad-pf-cover">' + L("Couverture", "Cover", "Omslag") + "</span>" : "") +
       '<div class="ad-pf-actions">' +
-      '<button type="button" class="ad-btn ad-btn-small" data-move="-1" aria-label="Avancer la photo ' + (index + 1) + '"' + (index === 0 ? " disabled" : "") + ">←</button>" +
-      '<button type="button" class="ad-btn ad-btn-small" data-move="1" aria-label="Reculer la photo ' + (index + 1) + '"' + (index === count - 1 ? " disabled" : "") + ">→</button>" +
-      '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-remove aria-label="Retirer la photo ' + (index + 1) + '">Retirer</button>' +
+      '<button type="button" class="ad-btn ad-btn-small" data-move="-1" aria-label="' + L("Avancer la photo " + n, "Move photo " + n + " forward", "Foto " + n + " naar voren") + '"' + (index === 0 ? " disabled" : "") + ">←</button>" +
+      '<button type="button" class="ad-btn ad-btn-small" data-move="1" aria-label="' + L("Reculer la photo " + n, "Move photo " + n + " back", "Foto " + n + " naar achteren") + '"' + (index === count - 1 ? " disabled" : "") + ">→</button>" +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-remove aria-label="' + L("Retirer la photo " + n, "Remove photo " + n, "Foto " + n + " verwijderen") + '">' + L("Retirer", "Remove", "Verwijderen") + "</button>" +
       "</div></li>";
   }
 
   function portfolioMessageHtml(m) {
-    var when = new Date(m.createdAt * 1000).toLocaleString("fr-BE", { dateStyle: "medium", timeStyle: "short" });
+    var when = new Date(m.createdAt * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
     return '<li class="ad-pf-message" data-id="' + esc(m.id) + '">' +
-      '<div class="ad-pf-message-head"><strong>' + esc(m.name) + "</strong>" + (m.unread ? ' <span class="ad-badge">Nouveau</span>' : "") +
+      '<div class="ad-pf-message-head"><strong>' + esc(m.name) + "</strong>" + (m.unread ? ' <span class="ad-badge">' + L("Nouveau", "New", "Nieuw") + "</span>" : "") +
       '<span class="ad-hint">' + esc(when) + "</span></div>" +
       '<p class="ad-pf-message-meta"><a href="mailto:' + esc(m.email) + '">' + esc(m.email) + "</a>" +
-      (m.phone ? " · " + esc(m.phone) : "") + (m.eventDate ? " · date souhaitée : " + esc(m.eventDate) : "") + "</p>" +
+      (m.phone ? " · " + esc(m.phone) : "") + (m.eventDate ? L(" · date souhaitée : ", " · preferred date: ", " · gewenste datum: ") + esc(m.eventDate) : "") + "</p>" +
       '<p class="ad-pf-message-body">' + esc(m.message) + "</p>" +
-      '<button type="button" class="ad-btn ad-btn-small" data-delete-message>Supprimer</button></li>';
+      '<button type="button" class="ad-btn ad-btn-small" data-delete-message>' + L("Supprimer", "Delete", "Verwijderen") + "</button></li>";
   }
 
   async function renderPortfolio(skipHash) {
     if (!skipHash && location.hash !== "#/portfolio") history.pushState(null, "", "#/portfolio");
     setActiveTab("portfolio");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/portfolio");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Portfolio indisponible</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Portfolio indisponible", "Portfolio unavailable", "Portfolio niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/portfolio") return;
@@ -2289,52 +2337,63 @@
     var url = portfolioPublicUrl(data);
     var photos = data.photos;
     var status = data.published
-      ? '<p class="ad-banner">Votre portfolio est en ligne : <a href="' + esc(url) + '" target="_blank" rel="noopener" id="ad-pf-link">' + esc(url.replace(/^https?:\/\//, "")) + "</a></p>"
-      : '<p class="ad-banner ad-banner-muted">' + (data.exists ? "Votre portfolio n'est pas publié : personne ne peut le voir." : "Présentez votre travail sur une page à vous : vos plus belles photos, quelques mots, et un formulaire pour vous contacter.") + "</p>";
+      ? '<p class="ad-banner">' + L("Votre portfolio est en ligne : ", "Your portfolio is online: ", "Je portfolio staat online: ") + '<a href="' + esc(url) + '" target="_blank" rel="noopener" id="ad-pf-link">' + esc(url.replace(/^https?:\/\//, "")) + "</a></p>"
+      : '<p class="ad-banner ad-banner-muted">' + (data.exists
+        ? L("Votre portfolio n'est pas publié : personne ne peut le voir.", "Your portfolio is not published: nobody can see it.", "Je portfolio is niet gepubliceerd: niemand kan het zien.")
+        : L("Présentez votre travail sur une page à vous : vos plus belles photos, quelques mots, et un formulaire pour vous contacter.",
+          "Show your work on a page of your own: your best photos, a few words, and a form to get in touch with you.",
+          "Toon je werk op een eigen pagina: je mooiste foto's, een paar woorden en een formulier om contact met je op te nemen.")) + "</p>";
     var unread = data.messages.filter(function (m) { return m.unread; }).length;
 
     el.view.innerHTML =
       '<header class="ad-detail-header"><div><h2>Portfolio</h2>' +
-      '<p class="ad-hint">Votre mini-site public, inclus dans toutes les formules' +
-      (data.urls.studio ? " — avec la formule Pro, il s'affiche aussi à l'adresse de votre studio." : ".") + "</p>" +
+      '<p class="ad-hint">' + L("Votre mini-site public, inclus dans toutes les formules", "Your public mini-site, included in every plan", "Je openbare minisite, inbegrepen in elke formule") +
+      (data.urls.studio
+        ? L(" — avec la formule Pro, il s'affiche aussi à l'adresse de votre studio.", " — with the Pro plan, it also shows at your studio address.", " — met de formule Pro verschijnt hij ook op het adres van je studio.")
+        : ".") + "</p>" +
       "</div></header>" + status +
 
-      '<section><div class="ad-section-header"><h3>Photos <span class="ad-hint" id="ad-pf-count">' + photos.length + " / " + data.maxPhotos + "</span></h3>" +
-      '<label class="ad-btn ad-btn-primary ad-pf-upload"' + (photos.length >= data.maxPhotos ? " hidden" : "") + ">Ajouter des photos" +
+      '<section><div class="ad-section-header"><h3>' + L("Photos", "Photos", "Foto's") + ' <span class="ad-hint" id="ad-pf-count">' + photos.length + " / " + data.maxPhotos + "</span></h3>" +
+      '<label class="ad-btn ad-btn-primary ad-pf-upload"' + (photos.length >= data.maxPhotos ? " hidden" : "") + ">" + L("Ajouter des photos", "Add photos", "Foto's toevoegen") +
       '<input type="file" id="ad-pf-files" accept="image/jpeg,image/png,image/webp" multiple hidden /></label></div>' +
-      '<p class="ad-hint">La première photo sert de couverture. Elles sont réduites à 2000 px et débarrassées de leurs données EXIF (appareil, lieu) avant d\'être publiées.</p>' +
+      '<p class="ad-hint">' + L("La première photo sert de couverture. Elles sont réduites à 2000 px et débarrassées de leurs données EXIF (appareil, lieu) avant d'être publiées.",
+        "The first photo is the cover. Photos are resized to 2000 px and stripped of their EXIF data (camera, location) before being published.",
+        "De eerste foto is de omslag. De foto's worden verkleind tot 2000 px en ontdaan van hun EXIF-gegevens (camera, locatie) voordat ze gepubliceerd worden.") + "</p>" +
       '<p class="ad-hint" id="ad-pf-progress" hidden></p>' +
       (photos.length ? '<ol class="ad-pf-photos" id="ad-pf-photos">' + photos.map(function (p, i) { return portfolioPhotoTile(p, i, photos.length); }).join("") + "</ol>"
-        : '<p class="ad-hint">Aucune photo pour l\'instant : ajoutez entre 10 et 30 images qui vous ressemblent.</p>') +
+        : '<p class="ad-hint">' + L("Aucune photo pour l'instant : ajoutez entre 10 et 30 images qui vous ressemblent.", "No photos yet: add 10 to 30 images that show who you are.", "Nog geen foto's: voeg 10 tot 30 beelden toe die bij je passen.") + "</p>") +
       "</section>" +
 
-      '<section><div class="ad-section-header"><h3>Présentation</h3></div>' +
+      '<section><div class="ad-section-header"><h3>' + L("Présentation", "About you", "Voorstelling") + "</h3></div>" +
       '<form id="ad-pf-form">' +
-      '<label class="ad-field"><span>Adresse du portfolio</span>' +
+      '<label class="ad-field"><span>' + L("Adresse du portfolio", "Portfolio address", "Adres van het portfolio") + "</span>" +
       '<span class="ad-pf-handle"><span class="ad-pf-handle-prefix">www.holypixx.com/portfolio.html?s=</span>' +
       '<input type="text" name="handle" value="' + esc(data.handle) + '" required maxlength="30" autocapitalize="off" spellcheck="false" /></span></label>' +
-      '<label class="ad-field"><span>Accroche <em>(une phrase, sous votre nom)</em></span>' +
-      '<input type="text" name="headline" value="' + esc(data.headline) + '" maxlength="120" placeholder="Photographe de mariage et de famille, en lumière naturelle" /></label>' +
+      '<label class="ad-field"><span>' + L("Accroche <em>(une phrase, sous votre nom)</em>", "Tagline <em>(one sentence, under your name)</em>", "Slogan <em>(één zin, onder je naam)</em>") + "</span>" +
+      '<input type="text" name="headline" value="' + esc(data.headline) + '" maxlength="120" placeholder="' + esc(L("Photographe de mariage et de famille, en lumière naturelle", "Wedding and family photographer, in natural light", "Huwelijks- en gezinsfotograaf, in natuurlijk licht")) + '" /></label>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Ville ou région</span><input type="text" name="city" value="' + esc(data.city) + '" maxlength="80" placeholder="Liège" /></label>' +
-      '<label class="ad-field"><span>Téléphone <em>(facultatif, affiché)</em></span><input type="tel" name="phone" value="' + esc(data.phone) + '" maxlength="30" /></label>' +
+      '<label class="ad-field"><span>' + L("Ville ou région", "Town or region", "Stad of regio") + '</span><input type="text" name="city" value="' + esc(data.city) + '" maxlength="80" placeholder="' + esc(L("Liège", "Brussels", "Gent")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif, affiché)</em>", "Phone <em>(optional, shown)</em>", "Telefoon <em>(optioneel, zichtbaar)</em>") + '</span><input type="tel" name="phone" value="' + esc(data.phone) + '" maxlength="30" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>À propos</span><textarea name="bio" rows="6" maxlength="2000" placeholder="Qui vous êtes, votre façon de travailler…">' + esc(data.bio) + "</textarea></label>" +
-      '<label class="ad-field"><span>Prestations <em>(une par ligne, 8 au plus)</em></span><textarea name="services" rows="4" placeholder="Mariages&#10;Séances famille&#10;Portraits">' + esc(data.services.join("\n")) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("À propos", "About", "Over mij") + '</span><textarea name="bio" rows="6" maxlength="2000" placeholder="' + esc(L("Qui vous êtes, votre façon de travailler…", "Who you are, how you work…", "Wie je bent, hoe je werkt…")) + '">' + esc(data.bio) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Prestations <em>(une par ligne, 8 au plus)</em>", "Services <em>(one per line, 8 at most)</em>", "Diensten <em>(één per regel, maximaal 8)</em>") + '</span><textarea name="services" rows="4" placeholder="' +
+      L("Mariages&#10;Séances famille&#10;Portraits", "Weddings&#10;Family sessions&#10;Portraits", "Huwelijken&#10;Gezinsshoots&#10;Portretten") + '">' + esc(data.services.join("\n")) + "</textarea></label>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Instagram <em>(facultatif)</em></span><input type="text" name="instagram" value="' + esc(data.instagram ? "@" + data.instagram : "") + '" placeholder="@votre.studio" /></label>' +
-      '<label class="ad-field"><span>Site web <em>(facultatif)</em></span><input type="text" inputmode="url" autocapitalize="off" spellcheck="false" name="website" value="' + esc(data.website) + '" placeholder="votre-site.be" /></label>' +
+      '<label class="ad-field"><span>' + L("Instagram <em>(facultatif)</em>", "Instagram <em>(optional)</em>", "Instagram <em>(optioneel)</em>") + '</span><input type="text" name="instagram" value="' + esc(data.instagram ? "@" + data.instagram : "") + '" placeholder="' + esc(L("@votre.studio", "@your.studio", "@jouw.studio")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Site web <em>(facultatif)</em>", "Website <em>(optional)</em>", "Website <em>(optioneel)</em>") + '</span><input type="text" inputmode="url" autocapitalize="off" spellcheck="false" name="website" value="' + esc(data.website) + '" placeholder="' + esc(L("votre-site.be", "your-site.com", "jouw-site.be")) + '" /></label>' +
       "</div>" +
-      '<label class="ad-check"><input type="checkbox" name="contactEnabled"' + (data.contactEnabled ? " checked" : "") + " /> Formulaire de contact (les messages arrivent par e-mail et ci-dessous)</label>" +
-      '<label class="ad-check"><input type="checkbox" name="published"' + (data.published ? " checked" : "") + " /> Publier le portfolio</label>" +
+      '<label class="ad-check"><input type="checkbox" name="contactEnabled"' + (data.contactEnabled ? " checked" : "") + " /> " +
+      L("Formulaire de contact (les messages arrivent par e-mail et ci-dessous)", "Contact form (messages arrive by email and below)", "Contactformulier (berichten komen per e-mail en hieronder binnen)") + "</label>" +
+      '<label class="ad-check"><input type="checkbox" name="published"' + (data.published ? " checked" : "") + " /> " + L("Publier le portfolio", "Publish the portfolio", "Portfolio publiceren") + "</label>" +
       '<p class="ad-error" id="ad-pf-error" hidden></p>' +
-      '<div class="ad-pf-buttons"><button type="submit" class="ad-btn ad-btn-primary" id="ad-pf-save">Enregistrer</button>' +
-      (data.urls.site ? '<a class="ad-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Voir la page</a>' : "") + "</div>" +
+      '<div class="ad-pf-buttons"><button type="submit" class="ad-btn ad-btn-primary" id="ad-pf-save">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+      (data.urls.site ? '<a class="ad-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + L("Voir la page", "View the page", "Pagina bekijken") + "</a>" : "") + "</div>" +
       "</form></section>" +
 
-      '<section><div class="ad-section-header"><h3>Messages reçus' + (unread ? ' <span class="ad-badge">' + unread + " nouveau" + (unread > 1 ? "x" : "") + "</span>" : "") + "</h3></div>" +
+      '<section><div class="ad-section-header"><h3>' + L("Messages reçus", "Messages received", "Ontvangen berichten") +
+      (unread ? ' <span class="ad-badge">' + L(unread + " nouveau" + (unread > 1 ? "x" : ""), unread + " new", unread + " nieuw") + "</span>" : "") + "</h3></div>" +
       (data.messages.length ? '<ul class="ad-pf-messages">' + data.messages.map(portfolioMessageHtml).join("") + "</ul>"
-        : '<p class="ad-hint">Aucun message pour l\'instant. Ils sont conservés un an.</p>') +
+        : '<p class="ad-hint">' + L("Aucun message pour l'instant. Ils sont conservés un an.", "No messages yet. They are kept for a year.", "Nog geen berichten. Ze worden een jaar bewaard.") + "</p>") +
       "</section>";
 
     wirePortfolio(data);
@@ -2363,7 +2422,7 @@
         });
         if (location.hash !== "#/portfolio") return;
         drawPortfolio(saved);
-        toast(saved.published ? "Portfolio enregistré et en ligne" : "Portfolio enregistré");
+        toast(saved.published ? L("Portfolio enregistré et en ligne", "Portfolio saved and online", "Portfolio opgeslagen en online") : L("Portfolio enregistré", "Portfolio saved", "Portfolio opgeslagen"));
       } catch (err) {
         error.textContent = err.message;
         error.hidden = false;
@@ -2380,13 +2439,16 @@
         var progress = document.getElementById("ad-pf-progress");
         var failures = [];
         if (files.length > room) {
-          failures.push((files.length - room) + " photo" + (files.length - room > 1 ? "s" : "") + " au-delà de la limite de " + data.maxPhotos);
+          var over = files.length - room;
+          failures.push(L(over + " photo" + (over > 1 ? "s" : "") + " au-delà de la limite de " + data.maxPhotos,
+            over + " photo" + (over > 1 ? "s" : "") + " over the limit of " + data.maxPhotos,
+            over + " foto" + (over > 1 ? "'s" : "") + " boven de limiet van " + data.maxPhotos));
           files = files.slice(0, room);
         }
         for (var i = 0; i < files.length; i++) {
           if (!document.body.contains(progress)) return;
           progress.hidden = false;
-          progress.textContent = "Envoi de la photo " + (i + 1) + " sur " + files.length + "…";
+          progress.textContent = L("Envoi de la photo " + (i + 1) + " sur " + files.length + "…", "Uploading photo " + (i + 1) + " of " + files.length + "…", "Foto " + (i + 1) + " van " + files.length + " uploaden…");
           var body = new FormData();
           body.append("file", files[i]);
           try {
@@ -2394,16 +2456,16 @@
             if (response.status === 401) { showLogin(); return; }
             if (!response.ok) {
               var detail = await response.json().catch(function () { return {}; });
-              failures.push(files[i].name + " : " + (detail.error || "refusée"));
+              failures.push(files[i].name + L(" : ", ": ", ": ") + (serverText(detail.error) || L("refusée", "refused", "geweigerd")));
             }
           } catch (err) {
-            failures.push(files[i].name + " : envoi interrompu");
+            failures.push(files[i].name + L(" : envoi interrompu", ": upload interrupted", ": upload onderbroken"));
           }
         }
         if (location.hash !== "#/portfolio") return;
         await renderPortfolio(true);
         if (failures.length) toast(failures.join(" · "), true);
-        else toast(files.length > 1 ? files.length + " photos ajoutées" : "Photo ajoutée");
+        else toast(files.length > 1 ? L(files.length + " photos ajoutées", files.length + " photos added", files.length + " foto's toegevoegd") : L("Photo ajoutée", "Photo added", "Foto toegevoegd"));
       });
     }
 
@@ -2428,11 +2490,13 @@
             var moved = document.querySelector('.ad-pf-photo[data-id="' + id + '"] [data-move="' + move.getAttribute("data-move") + '"]');
             if (moved && !moved.disabled) moved.focus();
           } else if (event.target.closest("[data-remove]")) {
-            if (!confirm("Retirer cette photo du portfolio ?")) return;
+            if (!confirm(L("Retirer cette photo du portfolio ?", "Remove this photo from the portfolio?", "Deze foto uit het portfolio verwijderen?"))) return;
             var result = await api("DELETE", "/portfolio/photos/" + encodeURIComponent(id));
             if (location.hash !== "#/portfolio") return;
             await renderPortfolio(true);
-            toast(result.unpublished ? "Photo retirée — le portfolio, vide, a été dépublié" : "Photo retirée");
+            toast(result.unpublished
+              ? L("Photo retirée — le portfolio, vide, a été dépublié", "Photo removed — the portfolio is empty, so it has been unpublished", "Foto verwijderd — het portfolio is leeg en is dus niet meer gepubliceerd")
+              : L("Photo retirée", "Photo removed", "Foto verwijderd"));
           }
         } catch (err) {
           toast(err.message, true);
@@ -2443,11 +2507,11 @@
     el.view.querySelectorAll("[data-delete-message]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
         var item = btn.closest(".ad-pf-message");
-        if (!confirm("Supprimer définitivement ce message ?")) return;
+        if (!confirm(L("Supprimer définitivement ce message ?", "Delete this message for good?", "Dit bericht definitief verwijderen?"))) return;
         try {
           await api("DELETE", "/portfolio/messages/" + encodeURIComponent(item.getAttribute("data-id")));
           item.remove();
-          toast("Message supprimé");
+          toast(L("Message supprimé", "Message deleted", "Bericht verwijderd"));
         } catch (err) {
           toast(err.message, true);
         }
@@ -8588,6 +8652,134 @@
 
   /* ---------- Réservations (formules, créneaux, séances réservées) ---------- */
 
+  // Messages des modules serveur appelés par l'onglet Réservations
+  // (booking.js, contracts.js pour le contrat d'une séance, portfolio.js et
+  // studio.js pour l'adresse de la page, admin-server.mjs pour les images).
+  Object.assign(SERVER_EN, {
+    "Tarifs illisibles": "Unreadable prices",
+    "6 tarifs au maximum par formule": "6 prices at most per session type",
+    "Indiquez le nombre de photos de chaque tarif (1 à 999)": "Enter the number of photos for each price (1 to 999)",
+    "Indiquez le prix de chaque tarif (au moins 1 €)": "Enter the amount for each price (at least €1)",
+    "60 images au plus pour vos formules": "60 images at most for your session types",
+    "Choisissez l'adresse de votre page de réservation": "Choose the address of your booking page",
+    "Adresse de la page : au moins 3 caractères": "Page address: at least 3 characters",
+    "Adresse de la page : ce nom est réservé": "Page address: this name is reserved",
+    "Adresse de la page : lettres minuscules, chiffres et tirets seulement (30 caractères maximum, sans tiret au début ni à la fin)": "Page address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)",
+    "Créneau introuvable": "Slot not found",
+    "Ce créneau est déjà réservé": "This slot is already booked",
+    "Ce créneau est déjà passé": "This slot is already in the past",
+    "Adresse e-mail du client invalide": "Invalid client email address",
+    "Ouvrez d'abord votre page de réservation (ou publiez votre mini-site) : c'est là que votre client réserve.": "First open your booking page (or publish your mini-site): that is where your client books.",
+    "Indiquez le nom du client": "Enter the client's name",
+    "Choisissez le tarif": "Choose the price",
+    "Une séance est déjà réservée à cette heure-là.": "A session is already booked at that time.",
+    "Ce créneau vient d'être réservé. Choisissez-en un autre.": "This slot has just been booked. Choose another one.",
+    "Donnez un nom à la formule": "Give the session type a name",
+    "Durée invalide (5 minutes à 12 heures)": "Invalid length (5 minutes to 12 hours)",
+    "Acompte invalide": "Invalid deposit",
+    "L'acompte en ligne est d'au moins 1 €": "The online deposit is at least €1",
+    "L'acompte ne peut pas dépasser le tarif le moins cher": "The deposit cannot be more than the cheapest price",
+    "L'acompte ne peut pas dépasser le prix de la séance": "The deposit cannot be more than the session price",
+    "Image introuvable : envoyez-la à nouveau": "Image not found: upload it again",
+    "Prestation introuvable": "Saved service not found",
+    "Modèle de contrat introuvable": "Contract template not found",
+    "30 formules au maximum": "30 session types at most",
+    "Formule introuvable": "Session type not found",
+    "Des séances à venir sont réservées sur cette formule : annulez-les d'abord, ou désactivez simplement la formule.": "Upcoming sessions are booked on this session type: cancel them first, or simply turn the session type off.",
+    "Choisissez au moins une formule": "Choose at least one session type",
+    "Période invalide, ou aucun jour choisi (92 jours au plus d'un coup)": "Invalid period, or no day chosen (92 days at most at once)",
+    "Choisissez une date": "Choose a date",
+    "Indiquez une heure": "Enter a time",
+    "Les créneaux s'ouvrent au plus un an à l'avance": "Slots can be opened up to one year ahead",
+    "400 créneaux au maximum à la fois : choisissez une période plus courte": "400 slots at most at once: choose a shorter period",
+    "Aucun créneau choisi": "No slot chosen",
+    "Ce créneau est réservé : annulez d'abord la réservation.": "This slot is booked: cancel the booking first.",
+    "Réservation introuvable": "Booking not found",
+    "Cette réservation n'est plus active": "This booking is no longer active",
+    "Aucun contrat envoyé pour cette séance": "No contract sent for this session",
+    "La liste est vide : ajoutez au moins un point (une ligne par point)": "The list is empty: add at least one item (one line per item)",
+    "40 prestations enregistrées au maximum : supprimez-en une pour enregistrer celle-ci": "40 saved services at most: delete one to save this one",
+    "Montant invalide": "Invalid amount",
+    "Cette séance a déjà son contrat": "This session already has its contract",
+    "Contrat introuvable": "Contract not found",
+    "Ce contrat n'attend plus de signature": "This contract is no longer waiting for a signature",
+    "Le client a reçu le contrat il y a moins d'un jour : laissez-lui un peu de temps.": "The client received the contract less than a day ago: give them a little time.",
+    "Les conditions du contrat sont trop courtes": "The contract terms are too short",
+    "L'acompte doit être compris entre 0 et le total": "The deposit must be between 0 and the total",
+    "Date de séance invalide": "Invalid session date",
+    "Heure de séance invalide": "Invalid session time",
+    "Les réservations n'ont pas pu répondre": "Bookings could not respond",
+    "L'image n'a pas pu être enregistrée": "The image could not be saved",
+  });
+  Object.assign(NL, {
+    "Unreadable prices": "Onleesbare tarieven",
+    "6 prices at most per session type": "Maximaal 6 tarieven per soort shoot",
+    "Enter the number of photos for each price (1 to 999)": "Vul voor elk tarief het aantal foto's in (1 tot 999)",
+    "Enter the amount for each price (at least €1)": "Vul voor elk tarief het bedrag in (minstens € 1)",
+    "60 images at most for your session types": "Maximaal 60 afbeeldingen voor je soorten shoots",
+    "Choose the address of your booking page": "Kies het adres van je boekingspagina",
+    "Page address: at least 3 characters": "Adres van de pagina: minstens 3 tekens",
+    "Page address: this name is reserved": "Adres van de pagina: deze naam is gereserveerd",
+    "Page address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)": "Adres van de pagina: alleen kleine letters, cijfers en koppeltekens (maximaal 30 tekens, geen koppelteken aan het begin of einde)",
+    "Slot not found": "Moment niet gevonden",
+    "This slot is already booked": "Dit moment is al geboekt",
+    "This slot is already in the past": "Dit moment ligt al in het verleden",
+    "Invalid client email address": "Ongeldig e-mailadres van de klant",
+    "First open your booking page (or publish your mini-site): that is where your client books.": "Open eerst je boekingspagina (of publiceer je minisite): daar boekt je klant.",
+    "Enter the client's name": "Vul de naam van de klant in",
+    "Choose the price": "Kies het tarief",
+    "A session is already booked at that time.": "Op dat uur is al een shoot geboekt.",
+    "This slot has just been booked. Choose another one.": "Dit moment is net geboekt. Kies een ander.",
+    "Give the session type a name": "Geef de soort shoot een naam",
+    "Invalid length (5 minutes to 12 hours)": "Ongeldige duur (5 minuten tot 12 uur)",
+    "Invalid deposit": "Ongeldig voorschot",
+    "The online deposit is at least €1": "Het online voorschot bedraagt minstens € 1",
+    "The deposit cannot be more than the cheapest price": "Het voorschot mag niet hoger zijn dan het goedkoopste tarief",
+    "The deposit cannot be more than the session price": "Het voorschot mag niet hoger zijn dan de prijs van de shoot",
+    "Image not found: upload it again": "Afbeelding niet gevonden: upload ze opnieuw",
+    "Saved service not found": "Opgeslagen dienst niet gevonden",
+    "Contract template not found": "Contractsjabloon niet gevonden",
+    "30 session types at most": "Maximaal 30 soorten shoots",
+    "Session type not found": "Soort shoot niet gevonden",
+    "Upcoming sessions are booked on this session type: cancel them first, or simply turn the session type off.": "Er zijn komende shoots geboekt voor deze soort shoot: annuleer ze eerst, of zet de soort shoot gewoon uit.",
+    "Choose at least one session type": "Kies minstens één soort shoot",
+    "Invalid period, or no day chosen (92 days at most at once)": "Ongeldige periode, of geen dag gekozen (maximaal 92 dagen tegelijk)",
+    "Choose a date": "Kies een datum",
+    "Enter a time": "Vul een uur in",
+    "Slots can be opened up to one year ahead": "Momenten kun je tot één jaar vooruit openen",
+    "400 slots at most at once: choose a shorter period": "Maximaal 400 momenten tegelijk: kies een kortere periode",
+    "No slot chosen": "Geen moment gekozen",
+    "This slot is booked: cancel the booking first.": "Dit moment is geboekt: annuleer eerst de boeking.",
+    "Booking not found": "Boeking niet gevonden",
+    "This booking is no longer active": "Deze boeking is niet meer actief",
+    "No contract sent for this session": "Geen contract verstuurd voor deze shoot",
+    "The list is empty: add at least one item (one line per item)": "De lijst is leeg: voeg minstens één punt toe (één regel per punt)",
+    "40 saved services at most: delete one to save this one": "Maximaal 40 opgeslagen diensten: verwijder er een om deze op te slaan",
+    "Invalid amount": "Ongeldig bedrag",
+    "This session already has its contract": "Deze shoot heeft al een contract",
+    "Contract not found": "Contract niet gevonden",
+    "This contract is no longer waiting for a signature": "Dit contract wacht niet meer op een handtekening",
+    "The client received the contract less than a day ago: give them a little time.": "De klant kreeg het contract minder dan een dag geleden: geef wat tijd.",
+    "The contract terms are too short": "De contractvoorwaarden zijn te kort",
+    "The deposit must be between 0 and the total": "Het voorschot moet tussen 0 en het totaal liggen",
+    "Invalid session date": "Ongeldige datum van de shoot",
+    "Invalid session time": "Ongeldig uur van de shoot",
+    "Bookings could not respond": "De boekingen reageerden niet",
+    "The image could not be saved": "De afbeelding kon niet worden opgeslagen",
+  });
+  // Messages composés côté serveur (booking.js) : même ordre dans les deux
+  // tables, comme SERVER_EN_PATTERNS / SERVER_NL_PATTERNS.
+  SERVER_EN_PATTERNS.push(
+    [/^Deux tarifs identiques pour (\d+) photos$/, function (m) { return "Two identical prices for " + m[1] + " photos"; }],
+    [/^Aucune séance « (.+) » ne tient dans cette plage horaire$/, function (m) { return "No “" + m[1] + "” session fits in this time range"; }],
+    [/^Date ou heure invalide \((.*)\)$/, function (m) { return "Invalid date or time (" + m[1] + ")"; }]
+  );
+  SERVER_NL_PATTERNS.push(
+    function (m) { return "Twee identieke tarieven voor " + m[1] + " foto's"; },
+    function (m) { return "Geen enkele shoot “" + m[1] + "” past in dit tijdvak"; },
+    function (m) { return "Ongeldige datum of ongeldig uur (" + m[1] + ")"; }
+  );
+
   var BOOKING_ZONE = "Europe/Brussels";
   var BOOKING_STATUS = {
     confirmed: ["Confirmée", "ad-badge-validated"],
@@ -8595,6 +8787,17 @@
     cancelled: ["Annulée", "ad-badge-expired"],
     conflict: ["Acompte à rembourser", "ad-badge-due"],
   };
+  var BOOKING_STATUS_EN = {
+    confirmed: ["Confirmed", "Bevestigd"],
+    pending: ["Payment in progress", "Betaling bezig"],
+    cancelled: ["Cancelled", "Geannuleerd"],
+    conflict: ["Deposit to refund", "Voorschot terug te betalen"],
+  };
+  function bookingStatusLabel(status) {
+    var fr = BOOKING_STATUS[status] ? BOOKING_STATUS[status][0] : status;
+    var other = BOOKING_STATUS_EN[status];
+    return other ? L(fr, other[0], other[1]) : fr;
+  }
   // formOpen : formulaire de création ouvert ; draft : réglages de départ
   // (prestation enregistrée choisie dans « Type de séance »).
   var bookingState = { data: null, editingOfferId: "", slotMode: "times", formOpen: false, draft: null, flow: null };
@@ -8602,15 +8805,20 @@
   var galleryForBooking = "";
 
   function bookingDay(ts) {
-    return new Date(ts * 1000).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: BOOKING_ZONE });
+    return new Date(ts * 1000).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", timeZone: BOOKING_ZONE });
   }
   function bookingTime(ts) {
-    return new Date(ts * 1000).toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_ZONE }).replace(":", " h ");
+    var time = new Date(ts * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_ZONE });
+    return LANG === "fr" ? time.replace(":", " h ") : time;
   }
   function durationText(minutes) {
     if (minutes < 60) return minutes + " min";
     var m = minutes % 60;
-    return Math.floor(minutes / 60) + " h" + (m ? " " + String(m).padStart(2, "0") : "");
+    return Math.floor(minutes / 60) + L(" h", " h", " u") + (m ? " " + String(m).padStart(2, "0") : "");
+  }
+  // « 3 photos » / « 1 photo » dans la langue en cours.
+  function bookingPhotos(n) {
+    return n + L(" photo" + (n > 1 ? "s" : ""), " photo" + (n > 1 ? "s" : ""), n > 1 ? " foto's" : " foto");
   }
   // « 30 », « 30,5 », « 30.50 € » → centimes ; NaN si illisible.
   function bookingCents(value) {
@@ -8625,7 +8833,7 @@
   // « 5 photos 90 € / 10 photos 120 € » pour une formule à plusieurs tarifs.
   function bookingTiersText(tiers) {
     return (tiers || []).map(function (t) {
-      return (t.label ? t.label + " : " : "") + t.photos + " photo" + (t.photos > 1 ? "s" : "") + " " + formatEuros(t.priceCents);
+      return (t.label ? t.label + L(" : ", ": ", ": ") : "") + bookingPhotos(t.photos) + " " + formatEuros(t.priceCents);
     }).join(" / ");
   }
 
@@ -8634,7 +8842,7 @@
     return [
       durationText(o.durationMin),
       tiered ? bookingTiersText(o.tiers) : (o.priceCents ? formatEuros(o.priceCents) : ""),
-      o.depositCents ? "acompte " + formatEuros(o.depositCents) : "sans acompte",
+      o.depositCents ? L("acompte ", "deposit ", "voorschot ") + formatEuros(o.depositCents) : L("sans acompte", "no deposit", "zonder voorschot"),
       o.location,
     ].filter(Boolean).join(" · ");
   }
@@ -8642,10 +8850,10 @@
   function bookingTierRowHtml(t) {
     t = t || { label: "", photos: "", priceCents: 0 };
     return '<div class="ad-bk-tier">' +
-      '<input data-tier="label" maxlength="40" placeholder="Nom (facultatif)" value="' + esc(t.label || "") + '" aria-label="Nom du tarif (facultatif)" />' +
-      '<label class="ad-bk-tier-num"><input data-tier="photos" inputmode="numeric" maxlength="3" placeholder="10" value="' + esc(t.photos || "") + '" aria-label="Nombre de photos" /><span>photos</span></label>' +
-      '<label class="ad-bk-tier-num"><input data-tier="price" inputmode="decimal" placeholder="120" value="' + esc(bookingEurosInput(t.priceCents)) + '" aria-label="Prix en euros" /><span>€</span></label>' +
-      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-tier-remove aria-label="Retirer ce tarif">×</button>' +
+      '<input data-tier="label" maxlength="40" placeholder="' + L("Nom (facultatif)", "Name (optional)", "Naam (optioneel)") + '" value="' + esc(t.label || "") + '" aria-label="' + L("Nom du tarif (facultatif)", "Price name (optional)", "Naam van het tarief (optioneel)") + '" />' +
+      '<label class="ad-bk-tier-num"><input data-tier="photos" inputmode="numeric" maxlength="3" placeholder="10" value="' + esc(t.photos || "") + '" aria-label="' + L("Nombre de photos", "Number of photos", "Aantal foto's") + '" /><span>' + L("photos", "photos", "foto's") + "</span></label>" +
+      '<label class="ad-bk-tier-num"><input data-tier="price" inputmode="decimal" placeholder="120" value="' + esc(bookingEurosInput(t.priceCents)) + '" aria-label="' + L("Prix en euros", "Price in euros", "Prijs in euro") + '" /><span>€</span></label>' +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-tier-remove aria-label="' + L("Retirer ce tarif", "Remove this price", "Dit tarief verwijderen") + '">×</button>' +
       "</div>";
   }
 
@@ -8656,13 +8864,16 @@
   function offerImageFieldHtml(imageId) {
     return '<div class="ad-bk-image" id="ad-bk-image">' +
       '<input type="hidden" name="imageId" value="' + esc(imageId || "") + '" />' +
-      '<div class="ad-bk-image-preview">' + (imageId ? '<img src="' + esc(bookingImageUrl(imageId)) + '" alt="" />' : '<span>Aucune image</span>') + "</div>" +
+      '<div class="ad-bk-image-preview">' + (imageId ? '<img src="' + esc(bookingImageUrl(imageId)) + '" alt="" />' : "<span>" + L("Aucune image", "No image", "Geen afbeelding") + "</span>") + "</div>" +
       '<div class="ad-bk-image-side">' +
-      '<span class="ad-bk-image-title">Image d\'illustration <em>(facultatif)</em></span>' +
-      '<span class="ad-hint">Elle accompagne la formule sur votre mini-site : le décor, une photo de la séance de l\'an dernier… JPEG, PNG ou WebP.</span>' +
+      '<span class="ad-bk-image-title">' + L("Image d'illustration <em>(facultatif)</em>", "Illustration image <em>(optional)</em>", "Illustratie <em>(optioneel)</em>") + "</span>" +
+      '<span class="ad-hint">' + L("Elle accompagne la formule sur votre mini-site : le décor, une photo de la séance de l'an dernier… JPEG, PNG ou WebP.",
+        "It goes with the session type on your mini-site: the set, a photo from last year's session… JPEG, PNG or WebP.",
+        "Ze staat bij de soort shoot op je minisite: het decor, een foto van de shoot van vorig jaar… JPEG, PNG of WebP.") + "</span>" +
       '<div class="ad-bk-image-actions">' +
-      '<label class="ad-btn ad-btn-small ad-bk-image-pick"><input type="file" accept="image/jpeg,image/png,image/webp" id="ad-bk-image-file" />' + (imageId ? "Changer l\'image" : "Choisir une image") + "</label>" +
-      (imageId ? '<button type="button" class="ad-link-btn" id="ad-bk-image-remove">Retirer</button>' : "") +
+      '<label class="ad-btn ad-btn-small ad-bk-image-pick"><input type="file" accept="image/jpeg,image/png,image/webp" id="ad-bk-image-file" />' +
+      (imageId ? L("Changer l'image", "Change the image", "Afbeelding wijzigen") : L("Choisir une image", "Choose an image", "Afbeelding kiezen")) + "</label>" +
+      (imageId ? '<button type="button" class="ad-link-btn" id="ad-bk-image-remove">' + L("Retirer", "Remove", "Verwijderen") + "</button>" : "") +
       "</div></div></div>";
   }
 
@@ -8683,46 +8894,54 @@
     return '<form id="ad-bk-offer-form" class="ad-bk-offer-form" novalidate>' +
       offerImageFieldHtml(o.imageId) +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Nom de la formule</span><input name="title" maxlength="80" required placeholder="ex. Mini-séance de Noël" value="' + esc(o.title) + '" /></label>' +
-      '<label class="ad-field"><span>Durée <em>(minutes)</em></span><input name="durationMin" type="number" min="5" max="720" step="5" required value="' + esc(o.durationMin) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Nom de la formule", "Session type name", "Naam van de shoot") + '</span><input name="title" maxlength="80" required placeholder="' + L("ex. Mini-séance de Noël", "e.g. Christmas mini session", "bv. Kerstminishoot") + '" value="' + esc(o.title) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Durée <em>(minutes)</em>", "Length <em>(minutes)</em>", "Duur <em>(minuten)</em>") + '</span><input name="durationMin" type="number" min="5" max="720" step="5" required value="' + esc(o.durationMin) + '" /></label>' +
       "</div>" +
       '<div class="ad-bk-pricing">' +
-      '<div class="ad-seg" role="group" aria-label="Tarif">' +
-      '<button type="button" class="ad-seg-btn" data-bk-pricing="single" aria-pressed="' + !tiered + '">Prix unique</button>' +
-      '<button type="button" class="ad-seg-btn" data-bk-pricing="tiers" aria-pressed="' + tiered + '">Plusieurs tarifs selon le nombre de photos</button>' +
+      '<div class="ad-seg" role="group" aria-label="' + L("Tarif", "Price", "Tarief") + '">' +
+      '<button type="button" class="ad-seg-btn" data-bk-pricing="single" aria-pressed="' + !tiered + '">' + L("Prix unique", "Single price", "Eén prijs") + "</button>" +
+      '<button type="button" class="ad-seg-btn" data-bk-pricing="tiers" aria-pressed="' + tiered + '">' + L("Plusieurs tarifs selon le nombre de photos", "Several prices by number of photos", "Meerdere tarieven volgens het aantal foto's") + "</button>" +
       "</div>" +
       '<div class="ad-field-row" data-bk-pricing-panel="single"' + (tiered ? " hidden" : "") + ">" +
-      '<label class="ad-field"><span>Prix de la séance <em>(€, facultatif)</em></span><input name="price" inputmode="decimal" placeholder="ex. 90" value="' + esc(tiered ? "" : bookingEurosInput(o.priceCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Prix de la séance <em>(€, facultatif)</em>", "Session price <em>(€, optional)</em>", "Prijs van de shoot <em>(€, optioneel)</em>") + '</span><input name="price" inputmode="decimal" placeholder="' + L("ex. 90", "e.g. 90", "bv. 90") + '" value="' + esc(tiered ? "" : bookingEurosInput(o.priceCents)) + '" /></label>' +
       "</div>" +
       '<div class="ad-bk-tiers-box" data-bk-pricing-panel="tiers"' + (tiered ? "" : " hidden") + ">" +
       '<div class="ad-bk-tiers" id="ad-bk-tiers">' + tierRows.map(bookingTierRowHtml).join("") + "</div>" +
-      '<button type="button" class="ad-link-btn" id="ad-bk-tier-add">+ Ajouter un tarif</button>' +
-      '<p class="ad-hint">Vos clients choisissent leur tarif en réservant, par exemple 5, 10 ou 15 photos. L\'acompte ci-dessous vaut pour tous les tarifs.</p>' +
+      '<button type="button" class="ad-link-btn" id="ad-bk-tier-add">' + L("+ Ajouter un tarif", "+ Add a price", "+ Tarief toevoegen") + "</button>" +
+      '<p class="ad-hint">' + L("Vos clients choisissent leur tarif en réservant, par exemple 5, 10 ou 15 photos. L'acompte ci-dessous vaut pour tous les tarifs.",
+        "Your clients choose their price when booking, for example 5, 10 or 15 photos. The deposit below applies to every price.",
+        "Je klanten kiezen hun tarief bij het boeken, bijvoorbeeld 5, 10 of 15 foto's. Het voorschot hieronder geldt voor alle tarieven.") + "</p>" +
       "</div>" +
-      '<label class="ad-field"><span>Acompte payé en ligne <em>(€, 0 = sans acompte)</em></span><input name="deposit" inputmode="decimal" placeholder="ex. 30" value="' + esc(bookingEurosInput(o.depositCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Acompte payé en ligne <em>(€, 0 = sans acompte)</em>", "Deposit paid online <em>(€, 0 = no deposit)</em>", "Online betaald voorschot <em>(€, 0 = geen voorschot)</em>") + '</span><input name="deposit" inputmode="decimal" placeholder="' + L("ex. 30", "e.g. 30", "bv. 30") + '" value="' + esc(bookingEurosInput(o.depositCents)) + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Lieu <em>(facultatif)</em></span><input name="location" maxlength="160" placeholder="ex. Studio, rue de la Station 12, Liège" value="' + esc(o.location) + '" /></label>' +
-      '<label class="ad-field"><span>Description <em>(facultatif, visible par vos clients)</em></span><textarea name="description" rows="3" maxlength="1000" placeholder="L\'ambiance de la séance, le décor, pour qui elle est pensée…">' + esc(o.description) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Lieu <em>(facultatif)</em>", "Location <em>(optional)</em>", "Locatie <em>(optioneel)</em>") + '</span><input name="location" maxlength="160" placeholder="' + esc(L("ex. Studio, rue de la Station 12, Liège", "e.g. Studio, 12 Station Road, Brighton", "bv. Studio, Stationsstraat 12, Gent")) + '" value="' + esc(o.location) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Description <em>(facultatif, visible par vos clients)</em>", "Description <em>(optional, seen by your clients)</em>", "Beschrijving <em>(optioneel, zichtbaar voor je klanten)</em>") + '</span><textarea name="description" rows="3" maxlength="1000" placeholder="' +
+      esc(L("L'ambiance de la séance, le décor, pour qui elle est pensée…", "The mood of the session, the set, who it is designed for…", "De sfeer van de shoot, het decor, voor wie hij bedoeld is…")) + '">' + esc(o.description) + "</textarea></label>" +
       '<div class="ad-field-row ad-bk-notes">' +
-      '<label class="ad-field"><span>Compris dans votre forfait <em>(une ligne par élément)</em></span><textarea name="included" rows="4" maxlength="1000" placeholder="10 photos retouchées&#10;Galerie privée en ligne&#10;Accessoires et tenues bébé fournis">' + esc(o.included || "") + "</textarea></label>" +
-      '<label class="ad-field"><span>Conseil vestimentaire <em>(facultatif)</em></span><textarea name="dressCode" rows="4" maxlength="1000" placeholder="Tons doux et unis, sans logo ni grosse inscription. Prévoyez une tenue de rechange pour les plus petits.">' + esc(o.dressCode || "") + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Compris dans votre forfait <em>(une ligne par élément)</em>", "Included in your package <em>(one line per item)</em>", "Inbegrepen in je pakket <em>(één regel per item)</em>") + '</span><textarea name="included" rows="4" maxlength="1000" placeholder="' +
+      L("10 photos retouchées&#10;Galerie privée en ligne&#10;Accessoires et tenues bébé fournis", "10 edited photos&#10;Private online gallery&#10;Props and baby outfits provided", "10 bewerkte foto's&#10;Privé online galerij&#10;Accessoires en babykleertjes voorzien") + '">' + esc(o.included || "") + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Conseil vestimentaire <em>(facultatif)</em>", "What to wear <em>(optional)</em>", "Kledingadvies <em>(optioneel)</em>") + '</span><textarea name="dressCode" rows="4" maxlength="1000" placeholder="' +
+      esc(L("Tons doux et unis, sans logo ni grosse inscription. Prévoyez une tenue de rechange pour les plus petits.", "Soft, plain colours, no logos or big lettering. Bring a change of clothes for little ones.", "Zachte, effen kleuren, zonder logo of grote opdruk. Neem reservekleren mee voor de kleintjes.")) + '">' + esc(o.dressCode || "") + "</textarea></label>" +
       "</div>" +
       // Liste récapitulative : envoyée en un clic depuis la réservation,
       // quelques jours avant la séance (suivi de la séance).
-      '<label class="ad-field"><span>Liste récapitulative avant la séance <em>(une ligne par point, envoyée depuis la réservation)</em></span>' +
-      '<textarea name="prep" rows="5" maxlength="3000" placeholder="2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid et coussins fournis&#10;Un doudou ou un objet qui compte pour vous&#10;Arrivez 10 minutes avant, bébé nourri et au chaud">' + esc(o.prep || "") + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Liste récapitulative avant la séance <em>(une ligne par point, envoyée depuis la réservation)</em>", "Prep list before the session <em>(one line per item, sent from the booking)</em>", "Voorbereidingslijst voor de shoot <em>(één regel per punt, verstuurd vanuit de boeking)</em>") + "</span>" +
+      '<textarea name="prep" rows="5" maxlength="3000" placeholder="' +
+      L("2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid et coussins fournis&#10;Un doudou ou un objet qui compte pour vous&#10;Arrivez 10 minutes avant, bébé nourri et au chaud",
+        "2 or 3 outfits in soft colours, no logos&#10;Mood: natural light, blanket and cushions provided&#10;A cuddly toy or something that matters to you&#10;Arrive 10 minutes early, baby fed and warm",
+        "2 of 3 outfits in zachte kleuren, zonder logo&#10;Sfeer: natuurlijk licht, plaid en kussens voorzien&#10;Een knuffel of iets dat veel voor je betekent&#10;Kom 10 minuten vroeger, baby gevoed en warm") + '">' + esc(o.prep || "") + "</textarea></label>" +
       // Modèle de contrat proposé à l'envoi depuis une réservation.
       (bookingState.data && bookingState.data.contractsEnabled
-        ? '<label class="ad-field"><span>Contrat proposé <em>(envoyé depuis la réservation)</em></span><select name="contractTemplateId">' +
-          contractTemplateOptions(bookingState.data.contractTemplates, o.contractTemplateId || "", "Conditions par défaut") + "</select>" +
-          ((bookingState.data.contractTemplates || []).length ? "" : '<span class="ad-hint">Créez vos modèles (grossesse, mariage…) dans l\'onglet Devis et contrats.</span>') + "</label>"
+        ? '<label class="ad-field"><span>' + L("Contrat proposé <em>(envoyé depuis la réservation)</em>", "Contract to send <em>(sent from the booking)</em>", "Voorgesteld contract <em>(verstuurd vanuit de boeking)</em>") + '</span><select name="contractTemplateId">' +
+          contractTemplateOptions(bookingState.data.contractTemplates, o.contractTemplateId || "", L("Conditions par défaut", "Default terms", "Standaardvoorwaarden")) + "</select>" +
+          ((bookingState.data.contractTemplates || []).length ? "" : '<span class="ad-hint">' + L("Créez vos modèles (grossesse, mariage…) dans l'onglet Devis et contrats.", "Create your templates (maternity, wedding…) in the Quotes and contracts tab.", "Maak je sjablonen (zwangerschap, huwelijk…) aan in het tabblad Offertes en contracten.") + "</span>") + "</label>"
         : "") +
       '<label class="ad-check ad-bk-save"><input type="checkbox" name="saveTemplate"' + (save ? " checked" : "") + " />" +
-      "<span><strong>Sauvegarder le réglage de cette prestation</strong>" +
-      '<span class="ad-hint">Vous la retrouverez dans « Type de séance » pour la remettre en ligne sans tout reparamétrer.</span></span></label>' +
+      "<span><strong>" + L("Sauvegarder le réglage de cette prestation", "Save this service's settings", "De instellingen van deze dienst bewaren") + "</strong>" +
+      '<span class="ad-hint">' + L("Vous la retrouverez dans « Type de séance » pour la remettre en ligne sans tout reparamétrer.", "You'll find it under “Saved service” to put it back online without setting everything up again.", "Je vindt ze terug bij “Opgeslagen dienst” om ze weer online te zetten zonder alles opnieuw in te stellen.") + "</span></span></label>" +
       '<div class="ad-sc-actions">' +
-      '<button type="submit" class="ad-btn ad-btn-primary">' + (editing ? "Enregistrer la formule" : "Ajouter la formule") + "</button>" +
-      ((editing || bookingState.data && bookingState.data.offers.length) ? '<button type="button" class="ad-btn" id="ad-bk-offer-cancel">Annuler</button>' : "") +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + (editing ? L("Enregistrer la formule", "Save the session type", "Soort shoot opslaan") : L("Ajouter la formule", "Add the session type", "Soort shoot toevoegen")) + "</button>" +
+      ((editing || bookingState.data && bookingState.data.offers.length) ? '<button type="button" class="ad-btn" id="ad-bk-offer-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</div></form>";
   }
 
@@ -8730,7 +8949,7 @@
     var tiered = t.tiers && t.tiers.length;
     return [
       durationText(t.durationMin),
-      tiered ? "à partir de " + formatEuros(t.tiers[0].priceCents) : (t.priceCents ? formatEuros(t.priceCents) : ""),
+      tiered ? L("à partir de ", "from ", "vanaf ") + formatEuros(t.tiers[0].priceCents) : (t.priceCents ? formatEuros(t.priceCents) : ""),
     ].filter(Boolean).join(" · ");
   }
 
@@ -8738,21 +8957,23 @@
   function offerStarterHtml(data) {
     var templates = data.templates || [];
     return '<div class="ad-bk-starter">' +
-      '<label class="ad-field"><span>Type de séance</span><select id="ad-bk-template">' +
-      '<option value="">' + (templates.length ? "Choisir une prestation enregistrée…" : "Aucune prestation enregistrée pour l\'instant") + "</option>" +
+      '<label class="ad-field"><span>' + L("Type de séance", "Saved service", "Opgeslagen dienst") + '</span><select id="ad-bk-template">' +
+      '<option value="">' + (templates.length
+        ? L("Choisir une prestation enregistrée…", "Choose a saved service…", "Kies een opgeslagen dienst…")
+        : L("Aucune prestation enregistrée pour l'instant", "No saved service yet", "Nog geen opgeslagen dienst")) + "</option>" +
       templates.map(function (t) {
         return '<option value="' + esc(t.id) + '">' + esc(t.title) + " · " + esc(templateMetaText(t)) + "</option>";
       }).join("") + "</select></label>" +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-bk-new">Créer une nouvelle prestation</button>' +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-bk-new">' + L("Créer une nouvelle prestation", "Create a new service", "Nieuwe dienst aanmaken") + "</button>" +
       "</div>" +
       (templates.length
-        ? '<details class="ad-advanced ad-bk-templates"><summary>Prestations enregistrées (' + templates.length + ")</summary><ul>" +
+        ? '<details class="ad-advanced ad-bk-templates"><summary>' + L("Prestations enregistrées (", "Saved services (", "Opgeslagen diensten (") + templates.length + ")</summary><ul>" +
           templates.map(function (t) {
             return '<li>' + (t.imageId ? '<img src="' + esc(bookingImageUrl(t.imageId)) + '" alt="" loading="lazy" />' : '<span class="ad-bk-thumb-empty" aria-hidden="true"></span>') +
               '<span><strong>' + esc(t.title) + '</strong><span class="ad-hint">' + esc(templateMetaText(t)) + "</span></span>" +
-              '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-template-delete="' + esc(t.id) + '">Supprimer</button></li>';
+              '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-template-delete="' + esc(t.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button></li>";
           }).join("") + "</ul></details>"
-        : '<p class="ad-hint">Cochez « Sauvegarder le réglage de cette prestation » en la créant : elle s\'ajoutera à cette liste.</p>');
+        : '<p class="ad-hint">' + L("Cochez « Sauvegarder le réglage de cette prestation » en la créant : elle s'ajoutera à cette liste.", "Tick “Save this service's settings” when you create it: it will be added to this list.", "Vink “De instellingen van deze dienst bewaren” aan wanneer je ze aanmaakt: ze komt dan in deze lijst.") + "</p>");
   }
 
   function offersSectionHtml(data) {
@@ -8762,24 +8983,30 @@
         (o.imageId ? '<img class="ad-bk-thumb" src="' + esc(bookingImageUrl(o.imageId)) + '" alt="" loading="lazy" />' : '<span class="ad-bk-thumb ad-bk-thumb-empty" aria-hidden="true"></span>') +
         '<div class="ad-bk-offer-main"><strong>' + esc(o.title) + "</strong>" +
         '<span class="ad-hint">' + esc(offerMetaText(o)) + "</span>" +
-        '<span class="ad-hint">' + slotsLeft + " créneau" + (slotsLeft > 1 ? "x" : "") + " libre" + (slotsLeft > 1 ? "s" : "") +
-        (o.depositCents && !data.stripeReady ? " · en attente du paiement en ligne" : "") + "</span></div>" +
-        '<label class="ad-sc-toggle"><input type="checkbox" data-bk-active ' + (o.active ? "checked" : "") + " /> Proposée</label>" +
-        '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-bk-open-slots>Ouvrir des créneaux</button>' +
-        '<button type="button" class="ad-btn ad-btn-small" data-bk-edit>Modifier</button>' +
-        '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-delete>Supprimer</button>' +
+        '<span class="ad-hint">' + L(slotsLeft + " créneau" + (slotsLeft > 1 ? "x" : "") + " libre" + (slotsLeft > 1 ? "s" : ""),
+          slotsLeft + " free slot" + (slotsLeft > 1 ? "s" : ""),
+          slotsLeft + (slotsLeft > 1 ? " vrije momenten" : " vrij moment")) +
+        (o.depositCents && !data.stripeReady ? L(" · en attente du paiement en ligne", " · waiting for online payment", " · wacht op online betalen") : "") + "</span></div>" +
+        '<label class="ad-sc-toggle"><input type="checkbox" data-bk-active ' + (o.active ? "checked" : "") + " /> " + L("Proposée", "Offered", "Aangeboden") + "</label>" +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-bk-open-slots>' + L("Ouvrir des créneaux", "Open slots", "Momenten openen") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-small" data-bk-edit>' + L("Modifier", "Edit", "Bewerken") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-delete>' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
         "</li>";
     }).join("");
     var editing = bookingState.editingOfferId && data.offers.filter(function (o) { return o.id === bookingState.editingOfferId; })[0];
     var draft = bookingState.draft;
     var creating = bookingState.formOpen || !data.offers.length;
-    return '<section id="ad-bk-offers"><div class="ad-section-header"><h3>Formules de séance</h3></div>' +
-      (rows ? '<ul class="ad-bk-offers">' + rows + "</ul>" : '<p class="ad-hint">Une formule décrit ce que vos clients réservent : séance famille d\'1 h, mini-séance de Noël de 20 min… Commencez par en créer une.</p>') +
+    return '<section id="ad-bk-offers"><div class="ad-section-header"><h3>' + L("Formules de séance", "Session types", "Soorten shoots") + "</h3></div>" +
+      (rows ? '<ul class="ad-bk-offers">' + rows + "</ul>" : '<p class="ad-hint">' + L("Une formule décrit ce que vos clients réservent : séance famille d'1 h, mini-séance de Noël de 20 min… Commencez par en créer une.",
+        "A session type describes what your clients book: a 1-hour family session, a 20-minute Christmas mini session… Start by creating one.",
+        "Een soort shoot beschrijft wat je klanten boeken: een gezinsshoot van 1 uur, een kerstminishoot van 20 min… Begin met er een aan te maken.") + "</p>") +
       (editing
-        ? '<h4 class="ad-sc-subhead">Modifier « ' + esc(editing.title) + " »</h4>" + offerFormHtml(editing)
+        ? '<h4 class="ad-sc-subhead">' + L("Modifier « " + esc(editing.title) + " »", "Edit “" + esc(editing.title) + "”", "“" + esc(editing.title) + "” bewerken") + "</h4>" + offerFormHtml(editing)
         : offerStarterHtml(data) +
           (creating
-            ? '<h4 class="ad-sc-subhead">' + (draft ? "Nouvelle formule à partir de « " + esc(draft.title) + " »" : "Nouvelle prestation") + "</h4>" +
+            ? '<h4 class="ad-sc-subhead">' + (draft
+              ? L("Nouvelle formule à partir de « " + esc(draft.title) + " »", "New session type based on “" + esc(draft.title) + "”", "Nieuwe soort shoot op basis van “" + esc(draft.title) + "”")
+              : L("Nouvelle prestation", "New service", "Nieuwe dienst")) + "</h4>" +
               offerFormHtml(draft ? {
                 title: draft.title, durationMin: draft.durationMin, priceCents: draft.priceCents, depositCents: draft.depositCents,
                 tiers: draft.tiers, location: draft.location, description: draft.description, included: draft.included,
@@ -8792,6 +9019,16 @@
   /* ---------- Créneaux : ouvrir une date ou une période, plusieurs séances ---------- */
 
   var WEEKDAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+  var WEEKDAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  var WEEKDAYS_NL = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+  function weekdayLabels() { return LANG === "en" ? WEEKDAYS_EN : LANG === "nl" ? WEEKDAYS_NL : WEEKDAYS; }
+  // « 3 créneaux » / « 1 créneau » (avec un adjectif accordé au besoin).
+  function slotCount(n, frAdj, enAdj, nlAdjOne, nlAdjMany) {
+    var many = n > 1;
+    return L(n + " créneau" + (many ? "x" : "") + (frAdj ? " " + frAdj + (many ? "s" : "") : ""),
+      n + (enAdj ? " " + enAdj : "") + " slot" + (many ? "s" : ""),
+      n + (many ? (nlAdjMany ? " " + nlAdjMany : "") + " momenten" : (nlAdjOne ? " " + nlAdjOne : "") + " moment"));
+  }
   var MAX_RANGE_DAYS = 92;
 
   // Mêmes règles que le Worker (booking.js, datesBetween).
@@ -8847,52 +9084,61 @@
     var chosen = (bookingState.slotOffers || []).filter(function (id) { return offersById[id]; });
     if (!chosen.length) chosen = [data.offers[0].id];
     var fieldsTimes = '<div class="ad-bk-slot-fields" data-bk-fields="times"' + (series ? " hidden" : "") + ">" +
-      '<label class="ad-field ad-bk-times"><span>Heure(s) <em>(séparées par des virgules)</em></span><input name="times" placeholder="ex. 10:00, 14:30" /></label></div>';
+      '<label class="ad-field ad-bk-times"><span>' + L("Heure(s) <em>(séparées par des virgules)</em>", "Time(s) <em>(separated by commas)</em>", "Uur/uren <em>(gescheiden door komma's)</em>") + '</span><input name="times" placeholder="' + L("ex. 10:00, 14:30", "e.g. 10:00, 14:30", "bv. 10:00, 14:30") + '" /></label></div>';
     var fieldsSeries = '<div class="ad-bk-slot-fields" data-bk-fields="series"' + (series ? "" : " hidden") + ">" +
-      '<label class="ad-field"><span>De</span><input type="time" name="from" value="10:00" /></label>' +
-      '<label class="ad-field"><span>À</span><input type="time" name="to" value="16:00" /></label>' +
-      '<label class="ad-field"><span>Toutes les <em>(min)</em></span><input type="number" name="every" min="5" max="720" step="5" placeholder="durée" /></label></div>';
-    return '<section id="ad-bk-slots"><div class="ad-section-header"><h3>Créneaux</h3></div>' +
-      '<p class="ad-hint">Vos clients voient vos créneaux dans un agenda : ils cliquent sur une date et choisissent l\'heure. Ouvrez une date, ou toute une période d\'un coup (par exemple tous les samedis de décembre à 10 h et 14 h). Heure de Bruxelles.</p>' +
+      '<label class="ad-field"><span>' + L("De", "From", "Van") + '</span><input type="time" name="from" value="10:00" /></label>' +
+      '<label class="ad-field"><span>' + L("À", "To", "Tot") + '</span><input type="time" name="to" value="16:00" /></label>' +
+      '<label class="ad-field"><span>' + L("Toutes les <em>(min)</em>", "Every <em>(min)</em>", "Om de <em>(min)</em>") + '</span><input type="number" name="every" min="5" max="720" step="5" placeholder="' + L("durée", "length", "duur") + '" /></label></div>';
+    var several = data.offers.length > 1;
+    return '<section id="ad-bk-slots"><div class="ad-section-header"><h3>' + L("Créneaux", "Slots", "Momenten") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Vos clients voient vos créneaux dans un agenda : ils cliquent sur une date et choisissent l'heure. Ouvrez une date, ou toute une période d'un coup (par exemple tous les samedis de décembre à 10 h et 14 h). Heure de Bruxelles.",
+        "Your clients see your slots in a calendar: they click a date and choose the time. Open one date, or a whole period at once (for example every Saturday in December at 10:00 and 14:00). Brussels time.",
+        "Je klanten zien je momenten in een agenda: ze klikken op een datum en kiezen het uur. Open één datum, of een hele periode in één keer (bijvoorbeeld elke zaterdag in december om 10:00 en 14:00). Belgische tijd.") + "</p>" +
       '<form id="ad-bk-slot-form" class="ad-bk-slot-form" novalidate>' +
-      '<fieldset class="ad-bk-fs"><legend>1. Pour quelle' + (data.offers.length > 1 ? "(s) séance(s)" : " séance") + " ?</legend>" +
+      "<fieldset class=\"ad-bk-fs\"><legend>" + L("1. Pour quelle" + (several ? "(s) séance(s)" : " séance") + " ?", several ? "1. For which session(s)?" : "1. For which session?", several ? "1. Voor welke shoot(s)?" : "1. Voor welke shoot?") + "</legend>" +
       '<div class="ad-bk-picks">' + data.offers.map(function (o) {
         return '<label class="ad-bk-pick"><input type="checkbox" name="offerIds" value="' + esc(o.id) + '"' + (chosen.indexOf(o.id) !== -1 ? " checked" : "") + " />" +
           "<span>" + esc(o.title) + " <em>(" + esc(durationText(o.durationMin)) + ")</em></span></label>";
       }).join("") + "</div>" +
-      (data.offers.length > 1 ? '<p class="ad-hint">Plusieurs séances au même horaire : la première réservée prend la place, les autres disparaissent de l\'agenda.</p>' : "") +
+      (several ? '<p class="ad-hint">' + L("Plusieurs séances au même horaire : la première réservée prend la place, les autres disparaissent de l'agenda.",
+        "Several sessions at the same time: the first one booked takes the slot, the others disappear from the calendar.",
+        "Meerdere shoots op hetzelfde uur: de eerste die geboekt wordt neemt de plaats in, de andere verdwijnen uit de agenda.") + "</p>" : "") +
       "</fieldset>" +
-      '<fieldset class="ad-bk-fs"><legend>2. Quels jours ?</legend>' +
+      '<fieldset class="ad-bk-fs"><legend>' + L("2. Quels jours ?", "2. Which days?", "2. Welke dagen?") + "</legend>" +
       '<div class="ad-bk-slot-fields">' +
-      '<label class="ad-field"><span>Le <em>(ou du)</em></span><input type="date" name="date" min="' + today + '" required /></label>' +
-      '<label class="ad-field"><span>Au <em>(facultatif : pour une période)</em></span><input type="date" name="until" min="' + today + '" /></label></div>' +
-      '<div class="ad-bk-weekdays" id="ad-bk-weekdays" role="group" aria-label="Jours de la semaine de la période" data-off="1">' +
-      WEEKDAYS.map(function (d, i) {
+      '<label class="ad-field"><span>' + L("Le <em>(ou du)</em>", "On <em>(or from)</em>", "Op <em>(of van)</em>") + '</span><input type="date" name="date" min="' + today + '" required /></label>' +
+      '<label class="ad-field"><span>' + L("Au <em>(facultatif : pour une période)</em>", "To <em>(optional: for a period)</em>", "Tot <em>(optioneel: voor een periode)</em>") + '</span><input type="date" name="until" min="' + today + '" /></label></div>' +
+      '<div class="ad-bk-weekdays" id="ad-bk-weekdays" role="group" aria-label="' + L("Jours de la semaine de la période", "Weekdays of the period", "Weekdagen van de periode") + '" data-off="1">' +
+      weekdayLabels().map(function (d, i) {
         return '<label class="ad-bk-wd"><input type="checkbox" name="wd" value="' + (i + 1) + '" checked /><span>' + d + "</span></label>";
-      }).join("") + '<span class="ad-hint">Avec une période : seulement les jours cochés.</span></div>' +
+      }).join("") + '<span class="ad-hint">' + L("Avec une période : seulement les jours cochés.", "With a period: only the ticked days.", "Bij een periode: alleen de aangevinkte dagen.") + "</span></div>" +
       "</fieldset>" +
-      '<fieldset class="ad-bk-fs"><legend>3. À quelles heures ?</legend>' +
-      '<div class="ad-seg" role="group" aria-label="Type d\'horaires">' +
-      '<button type="button" class="ad-seg-btn" data-bk-mode="times" aria-pressed="' + !series + '">Horaires précis</button>' +
-      '<button type="button" class="ad-seg-btn" data-bk-mode="series" aria-pressed="' + series + '">Plage découpée (mini-séances)</button></div>' +
+      '<fieldset class="ad-bk-fs"><legend>' + L("3. À quelles heures ?", "3. At what times?", "3. Op welke uren?") + "</legend>" +
+      '<div class="ad-seg" role="group" aria-label="' + L("Type d'horaires", "Kind of times", "Soort uren") + '">' +
+      '<button type="button" class="ad-seg-btn" data-bk-mode="times" aria-pressed="' + !series + '">' + L("Horaires précis", "Exact times", "Vaste uren") + "</button>" +
+      '<button type="button" class="ad-seg-btn" data-bk-mode="series" aria-pressed="' + series + '">' + L("Plage découpée (mini-séances)", "Split time range (mini sessions)", "Opgedeeld tijdvak (minishoots)") + "</button></div>" +
       fieldsTimes + fieldsSeries + "</fieldset>" +
-      '<label class="ad-check ad-bk-private-check"><input type="checkbox" name="private" /> <span>Créneau privé <em>— invisible sur votre agenda public, réservable seulement par le lien que vous envoyez à un client</em></span></label>' +
+      '<label class="ad-check ad-bk-private-check"><input type="checkbox" name="private" /> <span>' + L("Créneau privé <em>— invisible sur votre agenda public, réservable seulement par le lien que vous envoyez à un client</em>",
+        "Private slot <em>— hidden from your public calendar, bookable only through the link you send to a client</em>",
+        "Privémoment <em>— onzichtbaar in je openbare agenda, alleen te boeken via de link die je naar een klant stuurt</em>") + "</span></label>" +
       '<div class="ad-bk-slot-submit"><p class="ad-bk-slot-preview" id="ad-bk-slot-preview" aria-live="polite"></p>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">Ouvrir les créneaux</button></div>' +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + L("Ouvrir les créneaux", "Open the slots", "Momenten openen") + "</button></div>" +
       "</form>" +
       bookForClientHtml(data) +
       privateSlotHtml(data) +
       (months.length
-        ? '<p class="ad-hint ad-bk-book-hint">Sur un horaire libre : <strong>+</strong> le réserve au nom d\'un client, le <strong>lien</strong> en fait un créneau privé à lui envoyer, que lui seul peut réserver.</p>' +
+        ? '<p class="ad-hint ad-bk-book-hint">' + L("Sur un horaire libre : <strong>+</strong> le réserve au nom d'un client, le <strong>lien</strong> en fait un créneau privé à lui envoyer, que lui seul peut réserver.",
+          "On a free time: <strong>+</strong> books it for a client, the <strong>link</strong> turns it into a private slot to send to one client, who alone can book it.",
+          "Op een vrij uur: <strong>+</strong> boekt het voor een klant, de <strong>link</strong> maakt er een privémoment van om naar één klant te sturen, die het als enige kan boeken.") + "</p>" +
           months.map(function (mk, mi) {
             var m = byMonth[mk];
             var p = mk.split("-").map(Number);
-            var monthLabel = new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" });
+            var monthLabel = new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString(locale(), { month: "long", year: "numeric", timeZone: "UTC" });
             return '<details class="ad-bk-month"' + (mi === 0 || months.length < 3 ? " open" : "") + '><summary><strong>' + esc(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)) + "</strong>" +
-              ' <span class="ad-hint">' + m.free + " créneau" + (m.free > 1 ? "x" : "") + " libre" + (m.free > 1 ? "s" : "") + "</span></summary>" +
+              ' <span class="ad-hint">' + slotCount(m.free, "libre", "free", "vrij", "vrije") + "</span></summary>" +
               '<div class="ad-bk-days">' + m.days.map(function (key) { return slotDayHtml(key, m.byDay[key], data, offersById, bookingsById); }).join("") + "</div></details>";
           }).join("")
-        : '<p class="ad-hint">Aucun créneau ouvert pour l\'instant.</p>') +
+        : '<p class="ad-hint">' + L("Aucun créneau ouvert pour l'instant.", "No slots open yet.", "Nog geen open momenten.") + "</p>") +
       "</section>";
   }
 
@@ -8932,14 +9178,24 @@
       weekdays.setAttribute("data-off", f.until.value && f.until.value !== f.date.value ? "0" : "1");
       var r = read();
       var parts = [];
-      if (!r.body.offerIds.length) { preview.textContent = "Cochez au moins une séance."; return; }
+      if (!r.body.offerIds.length) { preview.textContent = L("Cochez au moins une séance.", "Tick at least one session.", "Vink minstens één shoot aan."); return; }
       if (!f.date.value) { preview.textContent = ""; return; }
-      if (!r.dates.length) { preview.textContent = r.until ? "Aucun jour dans cette période (" + MAX_RANGE_DAYS + " jours au plus)." : ""; return; }
+      if (!r.dates.length) {
+        preview.textContent = r.until ? L("Aucun jour dans cette période (" + MAX_RANGE_DAYS + " jours au plus).", "No day in this period (" + MAX_RANGE_DAYS + " days at most).", "Geen enkele dag in deze periode (maximaal " + MAX_RANGE_DAYS + " dagen).") : "";
+        return;
+      }
       var perDay = r.perOffer.reduce(function (n, k) { return n + k; }, 0);
-      if (!perDay) { preview.textContent = mode() === "series" ? "Aucune séance ne tient dans cette plage horaire." : "Indiquez une ou plusieurs heures."; return; }
-      parts.push(r.dates.length + " jour" + (r.dates.length > 1 ? "s" : ""));
-      parts.push(perDay + " créneau" + (perDay > 1 ? "x" : "") + " par jour");
-      preview.textContent = "→ " + r.total + " créneau" + (r.total > 1 ? "x" : "") + " à ouvrir (" + parts.join(" × ") + ")" + (r.total > 400 ? " : c'est trop d'un coup, 400 au plus." : ".");
+      if (!perDay) {
+        preview.textContent = mode() === "series"
+          ? L("Aucune séance ne tient dans cette plage horaire.", "No session fits in this time range.", "Geen enkele shoot past in dit tijdvak.")
+          : L("Indiquez une ou plusieurs heures.", "Enter one or more times.", "Vul een of meer uren in.");
+        return;
+      }
+      var days = r.dates.length;
+      parts.push(L(days + " jour" + (days > 1 ? "s" : ""), days + " day" + (days > 1 ? "s" : ""), days + (days > 1 ? " dagen" : " dag")));
+      parts.push(L(perDay + " créneau" + (perDay > 1 ? "x" : "") + " par jour", perDay + " slot" + (perDay > 1 ? "s" : "") + " a day", perDay + (perDay > 1 ? " momenten" : " moment") + " per dag"));
+      preview.textContent = "→ " + L(r.total + " créneau" + (r.total > 1 ? "x" : "") + " à ouvrir (", r.total + " slot" + (r.total > 1 ? "s" : "") + " to open (", r.total + (r.total > 1 ? " momenten" : " moment") + " te openen (") +
+        parts.join(" × ") + ")" + (r.total > 400 ? L(" : c'est trop d'un coup, 400 au plus.", ": that's too many at once, 400 at most.", ": dat zijn er te veel in één keer, maximaal 400.") : ".");
     }
     form.addEventListener("input", refresh);
     form.addEventListener("change", refresh);
@@ -8958,16 +9214,21 @@
       var r = read();
       var body = r.body;
       bookingState.slotOffers = body.offerIds;
-      if (!body.offerIds.length) { toast("Cochez au moins une séance.", true); return; }
-      if (!body.date) { toast("Choisissez une date.", true); f.date.focus(); return; }
-      if (mode() === "times" && !body.times.length) { toast("Indiquez une ou plusieurs heures (ex. 10:00, 14:30).", true); f.times.focus(); return; }
+      if (!body.offerIds.length) { toast(L("Cochez au moins une séance.", "Tick at least one session.", "Vink minstens één shoot aan."), true); return; }
+      if (!body.date) { toast(L("Choisissez une date.", "Choose a date.", "Kies een datum."), true); f.date.focus(); return; }
+      if (mode() === "times" && !body.times.length) { toast(L("Indiquez une ou plusieurs heures (ex. 10:00, 14:30).", "Enter one or more times (e.g. 10:00, 14:30).", "Vul een of meer uren in (bv. 10:00, 14:30)."), true); f.times.focus(); return; }
       var before = {};
       data.slots.forEach(function (sl) { before[sl.id] = true; });
       bookingCall("POST", "/slots", body, function (res) {
-        return res.created
-          ? res.created + " créneau" + (res.created > 1 ? "x" : "") + (body.private ? " privé" + (res.created > 1 ? "s" : "") : "") + (res.created > 1 ? " ouverts" : " ouvert") +
-            (res.skipped ? " (" + res.skipped + " déjà ouvert" + (res.skipped > 1 ? "s" : "") + ")" : "") + "."
-          : "Ces créneaux étaient déjà ouverts.";
+        var n = res.created;
+        var many = n > 1;
+        if (!n) return L("Ces créneaux étaient déjà ouverts.", "These slots were already open.", "Deze momenten waren al open.");
+        var skipped = res.skipped
+          ? L(" (" + res.skipped + " déjà ouvert" + (res.skipped > 1 ? "s" : "") + ")", " (" + res.skipped + " already open)", " (" + res.skipped + " al open)")
+          : "";
+        return L(n + " créneau" + (many ? "x" : "") + (body.private ? " privé" + (many ? "s" : "") : "") + (many ? " ouverts" : " ouvert"),
+          n + (body.private ? " private" : "") + " slot" + (many ? "s" : "") + " opened",
+          n + (body.private ? (many ? " privémomenten" : " privémoment") : (many ? " momenten" : " moment")) + " geopend") + skipped + ".";
       }).then(function (ok) {
         // Un seul créneau privé ouvert : son lien s'affiche aussitôt.
         var fresh = ok && body.private ? bookingState.data.slots.filter(function (sl) { return sl.private && !before[sl.id]; }) : [];
@@ -8986,23 +9247,29 @@
     var single = !mixed && offersById[slots[0].offerId];
     var free = slots.filter(function (s) { return !s.bookingId; });
     return '<div class="ad-bk-day"><h4>' + esc(bookingDay(slots[0].startsAt)) + (single && data.offers.length > 1 ? ' <span class="ad-hint">· ' + esc(single.title) + "</span>" : "") +
-      (free.length > 1 ? ' <button type="button" class="ad-link-btn ad-bk-day-clear" data-bk-day-clear="' + esc(key) + '">Retirer les ' + free.length + " créneaux libres</button>" : "") +
+      (free.length > 1 ? ' <button type="button" class="ad-link-btn ad-bk-day-clear" data-bk-day-clear="' + esc(key) + '">' +
+        L("Retirer les " + free.length + " créneaux libres", "Remove the " + free.length + " free slots", "De " + free.length + " vrije momenten verwijderen") + "</button>" : "") +
       '</h4><ul class="ad-bk-chips">' + slots.map(function (s) {
       var b = s.bookingId ? bookingsById[s.bookingId] : null;
       var o = offersById[s.offerId];
       var label = bookingTime(s.startsAt) + (mixed && o ? " · " + o.title : "");
+      var deleteLabel = L("Supprimer le créneau de " + label, "Delete the " + label + " slot", "Het moment van " + label + " verwijderen");
       if (b) return '<li class="ad-bk-chip ad-bk-chip-booked" title="' + esc(o ? o.title : "") + '">' + esc(label) + " · " + esc(b.clientName) + "</li>";
       if (s.busy) {
-        return '<li class="ad-bk-chip ad-bk-chip-busy" title="Une autre séance est réservée à cette heure : ce créneau n\'est plus proposé">' + esc(label) +
-          ' <span class="ad-bk-chip-for">· pris</span><button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="Supprimer le créneau de ' + esc(label) + '">×</button></li>';
+        return '<li class="ad-bk-chip ad-bk-chip-busy" title="' + esc(L("Une autre séance est réservée à cette heure : ce créneau n'est plus proposé", "Another session is booked at this time: this slot is no longer offered", "Op dit uur is een andere shoot geboekt: dit moment wordt niet meer aangeboden")) + '">' + esc(label) +
+          ' <span class="ad-bk-chip-for">· ' + L("pris", "taken", "bezet") + '</span><button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="' + esc(deleteLabel) + '">×</button></li>';
       }
+      var forWho = s.privateName || s.privateEmail;
       return '<li class="ad-bk-chip' + (s.private ? " ad-bk-chip-private" : "") + (bookingState.bookFor === s.id || bookingState.linkFor === s.id ? " ad-bk-chip-active" : "") +
-        '" title="' + esc((o ? o.title : "") + (s.private ? " · créneau privé" + (s.privateName || s.privateEmail ? " pour " + (s.privateName || s.privateEmail) : "") : "")) + '">' +
+        '" title="' + esc((o ? o.title : "") + (s.private ? L(" · créneau privé", " · private slot", " · privémoment") + (forWho ? L(" pour ", " for ", " voor ") + forWho : "") : "")) + '">' +
         (s.private ? '<span class="ad-bk-chip-lock"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : "") + esc(label) +
-        (s.private && (s.privateName || s.privateEmail) ? '<span class="ad-bk-chip-for"> · ' + esc(s.privateName || s.privateEmail) + "</span>" : "") +
-        '<button type="button" class="ad-bk-chip-link" data-bk-slot-link="' + esc(s.id) + '" aria-label="' + (s.private ? "Lien privé du créneau de " : "Créneau privé : lien pour un client, ") + esc(label) + '" title="' + (s.private ? "Lien privé" : "Créneau privé, à envoyer à un client") + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>' +
-        '<button type="button" class="ad-bk-chip-book" data-bk-slot-book="' + esc(s.id) + '" aria-label="Réserver le créneau de ' + esc(label) + ' pour un client" title="Réserver pour un client"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
-        '<button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="Supprimer le créneau de ' + esc(label) + '">×</button></li>';
+        (s.private && forWho ? '<span class="ad-bk-chip-for"> · ' + esc(forWho) + "</span>" : "") +
+        '<button type="button" class="ad-bk-chip-link" data-bk-slot-link="' + esc(s.id) + '" aria-label="' +
+        esc(s.private ? L("Lien privé du créneau de " + label, "Private link for the " + label + " slot", "Privélink van het moment van " + label)
+          : L("Créneau privé : lien pour un client, " + label, "Private slot: link for a client, " + label, "Privémoment: link voor een klant, " + label)) +
+        '" title="' + (s.private ? L("Lien privé", "Private link", "Privélink") : L("Créneau privé, à envoyer à un client", "Private slot, to send to a client", "Privémoment, om naar een klant te sturen")) + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>' +
+        '<button type="button" class="ad-bk-chip-book" data-bk-slot-book="' + esc(s.id) + '" aria-label="' + esc(L("Réserver le créneau de " + label + " pour un client", "Book the " + label + " slot for a client", "Het moment van " + label + " boeken voor een klant")) + '" title="' + L("Réserver pour un client", "Book for a client", "Boeken voor een klant") + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
+        '<button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="' + esc(deleteLabel) + '">×</button></li>';
     }).join("") + "</ul></div>";
   }
 
@@ -9013,24 +9280,26 @@
     var offer = data.offers.filter(function (o) { return o.id === slot.offerId; })[0] || { title: "", tiers: [], durationMin: 0 };
     var tiers = offer.tiers || [];
     return '<form id="ad-bk-book" class="ad-bk-book" novalidate>' +
-      '<div class="ad-bk-book-head"><h4>Réserver pour un client</h4>' +
-      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + " à " + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
+      '<div class="ad-bk-book-head"><h4>' + L("Réserver pour un client", "Book for a client", "Boeken voor een klant") + "</h4>" +
+      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + L(" à ", " at ", " om ") + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
       (offer.durationMin ? " (" + esc(durationText(offer.durationMin)) + ")" : "") + "</p></div>" +
       '<div data-cpick="bk"></div>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Client</span><input name="name" maxlength="100" required placeholder="ex. Camille Dubois" autocomplete="off" /></label>' +
-      '<label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" required placeholder="camille@exemple.be" autocomplete="off" /></label>' +
-      '<label class="ad-field"><span>Téléphone <em>(facultatif)</em></span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="name" maxlength="100" required placeholder="' + L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters") + '" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" required placeholder="' + L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be") + '" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif)</em>", "Phone <em>(optional)</em>", "Telefoon <em>(optioneel)</em>") + '</span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
       "</div>" +
       (tiers.length
-        ? '<label class="ad-field"><span>Tarif</span><select name="tier">' + tiers.map(function (t, i) {
-            return '<option value="' + i + '">' + esc(t.photos + " photo" + (t.photos > 1 ? "s" : "") + (t.label ? " — " + t.label : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+        ? '<label class="ad-field"><span>' + L("Tarif", "Price", "Tarief") + '</span><select name="tier">' + tiers.map(function (t, i) {
+            return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " — " + t.label : "") + " · " + formatEuros(t.priceCents)) + "</option>";
           }).join("") + "</select></label>"
         : "") +
-      '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>Envoyer la confirmation au client <em>(e-mail avec l\'invitation pour son agenda, et un rappel la veille)</em></span></label>' +
-      '<p class="ad-hint">Pas d\'acompte en ligne : à régler avec vous, ou par une facture (onglet Facturation).</p>' +
-      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Réserver ce créneau</button>' +
-      '<button type="button" class="ad-btn" id="ad-bk-book-cancel">Annuler</button></div></form>';
+      '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>' + L("Envoyer la confirmation au client <em>(e-mail avec l'invitation pour son agenda, et un rappel la veille)</em>",
+        "Send the confirmation to the client <em>(email with the calendar invitation, and a reminder the day before)</em>",
+        "De bevestiging naar de klant sturen <em>(e-mail met de uitnodiging voor de agenda, en een herinnering de dag ervoor)</em>") + "</span></label>" +
+      '<p class="ad-hint">' + L("Pas d'acompte en ligne : à régler avec vous, ou par une facture (onglet Facturation).", "No online deposit: to be settled with you, or by invoice (Billing tab).", "Geen online voorschot: te regelen met jou, of via een factuur (tabblad Facturatie).") + "</p>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Réserver ce créneau", "Book this slot", "Dit moment boeken") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-bk-book-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
   }
 
   /* ---------- Où vos clients réservent : page seule, mini-site, partage ---------- */
@@ -9051,7 +9320,7 @@
 
   function bookingButtonCode(url) {
     return '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;border-radius:999px;' +
-      'background:#a46a57;color:#ffffff;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;text-decoration:none">Réserver une séance</a>';
+      'background:#a46a57;color:#ffffff;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;text-decoration:none">' + L("Réserver une séance", "Book a session", "Een shoot boeken") + "</a>";
   }
   function bookingEmbedCode(page) {
     return '<div data-holypixx-reservation="' + page.handle + '"></div>\n<script src="' + page.scriptUrl + '" async></' + 'script>';
@@ -9068,37 +9337,47 @@
     var editableAddress = !published;
     var copyRow = function (id, value, label) {
       return '<div class="ad-bk-link-row"><input class="ad-bk-link-url" id="' + id + '" readonly value="' + esc(value) + '" aria-label="' + esc(label) + '" />' +
-        '<button type="button" class="ad-btn" data-copy="' + id + '">Copier</button></div>';
+        '<button type="button" class="ad-btn" data-copy="' + id + '">' + L("Copier", "Copy", "Kopiëren") + "</button></div>";
     };
-    return '<section id="ad-bk-share"><div class="ad-section-header"><h3>Où vos clients réservent</h3></div>' +
-      '<p class="ad-hint">Votre agenda peut vivre sur votre mini-site, sur une page de réservation à part (sans mini-site : idéale si vous avez déjà votre propre site), ou les deux.</p>' +
+    return '<section id="ad-bk-share"><div class="ad-section-header"><h3>' + L("Où vos clients réservent", "Where your clients book", "Waar je klanten boeken") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Votre agenda peut vivre sur votre mini-site, sur une page de réservation à part (sans mini-site : idéale si vous avez déjà votre propre site), ou les deux.",
+        "Your calendar can live on your mini-site, on a separate booking page (no mini-site needed: ideal if you already have your own website), or both.",
+        "Je agenda kan op je minisite staan, op een aparte boekingspagina (zonder minisite: ideaal als je al een eigen website hebt), of op allebei.") + "</p>" +
       '<form id="ad-bk-share-form" class="ad-bk-share-form" novalidate>' +
-      '<label class="ad-toggle"><input type="checkbox" name="enabled"' + (page.enabled ? " checked" : "") + ' /><span><strong>Page de réservation</strong> — un lien à partager, un bouton ou l\'agenda à intégrer sur votre site</span></label>' +
-      '<label class="ad-toggle"><input type="checkbox" name="onSite"' + (page.onSite && published ? " checked" : "") + (published ? "" : " disabled") + ' /><span><strong>Mini-site</strong> — la section « Réserver » de votre portfolio' +
-      (published ? "" : ' <em>(mini-site pas encore publié)</em>') + "</span></label>" +
-      (!bookingOpen(data) ? '<p class="ad-banner ad-banner-muted">Pour l\'instant, personne ne peut réserver en ligne.</p>' : "") +
+      '<label class="ad-toggle"><input type="checkbox" name="enabled"' + (page.enabled ? " checked" : "") + " /><span>" +
+      L("<strong>Page de réservation</strong> — un lien à partager, un bouton ou l'agenda à intégrer sur votre site",
+        "<strong>Booking page</strong> — a link to share, a button or the calendar to embed in your website",
+        "<strong>Boekingspagina</strong> — een link om te delen, een knop of de agenda om in je website in te bouwen") + "</span></label>" +
+      '<label class="ad-toggle"><input type="checkbox" name="onSite"' + (page.onSite && published ? " checked" : "") + (published ? "" : " disabled") + " /><span>" +
+      L("<strong>Mini-site</strong> — la section « Réserver » de votre portfolio", "<strong>Mini-site</strong> — the booking section of your portfolio", "<strong>Minisite</strong> — het boekingsgedeelte van je portfolio") +
+      (published ? "" : " <em>" + L("(mini-site pas encore publié)", "(mini-site not published yet)", "(minisite nog niet gepubliceerd)") + "</em>") + "</span></label>" +
+      (!bookingOpen(data) ? '<p class="ad-banner ad-banner-muted">' + L("Pour l'instant, personne ne peut réserver en ligne.", "For now, nobody can book online.", "Voorlopig kan niemand online boeken.") + "</p>" : "") +
       (page.enabled
         ? '<div class="ad-bk-share-grid"><div class="ad-bk-share-main">' +
-          '<h4>Votre lien</h4>' + copyRow("ad-bk-share-url", page.url, "Lien de votre page de réservation") +
-          '<p class="ad-bk-share-actions"><a class="ad-link-btn" href="' + esc(page.url) + '" target="_blank" rel="noopener">Ouvrir la page</a></p>' +
-          '<h4>Sur votre site</h4>' +
-          '<p class="ad-hint">Un bouton qui ouvre votre page de réservation :</p>' +
-          copyRow("ad-bk-share-button", bookingButtonCode(page.url), "Code du bouton") +
-          '<p class="ad-hint">Ou votre agenda directement dans une page de votre site (WordPress, Wix, Squarespace… : un bloc « HTML personnalisé » ou « Code ») :</p>' +
-          copyRow("ad-bk-share-embed", bookingEmbedCode(page), "Code de l\'agenda intégré") +
+          "<h4>" + L("Votre lien", "Your link", "Je link") + "</h4>" + copyRow("ad-bk-share-url", page.url, L("Lien de votre page de réservation", "Link to your booking page", "Link naar je boekingspagina")) +
+          '<p class="ad-bk-share-actions"><a class="ad-link-btn" href="' + esc(page.url) + '" target="_blank" rel="noopener">' + L("Ouvrir la page", "Open the page", "Pagina openen") + "</a></p>" +
+          "<h4>" + L("Sur votre site", "On your website", "Op je website") + "</h4>" +
+          '<p class="ad-hint">' + L("Un bouton qui ouvre votre page de réservation :", "A button that opens your booking page:", "Een knop die je boekingspagina opent:") + "</p>" +
+          copyRow("ad-bk-share-button", bookingButtonCode(page.url), L("Code du bouton", "Button code", "Code van de knop")) +
+          '<p class="ad-hint">' + L("Ou votre agenda directement dans une page de votre site (WordPress, Wix, Squarespace… : un bloc « HTML personnalisé » ou « Code ») :",
+            "Or your calendar right inside a page of your website (WordPress, Wix, Squarespace…: a “Custom HTML” or “Code” block):",
+            "Of je agenda rechtstreeks in een pagina van je website (WordPress, Wix, Squarespace…: een blok “Aangepaste HTML” of “Code”):") + "</p>" +
+          copyRow("ad-bk-share-embed", bookingEmbedCode(page), L("Code de l'agenda intégré", "Embedded calendar code", "Code van de ingebouwde agenda")) +
           "</div>" +
-          (page.qr ? '<div class="ad-bk-share-qr"><div class="ad-bk-qr" aria-label="QR code de votre page de réservation" role="img">' + qrSvgString(page.qr) + "</div>" +
-            '<button type="button" class="ad-link-btn" id="ad-bk-qr-download">Télécharger le QR code</button><p class="ad-hint">Pour vos cartes de visite, flyers et réseaux.</p></div>' : "") +
+          (page.qr ? '<div class="ad-bk-share-qr"><div class="ad-bk-qr" aria-label="' + L("QR code de votre page de réservation", "QR code for your booking page", "QR-code van je boekingspagina") + '" role="img">' + qrSvgString(page.qr) + "</div>" +
+            '<button type="button" class="ad-link-btn" id="ad-bk-qr-download">' + L("Télécharger le QR code", "Download the QR code", "QR-code downloaden") + '</button><p class="ad-hint">' +
+            L("Pour vos cartes de visite, flyers et réseaux.", "For your business cards, flyers and social media.", "Voor je visitekaartjes, flyers en sociale media.") + "</p></div>" : "") +
           "</div>" +
-          '<details class="ad-advanced"' + (page.hasAddress ? "" : " open") + '><summary>Adresse, site et téléphone</summary>' +
+          '<details class="ad-advanced"' + (page.hasAddress ? "" : " open") + "><summary>" + L("Adresse, site et téléphone", "Address, website and phone", "Adres, website en telefoon") + "</summary>" +
           (editableAddress
-            ? '<label class="ad-field"><span>Identifiant de la page <em>(dans le lien : …?s=identifiant)</em></span><div class="ad-subdomain-row"><span class="ad-subdomain-suffix">?s=</span><input name="handle" maxlength="30" value="' + esc(page.handle) + '" autocapitalize="off" autocomplete="off" spellcheck="false" /></div></label>'
-            : '<p class="ad-hint">L\'adresse est celle de votre mini-site (<strong>' + esc(page.handle) + "</strong>) : elle se change dans l\'onglet Portfolio.</p>") +
+            ? '<label class="ad-field"><span>' + L("Identifiant de la page <em>(dans le lien : …?s=identifiant)</em>", "Page name <em>(in the link: …?s=name)</em>", "Naam van de pagina <em>(in de link: …?s=naam)</em>") + '</span><div class="ad-subdomain-row"><span class="ad-subdomain-suffix">?s=</span><input name="handle" maxlength="30" value="' + esc(page.handle) + '" autocapitalize="off" autocomplete="off" spellcheck="false" /></div></label>'
+            : '<p class="ad-hint">' + L("L'adresse est celle de votre mini-site (", "The address is your mini-site's (", "Het adres is dat van je minisite (") + "<strong>" + esc(page.handle) + "</strong>" +
+              L(") : elle se change dans l'onglet Portfolio.", "): change it in the Portfolio tab.", "): je wijzigt het in het tabblad Portfolio.") + "</p>") +
           '<div class="ad-field-row">' +
-          '<label class="ad-field"><span>Votre site <em>(lien « Retour au site »)</em></span><input name="website" type="url" maxlength="200" placeholder="https://www.monstudio.be" value="' + esc(page.website) + '" /></label>' +
-          '<label class="ad-field"><span>Téléphone <em>(affiché)</em></span><input name="phone" type="tel" maxlength="30" value="' + esc(page.phone) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Votre site <em>(lien « Retour au site »)</em>", "Your website <em>(“Back to website” link)</em>", "Je website <em>(link “Terug naar de website”)</em>") + '</span><input name="website" type="url" maxlength="200" placeholder="' + L("https://www.monstudio.be", "https://www.mystudio.com", "https://www.mijnstudio.be") + '" value="' + esc(page.website) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Téléphone <em>(affiché)</em>", "Phone <em>(shown)</em>", "Telefoon <em>(zichtbaar)</em>") + '</span><input name="phone" type="tel" maxlength="30" value="' + esc(page.phone) + '" /></label>' +
           "</div>" +
-          '<button type="submit" class="ad-btn">Enregistrer</button></details>'
+          '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button></details>"
         : "") +
       "</form></section>";
   }
@@ -9118,21 +9397,25 @@
       });
     }
     form.elements.enabled.addEventListener("change", function () {
-      save({}, form.elements.enabled.checked ? "Page de réservation ouverte : partagez son lien." : "Page de réservation fermée.");
+      save({}, form.elements.enabled.checked
+        ? L("Page de réservation ouverte : partagez son lien.", "Booking page open: share its link.", "Boekingspagina geopend: deel de link.")
+        : L("Page de réservation fermée.", "Booking page closed.", "Boekingspagina gesloten."));
     });
     form.elements.onSite.addEventListener("change", function () {
-      save({}, form.elements.onSite.checked ? "Réservation affichée sur votre mini-site." : "Réservation retirée de votre mini-site.");
+      save({}, form.elements.onSite.checked
+        ? L("Réservation affichée sur votre mini-site.", "Booking shown on your mini-site.", "Boeken staat nu op je minisite.")
+        : L("Réservation retirée de votre mini-site.", "Booking removed from your mini-site.", "Boeken is van je minisite gehaald."));
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var extra = { website: form.elements.website.value.trim(), phone: form.elements.phone.value.trim() };
       if (form.elements.handle) extra.handle = form.elements.handle.value.trim().toLowerCase();
-      save(extra, "Page de réservation enregistrée.");
+      save(extra, L("Page de réservation enregistrée.", "Booking page saved.", "Boekingspagina opgeslagen."));
     });
     form.querySelectorAll("[data-copy]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var input = document.getElementById(btn.getAttribute("data-copy"));
-        var done = function () { toast("Copié."); };
+        var done = function () { toast(L("Copié.", "Copied.", "Gekopieerd.")); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(input.value).then(done, function () { input.select(); document.execCommand("copy"); done(); });
         } else { input.select(); document.execCommand("copy"); done(); }
@@ -9160,35 +9443,39 @@
     var offer = data.offers.filter(function (o) { return o.id === slot.offerId; })[0] || { title: "", durationMin: 0 };
     var published = bookingOpen(data);
     return '<form id="ad-bk-link" class="ad-bk-book" novalidate>' +
-      '<div class="ad-bk-book-head"><h4>Créneau privé</h4>' +
-      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + " à " + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
+      '<div class="ad-bk-book-head"><h4>' + L("Créneau privé", "Private slot", "Privémoment") + "</h4>" +
+      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + L(" à ", " at ", " om ") + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
       (offer.durationMin ? " (" + esc(durationText(offer.durationMin)) + ")" : "") + "</p></div>" +
-      '<p class="ad-hint">Invisible sur votre mini-site : seul le client qui a le lien peut le réserver. Il choisit son tarif et règle l\'acompte comme d\'habitude.' +
-      (offer.active === false ? " La formule n\'est pas proposée sur votre mini-site, mais elle reste réservable par ce lien." : "") + "</p>" +
-      (published ? "" : '<p class="ad-banner ad-banner-muted">Ouvrez d\'abord votre page de réservation (en bas de cette page) ou publiez votre mini-site : c\'est là que le lien mène.</p>') +
-      '<div class="ad-bk-link-row"><input class="ad-bk-link-url" readonly value="' + esc(slot.privateUrl) + '" aria-label="Lien privé du créneau" />' +
-      '<button type="button" class="ad-btn" id="ad-bk-link-copy">Copier le lien</button></div>' +
-      '<h5 class="ad-bk-link-sub">Envoyer le lien par e-mail</h5>' +
+      '<p class="ad-hint">' + L("Invisible sur votre mini-site : seul le client qui a le lien peut le réserver. Il choisit son tarif et règle l'acompte comme d'habitude.",
+        "Hidden on your mini-site: only the client who has the link can book it. They choose their price and pay the deposit as usual.",
+        "Onzichtbaar op je minisite: alleen de klant met de link kan het boeken. De klant kiest het tarief en betaalt het voorschot zoals gewoonlijk.") +
+      (offer.active === false ? L(" La formule n'est pas proposée sur votre mini-site, mais elle reste réservable par ce lien.", " The session type is not offered on your mini-site, but it can still be booked through this link.", " De soort shoot wordt niet aangeboden op je minisite, maar blijft te boeken via deze link.") : "") + "</p>" +
+      (published ? "" : '<p class="ad-banner ad-banner-muted">' + L("Ouvrez d'abord votre page de réservation (en bas de cette page) ou publiez votre mini-site : c'est là que le lien mène.",
+        "First open your booking page (at the bottom of this page) or publish your mini-site: that is where the link leads.",
+        "Open eerst je boekingspagina (onderaan deze pagina) of publiceer je minisite: daar leidt de link naartoe.") + "</p>") +
+      '<div class="ad-bk-link-row"><input class="ad-bk-link-url" readonly value="' + esc(slot.privateUrl) + '" aria-label="' + L("Lien privé du créneau", "Private link for the slot", "Privélink van het moment") + '" />' +
+      '<button type="button" class="ad-btn" id="ad-bk-link-copy">' + L("Copier le lien", "Copy the link", "Link kopiëren") + "</button></div>" +
+      '<h5 class="ad-bk-link-sub">' + L("Envoyer le lien par e-mail", "Send the link by email", "De link per e-mail versturen") + "</h5>" +
       '<div data-cpick="link"></div>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Client <em>(facultatif)</em></span><input name="name" maxlength="100" placeholder="ex. Camille Dubois" autocomplete="off" value="' + esc(slot.privateName) + '" /></label>' +
-      '<label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" placeholder="camille@exemple.be" autocomplete="off" value="' + esc(slot.privateEmail) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Client <em>(facultatif)</em>", "Client <em>(optional)</em>", "Klant <em>(optioneel)</em>") + '</span><input name="name" maxlength="100" placeholder="' + L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters") + '" autocomplete="off" value="' + esc(slot.privateName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" placeholder="' + L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be") + '" autocomplete="off" value="' + esc(slot.privateEmail) + '" /></label>' +
       "</div>" +
-      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary"' + (published ? "" : " disabled") + ">Envoyer le lien</button>" +
-      '<button type="button" class="ad-btn" id="ad-bk-link-close">Fermer</button>' +
-      '<span class="ad-bk-link-more"><button type="button" class="ad-link-btn" id="ad-bk-link-renew">Nouveau lien</button>' +
-      '<button type="button" class="ad-link-btn" id="ad-bk-link-public">Rendre public</button></span></div></form>';
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary"' + (published ? "" : " disabled") + ">" + L("Envoyer le lien", "Send the link", "Link versturen") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-bk-link-close">' + L("Fermer", "Close", "Sluiten") + "</button>" +
+      '<span class="ad-bk-link-more"><button type="button" class="ad-link-btn" id="ad-bk-link-renew">' + L("Nouveau lien", "New link", "Nieuwe link") + "</button>" +
+      '<button type="button" class="ad-link-btn" id="ad-bk-link-public">' + L("Rendre public", "Make public", "Openbaar maken") + "</button></span></div></form>";
   }
 
   async function renderBooking(skipHash) {
     if (!skipHash && location.hash !== "#/reservations") history.pushState(null, "", "#/reservations");
     setActiveTab("booking");
-    if (!bookingState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!bookingState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/booking");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Réservations indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Réservations indisponibles", "Bookings unavailable", "Boekingen niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/reservations") return;
@@ -9206,51 +9493,66 @@
     }).reverse();
     var todo = followUpCounts(upcoming, toFinish, data);
     var todoParts = [];
-    if (todo.contract) todoParts.push(todo.contract + " contrat" + (todo.contract > 1 ? "s" : "") + " à envoyer");
-    if (todo.waiting) todoParts.push(todo.waiting + " en attente de signature");
-    if (todo.prep) todoParts.push(todo.prep + " liste" + (todo.prep > 1 ? "s" : "") + " récapitulative" + (todo.prep > 1 ? "s" : ""));
-    if (todo.gallery) todoParts.push(todo.gallery + " galerie" + (todo.gallery > 1 ? "s" : "") + " à envoyer ou livrer");
+    if (todo.contract) todoParts.push(L(todo.contract + " contrat" + (todo.contract > 1 ? "s" : "") + " à envoyer",
+      todo.contract + " contract" + (todo.contract > 1 ? "s" : "") + " to send", todo.contract + (todo.contract > 1 ? " contracten" : " contract") + " te versturen"));
+    if (todo.waiting) todoParts.push(L(todo.waiting + " en attente de signature", todo.waiting + " waiting for a signature", todo.waiting + " wacht" + (todo.waiting > 1 ? "en" : "") + " op een handtekening"));
+    if (todo.prep) todoParts.push(L(todo.prep + " liste" + (todo.prep > 1 ? "s" : "") + " récapitulative" + (todo.prep > 1 ? "s" : ""),
+      todo.prep + " prep list" + (todo.prep > 1 ? "s" : ""), todo.prep + (todo.prep > 1 ? " voorbereidingslijsten" : " voorbereidingslijst")));
+    if (todo.gallery) todoParts.push(L(todo.gallery + " galerie" + (todo.gallery > 1 ? "s" : "") + " à envoyer ou livrer",
+      todo.gallery + " galler" + (todo.gallery > 1 ? "ies" : "y") + " to send or deliver", todo.gallery + (todo.gallery > 1 ? " galerijen" : " galerij") + " te versturen of te leveren"));
     var freeSlots = data.slots.filter(function (s) { return !s.bookingId && s.startsAt > nowTs; }).length;
     var depositsAhead = upcoming.filter(function (b) { return b.status === "confirmed"; })
       .reduce(function (sum, b) { return sum + b.depositCents; }, 0);
 
     var notices = "";
     if (!data.enabled) {
-      notices += '<p class="ad-banner ad-banner-muted">La réservation en ligne est incluse dans la formule Pro. ' +
-        '<button type="button" class="ad-link-btn" data-bk-goto="subscription">Voir les formules</button></p>';
+      notices += '<p class="ad-banner ad-banner-muted">' + L("La réservation en ligne est incluse dans la formule Pro. ", "Online booking is included in the Pro plan. ", "Online boeken zit in de formule Pro. ") +
+        '<button type="button" class="ad-link-btn" data-bk-goto="subscription">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button></p>";
     } else {
       if (!bookingOpen(data)) {
-        notices += '<p class="ad-banner ad-banner-muted">Vos clients ne peuvent pas encore réserver en ligne : ouvrez votre page de réservation (sans mini-site, ci-dessous), ou publiez votre mini-site. ' +
-          '<button type="button" class="ad-link-btn" data-bk-goto="share">Où vos clients réservent</button></p>';
+        notices += '<p class="ad-banner ad-banner-muted">' + L("Vos clients ne peuvent pas encore réserver en ligne : ouvrez votre page de réservation (sans mini-site, ci-dessous), ou publiez votre mini-site. ",
+          "Your clients can't book online yet: open your booking page (no mini-site needed, below), or publish your mini-site. ",
+          "Je klanten kunnen nog niet online boeken: open je boekingspagina (zonder minisite, hieronder), of publiceer je minisite. ") +
+          '<button type="button" class="ad-link-btn" data-bk-goto="share">' + L("Où vos clients réservent", "Where your clients book", "Waar je klanten boeken") + "</button></p>";
       }
       if (!data.stripeReady && data.offers.some(function (o) { return o.depositCents > 0; })) {
-        notices += '<p class="ad-banner ad-banner-muted">Les formules avec acompte seront proposées dès que le paiement en ligne sera activé. Celles sans acompte sont déjà réservables. ' +
-          '<button type="button" class="ad-link-btn" data-bk-goto="billing">Onglet Facturation</button></p>';
+        notices += '<p class="ad-banner ad-banner-muted">' + L("Les formules avec acompte seront proposées dès que le paiement en ligne sera activé. Celles sans acompte sont déjà réservables. ",
+          "Session types with a deposit will be offered as soon as online payment is turned on. Those without a deposit can already be booked. ",
+          "Soorten shoots met voorschot worden aangeboden zodra online betalen aanstaat. Die zonder voorschot zijn al te boeken. ") +
+          '<button type="button" class="ad-link-btn" data-bk-goto="billing">' + L("Onglet Facturation", "Billing tab", "Tabblad Facturatie") + "</button></p>";
       }
     }
 
+    var upcomingLabel = L("Séances à venir", "Upcoming sessions", "Komende shoots");
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Réservations</h2>' +
-      '<p class="ad-hint">Vos clients choisissent un créneau sur votre page de réservation ou votre mini-site, et règlent l\'acompte en ligne ; vous recevez la réservation par e-mail, avec l\'invitation pour votre agenda.</p></div>' +
-      (bookingEntry(data) ? '<a class="ad-btn" href="' + esc(bookingEntry(data)) + '" target="_blank" rel="noopener">Voir la page de réservation</a>' : "") +
+      '<header class="ad-detail-header"><div><h2>' + L("Réservations", "Bookings", "Boekingen") + "</h2>" +
+      '<p class="ad-hint">' + L("Vos clients choisissent un créneau sur votre page de réservation ou votre mini-site, et règlent l'acompte en ligne ; vous recevez la réservation par e-mail, avec l'invitation pour votre agenda.",
+        "Your clients choose a slot on your booking page or your mini-site, and pay the deposit online; you receive the booking by email, with the invitation for your calendar.",
+        "Je klanten kiezen een moment op je boekingspagina of je minisite en betalen het voorschot online; je ontvangt de boeking per e-mail, met de uitnodiging voor je agenda.") + "</p></div>" +
+      (bookingEntry(data) ? '<a class="ad-btn" href="' + esc(bookingEntry(data)) + '" target="_blank" rel="noopener">' + L("Voir la page de réservation", "View the booking page", "Boekingspagina bekijken") + "</a>" : "") +
       "</header>" +
       notices +
       (data.enabled
         ? '<div class="ad-stats">' +
-          salesStatHtml("Séances à venir", String(upcoming.filter(function (b) { return b.status === "confirmed"; }).length), "") +
-          salesStatHtml("Créneaux libres", String(freeSlots), "") +
-          salesStatHtml("Acomptes encaissés", depositsAhead ? formatEuros(depositsAhead) : "—", "Séances à venir") +
+          salesStatHtml(upcomingLabel, String(upcoming.filter(function (b) { return b.status === "confirmed"; }).length), "") +
+          salesStatHtml(L("Créneaux libres", "Free slots", "Vrije momenten"), String(freeSlots), "") +
+          salesStatHtml(L("Acomptes encaissés", "Deposits received", "Ontvangen voorschotten"), depositsAhead ? formatEuros(depositsAhead) : "—", upcomingLabel) +
           "</div>" +
-          (todoParts.length ? '<p class="ad-flow-todo"><strong>À faire</strong> ' + esc(todoParts.join(" · ")) + "</p>" : "") +
-          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>Prochaines séances</h3></div>' +
-          (upcoming.length ? sessionsHtml(upcoming, data, true) : '<p class="ad-hint">Aucune séance réservée pour l\'instant. Ouvrez des créneaux ci-dessous : ils apparaissent aussitôt sur votre mini-site.</p>') +
+          (todoParts.length ? '<p class="ad-flow-todo"><strong>' + L("À faire", "To do", "Te doen") + "</strong> " + esc(todoParts.join(" · ")) + "</p>" : "") +
+          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3></div>" +
+          (upcoming.length ? sessionsHtml(upcoming, data, true) : '<p class="ad-hint">' + L("Aucune séance réservée pour l'instant. Ouvrez des créneaux ci-dessous : ils apparaissent aussitôt sur votre mini-site.",
+            "No sessions booked yet. Open slots below: they show up straight away on your mini-site.",
+            "Nog geen shoots geboekt. Open hieronder momenten: ze verschijnen meteen op je minisite.") + "</p>") +
           "</section>" +
           (toFinish.length
-            ? '<section id="ad-bk-finish"><div class="ad-section-header"><h3>Séances à finaliser</h3></div>' +
-              '<p class="ad-hint">Séances passées dont les photos ne sont pas encore livrées : créez la galerie, ajoutez les photos, envoyez-la d\'un clic.</p>' +
+            ? '<section id="ad-bk-finish"><div class="ad-section-header"><h3>' + L("Séances à finaliser", "Sessions to finish", "Shoots om af te ronden") + "</h3></div>" +
+              '<p class="ad-hint">' + L("Séances passées dont les photos ne sont pas encore livrées : créez la galerie, ajoutez les photos, envoyez-la d'un clic.",
+                "Past sessions whose photos are not delivered yet: create the gallery, add the photos, send it in one click.",
+                "Voorbije shoots waarvan de foto's nog niet geleverd zijn: maak de galerij aan, voeg de foto's toe, verstuur ze met één klik.") + "</p>" +
               sessionsHtml(toFinish, data, false) + "</section>"
             : "") +
-          (past.length ? '<details class="ad-advanced ad-bk-past" id="ad-bk-past"' + (bookingState.pastOpen ? " open" : "") + '><summary>Séances passées et annulées (' + past.length + ")</summary>" + sessionsHtml(past, data, false) + "</details>" : "") +
+          (past.length ? '<details class="ad-advanced ad-bk-past" id="ad-bk-past"' + (bookingState.pastOpen ? " open" : "") + "><summary>" +
+            L("Séances passées et annulées (", "Past and cancelled sessions (", "Voorbije en geannuleerde shoots (") + past.length + ")</summary>" + sessionsHtml(past, data, false) + "</details>" : "") +
           offersSectionHtml(data) +
           slotsSectionHtml(data) +
           shareSectionHtml(data)
@@ -9295,7 +9597,7 @@
         var tieredMode = offerForm.querySelector('[data-bk-pricing="tiers"]').getAttribute("aria-pressed") === "true";
         var priceCents = tieredMode ? 0 : bookingCents(f.price.value);
         var depositCents = bookingCents(f.deposit.value);
-        if (isNaN(priceCents) || isNaN(depositCents)) { toast("Montant illisible : écrivez par exemple 30 ou 30,50.", true); return; }
+        if (isNaN(priceCents) || isNaN(depositCents)) { toast(L("Montant illisible : écrivez par exemple 30 ou 30,50.", "Unreadable amount: write for example 30 or 30.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 30 of 30,50."), true); return; }
         // Plusieurs tarifs : les lignes laissées vides sont ignorées.
         var tiers = [];
         if (tieredMode) {
@@ -9307,14 +9609,14 @@
             if (!label && !photosRaw && !priceRaw) return;
             var photos = Number(photosRaw);
             var cents = bookingCents(priceRaw);
-            if (!problem && !(Number.isInteger(photos) && photos >= 1)) problem = "Indiquez le nombre de photos de chaque tarif.";
-            if (!problem && (isNaN(cents) || cents < 100)) problem = "Indiquez le prix de chaque tarif, par exemple 120 ou 120,50.";
+            if (!problem && !(Number.isInteger(photos) && photos >= 1)) problem = L("Indiquez le nombre de photos de chaque tarif.", "Enter the number of photos for each price.", "Vul voor elk tarief het aantal foto's in.");
+            if (!problem && (isNaN(cents) || cents < 100)) problem = L("Indiquez le prix de chaque tarif, par exemple 120 ou 120,50.", "Enter the amount for each price, for example 120 or 120.50.", "Vul voor elk tarief het bedrag in, bijvoorbeeld 120 of 120,50.");
             tiers.push({ label: label, photos: photos, priceCents: cents });
           });
           if (problem) { toast(problem, true); return; }
-          if (!tiers.length) { toast("Ajoutez au moins un tarif, ou choisissez « Prix unique ».", true); return; }
+          if (!tiers.length) { toast(L("Ajoutez au moins un tarif, ou choisissez « Prix unique ».", "Add at least one price, or choose “Single price”.", "Voeg minstens één tarief toe, of kies “Eén prijs”."), true); return; }
         }
-        if (offerForm.getAttribute("data-uploading")) { toast("L'image est encore en cours d'envoi.", true); return; }
+        if (offerForm.getAttribute("data-uploading")) { toast(L("L'image est encore en cours d'envoi.", "The image is still uploading.", "De afbeelding wordt nog geüpload."), true); return; }
         var body = {
           title: f.title.value, durationMin: Number(f.durationMin.value), priceCents: priceCents, depositCents: depositCents,
           tiers: tiers, location: f.location.value, description: f.description.value,
@@ -9325,8 +9627,9 @@
         var editing = bookingState.editingOfferId;
         var saved = body.saveTemplate;
         var ok = await bookingCall("POST", editing ? "/offers/" + encodeURIComponent(editing) : "/offers", body, function (res) {
-          if (res.templateError) return res.templateError;
-          return (editing ? "Formule enregistrée" : "Formule ajoutée") + (saved ? " et prestation sauvegardée." : ".");
+          if (res.templateError) return serverText(res.templateError);
+          return (editing ? L("Formule enregistrée", "Session type saved", "Soort shoot opgeslagen") : L("Formule ajoutée", "Session type added", "Soort shoot toegevoegd")) +
+            (saved ? L(" et prestation sauvegardée.", " and service saved.", " en dienst bewaard.") : ".");
         });
         if (ok) {
           bookingState.editingOfferId = "";
@@ -9393,9 +9696,11 @@
       btn.addEventListener("click", function () {
         var id = btn.getAttribute("data-bk-template-delete");
         var t = (data.templates || []).filter(function (x) { return x.id === id; })[0];
-        confirmAction("Supprimer la prestation enregistrée « " + t.title + " » ? Les formules déjà en ligne ne changent pas.", function () {
+        confirmAction(L("Supprimer la prestation enregistrée « " + t.title + " » ? Les formules déjà en ligne ne changent pas.",
+          "Delete the saved service “" + t.title + "”? Session types already online don't change.",
+          "De opgeslagen dienst “" + t.title + "” verwijderen? Soorten shoots die al online staan, veranderen niet."), function () {
           if (bookingState.draft && bookingState.draft.id === id) bookingState.draft = null;
-          bookingCall("DELETE", "/templates/" + encodeURIComponent(id), null, "Prestation supprimée.");
+          bookingCall("DELETE", "/templates/" + encodeURIComponent(id), null, L("Prestation supprimée.", "Service deleted.", "Dienst verwijderd."));
         });
       });
     });
@@ -9418,16 +9723,16 @@
         file.addEventListener("change", async function () {
           var chosen = file.files && file.files[0];
           if (!chosen) return;
-          if (chosen.size > 40 * 1024 * 1024) { toast("Image trop lourde (40 Mo maximum).", true); return; }
+          if (chosen.size > 40 * 1024 * 1024) { toast(L("Image trop lourde (40 Mo maximum).", "Image too large (40 MB maximum).", "Afbeelding te groot (maximaal 40 MB)."), true); return; }
           var body = new FormData();
           body.append("file", chosen);
           offerForm.setAttribute("data-uploading", "1");
           imageBox.classList.add("ad-bk-image-busy");
-          imageBox.querySelector(".ad-bk-image-preview").innerHTML = "<span>Envoi…</span>";
+          imageBox.querySelector(".ad-bk-image-preview").innerHTML = "<span>" + L("Envoi…", "Uploading…", "Uploaden…") + "</span>";
           try {
             var response = await fetch("/local/booking/images", { method: "POST", body: body });
             var result = await response.json().catch(function () { return {}; });
-            if (!response.ok) throw new Error(result.error || "L'image n'a pas pu être envoyée.");
+            if (!response.ok) throw new Error(serverText(result.error) || L("L'image n'a pas pu être envoyée.", "The image could not be uploaded.", "De afbeelding kon niet worden geüpload."));
             offerForm.removeAttribute("data-uploading");
             setImage(result.imageId);
           } catch (err) {
@@ -9444,7 +9749,9 @@
       var id = row.getAttribute("data-offer-id");
       row.querySelector("[data-bk-active]").addEventListener("change", function (e) {
         bookingCall("POST", "/offers/" + encodeURIComponent(id), { active: e.target.checked },
-          e.target.checked ? "Formule proposée sur votre mini-site." : "Formule retirée de votre mini-site.");
+          e.target.checked
+            ? L("Formule proposée sur votre mini-site.", "Session type offered on your mini-site.", "Soort shoot aangeboden op je minisite.")
+            : L("Formule retirée de votre mini-site.", "Session type removed from your mini-site.", "Soort shoot van je minisite gehaald."));
       });
       // Ouvrir des créneaux pour cette séance : le formulaire, déjà réglé.
       row.querySelector("[data-bk-open-slots]").addEventListener("click", function () {
@@ -9461,8 +9768,9 @@
       });
       row.querySelector("[data-bk-delete]").addEventListener("click", function () {
         var offer = data.offers.filter(function (o) { return o.id === id; })[0];
-        confirmAction("Supprimer la formule « " + offer.title + " » et ses créneaux libres ?", function () {
-          bookingCall("DELETE", "/offers/" + encodeURIComponent(id), null, "Formule supprimée.");
+        confirmAction(L("Supprimer la formule « " + offer.title + " » et ses créneaux libres ?", "Delete the session type “" + offer.title + "” and its free slots?",
+          "De soort shoot “" + offer.title + "” en de vrije momenten ervan verwijderen?"), function () {
+          bookingCall("DELETE", "/offers/" + encodeURIComponent(id), null, L("Formule supprimée.", "Session type deleted.", "Soort shoot verwijderd."));
         });
       });
     });
@@ -9475,8 +9783,13 @@
         var ids = data.slots.filter(function (sl) {
           return !sl.bookingId && new Date(sl.startsAt * 1000).toLocaleDateString("en-CA", { timeZone: BOOKING_ZONE }) === key;
         }).map(function (sl) { return sl.id; });
-        confirmAction("Retirer les " + ids.length + " créneaux libres de cette journée ? Les séances déjà réservées restent.", function () {
-          bookingCall("POST", "/slots/remove", { ids: ids }, function (res) { return res.removed + " créneau" + (res.removed > 1 ? "x retirés" : " retiré") + "."; });
+        confirmAction(L("Retirer les " + ids.length + " créneaux libres de cette journée ? Les séances déjà réservées restent.",
+          "Remove the " + ids.length + " free slots of this day? Sessions already booked stay.",
+          "De " + ids.length + " vrije momenten van deze dag verwijderen? Al geboekte shoots blijven staan."), function () {
+          bookingCall("POST", "/slots/remove", { ids: ids }, function (res) {
+            var n = res.removed;
+            return L(n + " créneau" + (n > 1 ? "x retirés" : " retiré"), n + " slot" + (n > 1 ? "s" : "") + " removed", n + (n > 1 ? " momenten" : " moment") + " verwijderd") + ".";
+          });
         });
       });
     });
@@ -9500,7 +9813,7 @@
         bookingState.linkFor = id;
         if (slot && !slot.private) {
           var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(id) + "/private", { private: true },
-            "Créneau privé : il n'est plus visible sur votre mini-site.");
+            L("Créneau privé : il n'est plus visible sur votre mini-site.", "Private slot: it is no longer visible on your mini-site.", "Privémoment: het is niet meer zichtbaar op je minisite."));
           if (!ok) { bookingState.linkFor = ""; return; }
         } else {
           paintBooking(data);
@@ -9518,7 +9831,7 @@
       mountClientPicker(linkForm.querySelector("[data-cpick]"), { form: linkForm, fields: { name: "name", email: "email" } });
       document.getElementById("ad-bk-link-copy").addEventListener("click", function () {
         var input = linkForm.querySelector(".ad-bk-link-url");
-        var done = function () { toast("Lien copié : collez-le dans un SMS, un e-mail ou un message."); };
+        var done = function () { toast(L("Lien copié : collez-le dans un SMS, un e-mail ou un message.", "Link copied: paste it into a text, an email or a message.", "Link gekopieerd: plak hem in een sms, een e-mail of een bericht.")); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(input.value).then(done, function () { input.select(); document.execCommand("copy"); done(); });
         } else {
@@ -9532,24 +9845,27 @@
         paintBooking(data);
       });
       document.getElementById("ad-bk-link-public").addEventListener("click", function () {
-        confirmAction("Rendre ce créneau public ? Il réapparaît sur votre mini-site, et le lien privé ne fonctionne plus.", function () {
+        confirmAction(L("Rendre ce créneau public ? Il réapparaît sur votre mini-site, et le lien privé ne fonctionne plus.",
+          "Make this slot public? It shows up again on your mini-site, and the private link stops working.",
+          "Dit moment openbaar maken? Het verschijnt weer op je minisite en de privélink werkt niet meer."), function () {
           bookingState.linkFor = "";
-          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: false }, "Créneau de nouveau visible sur votre mini-site.");
+          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: false },
+            L("Créneau de nouveau visible sur votre mini-site.", "Slot visible again on your mini-site.", "Moment weer zichtbaar op je minisite."));
         });
       });
       document.getElementById("ad-bk-link-renew").addEventListener("click", function () {
-        confirmAction("Créer un nouveau lien ? L'ancien ne fonctionnera plus.", function () {
-          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: true, renew: true }, "Nouveau lien créé.");
+        confirmAction(L("Créer un nouveau lien ? L'ancien ne fonctionnera plus.", "Create a new link? The old one will stop working.", "Een nieuwe link maken? De oude werkt dan niet meer."), function () {
+          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: true, renew: true }, L("Nouveau lien créé.", "New link created.", "Nieuwe link gemaakt."));
         });
       });
       linkForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         var f = linkForm.elements;
         var body = { name: f.name.value.trim(), email: f.email.value.trim() };
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast("Indiquez l'e-mail du client.", true); f.email.focus(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast(L("Indiquez l'e-mail du client.", "Enter the client's email.", "Vul het e-mailadres van de klant in."), true); f.email.focus(); return; }
         var submit = linkForm.querySelector("[type=submit]");
         submit.disabled = true;
-        var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/invite", body, "Lien envoyé à " + body.email + ".");
+        var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/invite", body, L("Lien envoyé à ", "Link sent to ", "Link verstuurd naar ") + body.email + ".");
         if (!ok) submit.disabled = false;
       });
     }
@@ -9565,29 +9881,36 @@
         var f = bookForm.elements;
         var body = { name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), notify: f.notify.checked };
         if (f.tier) body.tier = Number(f.tier.value);
-        if (!body.name) { toast("Indiquez le nom du client.", true); f.name.focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast("Indiquez l'e-mail du client.", true); f.email.focus(); return; }
+        if (!body.name) { toast(L("Indiquez le nom du client.", "Enter the client's name.", "Vul de naam van de klant in."), true); f.name.focus(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast(L("Indiquez l'e-mail du client.", "Enter the client's email.", "Vul het e-mailadres van de klant in."), true); f.email.focus(); return; }
         var submit = bookForm.querySelector("[type=submit]");
         submit.disabled = true;
         var slotId = bookingState.bookFor;
         bookingState.bookFor = "";
         var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(slotId) + "/book", body,
-          "Séance réservée pour " + body.name + (body.notify ? " : la confirmation lui est envoyée." : "."));
+          L("Séance réservée pour " + body.name + (body.notify ? " : la confirmation lui est envoyée." : "."),
+            "Session booked for " + body.name + (body.notify ? ": the confirmation has been sent." : "."),
+            "Shoot geboekt voor " + body.name + (body.notify ? ": de bevestiging is verstuurd." : ".")));
         if (!ok) { bookingState.bookFor = slotId; submit.disabled = false; }
       });
     }
     el.view.querySelectorAll("[data-bk-slot-delete]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        bookingCall("DELETE", "/slots/" + encodeURIComponent(btn.getAttribute("data-bk-slot-delete")), null, "Créneau supprimé.");
+        bookingCall("DELETE", "/slots/" + encodeURIComponent(btn.getAttribute("data-bk-slot-delete")), null, L("Créneau supprimé.", "Slot deleted.", "Moment verwijderd."));
       });
     });
     el.view.querySelectorAll("[data-bk-cancel]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var id = btn.getAttribute("data-bk-cancel");
         var b = data.bookings.filter(function (x) { return x.id === id; })[0];
-        confirmAction("Annuler la séance de " + b.clientName + " (" + bookingDay(b.startsAt) + ", " + bookingTime(b.startsAt) + ") ? Le client est prévenu par e-mail" +
-          (b.depositCents ? " ; remboursez l'acompte depuis votre tableau de bord Stripe." : "."), function () {
-          bookingCall("POST", "/bookings/" + encodeURIComponent(id) + "/cancel", {}, "Séance annulée, le client est prévenu.");
+        var when = " (" + bookingDay(b.startsAt) + ", " + bookingTime(b.startsAt) + ")";
+        confirmAction(L("Annuler la séance de " + b.clientName + when + " ? Le client est prévenu par e-mail" +
+          (b.depositCents ? " ; remboursez l'acompte depuis votre tableau de bord Stripe." : "."),
+          "Cancel " + b.clientName + "'s session" + when + "? The client is told by email" +
+          (b.depositCents ? "; refund the deposit from your Stripe dashboard." : "."),
+          "De shoot van " + b.clientName + when + " annuleren? De klant krijgt een e-mail" +
+          (b.depositCents ? "; betaal het voorschot terug via je Stripe-dashboard." : ".")), function () {
+          bookingCall("POST", "/bookings/" + encodeURIComponent(id) + "/cancel", {}, L("Séance annulée, le client est prévenu.", "Session cancelled, the client has been told.", "Shoot geannuleerd, de klant is verwittigd."));
         });
       });
     });
@@ -9599,7 +9922,7 @@
   // liste récapitulative, galerie, livraison. L'étape à faire maintenant est
   // mise en avant ; chacune se règle d'un clic, sans quitter l'onglet.
   function flowDay(ts) {
-    return ts ? new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "short", timeZone: BOOKING_ZONE }) : "";
+    return ts ? new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", timeZone: BOOKING_ZONE }) : "";
   }
 
   function followSteps(b, data) {
@@ -9608,71 +9931,76 @@
     var c = f.contract;
     var g = f.gallery;
     var steps = [];
-    steps.push({ key: "client", label: "Fiche client", state: "done", text: "Créée à la réservation",
-      actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">Ouvrir la fiche</a>'] });
+    steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "done", text: L("Créée à la réservation", "Created at booking", "Aangemaakt bij de boeking"),
+      actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">' + L("Ouvrir la fiche", "Open the record", "Fiche openen") + "</a>"] });
 
-    var contract = { key: "contract", label: "Contrat", actions: [] };
+    var contract = { key: "contract", label: L("Contrat", "Contract", "Contract"), actions: [] };
     if (!data.contractsEnabled) {
-      contract.state = "off"; contract.text = "Inclus dans la formule Pro";
+      contract.state = "off"; contract.text = L("Inclus dans la formule Pro", "Included in the Pro plan", "Inbegrepen in de formule Pro");
     } else if (!c || c.status === "cancelled" || c.status === "declined") {
       contract.state = past ? "skip" : "todo";
-      contract.text = c && c.status === "declined" ? "Refusé par le client" : past ? "Aucun contrat" : "À envoyer";
-      contract.actions.push(flowBtn("Envoyer le contrat", "contract", b.id));
+      contract.text = c && c.status === "declined" ? L("Refusé par le client", "Declined by the client", "Geweigerd door de klant")
+        : past ? L("Aucun contrat", "No contract", "Geen contract") : L("À envoyer", "To send", "Te versturen");
+      contract.actions.push(flowBtn(L("Envoyer le contrat", "Send the contract", "Contract versturen"), "contract", b.id));
     } else if (c.status === "draft") {
-      contract.state = "todo"; contract.text = "Brouillon n° " + c.number;
-      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-open-contract="' + esc(c.id) + '" data-flow-main>Relire et envoyer</button>');
+      contract.state = "todo"; contract.text = L("Brouillon n° ", "Draft no. ", "Ontwerp nr. ") + c.number;
+      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-open-contract="' + esc(c.id) + '" data-flow-main>' + L("Relire et envoyer", "Review and send", "Nalezen en versturen") + "</button>");
     } else if (c.status === "sent" || c.status === "viewed") {
       contract.state = "wait";
-      contract.text = (c.status === "viewed" ? "Lu le " + flowDay(c.viewedAt) : "Envoyé le " + flowDay(c.sentAt)) + ", pas encore signé" +
-        (f.contractRemindedAt ? " · relancé le " + flowDay(f.contractRemindedAt) : "");
+      contract.text = (c.status === "viewed" ? L("Lu le ", "Read on ", "Gelezen op ") + flowDay(c.viewedAt) : L("Envoyé le ", "Sent on ", "Verstuurd op ") + flowDay(c.sentAt)) +
+        L(", pas encore signé", ", not signed yet", ", nog niet ondertekend") +
+        (f.contractRemindedAt ? L(" · relancé le ", " · reminder sent on ", " · herinnerd op ") + flowDay(f.contractRemindedAt) : "");
       var canRemind = !f.contractRemindAt || f.contractRemindAt <= Date.now() / 1000;
-      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-remind="' + esc(b.id) + '"' + (canRemind ? " data-flow-main" : " disabled title=\"Une relance par jour au plus\"") + ">Relancer</button>");
+      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-remind="' + esc(b.id) + '"' +
+        (canRemind ? " data-flow-main" : ' disabled title="' + L("Une relance par jour au plus", "One reminder a day at most", "Maximaal één herinnering per dag") + '"') + ">" + L("Relancer", "Send a reminder", "Herinneren") + "</button>");
     } else if (c.status === "signed" && c.depositCents && !c.paidAt) {
-      contract.state = "wait"; contract.text = "Signé le " + flowDay(c.signedAt) + " · acompte de " + formatEuros(c.depositCents) + " en attente";
+      contract.state = "wait"; contract.text = L("Signé le " + flowDay(c.signedAt) + " · acompte de " + formatEuros(c.depositCents) + " en attente",
+        "Signed on " + flowDay(c.signedAt) + " · deposit of " + formatEuros(c.depositCents) + " pending",
+        "Ondertekend op " + flowDay(c.signedAt) + " · voorschot van " + formatEuros(c.depositCents) + " in afwachting");
     } else {
-      contract.state = "done"; contract.text = "Signé le " + flowDay(c.signedAt) + (c.paidAt && c.depositCents ? " · acompte reçu" : "");
-      contract.actions.push('<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>PDF signé</a>');
+      contract.state = "done"; contract.text = L("Signé le ", "Signed on ", "Ondertekend op ") + flowDay(c.signedAt) + (c.paidAt && c.depositCents ? L(" · acompte reçu", " · deposit received", " · voorschot ontvangen") : "");
+      contract.actions.push('<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>' + L("PDF signé", "Signed PDF", "Ondertekende pdf") + "</a>");
     }
     steps.push(contract);
 
-    var prep = { key: "prep", label: "Liste récapitulative", actions: [] };
+    var prep = { key: "prep", label: L("Liste récapitulative", "Prep list", "Voorbereidingslijst"), actions: [] };
     if (f.prepSentAt) {
-      prep.state = "done"; prep.text = "Envoyée le " + flowDay(f.prepSentAt);
-      prep.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow="prep" data-flow-id="' + esc(b.id) + '">Renvoyer</button>');
+      prep.state = "done"; prep.text = L("Envoyée le ", "Sent on ", "Verstuurd op ") + flowDay(f.prepSentAt);
+      prep.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow="prep" data-flow-id="' + esc(b.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>");
     } else {
-      prep.state = past ? "skip" : "todo"; prep.text = past ? "Pas envoyée" : "Tenues, ambiance, à prévoir";
-      prep.actions.push(flowBtn("Envoyer la liste", "prep", b.id));
+      prep.state = past ? "skip" : "todo"; prep.text = past ? L("Pas envoyée", "Not sent", "Niet verstuurd") : L("Tenues, ambiance, à prévoir", "Outfits, mood, what to bring", "Outfits, sfeer, wat mee te brengen");
+      prep.actions.push(flowBtn(L("Envoyer la liste", "Send the list", "Lijst versturen"), "prep", b.id));
     }
     steps.push(prep);
 
-    var gallery = { key: "gallery", label: "Galerie", actions: [] };
+    var gallery = { key: "gallery", label: L("Galerie", "Gallery", "Galerij"), actions: [] };
     if (!g) {
-      gallery.state = past ? "todo" : "later"; gallery.text = past ? "À créer" : "Après la séance";
-      gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-create-gallery="' + esc(b.id) + '"' + (past ? " data-flow-main" : "") + ">Créer la galerie</button>");
-      if (f.galleryChoices.length) gallery.actions.push(flowBtn("Associer une galerie", "gallery", b.id, true));
+      gallery.state = past ? "todo" : "later"; gallery.text = past ? L("À créer", "To create", "Aan te maken") : L("Après la séance", "After the session", "Na de shoot");
+      gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-create-gallery="' + esc(b.id) + '"' + (past ? " data-flow-main" : "") + ">" + L("Créer la galerie", "Create the gallery", "Galerij aanmaken") + "</button>");
+      if (f.galleryChoices.length) gallery.actions.push(flowBtn(L("Associer une galerie", "Link a gallery", "Galerij koppelen"), "gallery", b.id, true));
     } else {
-      var open = '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-goto-gallery="' + esc(g.slug) + '">Ouvrir</button>';
+      var open = '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-goto-gallery="' + esc(g.slug) + '">' + L("Ouvrir", "Open", "Openen") + "</button>";
       if (g.inviteSentAt) {
-        gallery.state = "done"; gallery.text = "« " + g.title + " » envoyée le " + flowDay(g.inviteSentAt);
-        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-send-gallery="' + esc(b.id) + '">Renvoyer</button>', open);
+        gallery.state = "done"; gallery.text = L("« " + g.title + " » envoyée le ", "“" + g.title + "” sent on ", "“" + g.title + "” verstuurd op ") + flowDay(g.inviteSentAt);
+        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-send-gallery="' + esc(b.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>", open);
       } else if (!g.photoCount) {
-        gallery.state = "wait"; gallery.text = "« " + g.title + " » : ajoutez les photos";
-        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>Ajouter les photos</button>');
+        gallery.state = "wait"; gallery.text = L("« " + g.title + " » : ajoutez les photos", "“" + g.title + "”: add the photos", "“" + g.title + "”: voeg de foto's toe");
+        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>' + L("Ajouter les photos", "Add the photos", "Foto's toevoegen") + "</button>");
       } else {
-        gallery.state = "todo"; gallery.text = "« " + g.title + " » · " + g.photoCount + " photo" + (g.photoCount > 1 ? "s" : "");
-        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-send-gallery="' + esc(b.id) + '" data-flow-main>Envoyer au client</button>', open);
+        gallery.state = "todo"; gallery.text = L("« " + g.title + " » · ", "“" + g.title + "” · ", "“" + g.title + "” · ") + bookingPhotos(g.photoCount);
+        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-send-gallery="' + esc(b.id) + '" data-flow-main>' + L("Envoyer au client", "Send to the client", "Naar de klant sturen") + "</button>", open);
       }
     }
     steps.push(gallery);
 
-    var delivery = { key: "delivery", label: "Livraison", actions: [] };
+    var delivery = { key: "delivery", label: L("Livraison", "Delivery", "Levering"), actions: [] };
     if (g && g.deliveryOpen) {
-      delivery.state = "done"; delivery.text = "Photos HD livrées" + (g.deliveryOpenedAt ? " le " + flowDay(g.deliveryOpenedAt) : "");
+      delivery.state = "done"; delivery.text = L("Photos HD livrées", "HD photos delivered", "Hd-foto's geleverd") + (g.deliveryOpenedAt ? L(" le ", " on ", " op ") + flowDay(g.deliveryOpenedAt) : "");
     } else if (g && g.inviteSentAt) {
-      delivery.state = "todo"; delivery.text = "Photos définitives à déposer";
-      delivery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>Préparer la livraison</button>');
+      delivery.state = "todo"; delivery.text = L("Photos définitives à déposer", "Final photos to upload", "Definitieve foto's te uploaden");
+      delivery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>' + L("Préparer la livraison", "Prepare the delivery", "Levering voorbereiden") + "</button>");
     } else {
-      delivery.state = "later"; delivery.text = "Après la galerie";
+      delivery.state = "later"; delivery.text = L("Après la galerie", "After the gallery", "Na de galerij");
     }
     steps.push(delivery);
 
@@ -9705,6 +10033,14 @@
     wait: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/></svg>',
   };
   var FLOW_STATE_LABEL = { done: "fait", wait: "en attente", todo: "à faire", skip: "passé", later: "plus tard", off: "non inclus" };
+  var FLOW_STATE_LABEL_EN = {
+    done: ["done", "gedaan"], wait: ["waiting", "in afwachting"], todo: ["to do", "te doen"],
+    skip: ["skipped", "overgeslagen"], later: ["later", "later"], off: ["not included", "niet inbegrepen"],
+  };
+  function flowStateLabel(state) {
+    var other = FLOW_STATE_LABEL_EN[state];
+    return other ? L(FLOW_STATE_LABEL[state], other[0], other[1]) : FLOW_STATE_LABEL[state];
+  }
 
   function followTrackHtml(b, data) {
     var steps = followSteps(b, data);
@@ -9715,7 +10051,7 @@
       }).join("");
       return '<li class="ad-flow-step is-' + st.state + (st.next ? " is-next" : "") + '" data-step="' + st.key + '">' +
         '<span class="ad-flow-mark">' + (FLOW_MARK[st.state] || '<span class="ad-flow-num">' + (i + 1) + "</span>") + "</span>" +
-        '<span class="ad-flow-body"><span class="ad-flow-label">' + esc(st.label) + '<span class="ad-visually-hidden"> (' + FLOW_STATE_LABEL[st.state] + ")</span></span>" +
+        '<span class="ad-flow-body"><span class="ad-flow-label">' + esc(st.label) + '<span class="ad-visually-hidden"> (' + flowStateLabel(st.state) + ")</span></span>" +
         '<span class="ad-flow-text">' + esc(st.text) + "</span>" +
         (actions ? '<span class="ad-flow-actions">' + actions + "</span>" : "") + "</span></li>";
     }).join("") + "</ol>";
@@ -9730,44 +10066,58 @@
       if (!data.contractsEnabled) return "";
       var paidDeposit = b.paidAt && b.depositCents ? b.depositCents : 0;
       return '<form class="ad-flow-panel" data-flow-form="contract" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>Contrat pour ' + esc(b.clientName) + "</h4>" +
-        '<p class="ad-hint">« ' + esc(b.offerTitle) + " », " + esc(bookingDay(b.startsAt)) + " à " + esc(bookingTime(b.startsAt)) +
-        ". " + esc(first || "Votre client") + " le lit, le signe en ligne" +
-        " et règle l'acompte s'il y en a un.</p></div>" +
+        '<div class="ad-bk-book-head"><h4>' + L("Contrat pour ", "Contract for ", "Contract voor ") + esc(b.clientName) + "</h4>" +
+        '<p class="ad-hint">' + L("« " + esc(b.offerTitle) + " », ", "“" + esc(b.offerTitle) + "”, ", "“" + esc(b.offerTitle) + "”, ") + esc(bookingDay(b.startsAt)) + L(" à ", " at ", " om ") + esc(bookingTime(b.startsAt)) +
+        ". " + L(esc(first || "Votre client") + " le lit, le signe en ligne et règle l'acompte s'il y en a un.",
+          esc(first || "Your client") + " reads it, signs it online and pays the deposit if there is one.",
+          esc(first || "Je klant") + " leest het, ondertekent het online en betaalt het voorschot als er een is.") + "</p></div>" +
         ((data.contractTemplates || []).length
-          ? '<label class="ad-field"><span>Modèle de contrat</span><select name="template">' +
-            contractTemplateOptions(data.contractTemplates, flowTemplateId(b, data), "Conditions par défaut") + "</select></label>"
-          : '<p class="ad-hint">Astuce : enregistrez un modèle par type de séance (grossesse, mariage…) dans l\'onglet Devis et contrats, il sera proposé ici.</p>') +
+          ? '<label class="ad-field"><span>' + L("Modèle de contrat", "Contract template", "Contractsjabloon") + '</span><select name="template">' +
+            contractTemplateOptions(data.contractTemplates, flowTemplateId(b, data), L("Conditions par défaut", "Default terms", "Standaardvoorwaarden")) + "</select></label>"
+          : '<p class="ad-hint">' + L("Astuce : enregistrez un modèle par type de séance (grossesse, mariage…) dans l'onglet Devis et contrats, il sera proposé ici.",
+            "Tip: save a template per kind of session (maternity, wedding…) in the Quotes and contracts tab, and it will be offered here.",
+            "Tip: bewaar een sjabloon per soort shoot (zwangerschap, huwelijk…) in het tabblad Offertes en contracten, dan wordt het hier voorgesteld.") + "</p>") +
         '<div class="ad-field-row">' +
-        '<label class="ad-field"><span>Prix de la séance <em>(€)</em></span><input name="price" inputmode="decimal" value="' + esc(bookingEurosInput(b.priceCents)) + '" placeholder="ex. 180" /></label>' +
-        '<label class="ad-field"><span>Acompte à la signature <em>(€, 0 = aucun)</em></span><input name="deposit" inputmode="decimal" value="' +
+        '<label class="ad-field"><span>' + L("Prix de la séance <em>(€)</em>", "Session price <em>(€)</em>", "Prijs van de shoot <em>(€)</em>") + '</span><input name="price" inputmode="decimal" value="' + esc(bookingEurosInput(b.priceCents)) + '" placeholder="' + L("ex. 180", "e.g. 180", "bv. 180") + '" /></label>' +
+        '<label class="ad-field"><span>' + L("Acompte à la signature <em>(€, 0 = aucun)</em>", "Deposit on signing <em>(€, 0 = none)</em>", "Voorschot bij ondertekening <em>(€, 0 = geen)</em>") + '</span><input name="deposit" inputmode="decimal" value="' +
         esc(bookingEurosInput(flowDeposit(b, data, flowTemplateId(b, data), b.priceCents))) + '" placeholder="0" /></label>' +
         "</div>" +
-        (paidDeposit ? '<p class="ad-hint">L\'acompte de ' + formatEuros(paidDeposit) + " réglé à la réservation est rappelé dans le contrat : il n'est pas redemandé.</p>" : "") +
-        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Envoyer le contrat</button>' +
-        '<button type="button" class="ad-btn" data-flow-draft>Relire dans l\'éditeur d\'abord</button>' +
-        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>Fermer</button></div></form>';
+        (paidDeposit ? '<p class="ad-hint">' + L("L'acompte de " + formatEuros(paidDeposit) + " réglé à la réservation est rappelé dans le contrat : il n'est pas redemandé.",
+          "The " + formatEuros(paidDeposit) + " deposit paid at booking is mentioned in the contract: it is not asked for again.",
+          "Het voorschot van " + formatEuros(paidDeposit) + " dat bij de boeking betaald is, staat in het contract: het wordt niet opnieuw gevraagd.") + "</p>" : "") +
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Envoyer le contrat", "Send the contract", "Contract versturen") + "</button>" +
+        '<button type="button" class="ad-btn" data-flow-draft>' + L("Relire dans l'éditeur d'abord", "Review in the editor first", "Eerst nalezen in de editor") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
     }
     if (open.kind === "prep") {
       var offer = data.offers.filter(function (o) { return o.id === b.offerId; })[0];
       return '<form class="ad-flow-panel" data-flow-form="prep" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>Liste récapitulative pour ' + esc(b.clientName) + "</h4>" +
-        '<p class="ad-hint">Envoyée par e-mail avec le jour, l\'heure et le lieu de la séance. Modifiez-la librement pour ce client.</p></div>' +
-        '<label class="ad-field"><span>À prévoir <em>(une ligne par point)</em></span><textarea name="prep" rows="6" maxlength="3000" placeholder="2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid fourni&#10;Arrivez 10 minutes avant">' + esc(f.prep) + "</textarea></label>" +
-        '<label class="ad-field"><span>Petit mot <em>(facultatif)</em></span><textarea name="note" rows="2" maxlength="2000" placeholder="Hâte de vous retrouver samedi !"></textarea></label>' +
-        (offer ? '<label class="ad-check"><input type="checkbox" name="saveToOffer"' + (f.offerPrep ? "" : " checked") + ' /> <span>Garder cette liste pour la formule « ' + esc(offer.title) + " » <em>(proposée à chaque réservation)</em></span></label>" : "") +
-        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Envoyer à ' + esc(first || "votre client") + "</button>" +
-        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>Fermer</button></div></form>';
+        '<div class="ad-bk-book-head"><h4>' + L("Liste récapitulative pour ", "Prep list for ", "Voorbereidingslijst voor ") + esc(b.clientName) + "</h4>" +
+        '<p class="ad-hint">' + L("Envoyée par e-mail avec le jour, l'heure et le lieu de la séance. Modifiez-la librement pour ce client.",
+          "Sent by email with the day, time and place of the session. Change it freely for this client.",
+          "Verstuurd per e-mail met de dag, het uur en de plaats van de shoot. Pas ze vrij aan voor deze klant.") + "</p></div>" +
+        '<label class="ad-field"><span>' + L("À prévoir <em>(une ligne par point)</em>", "What to bring <em>(one line per item)</em>", "Mee te brengen <em>(één regel per punt)</em>") + '</span><textarea name="prep" rows="6" maxlength="3000" placeholder="' +
+        L("2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid fourni&#10;Arrivez 10 minutes avant",
+          "2 or 3 outfits in soft colours, no logos&#10;Mood: natural light, blanket provided&#10;Arrive 10 minutes early",
+          "2 of 3 outfits in zachte kleuren, zonder logo&#10;Sfeer: natuurlijk licht, plaid voorzien&#10;Kom 10 minuten vroeger") + '">' + esc(f.prep) + "</textarea></label>" +
+        '<label class="ad-field"><span>' + L("Petit mot <em>(facultatif)</em>", "Short note <em>(optional)</em>", "Kort berichtje <em>(optioneel)</em>") + '</span><textarea name="note" rows="2" maxlength="2000" placeholder="' +
+        L("Hâte de vous retrouver samedi !", "Looking forward to seeing you on Saturday!", "Ik kijk ernaar uit je zaterdag te zien!") + '"></textarea></label>' +
+        (offer ? '<label class="ad-check"><input type="checkbox" name="saveToOffer"' + (f.offerPrep ? "" : " checked") + " /> <span>" +
+          L("Garder cette liste pour la formule « " + esc(offer.title) + " » <em>(proposée à chaque réservation)</em>",
+            "Keep this list for the “" + esc(offer.title) + "” session type <em>(offered with each booking)</em>",
+            "Deze lijst bewaren voor de soort shoot “" + esc(offer.title) + "” <em>(voorgesteld bij elke boeking)</em>") + "</span></label>" : "") +
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Envoyer à " + esc(first || "votre client"), "Send to " + esc(first || "your client"), "Versturen naar " + esc(first || "je klant")) + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
     }
     if (open.kind === "gallery") {
       return '<form class="ad-flow-panel" data-flow-form="gallery" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>Galerie de cette séance</h4>' +
-        '<p class="ad-hint">Galeries déjà créées pour ' + esc(b.clientName) + ".</p></div>" +
-        '<label class="ad-field"><span>Galerie</span><select name="slug">' + f.galleryChoices.map(function (g) {
-          return '<option value="' + esc(g.slug) + '">' + esc(g.title) + " — créée le " + esc(flowDay(g.createdAt)) + "</option>";
+        '<div class="ad-bk-book-head"><h4>' + L("Galerie de cette séance", "Gallery for this session", "Galerij van deze shoot") + "</h4>" +
+        '<p class="ad-hint">' + L("Galeries déjà créées pour ", "Galleries already created for ", "Galerijen die al aangemaakt zijn voor ") + esc(b.clientName) + ".</p></div>" +
+        '<label class="ad-field"><span>' + L("Galerie", "Gallery", "Galerij") + '</span><select name="slug">' + f.galleryChoices.map(function (g) {
+          return '<option value="' + esc(g.slug) + '">' + esc(g.title) + L(" — créée le ", " — created on ", " — aangemaakt op ") + esc(flowDay(g.createdAt)) + "</option>";
         }).join("") + "</select></label>" +
-        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Associer</button>' +
-        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>Fermer</button></div></form>';
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Associer", "Link", "Koppelen") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
     }
     return "";
   }
@@ -9779,17 +10129,17 @@
       '<div class="ad-bk-session-when"><strong>' + esc(bookingDay(b.startsAt)) + "</strong>" +
       "<span>" + esc(bookingTime(b.startsAt)) + " · " + esc(durationText(b.durationMin)) + "</span></div>" +
       '<div class="ad-bk-session-what"><span class="ad-acc-name">' + esc(b.offerTitle) + "</span>" +
-      (b.photos ? '<span class="ad-acc-sub">' + esc(b.photos + " photo" + (b.photos > 1 ? "s" : "") + (b.tierLabel ? " (" + b.tierLabel + ")" : "")) + "</span>" : "") +
-      (b.priceCents ? '<span class="ad-acc-sub">' + formatEuros(b.priceCents) + (b.depositCents ? " · acompte " + formatEuros(b.depositCents) + (b.paidAt ? " réglé" : "") : "") + "</span>" : "") +
+      (b.photos ? '<span class="ad-acc-sub">' + esc(bookingPhotos(b.photos) + (b.tierLabel ? " (" + b.tierLabel + ")" : "")) + "</span>" : "") +
+      (b.priceCents ? '<span class="ad-acc-sub">' + formatEuros(b.priceCents) + (b.depositCents ? L(" · acompte ", " · deposit ", " · voorschot ") + formatEuros(b.depositCents) + (b.paidAt ? L(" réglé", " paid", " betaald") : "") : "") + "</span>" : "") +
       (b.location ? '<span class="ad-acc-sub">' + esc(b.location) + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-who"><span class="ad-acc-name">' + clLink(b.clientName, b.clientEmail) + "</span>" +
       '<a class="ad-acc-sub" href="mailto:' + esc(b.clientEmail) + '">' + esc(b.clientEmail) + "</a>" +
       (b.clientPhone ? '<a class="ad-acc-sub" href="tel:' + esc(b.clientPhone.replace(/\s/g, "")) + '">' + esc(b.clientPhone) + "</a>" : "") +
-      (b.message ? '<span class="ad-bk-message">« ' + esc(b.message) + " »</span>" : "") + "</div>" +
-      '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(status[0]) + "</span>" +
+      (b.message ? '<span class="ad-bk-message">' + L("« " + esc(b.message) + " »", "“" + esc(b.message) + "”", "“" + esc(b.message) + "”") + "</span>" : "") + "</div>" +
+      '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(bookingStatusLabel(b.status)) + "</span>" +
       '<span class="ad-bk-session-more">' + (b.status === "confirmed" && (b.priceCents || b.depositCents)
-        ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">Facturer</button>' : "") +
-      (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">Annuler</button>' : "") +
+        ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>" : "") +
+      (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</span></div></div>" +
       (b.followUp ? followTrackHtml(b, data) + flowPanelHtml(b, data) : "") +
       "</li>";
@@ -9848,7 +10198,7 @@
       btn.addEventListener("click", function () {
         var b = byId[btn.getAttribute("data-flow-remind")];
         btn.disabled = true;
-        bookingCall("POST", "/bookings/" + encodeURIComponent(b.id) + "/contract/remind", {}, "Rappel envoyé à " + b.clientEmail + ".")
+        bookingCall("POST", "/bookings/" + encodeURIComponent(b.id) + "/contract/remind", {}, L("Rappel envoyé à ", "Reminder sent to ", "Herinnering verstuurd naar ") + b.clientEmail + ".")
           .then(function (ok) { if (!ok) btn.disabled = false; });
       });
     });
@@ -9894,7 +10244,7 @@
       var readAmounts = function () {
         var price = bookingCents(form.elements.price.value);
         var deposit = bookingCents(form.elements.deposit.value);
-        if (isNaN(price) || isNaN(deposit)) { toast("Montant illisible : écrivez par exemple 180 ou 180,50.", true); return null; }
+        if (isNaN(price) || isNaN(deposit)) { toast(L("Montant illisible : écrivez par exemple 180 ou 180,50.", "Unreadable amount: write for example 180 or 180.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 180 of 180,50."), true); return null; }
         return { priceCents: price, depositCents: deposit, templateId: form.elements.template ? form.elements.template.value : "" };
       };
       // Changer de modèle (ou de prix) recalcule l'acompte suggéré.
@@ -9913,7 +10263,7 @@
         var submit = form.querySelector('[type="submit"]');
         submit.disabled = true;
         bookingState.flow = null;
-        var ok = await bookingCall("POST", path + "/contract", Object.assign({ send: true }, amounts), "Contrat envoyé à " + b.clientEmail + ".");
+        var ok = await bookingCall("POST", path + "/contract", Object.assign({ send: true }, amounts), L("Contrat envoyé à ", "Contract sent to ", "Contract verstuurd naar ") + b.clientEmail + ".");
         if (!ok) { bookingState.flow = { id: b.id, kind: "contract" }; submit.disabled = false; }
       });
       form.querySelector("[data-flow-draft]").addEventListener("click", async function () {
@@ -9937,7 +10287,7 @@
         submit.disabled = true;
         var body = { prep: form.elements.prep.value, note: form.elements.note.value, saveToOffer: Boolean(form.elements.saveToOffer && form.elements.saveToOffer.checked) };
         bookingState.flow = null;
-        var ok = await bookingCall("POST", path + "/prep", body, "Liste récapitulative envoyée à " + b.clientEmail + ".");
+        var ok = await bookingCall("POST", path + "/prep", body, L("Liste récapitulative envoyée à ", "Prep list sent to ", "Voorbereidingslijst verstuurd naar ") + b.clientEmail + ".");
         if (!ok) { bookingState.flow = { id: b.id, kind: "prep" }; submit.disabled = false; }
       });
     }
@@ -9945,7 +10295,7 @@
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         bookingState.flow = null;
-        await bookingCall("POST", path + "/gallery", { slug: form.elements.slug.value }, "Galerie associée à la séance.");
+        await bookingCall("POST", path + "/gallery", { slug: form.elements.slug.value }, L("Galerie associée à la séance.", "Gallery linked to the session.", "Galerij gekoppeld aan de shoot."));
       });
     }
   }
@@ -11920,17 +12270,76 @@
 
   /* ---------- Bons cadeaux ---------- */
 
+  // Messages des modules serveur appelés par l'onglet Bons cadeaux
+  // (giftcards.js, admin-server.mjs).
+  Object.assign(SERVER_EN, {
+    "Bon cadeau introuvable": "Gift card not found",
+    "Validité de 1 à 36 mois": "Validity of 1 to 36 months",
+    "Indiquez de la part de qui est le bon": "Enter who the gift card is from",
+    "Indiquez à qui le bon est offert": "Enter who the gift card is for",
+    "Indiquez la valeur du bon": "Enter the value of the gift card",
+    "Cette séance n'est plus proposée": "This session is no longer offered",
+    "Choisissez le forfait offert": "Choose the package offered",
+    "Ce bon n'est pas marqué comme utilisé": "This gift card is not marked as used",
+    "Ce bon est déjà utilisé": "This gift card has already been used",
+    "Ce bon est annulé": "This gift card is cancelled",
+    "Ce bon est déjà annulé": "This gift card is already cancelled",
+    "Aucune adresse e-mail sur ce bon": "No email address on this gift card",
+    "Les bons cadeaux n'ont pas pu répondre": "Gift cards could not respond",
+  });
+  Object.assign(NL, {
+    "Gift card not found": "Cadeaubon niet gevonden",
+    "Validity of 1 to 36 months": "Geldigheid van 1 tot 36 maanden",
+    "Enter who the gift card is from": "Vul in van wie de cadeaubon komt",
+    "Enter who the gift card is for": "Vul in voor wie de cadeaubon is",
+    "Enter the value of the gift card": "Vul de waarde van de cadeaubon in",
+    "This session is no longer offered": "Deze shoot wordt niet meer aangeboden",
+    "Choose the package offered": "Kies het aangeboden pakket",
+    "This gift card is not marked as used": "Deze cadeaubon is niet als gebruikt gemarkeerd",
+    "This gift card has already been used": "Deze cadeaubon is al gebruikt",
+    "This gift card is cancelled": "Deze cadeaubon is geannuleerd",
+    "This gift card is already cancelled": "Deze cadeaubon is al geannuleerd",
+    "No email address on this gift card": "Geen e-mailadres op deze cadeaubon",
+    "Gift cards could not respond": "De cadeaubonnen reageerden niet",
+  });
+  // Montants rédigés par le serveur (« 1 234,00 € ») → montant de la langue en cours.
+  function giftServerAmount(text) {
+    var cents = Math.round(Number(String(text).replace(/[^\d,]/g, "").replace(",", ".")) * 100);
+    return isNaN(cents) ? text : formatEuros(cents);
+  }
+  SERVER_EN_PATTERNS.push(
+    [/^La valeur d'un bon cadeau est d'au moins (.+)$/, function (m) { return "A gift card is worth at least " + giftServerAmount(m[1]); }],
+    [/^La valeur d'un bon cadeau est de (.+) au plus$/, function (m) { return "A gift card is worth " + giftServerAmount(m[1]) + " at most"; }],
+    [/^Valeur minimum entre (.+) et (.+)$/, function (m) { return "Minimum value between " + giftServerAmount(m[1]) + " and " + giftServerAmount(m[2]); }]
+  );
+  SERVER_NL_PATTERNS.push(
+    function (m) { return "Een cadeaubon is minstens " + giftServerAmount(m[1]) + " waard"; },
+    function (m) { return "Een cadeaubon is maximaal " + giftServerAmount(m[1]) + " waard"; },
+    function (m) { return "Minimumwaarde tussen " + giftServerAmount(m[1]) + " en " + giftServerAmount(m[2]); }
+  );
+
   var GIFT_STATUS = {
     valid: ["Valable", "ad-badge-validated"],
     redeemed: ["Utilisé", "ad-badge-comment"],
     expired: ["Périmé", "ad-badge-expired"],
     cancelled: ["Annulé", "ad-badge-expired"],
   };
+  var GIFT_STATUS_EN = {
+    valid: ["Valid", "Geldig"],
+    redeemed: ["Used", "Gebruikt"],
+    expired: ["Expired", "Verlopen"],
+    cancelled: ["Cancelled", "Geannuleerd"],
+  };
+  function giftStatusLabel(status) {
+    var fr = GIFT_STATUS[status] ? GIFT_STATUS[status][0] : status;
+    var other = GIFT_STATUS_EN[status];
+    return other ? L(fr, other[0], other[1]) : fr;
+  }
   var giftState = { data: null, manualOpen: false };
 
   function giftWhatText(c) {
-    var what = c.offerTitle || "Séance au choix";
-    if (c.tierPhotos) what += " · " + c.tierPhotos + " photo" + (c.tierPhotos > 1 ? "s" : "");
+    var what = c.offerTitle || L("Séance au choix", "Session of their choice", "Shoot naar keuze");
+    if (c.tierPhotos) what += " · " + bookingPhotos(c.tierPhotos);
     if (c.durationMin) what += " · " + durationText(c.durationMin);
     return what;
   }
@@ -11938,47 +12347,50 @@
   function giftRowHtml(c) {
     var status = GIFT_STATUS[c.status] || [c.status, ""];
     var actions = '<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/giftcards/' + encodeURIComponent(c.id) + '/pdf" download>PDF</a>' +
-      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(c.pageUrl) + '" target="_blank" rel="noopener">Page</a>';
-    if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small" data-gift-redeem="' + esc(c.id) + '">Utilisé</button>';
-    if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">Pas encore utilisé</button>';
-    if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">Facturer</button>';
-    if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">Annuler</button>';
+      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(c.pageUrl) + '" target="_blank" rel="noopener">' + L("Page", "Page", "Pagina") + "</a>";
+    if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small" data-gift-redeem="' + esc(c.id) + '">' + L("Utilisé", "Used", "Gebruikt") + "</button>";
+    if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">' + L("Pas encore utilisé", "Not used yet", "Nog niet gebruikt") + "</button>";
+    if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>";
+    if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
     return "<tr>" +
-      '<td><strong class="ad-gift-code">' + esc(c.code) + "</strong><br>" + '<span class="ad-hint">' + esc(c.source === "manual" ? "Émis à la main" : "Vendu en ligne") + " · " + esc(formatDate(c.paidAt || c.createdAt)) + "</span></td>" +
-      "<td><strong>" + esc(c.toName) + '</strong><br><span class="ad-hint">de ' + esc(c.fromName) + "</span>" +
+      '<td><strong class="ad-gift-code">' + esc(c.code) + "</strong><br>" + '<span class="ad-hint">' +
+      esc(c.source === "manual" ? L("Émis à la main", "Issued by hand", "Met de hand uitgegeven") : L("Vendu en ligne", "Sold online", "Online verkocht")) + " · " + esc(formatDate(c.paidAt || c.createdAt)) + "</span></td>" +
+      "<td><strong>" + esc(c.toName) + '</strong><br><span class="ad-hint">' + L("de ", "from ", "van ") + esc(c.fromName) + "</span>" +
       (c.buyerEmail ? '<br><a class="ad-acc-sub" href="mailto:' + esc(c.buyerEmail) + '">' + esc(c.buyerEmail) + "</a>" : "") + "</td>" +
       "<td>" + esc(giftWhatText(c)) + (c.redeemedNote ? '<br><span class="ad-hint">' + esc(c.redeemedNote) + "</span>" : "") + "</td>" +
       '<td class="ad-num">' + formatEuros(c.amountCents) + "</td>" +
       "<td>" + esc(formatDate(c.validUntil)) + "</td>" +
-      '<td><span class="ad-badge ' + status[1] + '">' + esc(status[0]) + "</span></td>" +
+      '<td><span class="ad-badge ' + status[1] + '">' + esc(giftStatusLabel(c.status)) + "</span></td>" +
       '<td class="ad-row-actions">' + actions + "</td></tr>";
   }
 
   function giftTableHtml(list) {
-    return '<div class="ad-table-wrap"><table class="ad-table ad-gift-table"><thead><tr><th>Code</th><th>Pour</th><th>Séance offerte</th><th class="ad-num">Valeur</th><th>Valable jusqu\'au</th><th>État</th><th><span class="ad-visually-hidden">Actions</span></th></tr></thead><tbody>' +
+    return '<div class="ad-table-wrap"><table class="ad-table ad-gift-table"><thead><tr><th>' + L("Code", "Code", "Code") + "</th><th>" + L("Pour", "For", "Voor") + "</th><th>" +
+      L("Séance offerte", "Session given", "Geschonken shoot") + '</th><th class="ad-num">' + L("Valeur", "Value", "Waarde") + "</th><th>" + L("Valable jusqu'au", "Valid until", "Geldig tot") + "</th><th>" +
+      L("État", "Status", "Status") + '</th><th><span class="ad-visually-hidden">' + L("Actions", "Actions", "Acties") + "</span></th></tr></thead><tbody>" +
       list.map(giftRowHtml).join("") + "</tbody></table></div>";
   }
 
   function giftOfferOptions(offers) {
-    return '<option value="">Montant libre (séance au choix)</option>' +
+    return '<option value="">' + L("Montant libre (séance au choix)", "Free amount (session of their choice)", "Vrij bedrag (shoot naar keuze)") + "</option>" +
       offers.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.title) + "</option>"; }).join("");
   }
 
   function giftMonthsOptions(selected) {
     return [3, 6, 12, 18, 24, 36].map(function (m) {
-      return '<option value="' + m + '"' + (m === selected ? " selected" : "") + ">" + m + " mois</option>";
+      return '<option value="' + m + '"' + (m === selected ? " selected" : "") + ">" + m + L(" mois", " months", " maanden") + "</option>";
     }).join("");
   }
 
   async function renderGiftCards(skipHash) {
     if (!skipHash && location.hash !== "#/bons-cadeaux") history.pushState(null, "", "#/bons-cadeaux");
     setActiveTab("giftcards");
-    if (!giftState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!giftState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/giftcards");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Bons cadeaux indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Bons cadeaux indisponibles", "Gift cards unavailable", "Cadeaubonnen niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/bons-cadeaux") return;
@@ -11992,41 +12404,52 @@
     var others = data.cards.filter(function (c) { return c.status !== "valid"; });
     var notices = "";
     if (!data.enabled) {
-      notices += '<p class="ad-banner ad-banner-muted">Les bons cadeaux sont inclus dans la formule Pro, avec la réservation en ligne. ' +
-        '<button type="button" class="ad-link-btn" data-gift-goto="subscription">Voir les formules</button></p>';
+      notices += '<p class="ad-banner ad-banner-muted">' + L("Les bons cadeaux sont inclus dans la formule Pro, avec la réservation en ligne. ", "Gift cards are included in the Pro plan, along with online booking. ", "Cadeaubonnen zitten in de formule Pro, samen met online boeken. ") +
+        '<button type="button" class="ad-link-btn" data-gift-goto="subscription">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button></p>";
     } else if (s.enabled) {
-      if (!data.portfolio.published) notices += '<p class="ad-banner ad-banner-muted">Vos clients achètent les bons sur votre mini-site : publiez-le pour ouvrir la vente. <button type="button" class="ad-link-btn" data-gift-goto="portfolio">Onglet Portfolio</button></p>';
-      if (!data.stripeReady) notices += '<p class="ad-banner ad-banner-muted">La vente en ligne s\'ouvrira dès que le paiement en ligne sera activé. <button type="button" class="ad-link-btn" data-gift-goto="billing">Onglet Facturation</button></p>';
+      if (!data.portfolio.published) notices += '<p class="ad-banner ad-banner-muted">' + L("Vos clients achètent les bons sur votre mini-site : publiez-le pour ouvrir la vente. ", "Your clients buy gift cards on your mini-site: publish it to open sales. ", "Je klanten kopen de cadeaubonnen op je minisite: publiceer hem om de verkoop te openen. ") +
+        '<button type="button" class="ad-link-btn" data-gift-goto="portfolio">' + L("Onglet Portfolio", "Portfolio tab", "Tabblad Portfolio") + "</button></p>";
+      if (!data.stripeReady) notices += '<p class="ad-banner ad-banner-muted">' + L("La vente en ligne s'ouvrira dès que le paiement en ligne sera activé. ", "Online sales will open as soon as online payment is turned on. ", "De online verkoop gaat open zodra online betalen aanstaat. ") +
+        '<button type="button" class="ad-link-btn" data-gift-goto="billing">' + L("Onglet Facturation", "Billing tab", "Tabblad Facturatie") + "</button></p>";
     }
     var live = data.enabled && s.enabled && data.portfolio.published && data.stripeReady;
+    var openCount = data.totals.openCount;
 
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Bons cadeaux</h2>' +
-      '<p class="ad-hint">Vos clients offrent une séance depuis votre mini-site : ils choisissent la séance et le forfait, la valeur (au moins votre minimum), « de la part de », « pour » et un petit mot, puis paient en ligne. Le bon part aussitôt en PDF, avec un QR code vers sa page.</p></div>' +
-      (live && data.portfolio.shopUrl ? '<a class="ad-btn" href="' + esc(data.portfolio.shopUrl) + '" target="_blank" rel="noopener">Voir sur mon mini-site</a>' : "") +
+      '<header class="ad-detail-header"><div><h2>' + L("Bons cadeaux", "Gift cards", "Cadeaubonnen") + "</h2>" +
+      '<p class="ad-hint">' + L("Vos clients offrent une séance depuis votre mini-site : ils choisissent la séance et le forfait, la valeur (au moins votre minimum), « de la part de », « pour » et un petit mot, puis paient en ligne. Le bon part aussitôt en PDF, avec un QR code vers sa page.",
+        "Your clients give a session as a gift from your mini-site: they choose the session and the package, the value (at least your minimum), “from”, “for” and a short note, then pay online. The gift card is sent straight away as a PDF, with a QR code to its page.",
+        "Je klanten schenken een shoot via je minisite: ze kiezen de shoot en het pakket, de waarde (minstens je minimum), “van”, “voor” en een kort berichtje, en betalen dan online. De bon wordt meteen als pdf verstuurd, met een QR-code naar de pagina ervan.") + "</p></div>" +
+      (live && data.portfolio.shopUrl ? '<a class="ad-btn" href="' + esc(data.portfolio.shopUrl) + '" target="_blank" rel="noopener">' + L("Voir sur mon mini-site", "View on my mini-site", "Bekijken op mijn minisite") + "</a>" : "") +
       "</header>" + notices +
       (data.enabled
         ? '<div class="ad-stats">' +
-          salesStatHtml("Bons émis", String(data.totals.sold), data.totals.soldCents ? formatEuros(data.totals.soldCents) : "") +
-          salesStatHtml("En circulation", data.totals.openCents ? formatEuros(data.totals.openCents) : "—", data.totals.openCount + " bon" + (data.totals.openCount > 1 ? "s" : "") + " à utiliser") +
-          salesStatHtml("Utilisés", String(data.totals.redeemed), "") +
+          salesStatHtml(L("Bons émis", "Cards issued", "Uitgegeven bonnen"), String(data.totals.sold), data.totals.soldCents ? formatEuros(data.totals.soldCents) : "") +
+          salesStatHtml(L("En circulation", "In circulation", "In omloop"), data.totals.openCents ? formatEuros(data.totals.openCents) : "—",
+            L(openCount + " bon" + (openCount > 1 ? "s" : "") + " à utiliser", openCount + " card" + (openCount > 1 ? "s" : "") + " to use", openCount + (openCount > 1 ? " bonnen" : " bon") + " te gebruiken")) +
+          salesStatHtml(L("Utilisés", "Used", "Gebruikt"), String(data.totals.redeemed), "") +
           "</div>" +
-          '<section><div class="ad-section-header"><h3>Vente sur le mini-site</h3></div>' +
+          '<section><div class="ad-section-header"><h3>' + L("Vente sur le mini-site", "Sales on the mini-site", "Verkoop op de minisite") + "</h3></div>" +
           '<form id="ad-gift-settings" class="ad-gift-settings">' +
-          '<label class="ad-check"><input type="checkbox" name="enabled"' + (s.enabled ? " checked" : "") + " /> Proposer les bons cadeaux sur mon mini-site</label>" +
+          '<label class="ad-check"><input type="checkbox" name="enabled"' + (s.enabled ? " checked" : "") + " /> " + L("Proposer les bons cadeaux sur mon mini-site", "Offer gift cards on my mini-site", "Cadeaubonnen aanbieden op mijn minisite") + "</label>" +
           '<div class="ad-field-row">' +
-          '<label class="ad-field"><span>Valeur minimum (€)</span><input type="text" name="min" inputmode="decimal" value="' + esc(bookingEurosInput(s.minCents)) + '" /></label>' +
-          '<label class="ad-field"><span>Validité</span><select name="validityMonths">' + giftMonthsOptions(s.validityMonths) + "</select></label>" +
+          '<label class="ad-field"><span>' + L("Valeur minimum (€)", "Minimum value (€)", "Minimumwaarde (€)") + '</span><input type="text" name="min" inputmode="decimal" value="' + esc(bookingEurosInput(s.minCents)) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Validité", "Validity", "Geldigheid") + '</span><select name="validityMonths">' + giftMonthsOptions(s.validityMonths) + "</select></label>" +
           "</div>" +
-          '<label class="ad-field"><span>Conditions imprimées sur le bon <em>(facultatif)</em></span><textarea name="terms" rows="2" maxlength="300" placeholder="Bon non remboursable, à utiliser en une fois, sur rendez-vous.">' + esc(s.terms) + "</textarea></label>" +
-          '<button type="submit" class="ad-btn">Enregistrer</button>' +
-          '<p class="ad-hint">Les séances proposées sont vos formules actives (onglet Réservations), avec leurs forfaits ; le client peut aussi offrir un montant libre. Le paiement arrive sur votre compte Stripe, aux mêmes frais que les acomptes.</p>' +
+          '<label class="ad-field"><span>' + L("Conditions imprimées sur le bon <em>(facultatif)</em>", "Terms printed on the card <em>(optional)</em>", "Voorwaarden op de bon <em>(optioneel)</em>") + '</span><textarea name="terms" rows="2" maxlength="300" placeholder="' +
+          esc(L("Bon non remboursable, à utiliser en une fois, sur rendez-vous.", "Non-refundable, to be used in one go, by appointment.", "Niet terugbetaalbaar, in één keer te gebruiken, op afspraak.")) + '">' + esc(s.terms) + "</textarea></label>" +
+          '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+          '<p class="ad-hint">' + L("Les séances proposées sont vos formules actives (onglet Réservations), avec leurs forfaits ; le client peut aussi offrir un montant libre. Le paiement arrive sur votre compte Stripe, aux mêmes frais que les acomptes.",
+            "The sessions offered are your active session types (Bookings tab), with their packages; the client can also give a free amount. The payment goes to your Stripe account, with the same fees as deposits.",
+            "De aangeboden shoots zijn je actieve soorten shoots (tabblad Boekingen), met hun pakketten; de klant kan ook een vrij bedrag schenken. De betaling komt op je Stripe-account, met dezelfde kosten als de voorschotten.") + "</p>" +
           "</form></section>" +
-          '<section id="ad-gift-list"><div class="ad-section-header"><h3>Bons à utiliser (' + open.length + ")</h3>" +
-          '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? "Fermer" : "+ Émettre un bon à la main") + "</button></div>" +
+          '<section id="ad-gift-list"><div class="ad-section-header"><h3>' + L("Bons à utiliser (", "Cards to use (", "Te gebruiken bonnen (") + open.length + ")</h3>" +
+          '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? L("Fermer", "Close", "Sluiten") : L("+ Émettre un bon à la main", "+ Issue a card by hand", "+ Een bon met de hand uitgeven")) + "</button></div>" +
           (giftState.manualOpen ? giftManualFormHtml(data) : "") +
-          (open.length ? giftTableHtml(open) : '<p class="ad-hint">Aucun bon en cours. À la séance, marquez le bon comme « Utilisé » : il sort de cette liste.</p>') +
-          (others.length ? '<details class="ad-advanced"><summary>Bons utilisés, périmés ou annulés (' + others.length + ")</summary>" + giftTableHtml(others) + "</details>" : "") +
+          (open.length ? giftTableHtml(open) : '<p class="ad-hint">' + L("Aucun bon en cours. À la séance, marquez le bon comme « Utilisé » : il sort de cette liste.",
+            "No cards in progress. At the session, mark the card as “Used”: it leaves this list.",
+            "Geen lopende bonnen. Markeer de bon bij de shoot als “Gebruikt”: dan verdwijnt hij uit deze lijst.") + "</p>") +
+          (others.length ? '<details class="ad-advanced"><summary>' + L("Bons utilisés, périmés ou annulés (", "Used, expired or cancelled cards (", "Gebruikte, verlopen of geannuleerde bonnen (") + others.length + ")</summary>" + giftTableHtml(others) + "</details>" : "") +
           "</section>"
         : "");
     bindGiftCards(data);
@@ -12034,22 +12457,24 @@
 
   function giftManualFormHtml(data) {
     return '<form id="ad-gift-manual" class="ad-gift-manual">' +
-      '<p class="ad-hint">Un bon vendu au studio, offert pour un concours… Il est valable tout de suite ; s\'il y a une adresse e-mail, le bon y part en PDF.</p>' +
+      '<p class="ad-hint">' + L("Un bon vendu au studio, offert pour un concours… Il est valable tout de suite ; s'il y a une adresse e-mail, le bon y part en PDF.",
+        "A card sold at the studio, given away in a competition… It is valid straight away; if there is an email address, the card is sent there as a PDF.",
+        "Een bon verkocht in de studio, weggegeven bij een wedstrijd… Hij is meteen geldig; als er een e-mailadres is, wordt de bon daar als pdf naartoe gestuurd.") + "</p>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Séance offerte</span><select name="offerId">' + giftOfferOptions(data.offers) + "</select></label>" +
-      '<label class="ad-field" id="ad-gift-tier-field" hidden><span>Forfait</span><select name="tier"></select></label>' +
+      '<label class="ad-field"><span>' + L("Séance offerte", "Session given", "Geschonken shoot") + '</span><select name="offerId">' + giftOfferOptions(data.offers) + "</select></label>" +
+      '<label class="ad-field" id="ad-gift-tier-field" hidden><span>' + L("Forfait", "Package", "Pakket") + '</span><select name="tier"></select></label>' +
       "</div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Valeur (€)</span><input type="text" name="amount" inputmode="decimal" required /></label>' +
-      '<label class="ad-field"><span>Validité</span><select name="validityMonths">' + giftMonthsOptions(data.settings.validityMonths) + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Valeur (€)", "Value (€)", "Waarde (€)") + '</span><input type="text" name="amount" inputmode="decimal" required /></label>' +
+      '<label class="ad-field"><span>' + L("Validité", "Validity", "Geldigheid") + '</span><select name="validityMonths">' + giftMonthsOptions(data.settings.validityMonths) + "</select></label>" +
       "</div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>De la part de</span><input type="text" name="fromName" maxlength="80" required /></label>' +
-      '<label class="ad-field"><span>Pour</span><input type="text" name="toName" maxlength="80" required /></label>' +
+      '<label class="ad-field"><span>' + L("De la part de", "From", "Van") + '</span><input type="text" name="fromName" maxlength="80" required /></label>' +
+      '<label class="ad-field"><span>' + L("Pour", "For", "Voor") + '</span><input type="text" name="toName" maxlength="80" required /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Petit mot <em>(facultatif)</em></span><textarea name="message" rows="2" maxlength="400"></textarea></label>' +
-      '<label class="ad-field"><span>Envoyer le bon à <em>(facultatif)</em></span><input type="email" name="email" maxlength="200" placeholder="adresse@exemple.be" /></label>' +
-      '<button type="submit" class="ad-btn">Émettre le bon</button></form>';
+      '<label class="ad-field"><span>' + L("Petit mot <em>(facultatif)</em>", "Short note <em>(optional)</em>", "Kort berichtje <em>(optioneel)</em>") + '</span><textarea name="message" rows="2" maxlength="400"></textarea></label>' +
+      '<label class="ad-field"><span>' + L("Envoyer le bon à <em>(facultatif)</em>", "Send the card to <em>(optional)</em>", "De bon versturen naar <em>(optioneel)</em>") + '</span><input type="email" name="email" maxlength="200" placeholder="' + L("adresse@exemple.be", "address@example.com", "adres@voorbeeld.be") + '" /></label>' +
+      '<button type="submit" class="ad-btn">' + L("Émettre le bon", "Issue the card", "Bon uitgeven") + "</button></form>";
   }
 
   async function giftCall(method, path, body, okMessage) {
@@ -12079,7 +12504,9 @@
       var f = settings.elements;
       giftCall("POST", "/settings", {
         enabled: f.enabled.checked, min: f.min.value, validityMonths: Number(f.validityMonths.value), terms: f.terms.value,
-      }, f.enabled.checked ? "Réglages enregistrés : les bons sont proposés sur votre mini-site." : "Réglages enregistrés.");
+      }, f.enabled.checked
+        ? L("Réglages enregistrés : les bons sont proposés sur votre mini-site.", "Settings saved: gift cards are offered on your mini-site.", "Instellingen opgeslagen: de cadeaubonnen worden aangeboden op je minisite.")
+        : L("Réglages enregistrés.", "Settings saved.", "Instellingen opgeslagen."));
     });
     var toggle = document.getElementById("ad-gift-manual-toggle");
     if (toggle) toggle.addEventListener("click", function () {
@@ -12096,7 +12523,7 @@
         var tiers = offer ? offer.tiers : [];
         document.getElementById("ad-gift-tier-field").hidden = !tiers.length;
         f.tier.innerHTML = tiers.map(function (t, i) {
-          return '<option value="' + i + '">' + esc(t.photos + " photo" + (t.photos > 1 ? "s" : "") + (t.label ? " (" + t.label + ")" : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+          return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " (" + t.label + ")" : "") + " · " + formatEuros(t.priceCents)) + "</option>";
         }).join("");
         var price = tiers.length ? tiers[0].priceCents : offer ? offer.priceCents : 0;
         if (price) f.amount.value = bookingEurosInput(price);
@@ -12113,7 +12540,9 @@
           offerId: f.offerId.value, tier: offer && offer.tiers.length ? Number(f.tier.value) : undefined,
           amount: f.amount.value, validityMonths: Number(f.validityMonths.value),
           fromName: f.fromName.value, toName: f.toName.value, message: f.message.value, email: f.email.value,
-        }, f.email.value.trim() ? "Bon émis et envoyé par e-mail." : "Bon émis : téléchargez-le en PDF dans la liste.");
+        }, f.email.value.trim()
+          ? L("Bon émis et envoyé par e-mail.", "Card issued and sent by email.", "Bon uitgegeven en per e-mail verstuurd.")
+          : L("Bon émis : téléchargez-le en PDF dans la liste.", "Card issued: download it as a PDF from the list.", "Bon uitgegeven: download hem als pdf uit de lijst."));
         if (result) {
           giftState.manualOpen = false;
           paintGiftCards(result);
@@ -12122,23 +12551,23 @@
     }
     el.view.querySelectorAll("[data-gift-redeem]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-redeem")) + "/redeem", {}, "Bon marqué comme utilisé.");
+        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-redeem")) + "/redeem", {}, L("Bon marqué comme utilisé.", "Card marked as used.", "Bon gemarkeerd als gebruikt."));
       });
     });
     el.view.querySelectorAll("[data-gift-undo]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-undo")) + "/redeem", { undo: true }, "Le bon est de nouveau à utiliser.");
+        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-undo")) + "/redeem", { undo: true }, L("Le bon est de nouveau à utiliser.", "The card can be used again.", "De bon kan weer gebruikt worden."));
       });
     });
     el.view.querySelectorAll("[data-gift-cancel]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (btn.getAttribute("data-confirm") !== "1") {
           btn.setAttribute("data-confirm", "1");
-          btn.textContent = "Confirmer l'annulation";
+          btn.textContent = L("Confirmer l'annulation", "Confirm cancellation", "Annulering bevestigen");
           return;
         }
         giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-cancel")) + "/cancel", {},
-          "Bon annulé. Un paiement en ligne se rembourse depuis votre tableau de bord Stripe.");
+          L("Bon annulé. Un paiement en ligne se rembourse depuis votre tableau de bord Stripe.", "Card cancelled. An online payment is refunded from your Stripe dashboard.", "Bon geannuleerd. Een online betaling betaal je terug via je Stripe-dashboard."));
       });
     });
   }
