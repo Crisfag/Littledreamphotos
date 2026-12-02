@@ -819,7 +819,8 @@ CREATE TABLE IF NOT EXISTS families (
   email         TEXT NOT NULL UNIQUE,
   created_at    INTEGER NOT NULL,
   last_login_at INTEGER,
-  reminders_off INTEGER NOT NULL DEFAULT 0  -- 1 : ne veut plus de rappels de commande
+  reminders_off INTEGER NOT NULL DEFAULT 0, -- 1 : ne veut plus de rappels de commande
+  language      TEXT NOT NULL DEFAULT ''    -- fr, en ou nl : langue de l'espace famille et des e-mails ('' : français)
 );
 
 CREATE TABLE IF NOT EXISTS family_children (

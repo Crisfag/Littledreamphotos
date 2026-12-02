@@ -21,7 +21,8 @@ import { signToken, verifyToken, hashValue, hashToken, randomBytes, b64url } fro
 import { normalizeAccessCode, SCHOOL_KINDS } from "./school.js";
 import { sendFamilyLoginLink } from "./notify.js";
 import { shopForFamily, familyCheckout, familyCheckoutSync, familyDownload, purgePendingOrdersStatements } from "./schoolshop.js";
-import { unsubscribeFamily } from "./schoolreminders.js";
+import { unsubscribeFamily, requestedLanguage, familyPageUrl } from "./schoolreminders.js";
+import { languageOf } from "./i18n.js";
 
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 const LINK_TTL_SECONDS = 30 * 60;
@@ -43,6 +44,12 @@ function newId(prefix) {
 
 async function readJson(request) {
   return request.json().catch(() => null);
+}
+
+// Langue de l'espace famille, retenue pour les e-mails (confirmation de
+// commande, rappels). Rien si la page ne l'a pas précisée.
+async function saveLanguage(env, familyId, lang) {
+  if (lang) await env.DB.prepare("UPDATE families SET language = ? WHERE id = ?").bind(lang, familyId).run();
 }
 
 /* ---------- Session ---------- */
@@ -188,6 +195,7 @@ async function access(request, env) {
   const linked = await linkChild(request, env, family, body?.code);
   if (linked instanceof Response) return linked;
   await env.DB.prepare("UPDATE families SET last_login_at = ? WHERE id = ?").bind(now(), family.id).run();
+  await saveLanguage(env, family.id, requestedLanguage(body));
   return json({ token: await issueFamilyToken(env, family.id), expiresIn: SESSION_TTL_SECONDS, childId: linked.child.id, ...(await familyView(env, family)) });
 }
 
@@ -221,8 +229,10 @@ async function requestLink(request, env) {
       const token = b64url(randomBytes(24));
       await env.DB.prepare("INSERT INTO family_links (token_hash, family_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
         .bind(await hashToken(token, env.AUTH_SECRET), family.id, now() + LINK_TTL_SECONDS, now()).run();
-      const origin = String(env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "");
-      await sendFamilyLoginLink(env, { to: family.email, loginUrl: `${origin}/ecole?l=${encodeURIComponent(token)}`, ts: now() });
+      // Dans la langue de la page d'où le lien est demandé (sans la retenir :
+      // la demande n'est pas authentifiée).
+      const lang = languageOf(requestedLanguage(body) || family.language);
+      await sendFamilyLoginLink(env, { to: family.email, loginUrl: familyPageUrl(env, lang, { l: token }), ts: now(), lang });
     }
   }
   return json({ ok: true });
@@ -242,6 +252,7 @@ async function verifyLink(request, env) {
     env.DB.prepare("UPDATE family_links SET used_at = ? WHERE token_hash = ?").bind(now(), hash),
     env.DB.prepare("UPDATE families SET last_login_at = ? WHERE id = ?").bind(now(), link.family_id),
   ]);
+  await saveLanguage(env, link.family_id, requestedLanguage(body));
   const family = await env.DB.prepare("SELECT * FROM families WHERE id = ?").bind(link.family_id).first();
   return json({ token: await issueFamilyToken(env, family.id), expiresIn: SESSION_TTL_SECONDS, ...(await familyView(env, family)) });
 }
@@ -296,6 +307,13 @@ export async function handleFamily(request, env, path) {
     const body = await readJson(request);
     await env.DB.prepare("UPDATE families SET reminders_off = ? WHERE id = ?").bind(body?.on ? 0 : 1, family.id).run();
     return json({ remindersOn: Boolean(body?.on) });
+  }
+  if (parts[0] === "language" && parts.length === 1 && method === "POST") {
+    // Sélecteur FR / EN / NL de l'espace famille : les e-mails suivent.
+    const lang = requestedLanguage(await readJson(request));
+    if (!lang) return fail(400, "Langue inconnue");
+    await saveLanguage(env, family.id, lang);
+    return json({ language: lang });
   }
   if (parts[0] === "checkout" && parts.length === 1 && method === "POST") return familyCheckout(request, env, family);
   if (parts[0] === "checkout" && parts[1] === "sync" && parts.length === 2 && method === "POST") return familyCheckoutSync(request, env, family);

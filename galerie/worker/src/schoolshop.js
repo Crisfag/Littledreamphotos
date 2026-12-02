@@ -24,7 +24,8 @@ import { originalKey } from "./storage.js";
 import { SCHOOL_KINDS } from "./school.js";
 import { sendSchoolOrderConfirmation } from "./notify.js";
 import { previewForLabItems, layoutForLabItems } from "./bephoto.js";
-import { reminderStats } from "./schoolreminders.js";
+import { reminderStats, requestedLanguage, familyPageUrl } from "./schoolreminders.js";
+import { languageOf, pick } from "./i18n.js";
 
 export const PRODUCT_KINDS = { pochette: "Pochette", tirage: "Tirage", numerique: "Fichier numérique" };
 // portrait : une photo de l'enfant au choix ; group : la photo de groupe ;
@@ -361,6 +362,13 @@ export async function familyCheckout(request, env, family) {
   const body = await request.json().catch(() => null);
   const items = Array.isArray(body?.items) ? body.items.slice(0, MAX_LINES) : [];
   if (!items.length) return fail(400, "Votre panier est vide");
+  // Langue de l'espace famille au moment de payer : la page Stripe et
+  // l'e-mail de confirmation la suivent.
+  const asked = requestedLanguage(body);
+  if (asked && asked !== family.language) {
+    await env.DB.prepare("UPDATE families SET language = ? WHERE id = ?").bind(asked, family.id).run();
+  }
+  const lang = languageOf(asked || family.language);
   // Retour toujours vers l'espace famille du site : jamais une adresse
   // fournie par le navigateur (redirection arbitraire après paiement).
   const returnUrl = `${String(env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "")}/ecole`;
@@ -399,7 +407,7 @@ export async function familyCheckout(request, env, family) {
       const base = Math.floor(row.price_cents / portraits.length);
       const remainder = row.price_cents - base * portraits.length;
       portraits.forEach((photo, i) => lines.push({ ...row, photo_id: photo.id, quantity, price_cents: base + (i < remainder ? 1 : 0), packOf: portraits.length }));
-      stripeItems.push({ name: `${row.name} (${portraits.length} photos)`, unitAmountCents: row.price_cents, quantity, child: row });
+      stripeItems.push({ name: `${row.name} (${portraits.length} ${pick(lang, "photos", "photos", "foto's")})`, unitAmountCents: row.price_cents, quantity, child: row });
       continue;
     }
     const photo = row.gallery_id && await env.DB.prepare(
@@ -437,10 +445,11 @@ export async function familyCheckout(request, env, family) {
   try {
     const session = await createSchoolCheckout(env, photographer.stripe_account_id, {
       lineItems: [
-        ...stripeItems.map((l) => ({ name: `${l.name} — ${l.child.child_first_name || `enfant n° ${l.child.child_number}`}`, unitAmountCents: l.unitAmountCents, quantity: l.quantity })),
-        ...(shipping ? [{ name: "Livraison à domicile", unitAmountCents: shipping, quantity: 1 }] : []),
+        ...stripeItems.map((l) => ({ name: `${l.name} — ${l.child.child_first_name || childNumberLabel(l.child.child_number, lang)}`, unitAmountCents: l.unitAmountCents, quantity: l.quantity })),
+        ...(shipping ? [{ name: pick(lang, "Livraison à domicile", "Home delivery", "Levering aan huis"), unitAmountCents: shipping, quantity: 1 }] : []),
       ],
       email: family.email,
+      locale: lang === "fr" ? undefined : lang,
       collectShipping: delivery === "home",
       successUrl: `${returnUrl}${sep}commande=merci&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${returnUrl}${sep}commande=annulee`,
@@ -504,25 +513,33 @@ export async function markSchoolOrderPaid(env, session) {
   return true;
 }
 
+// « enfant n° 3 », pour un enfant sans prénom, dans la langue de la famille.
+function childNumberLabel(number, lang) {
+  return pick(lang, `enfant n° ${number || "?"}`, `child no. ${number || "?"}`, `kind nr. ${number || "?"}`);
+}
+
+// Confirmation à la famille, dans la langue de son espace (families.language).
 async function confirmToFamily(env, orderId) {
   const order = await env.DB.prepare(
-    `SELECT o.*, s.name AS school_name, p.studio_name FROM school_orders o JOIN school_years y ON y.id = o.year_id
-     JOIN schools s ON s.id = y.school_id JOIN photographers p ON p.id = s.photographer_id WHERE o.id = ?`
+    `SELECT o.*, s.name AS school_name, p.studio_name, f.language FROM school_orders o JOIN school_years y ON y.id = o.year_id
+     JOIN schools s ON s.id = y.school_id JOIN photographers p ON p.id = s.photographer_id
+     LEFT JOIN families f ON f.id = o.family_id WHERE o.id = ?`
   ).bind(orderId).first();
   if (!order?.email) return;
+  const lang = languageOf(order.language);
   const { results: lines } = await env.DB.prepare(
     `SELECT l.*, c.first_name, c.number FROM school_order_lines l LEFT JOIN school_children c ON c.id = l.child_id WHERE l.order_id = ?`
   ).bind(orderId).all();
-  const origin = String(env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "");
   await sendSchoolOrderConfirmation(env, {
     to: order.email,
+    lang,
     studioName: order.studio_name || "",
     schoolName: order.school_name,
     delivery: order.delivery,
-    lines: groupPackLines(lines).map((l) => ({ name: l.name, quantity: l.quantity, priceCents: l.price_cents, childName: l.first_name || `enfant n° ${l.number || "?"}` })),
+    lines: groupPackLines(lines).map((l) => ({ name: l.name, quantity: l.quantity, priceCents: l.price_cents, childName: l.first_name || childNumberLabel(l.number, lang) })),
     shippingCents: order.shipping_cents,
     totalCents: order.amount_cents,
-    familyUrl: `${origin}/ecole`,
+    familyUrl: familyPageUrl(env, lang),
     hasDigital: lines.some((l) => l.kind === "numerique"),
   });
 }

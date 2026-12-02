@@ -89,7 +89,7 @@ const browser = await chromium.launch({
   ...(EXECUTABLE ? { executablePath: EXECUTABLE } : {}),
   args: ["--disable-features=LocalNetworkAccessChecks"],
 });
-const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, locale: "fr-BE" });
 const exceptions = [];
 page.on("pageerror", (err) => exceptions.push(String(err)));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -176,7 +176,7 @@ check("sans fiche sous la main : demande d'un lien de connexion par e-mail (rép
 const badLink = await fetch(`${API}/api/family/login-link/verify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: "inconnu" }) });
 check("un lien de connexion inconnu ou expiré est refusé", badLink.status === 410);
 
-const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "fr-BE" });
 await mobile.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await mobile.goto(`http://localhost:${SITE_PORT}/ecole?c=${kidA.code}`, { waitUntil: "domcontentloaded" });
 check("sur téléphone, pas de défilement horizontal", await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -190,6 +190,49 @@ await mobile.goto(`http://localhost:${SITE_PORT}/ecole?stop=fam_inconnu.faux`, {
 await mobile.waitForSelector("#ec-login-notice:not([hidden])");
 check("un lien de désinscription falsifié est signalé, sans rien casser", (await mobile.textContent("#ec-login-notice")).includes("invalide") && !mobile.url().includes("stop="));
 if (process.env.SCREENSHOT_DIR) await mobile.screenshot({ path: join(process.env.SCREENSHOT_DIR, "famille-connexion.png") });
+
+/* ---------- Langue : celle du navigateur, puis le sélecteur FR / EN / NL ---------- */
+
+const FRENCH = /\b(votre|vos|les|des|avec|pour|une|sont|Adresse|Recevoir|Voir|fiche|lien|Code d'accès)\b|[àâèêçùô«»]/i;
+const dutch = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "nl-BE" });
+dutch.on("pageerror", (err) => exceptions.push(String(err)));
+await dutch.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+await dutch.route(/workers\.dev\/api\//, async (route) => {
+  const upstream = await fetch(route.request().url().replace(/^https:\/\/[^/]+/, API), {
+    method: route.request().method(), headers: route.request().headers(), body: route.request().postData() || undefined,
+  });
+  await route.fulfill({ status: upstream.status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: Buffer.from(await upstream.arrayBuffer()) });
+});
+await dutch.goto(`http://localhost:${SITE_PORT}/ecole`, { waitUntil: "domcontentloaded" });
+await dutch.fill("#ec-email", `${PARENT}`);
+await dutch.fill("#ec-code", "ZZZZ ZZZZ");
+await dutch.click("#ec-access-submit");
+await dutch.waitForSelector("#ec-access-error:not([hidden])");
+const nlLogin = await dutch.innerText("#ec-login");
+check("navigateur en néerlandais : la connexion s'ouvre en néerlandais, erreur du serveur comprise, sans reste de français",
+      nlLogin.includes("De foto's van je kinderen") && (await dutch.textContent("#ec-access-error")).includes("onbekend") &&
+      (await dutch.getAttribute("html", "lang")) === "nl" && !nlLogin.split("\n").some((l) => FRENCH.test(l)),
+      nlLogin.split("\n").filter((l) => FRENCH.test(l)).join(" | ") || (await dutch.textContent("#ec-access-error")));
+if (process.env.SCREENSHOT_DIR) await dutch.screenshot({ path: join(process.env.SCREENSHOT_DIR, "famille-connexion-nl.png") });
+await dutch.click('.ec-langs-login [data-lang="en"]');
+await dutch.click("#ec-switch");
+const enLogin = await dutch.innerText("#ec-login");
+check("le bouton EN traduit l'écran, le message déjà affiché compris, et le mode « lien par e-mail »",
+      enLogin.includes("Get a sign-in link") && enLogin.includes("I have my card") && (await dutch.textContent("#ec-access-error")).includes("unknown") &&
+      !enLogin.split("\n").some((l) => FRENCH.test(l) || /é/.test(l)), enLogin.split("\n").filter((l) => FRENCH.test(l) || /é/.test(l)).join(" | "));
+await dutch.goto(`http://localhost:${SITE_PORT}/ecole?c=${kidA.code}`, { waitUntil: "domcontentloaded" });
+check("le choix est mémorisé (anglais au retour, malgré le navigateur en néerlandais)", (await dutch.textContent("#ec-login h1")) === "Your children's photos");
+await dutch.fill("#ec-email", PARENT);
+await dutch.click("#ec-access-submit");
+await dutch.waitForSelector("#ec-app:not([hidden]) .ec-child-head");
+const enApp = await dutch.innerText("#ec-app");
+check("espace famille en anglais : vocabulaire de l'école traduit, sur téléphone sans défilement horizontal",
+      enApp.includes("Photos of Léa") && enApp.includes("Class P2") && enApp.includes("Class photo") && enApp.includes("Sign out") &&
+      await dutch.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+if (process.env.SCREENSHOT_DIR) await dutch.screenshot({ path: join(process.env.SCREENSHOT_DIR, "famille-en-mobile.png") });
+await dutch.goto(`http://localhost:${SITE_PORT}/ecole?stop=fam_inconnu.faux&lang=nl`, { waitUntil: "domcontentloaded" });
+await dutch.waitForSelector("#ec-app:not([hidden]) .ec-child-head");
+check("un lien d'e-mail en néerlandais (?lang=nl) ouvre la page en néerlandais", (await dutch.textContent(".ec-section h3")).startsWith("Foto's van") && !dutch.url().includes("lang="), dutch.url());
 check("aucune exception JavaScript", exceptions.length === 0, exceptions.join(" | "));
 
 await browser.close();
