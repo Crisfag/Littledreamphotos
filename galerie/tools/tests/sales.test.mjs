@@ -139,6 +139,43 @@ check("sur téléphone, le graphique tient dans la largeur",
       }));
 if (SCREENSHOT) await page.screenshot({ path: SCREENSHOT.replace(/\.png$/, "-mobile.png"), fullPage: true });
 
+/* ---------- Anglais et néerlandais ---------- */
+
+const FRENCH = {
+  en: /\b(votre|vos|les|des|avec|pour|une|sont|sur|Ventes|Tirages|Suppléments|paiements?|Mois|janv|févr|déc)\b|[àâéèêçùô«»]/,
+  nl: /\b(votre|vos|les|des|avec|pour|une|sont|sur|Ventes|Tirages|Suppléments|paiements?|Mois|janv|févr|déc)\b|[àâçù«»]/,
+};
+const SALES_LABELS = {
+  en: { title: "Sales", stats: ["Revenue", "Average order €84.63", "Estimated margin on prints", "2 of 3 galleries created in the period"], legend: "Extra photos", table: ["Month", "Extras", "Prints", "Payments"], ranks: ["Best-selling products", "2 copies"] },
+  nl: { title: "Verkopen", stats: ["Omzet", "Gemiddelde bestelling € 84,63", "Geschatte marge op afdrukken", "2 van 3 galerijen aangemaakt in deze periode"], legend: "Extra foto's", table: ["Maand", "Extra's", "Afdrukken", "Betalingen"], ranks: ["Best verkochte formaten", "2 ex."] },
+};
+await page.setViewportSize({ width: 1200, height: 1000 });
+for (const lang of ["en", "nl"]) {
+  const t = SALES_LABELS[lang];
+  await client.request("POST", "/api/admin/account/language", { language: lang });
+  await page.goto(`${BASE}/#/ventes`, { waitUntil: "domcontentloaded" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".ad-chart-svg", { timeout: 10000 });
+  const flatText = async (sel) => (await page.innerText(sel)).replace(/[  ]/g, " ");
+  const viewText = (await flatText("#ad-view")).replace(/Séance Dupont/g, "");
+  const found = viewText.split("\n").filter((line) => FRENCH[lang].test(line)).slice(0, 6);
+  const months = await page.$$eval(".ad-chart-col text.ad-chart-tick:not(.ad-chart-year)", (nodes) => nodes.map((n) => n.textContent));
+  await page.locator(".ad-chart-col").filter({ has: page.locator("path") }).first().hover();
+  await page.waitForSelector("#ad-sales-tip:not([hidden])", { timeout: 3000 });
+  const tip = await flatText("#ad-sales-tip");
+  await page.click('[data-sales-mode="table"]');
+  const table = await flatText(".ad-sales-table thead");
+  const ranks = await flatText(".ad-sales-ranks");
+  const stats = await flatText(".ad-stats");
+  check(`en ${lang === "en" ? "anglais" : "néerlandais"} : indicateurs, légende, mois, survol, tableau et classements traduits, sans reste de français`,
+        (await page.textContent("h2")).includes(t.title) && t.stats.every((s) => stats.includes(s)) && (await page.textContent(".ad-legend")).includes(t.legend) &&
+        months.length === 12 && !months.some((m) => /janv|févr|déc/.test(m)) && t.table.every((s) => table.includes(s)) && t.ranks.every((s) => ranks.includes(s)) &&
+        /Total|Totaal/.test(tip) && found.length === 0,
+        JSON.stringify({ found, months, stats, tip }));
+  await page.click('[data-sales-mode="chart"]');
+}
+await client.request("POST", "/api/admin/account/language", { language: "fr" });
+
 /* ---------- Photographe scolaire : commandes des familles ---------- */
 
 const schoolAccount = await createTestAccount(API, "ventes-ecole");
