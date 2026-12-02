@@ -2372,7 +2372,7 @@
       '<label class="ad-field"><span>' + L("Accroche <em>(une phrase, sous votre nom)</em>", "Tagline <em>(one sentence, under your name)</em>", "Slogan <em>(één zin, onder je naam)</em>") + "</span>" +
       '<input type="text" name="headline" value="' + esc(data.headline) + '" maxlength="120" placeholder="' + esc(L("Photographe de mariage et de famille, en lumière naturelle", "Wedding and family photographer, in natural light", "Huwelijks- en gezinsfotograaf, in natuurlijk licht")) + '" /></label>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>' + L("Ville ou région", "Town or region", "Stad of regio") + '</span><input type="text" name="city" value="' + esc(data.city) + '" maxlength="80" placeholder="' + esc(L("Liège", "Liège", "Gent")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Ville ou région", "Town or region", "Stad of regio") + '</span><input type="text" name="city" value="' + esc(data.city) + '" maxlength="80" placeholder="' + esc(L("Liège", "Brussels", "Gent")) + '" /></label>' +
       '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif, affiché)</em>", "Phone <em>(optional, shown)</em>", "Telefoon <em>(optioneel, zichtbaar)</em>") + '</span><input type="tel" name="phone" value="' + esc(data.phone) + '" maxlength="30" /></label>' +
       "</div>" +
       '<label class="ad-field"><span>' + L("À propos", "About", "Over mij") + '</span><textarea name="bio" rows="6" maxlength="2000" placeholder="' + esc(L("Qui vous êtes, votre façon de travailler…", "Who you are, how you work…", "Wie je bent, hoe je werkt…")) + '">' + esc(data.bio) + "</textarea></label>" +
