@@ -9,7 +9,7 @@
 // Variables :
 //   ALLOWED_ORIGINS → origines autorisées, séparées par des virgules
 
-import { handlePressPublic } from "./press.js";
+import { handlePressPublic, runPressAlerts, PRESS_ALERTS_CRON } from "./press.js";
 import { handleFamily, purgeFamilies } from "./family.js";
 import { handleLabFile, handleLabPreview } from "./schoollab.js";
 import { runSchoolReminders, SCHOOL_REMINDERS_CRON } from "./schoolreminders.js";
@@ -187,6 +187,15 @@ export default {
 
   // Déclencheur planifié (wrangler.toml, [triggers]) : relances automatiques.
   async scheduled(event, env, ctx) {
+    // Salle de presse : alertes « nouvelles photos » aux médias pendant un événement.
+    if (event.cron === PRESS_ALERTS_CRON) {
+      ctx.waitUntil(
+        runPressAlerts(env).catch((err) => {
+          console.error("Alertes de la salle de presse : échec :", err && err.stack ? err.stack : err);
+        })
+      );
+      return;
+    }
     // Rappels de commande aux familles : leur propre déclencheur, de jour.
     if (event.cron === SCHOOL_REMINDERS_CRON) {
       ctx.waitUntil(

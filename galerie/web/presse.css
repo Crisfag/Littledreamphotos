@@ -158,3 +158,14 @@ h1, h2, h3 { color: var(--ink); font-weight: 600; letter-spacing: -0.02em; line-
   .pr-bar { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* En direct : pastille, nouvelles photos signalées, carte « Nouveau ». */
+.pr-chip-live { background: #fdeeee; color: #b4232a; box-shadow: none; text-transform: uppercase; letter-spacing: .06em; }
+.pr-chip-live[hidden] { display: none; }
+.pr-chip-live i { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; animation: pr-live 1.8s ease-out infinite; }
+@keyframes pr-live { 0% { box-shadow: 0 0 0 0 rgba(180, 35, 42, .45); } 70% { box-shadow: 0 0 0 .45rem rgba(180, 35, 42, 0); } 100% { box-shadow: 0 0 0 0 rgba(180, 35, 42, 0); } }
+@media (prefers-reduced-motion: reduce) { .pr-chip-live i { animation: none; } }
+.pr-incoming { position: sticky; top: .8rem; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: 0 0 1rem; padding: .65rem .8rem .65rem 1rem; border-radius: 14px; background: var(--ink, #0b0b10); color: #fff; box-shadow: 0 12px 30px rgba(11, 11, 16, .25); }
+.pr-incoming[hidden] { display: none; }
+.pr-fresh { position: absolute; top: .55rem; right: .55rem; z-index: 2; padding: .15rem .55rem; border-radius: 999px; background: #b4232a; color: #fff; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.pr-card.is-fresh { box-shadow: 0 0 0 2px #b4232a; }

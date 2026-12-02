@@ -740,6 +740,38 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
     BePhoto pour les lots partis par l'API ; un lot parti à la main est
     signalé, son coût est à déduire).
   - *À venir* : premier envoi réel chez BePhoto (compte de test).
+- **Salle de presse** (`worker/src/press.js`, `worker/src/pressfile.js`,
+  écran « Salle de presse », page publique `web/presse.html`, formule Pro) :
+  événement, destinataires avec lien personnel et licence acceptée en ligne,
+  validation photo par photo, embargo, crédit, légende, licence et refus de
+  l'IA écrits dans chaque JPEG téléchargé (à l'unité ou en ZIP),
+  accréditations, journal des téléchargements.
+  - *Envoi en direct* : pendant l'événement, la photographe choisit le
+    dossier où arrivent ses photos (appareil en Wi-Fi ou en prise de vue
+    connectée, export Photo Mechanic ou Lightroom) ; Chrome et Edge sur
+    ordinateur le relisent toutes les 4 s (`showDirectoryPicker`, deux
+    niveaux de sous-dossiers) et chaque nouveau JPEG complet (même taille à
+    deux passages, plus modifié depuis 2 s) entre dans la file d'envoi
+    habituelle. Les fichiers déjà envoyés sont retenus par salle dans le
+    navigateur : rouvrir le dossier ne renvoie rien. Ailleurs (téléphone,
+    autres navigateurs), dépôt classique depuis la pellicule. Pas de FTP :
+    Render n'accepte que le HTTP ; il faudrait un serveur TCP à part.
+  - *Légende par défaut* (`press_events.default_caption`) pour les photos
+    arrivées sans légende IPTC : `{date}`, `{lieu}`, `{ville}`, `{evenement}`,
+    `{credit}` remplacés, séparateurs des champs vides retirés.
+  - *Alertes « nouvelles photos »* (`press_events.live_alert_minutes` : 0,
+    15, 30 ou 60) : déclencheur `*/15 * * * *` (`runPressAlerts`), un e-mail
+    au plus par intervalle à chaque média, sponsor ou partenaire invité, dans
+    sa langue, s'il y a des photos qu'il peut voir et qu'il n'avait pas
+    encore (arrivées ou validées depuis son invitation ou sa dernière
+    alerte, `press_recipients.alerted_at`).
+  - *Salle des médias en direct* : pastille « En direct » (une photo arrivée
+    depuis moins de 45 min), relecture toutes les 30 s quand la page est
+    visible, nouvelles photos signalées puis affichées d'un clic, marquées
+    « Nouveau », les plus récentes en premier côté médias.
+  Mise en service : `npx wrangler d1 execute galerie-protegee --remote
+  --file=migrations/2026-12-presse-direct.sql`, puis `npm run deploy` (le
+  déclencheur planifié est ajouté par `wrangler.toml`).
 - **Campagnes de vente des tirages** (`worker/src/campaigns.js`, formules
   Pro et Studio : ailleurs, aucune remise appliquée ni relance envoyée ;
   une promotion déjà lancée peut toujours être arrêtée) :
@@ -2359,6 +2391,7 @@ node tests/schoolpack.test.mjs        # pack « toutes les photos », ordre de l
 node tests/schoolreminders.test.mjs   # rappels de commande aux familles, autonome (npm run dev:local -- --test-scheduled)
 node tests/schoollab.test.mjs         # lots, planches et envoi à un faux BePhoto, autonome (BEPHOTO_API_BASE et BEPHOTO_PREVIEW_BASE=http://127.0.0.1:8791 dans worker/.dev.vars)
 node tests/schoolshare.test.mjs       # part de l'établissement : réglage, calcul, relevé PDF, versement, autonome
+node tests/pressedirect.test.mjs      # salle de presse en direct : dossier surveillé, légende par défaut, alertes, salle des médias (Worker en --test-scheduled, site sur le port 8000)
 node tests/music.test.mjs             # musique côté client (bibliothèque, lien Spotify), autonome
 node tests/delivery.test.mjs          # livraison des photos définitives côté client, autonome
 node tests/capturenotice.test.mjs     # fenêtre « Vous venez de faire une capture d'écran » côté client, autonome

@@ -1553,6 +1553,11 @@ CREATE TABLE IF NOT EXISTS press_events (
   accreditation_open INTEGER NOT NULL DEFAULT 0,
   -- Refus de l'entraînement d'IA écrit dans les fichiers (0/1).
   ai_reservation     INTEGER NOT NULL DEFAULT 1,
+  -- Envoi en direct : alertes « nouvelles photos » aux médias toutes les N
+  -- minutes (0 = aucune) ; légende des photos arrivées sans légende IPTC
+  -- ({date}, {lieu}, {ville}, {evenement}, {credit} remplacés).
+  live_alert_minutes INTEGER NOT NULL DEFAULT 0,
+  default_caption    TEXT NOT NULL DEFAULT '',
   review_opened_at   INTEGER,                      -- validation ouverte au commanditaire
   published_at       INTEGER,                      -- ouvert aux médias et sponsors
   closed_at          INTEGER,                      -- plus aucun téléchargement
@@ -1640,6 +1645,7 @@ CREATE TABLE IF NOT EXISTS press_recipients (
   ip_hash          TEXT NOT NULL DEFAULT '',
   invited_at       INTEGER,
   last_seen_at     INTEGER,
+  alerted_at       INTEGER,                        -- dernière alerte « nouvelles photos »
   revoked_at       INTEGER,
   created_at       INTEGER NOT NULL
 );

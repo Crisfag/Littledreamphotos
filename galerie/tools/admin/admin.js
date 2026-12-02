@@ -6948,7 +6948,7 @@
 
   // Fermer ou recharger la page couperait les envois : le navigateur demande.
   window.addEventListener("beforeunload", function (event) {
-    var busy = uploads.jobs.some(function (job) { return job.items.some(uploadPending); });
+    var busy = uploads.jobs.some(function (job) { return job.items.some(uploadPending); }) || Boolean(pressLive.handle);
     if (!busy) return;
     event.preventDefault();
     event.returnValue = "";
@@ -13010,6 +13010,16 @@
       '<label class="ad-check"><input type="checkbox" name="accreditationOpen"' + (ev.accreditationOpen ? " checked" : "") + " /> " + L("Les médias peuvent demander une accréditation en ligne", "Media can request accreditation online", "Media kunnen online een accreditatie aanvragen") + "</label>" +
       '<label class="ad-check"><input type="checkbox" name="aiReservation"' + (ev.aiReservation === false ? "" : " checked") + " /> " + L("Refuser l'entraînement d'IA (écrit dans les fichiers)", "Opt out of AI training (written into the files)", "Weiger AI-training (in de bestanden geschreven)") + "</label>" +
       "</div>" +
+      (isNew ? "" :
+        '<fieldset class="ad-pr-livefields" id="ad-pr-livefields"><legend>' + L("Pendant l'événement", "During the event", "Tijdens het evenement") + "</legend>" +
+        '<label class="ad-field"><span>' + L("Alertes aux médias", "Alerts to the media", "Meldingen aan de media") + ' <small>' + L("un e-mail quand de nouvelles photos arrivent", "an email when new photos arrive", "een e-mail wanneer er nieuwe foto's binnenkomen") + "</small></span>" +
+        '<select name="liveAlertMinutes">' + [[0, L("Aucune", "None", "Geen")], [15, L("Au plus toutes les 15 minutes", "At most every 15 minutes", "Hoogstens om de 15 minuten")], [30, L("Au plus toutes les 30 minutes", "At most every 30 minutes", "Hoogstens om de 30 minuten")], [60, L("Au plus une fois par heure", "At most once an hour", "Hoogstens één keer per uur")]].map(function (o) {
+          return '<option value="' + o[0] + '"' + ((ev.liveAlertMinutes || 0) === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+        }).join("") + "</select></label>" +
+        '<label class="ad-field ad-pr-wide"><span>' + L("Légende par défaut", "Default caption", "Standaardbijschrift") + ' <small>' + L("pour les photos arrivées sans légende", "for photos that arrive without a caption", "voor foto's die zonder bijschrift binnenkomen") + "</small></span>" +
+        '<input name="defaultCaption" maxlength="2000" value="' + esc(ev.defaultCaption || "") + '" placeholder="' + esc(L("{ville}, {date} — {evenement}, {lieu}. © {credit}", "{ville}, {date} — {evenement}, {lieu}. © {credit}", "{ville}, {date} — {evenement}, {lieu}. © {credit}")) + '" />' +
+        '<small class="ad-hint">' + L("{date}, {lieu}, {ville}, {evenement} et {credit} sont remplacés automatiquement.", "{date}, {lieu} (venue), {ville} (city), {evenement} (event) and {credit} are filled in automatically.", "{date}, {lieu} (locatie), {ville} (stad), {evenement} (evenement) en {credit} worden automatisch ingevuld.") + "</small></label>" +
+        "</fieldset>") +
       '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (isNew ? L("Créer la salle de presse", "Create the press room", "Perskamer aanmaken") : L("Enregistrer", "Save", "Opslaan")) + "</button>" +
       (isNew ? '<button type="button" class="ad-btn" id="ad-pr-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") + "</div></form>";
   }
@@ -13023,6 +13033,8 @@
       approvalRequired: f.approvalRequired.checked, accreditationOpen: f.accreditationOpen.checked, aiReservation: f.aiReservation.checked,
     };
     if (f.description) body.description = f.description.value;
+    if (f.liveAlertMinutes) body.liveAlertMinutes = Number(f.liveAlertMinutes.value);
+    if (f.defaultCaption) body.defaultCaption = f.defaultCaption.value;
     return body;
   }
 
@@ -13211,6 +13223,196 @@
     return bindPressPhotos(d);
   }
 
+  /* --- Envoi en direct : dossier surveillé ---
+   * Chrome et Edge (ordinateur) savent lire un dossier choisi par le
+   * photographe : celui où arrivent les photos pendant l'événement (appareil
+   * en Wi-Fi ou en prise de vue connectée, export de Photo Mechanic ou de
+   * Lightroom). Toutes les 4 secondes, chaque nouveau JPEG complet (même
+   * taille à deux passages, plus modifié depuis 2 s) entre dans la file
+   * d'envoi habituelle. Les fichiers déjà envoyés sont retenus par salle
+   * (stockage du navigateur) : rouvrir le même dossier ne renvoie rien. La
+   * surveillance continue quand on change d'écran, tant que l'onglet reste
+   * ouvert. */
+
+  var LIVE_SCAN_MS = 4000;
+  var LIVE_SEEN_MAX = 5000;
+  var pressLive = { slug: "", title: "", handle: null, timer: null, paused: false, scanning: false, seen: {}, sizes: {}, sent: 0, lastAt: 0, error: "" };
+
+  function liveSupported() { return typeof window.showDirectoryPicker === "function"; }
+  function liveKey(slug) { return "holypixx-direct-" + slug; }
+  function liveLoadSeen(slug) {
+    try { return JSON.parse(localStorage.getItem(liveKey(slug)) || "{}") || {}; } catch (err) { return {}; }
+  }
+  function liveSaveSeen() {
+    try {
+      var keys = Object.keys(pressLive.seen);
+      if (keys.length > LIVE_SEEN_MAX) keys.slice(0, keys.length - LIVE_SEEN_MAX).forEach(function (k) { delete pressLive.seen[k]; });
+      localStorage.setItem(liveKey(pressLive.slug), JSON.stringify(pressLive.seen));
+    } catch (err) { /* stockage indisponible : on garde la liste en mémoire */ }
+  }
+
+  // JPEG du dossier et de ses sous-dossiers (2 niveaux : Photo Mechanic et
+  // les appareils rangent parfois par jour ou par carte).
+  async function liveCollect(dir, path, depth, out) {
+    for await (var entry of dir.values()) {
+      if (entry.kind === "file" && /\.jpe?g$/i.test(entry.name) && entry.name.charAt(0) !== ".") {
+        out.push({ path: path + entry.name, file: await entry.getFile() });
+      } else if (entry.kind === "directory" && depth < 2 && entry.name.charAt(0) !== ".") {
+        await liveCollect(entry, path + entry.name + "/", depth + 1, out);
+      }
+    }
+    return out;
+  }
+  function liveFileKey(x) { return x.path + "|" + x.file.size + "|" + x.file.lastModified; }
+
+  async function liveScan() {
+    if (!pressLive.handle || pressLive.paused || pressLive.scanning) return;
+    pressLive.scanning = true;
+    try {
+      var found = await liveCollect(pressLive.handle, "", 0, []);
+      var fresh = [];
+      var nowMs = Date.now();
+      found.forEach(function (x) {
+        var key = liveFileKey(x);
+        if (pressLive.seen[key]) return;
+        var previous = pressLive.sizes[x.path];
+        pressLive.sizes[x.path] = x.file.size;
+        // Encore en cours d'écriture : on attend le passage suivant.
+        if (!x.file.size || previous !== x.file.size || nowMs - x.file.lastModified < 2000) return;
+        pressLive.seen[key] = 1;
+        fresh.push(x.file);
+      });
+      if (fresh.length) {
+        fresh.sort(function (a, b) { return a.lastModified - b.lastModified; });
+        var start = (pressState.detail && pressState.detail.event.slug === pressLive.slug ? pressState.detail.photos.length : 0) + pendingUploadsFor(pressLive.slug);
+        uploads.titles[pressLive.slug] = pressLive.title;
+        queueUploads(pressLive.slug, fresh, start);
+        pressLive.sent += fresh.length;
+        pressLive.lastAt = Date.now();
+        liveSaveSeen();
+      }
+      pressLive.error = "";
+    } catch (err) {
+      pressLive.paused = true;
+      pressLive.error = err && err.name === "NotAllowedError"
+        ? L("Le navigateur a retiré l'accès au dossier : cliquez sur Reprendre.", "The browser withdrew access to the folder: click Resume.", "De browser heeft de toegang tot de map ingetrokken: klik op Hervatten.")
+        : L("Dossier illisible : ", "Folder unreadable: ", "Map onleesbaar: ") + (err && err.message ? err.message : String(err));
+    }
+    pressLive.scanning = false;
+    livePaint();
+  }
+
+  async function liveStart(includeExisting) {
+    var handle;
+    try {
+      handle = await window.showDirectoryPicker({ id: "holypixx-presse", mode: "read" });
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      toast(err && err.message ? err.message : String(err), true);
+      return;
+    }
+    liveStop(true);
+    pressLive = { slug: pressState.slug, title: pressState.detail ? pressState.detail.event.title : pressState.slug, handle: handle, timer: null, paused: false, scanning: false,
+      seen: liveLoadSeen(pressState.slug), sizes: {}, sent: 0, lastAt: 0, error: "" };
+    if (!includeExisting) {
+      try {
+        (await liveCollect(handle, "", 0, [])).forEach(function (x) { pressLive.seen[liveFileKey(x)] = 1; });
+        liveSaveSeen();
+      } catch (err) { /* lu au premier passage */ }
+    }
+    pressLive.timer = setInterval(liveScan, LIVE_SCAN_MS);
+    toast(L("Dossier « " + handle.name + " » surveillé : chaque nouvelle photo part toute seule.", "Watching “" + handle.name + "”: every new photo is sent automatically.", "Map “" + handle.name + "” wordt gevolgd: elke nieuwe foto wordt automatisch verstuurd."));
+    livePaint();
+    liveScan();
+  }
+
+  function liveStop(silent) {
+    if (pressLive.timer) clearInterval(pressLive.timer);
+    var had = Boolean(pressLive.handle);
+    pressLive = { slug: "", title: "", handle: null, timer: null, paused: false, scanning: false, seen: {}, sizes: {}, sent: 0, lastAt: 0, error: "" };
+    if (had && !silent) toast(L("Envoi en direct arrêté.", "Live sending stopped.", "Live verzenden gestopt."));
+    livePaint();
+  }
+
+  async function liveResume() {
+    if (!pressLive.handle) return;
+    try {
+      var state = pressLive.handle.requestPermission ? await pressLive.handle.requestPermission({ mode: "read" }) : "granted";
+      if (state !== "granted") return;
+    } catch (err) { return; }
+    pressLive.paused = false;
+    pressLive.error = "";
+    livePaint();
+    liveScan();
+  }
+
+  function pressLiveHtml(d) {
+    var ev = d.event;
+    var mine = pressLive.handle && pressLive.slug === pressState.slug;
+    var other = pressLive.handle && !mine;
+    var time = function (ms) { return new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }); };
+    var head = '<div class="ad-pr-live-head"><span class="ad-pr-live-dot' + (mine && !pressLive.paused ? " is-on" : "") + '" aria-hidden="true"></span><h3>' +
+      L("Envoi en direct", "Live sending", "Live verzenden") + "</h3>" +
+      (mine ? '<span class="ad-pr-live-state">' + (pressLive.paused ? L("en pause", "paused", "gepauzeerd") : L("en cours", "on", "actief")) + "</span>" : "") + "</div>";
+    var body;
+    if (mine) {
+      body = '<p class="ad-pr-live-status" id="ad-pr-live-status">' + L("Dossier surveillé : ", "Watched folder: ", "Gevolgde map: ") + "<b>" + esc(pressLive.handle.name) + "</b> · " +
+        L(pressLive.sent + " photo(s) envoyée(s)", pressLive.sent + (pressLive.sent === 1 ? " photo sent" : " photos sent"), pressLive.sent + " foto('s) verstuurd") +
+        (pressLive.lastAt ? " · " + L("dernière à ", "last at ", "laatste om ") + time(pressLive.lastAt) : "") + "</p>" +
+        (pressLive.error ? '<p class="ad-hint ad-acc-warn">' + esc(pressLive.error) + "</p>" : "") +
+        '<div class="ad-sc-actions">' + (pressLive.paused
+          ? '<button type="button" class="ad-btn ad-btn-primary ad-btn-small" data-pr-live="resume">' + L("Reprendre", "Resume", "Hervatten") + "</button>"
+          : '<button type="button" class="ad-btn ad-btn-small" data-pr-live="pause">' + L("Pause", "Pause", "Pauze") + "</button>") +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-pr-live="stop">' + L("Arrêter", "Stop", "Stoppen") + "</button></div>" +
+        '<p class="ad-hint">' + L("Gardez cet onglet ouvert pendant l'événement ; vous pouvez travailler ailleurs dans Holypixx.", "Keep this tab open during the event; you can work elsewhere in Holypixx.", "Laat dit tabblad open tijdens het evenement; je kunt elders in Holypixx verder werken.") + "</p>";
+    } else if (other) {
+      body = '<p class="ad-hint">' + L("Un dossier est déjà surveillé pour « " + pressLive.title + " ». Arrêtez-le pour en surveiller un ici.", "A folder is already being watched for “" + pressLive.title + "”. Stop it to watch one here.", "Er wordt al een map gevolgd voor “" + pressLive.title + "”. Stop die om hier een map te volgen.") + "</p>" +
+        '<button type="button" class="ad-btn ad-btn-small" data-pr-live="stop">' + L("Arrêter l'autre surveillance", "Stop the other one", "De andere stoppen") + "</button>";
+    } else if (liveSupported()) {
+      body = '<p class="ad-hint">' + L("Pendant l'événement, choisissez le dossier où arrivent vos photos : appareil en Wi-Fi ou en prise de vue connectée, export de Photo Mechanic ou de Lightroom. Chaque nouveau JPEG part tout seul, avec ses légendes, tant que cet onglet reste ouvert.",
+          "During the event, choose the folder where your photos land: camera over Wi-Fi or tethered, Photo Mechanic or Lightroom export. Every new JPEG is sent on its own, with its captions, as long as this tab stays open.",
+          "Kies tijdens het evenement de map waar je foto's binnenkomen: camera via wifi of tethered, export uit Photo Mechanic of Lightroom. Elke nieuwe JPEG wordt vanzelf verstuurd, met bijschriften, zolang dit tabblad open blijft.") + "</p>" +
+        '<div class="ad-pr-live-start"><button type="button" class="ad-btn ad-btn-primary" data-pr-live="start">' + L("Surveiller un dossier", "Watch a folder", "Een map volgen") + "</button>" +
+        '<label class="ad-check"><input type="checkbox" id="ad-pr-live-existing" /> ' + L("Envoyer aussi les photos déjà dans le dossier", "Also send the photos already in the folder", "Ook de foto's verzenden die al in de map staan") + "</label></div>";
+    } else {
+      body = '<p class="ad-hint">' + L("Sur ordinateur, ouvrez cette page dans Chrome ou Edge pour surveiller un dossier : chaque nouvelle photo partira toute seule. Sur téléphone ou tablette, ajoutez vos photos avec la zone ci-dessus, depuis la pellicule.",
+        "On a computer, open this page in Chrome or Edge to watch a folder: every new photo will be sent on its own. On a phone or tablet, add your photos with the area above, from your camera roll.",
+        "Open deze pagina op een computer in Chrome of Edge om een map te volgen: elke nieuwe foto wordt dan vanzelf verstuurd. Op een telefoon of tablet voeg je je foto's toe via het vak hierboven, uit je filmrol.") + "</p>";
+    }
+    var alerts = ev.liveAlertMinutes
+      ? L("Alertes aux médias : au plus toutes les " + ev.liveAlertMinutes + " min.", "Media alerts: at most every " + ev.liveAlertMinutes + " min.", "Meldingen aan de media: hoogstens om de " + ev.liveAlertMinutes + " min.")
+      : L("Alertes aux médias désactivées.", "Media alerts are off.", "Meldingen aan de media staan uit.");
+    var stateNote = ev.state === "live" ? "" : " " + L("Les médias verront les photos une fois la salle publiée.", "The media will see the photos once the room is published.", "De media zien de foto's zodra de perskamer gepubliceerd is.");
+    return head + body + '<p class="ad-pr-live-foot">' + esc(alerts + stateNote) + ' <button type="button" class="ad-link-btn" data-pr-live="settings">' + L("Régler", "Settings", "Instellen") + "</button></p>";
+  }
+
+  function livePaint() {
+    var host = document.getElementById("ad-pr-live");
+    if (!host || !pressState.detail || pressState.tab !== "photos") return;
+    host.innerHTML = pressLiveHtml(pressState.detail);
+    bindPressLive();
+  }
+
+  function bindPressLive() {
+    var host = document.getElementById("ad-pr-live");
+    if (!host) return;
+    host.querySelectorAll("[data-pr-live]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var action = b.getAttribute("data-pr-live");
+        if (action === "start") liveStart(Boolean((document.getElementById("ad-pr-live-existing") || {}).checked));
+        else if (action === "pause") { pressLive.paused = true; livePaint(); }
+        else if (action === "resume") liveResume();
+        else if (action === "stop") liveStop();
+        else if (action === "settings") {
+          pressState.tab = "settings";
+          paintPressEvent(pressState.detail);
+          var fields = document.getElementById("ad-pr-livefields");
+          if (fields) fields.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    });
+  }
+
   /* --- Photos --- */
 
   function pressPhotosHtml(d) {
@@ -13226,6 +13428,7 @@
         "JPEG's in volle resolutie: IPTC-bijschriften en -vermeldingen (Photo Mechanic, Lightroom) worden automatisch overgenomen. Voorbeelden krijgen een watermerk “perspreview”.") +
       "</span></label>" +
       '<div id="ad-upload-queue" class="ad-upload-queue" data-slug="' + esc(pressState.slug) + '"></div></section>' +
+      '<section class="ad-pr-live" id="ad-pr-live">' + pressLiveHtml(d) + "</section>" +
       (d.photos.length
         ? '<div class="ad-pr-toolbar"><div class="ad-pr-filters">' +
           [["all", L("Toutes", "All", "Alle"), d.photos.length], ["pending", L("À valider", "To approve", "Goed te keuren"), count("pending")], ["approved", L("Validées", "Approved", "Goedgekeurd"), count("approved")], ["rejected", L("Refusées", "Rejected", "Afgekeurd"), count("rejected")]].map(function (x) {
@@ -13288,6 +13491,7 @@
   }
 
   function bindPressPhotos(d) {
+    bindPressLive();
     var fileInput = document.getElementById("ad-file-input");
     if (fileInput) {
       wireUploads(pressState.slug, d.photos.length);

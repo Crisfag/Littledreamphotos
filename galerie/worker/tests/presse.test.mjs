@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import zlib from "node:zlib";
-import { handlePressAdmin, handlePressPublic } from "../src/press.js";
+import { handlePressAdmin, handlePressPublic, fillCaption, LIVE_ALERT_CHOICES } from "../src/press.js";
 import { headerMap, readPressMeta } from "../../tools/lib/pressmeta.mjs";
 
 const checks = [];
@@ -262,6 +262,13 @@ check("la licence déjà acceptée reste telle quelle", db.prepare("SELECT text 
 
 res = await admin("DELETE", [slug]);
 check("événement supprimé, licences gardées comme preuve", res.status === 200 && !db.prepare("SELECT id FROM galleries WHERE id = ?").get(gal.id) && db.prepare("SELECT COUNT(*) AS n FROM press_licences").get().n === 2);
+
+const caption = fillCaption({ title: "Nuits du Parc", event_date: "2026-11-14", venue: "Parc de la Boverie", city: "Liège", credit_line: "Studio X", language: "nl" },
+  "{ville}, {date} — {evenement}, {lieu}. © {credit}");
+const sparse = fillCaption({ title: "Gala", event_date: "", venue: "", city: "", credit_line: "", language: "fr" }, "{evenement}, {lieu}. © {credit}", "Studio Y");
+check("légende par défaut : champs remplacés (date dans la langue de la salle), vides proprement retirés",
+      caption === "LIÈGE, 14 november 2026 — Nuits du Parc, Parc de la Boverie. © Studio X" && sparse === "Gala. © Studio Y" && LIVE_ALERT_CHOICES.join() === "0,15,30,60",
+      JSON.stringify([caption, sparse]));
 
 const failed = checks.filter((c) => !c.ok);
 console.log(`\n${checks.length} vérifications, ${failed.length ? failed.length + " en échec" : "toutes passent"}.`);
