@@ -755,6 +755,13 @@ CREATE TABLE IF NOT EXISTS school_years (
   -- Rappels par e-mail aux familles sans commande (schoolreminders.js),
   -- 7 et 2 jours avant la date limite : 1 oui, 0 non.
   family_reminders INTEGER NOT NULL DEFAULT 1,
+  -- Part de l'établissement (schoolshare.js) : '' aucune, percent (share_value
+  -- en points de base, 1000 = 10 %) ou per_item (share_value en centimes par
+  -- article vendu) ; versement noté par le photographe.
+  share_mode     TEXT NOT NULL DEFAULT '',
+  share_value    INTEGER NOT NULL DEFAULT 0,
+  share_paid_at  INTEGER,
+  share_paid_cents INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_school_years_school ON school_years(school_id, created_at);
@@ -800,6 +807,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_school_children_code ON school_children(ac
 --   ALTER TABLE photos ADD COLUMN school_role TEXT NOT NULL DEFAULT '';
 --   ALTER TABLE school_children ADD COLUMN access_code TEXT NOT NULL DEFAULT '';
 --   ALTER TABLE school_years ADD COLUMN home_shipping_cents INTEGER NOT NULL DEFAULT 0;
+--   puis migrations/2026-12-part-etablissement.sql (part de l'établissement).
 
 -- Espace famille (family.js, page ecole.html) : une famille = une adresse
 -- e-mail ; ses enfants y sont rattachés par le code de leur fiche. Pas de

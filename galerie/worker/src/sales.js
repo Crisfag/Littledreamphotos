@@ -15,6 +15,12 @@
 // du calendrier belge (Europe/Brussels), pas de l'UTC : un paiement reçu le
 // 31 à 23 h 30 compte bien dans le mois du 31.
 //
+// La marge scolaire : ventes des familles (port compris) moins les frais de
+// paiement, la part des établissements (réglage de chaque année, appliqué
+// aux commandes de la période) et le coût du labo quand il est connu (total
+// annoncé par BePhoto pour les lots envoyés par l'API ; un lot parti à la
+// main n'a pas de coût connu, l'admin le dit).
+//
 // La marge des tirages est une ESTIMATION : prix payé par le client moins
 // le dernier coût Prodigi connu du produit (print_products.cost_cents) et
 // moins les frais de paiement retenus, hors frais de port. Une ligne dont le produit a été
@@ -22,6 +28,7 @@
 // couverte est renvoyée pour que l'admin le dise.
 
 import { json } from "./http.js";
+import { shareFigures } from "./schoolshare.js";
 
 export const SALES_MONTHS = 12;
 export const SALES_TIME_ZONE = "Europe/Brussels";
@@ -77,7 +84,9 @@ export function windowStart(nowSeconds, count = SALES_MONTHS, timeZone = SALES_T
 //   schoolOrders : [{ id, amount_cents, fee_cents, paid_at, school_id, school_name, year_id, year_label }]
 //   schoolLines  : [{ order_id, name, quantity, price_cents }]      (prix unitaire)
 //   studio       : [{ kind: 'session'|'gift', amount_cents, fee_cents, paid_at }]
-export function summarizeSales({ payments, orders, products, galleries, schoolOrders = [], schoolLines = [], studio = [], nowSeconds, timeZone = SALES_TIME_ZONE, months = SALES_MONTHS }) {
+//   schoolYears  : [{ id, share_mode, share_value }]
+//   schoolLabCosts : [{ year_id, lab_total, sent_at }]             (lots partis chez BePhoto)
+export function summarizeSales({ payments, orders, products, galleries, schoolOrders = [], schoolLines = [], schoolYears = [], schoolLabCosts = [], studio = [], nowSeconds, timeZone = SALES_TIME_ZONE, months = SALES_MONTHS }) {
   const monthList = lastMonths(nowSeconds, months, timeZone).map((m) => ({
     key: m.key,
     label: m.label,
@@ -181,11 +190,46 @@ export function summarizeSales({ payments, orders, products, galleries, schoolOr
   for (const o of schoolInWindow) {
     const entry = schoolTotals.get(o.year_id) || {
       schoolId: o.school_id, yearId: o.year_id, name: o.school_name || "Établissement supprimé", yearLabel: o.year_label || "", revenueCents: 0, orders: 0,
+      feeCents: 0, shareCents: 0, labCents: null, labBatches: 0, marginCents: 0,
     };
     entry.revenueCents += o.amount_cents || 0;
+    entry.feeCents += o.fee_cents || 0;
     entry.orders += 1;
     schoolTotals.set(o.year_id, entry);
   }
+  // Part de chaque établissement sur les commandes de la période, coût
+  // labo connu (lots partis chez BePhoto pendant la période), marge.
+  const yearOfOrder = new Map(schoolInWindow.map((o) => [o.id, o.year_id]));
+  const linesByYear = new Map();
+  for (const line of schoolLines) {
+    const yearId = yearOfOrder.get(line.order_id);
+    if (!yearId) continue;
+    if (!linesByYear.has(yearId)) linesByYear.set(yearId, []);
+    linesByYear.get(yearId).push({ ...line, price_cents: Number(line.price_cents) || 0, quantity: Number(line.quantity) || 0, pack_size: Number(line.pack_size) || 0 });
+  }
+  const start0 = windowStart(nowSeconds, months, timeZone);
+  for (const entry of schoolTotals.values()) {
+    const settings = schoolYears.find((y) => y.id === entry.yearId);
+    if (settings?.share_mode) entry.shareCents = shareFigures(linesByYear.get(entry.yearId) || [], settings.share_mode, settings.share_value || 0).shareCents;
+    for (const batch of schoolLabCosts) {
+      if (batch.year_id !== entry.yearId || (batch.sent_at || 0) < start0) continue;
+      const total = parseJson(batch.lab_total, null)?.totalCents;
+      if (!Number.isFinite(total)) continue;
+      entry.labCents = (entry.labCents || 0) + total;
+      entry.labBatches += 1;
+    }
+    entry.marginCents = entry.revenueCents - entry.feeCents - entry.shareCents - (entry.labCents || 0);
+  }
+  const schoolRows = [...schoolTotals.values()];
+  const schoolMargin = {
+    revenueCents: schoolRows.reduce((t, x) => t + x.revenueCents, 0),
+    feeCents: schoolRows.reduce((t, x) => t + x.feeCents, 0),
+    shareCents: schoolRows.reduce((t, x) => t + x.shareCents, 0),
+    labCents: schoolRows.reduce((t, x) => t + (x.labCents || 0), 0),
+    marginCents: schoolRows.reduce((t, x) => t + x.marginCents, 0),
+    years: schoolRows.length,
+    yearsWithLabCost: schoolRows.filter((x) => x.labCents !== null).length,
+  };
   const topSchools = [...schoolTotals.values()]
     .sort((a, b) => b.revenueCents - a.revenueCents || a.name.localeCompare(b.name))
     .slice(0, TOP_LIMIT);
@@ -239,13 +283,14 @@ export function summarizeSales({ payments, orders, products, galleries, schoolOr
     topGalleries,
     topSchools,
     topSchoolProducts,
+    schoolMargin,
   };
 }
 
 // GET /api/admin/sales
 export async function salesForAdmin(env, photographerId, nowSeconds = Math.floor(Date.now() / 1000)) {
   const since = windowStart(nowSeconds);
-  const [payments, orders, products, galleries, schoolOrders, schoolLines, schoolCount, bookings, contracts, gifts, invoices] = await Promise.all([
+  const [payments, orders, products, galleries, schoolOrders, schoolLines, schoolCount, bookings, contracts, gifts, invoices, schoolYears, schoolLabCosts] = await Promise.all([
     env.DB.prepare(
       `SELECT p.id, p.gallery_id, p.kind, p.amount_cents, p.fee_cents, p.paid_at
          FROM payments p JOIN galleries g ON g.id = p.gallery_id
@@ -264,7 +309,7 @@ export async function salesForAdmin(env, photographerId, nowSeconds = Math.floor
         WHERE s.photographer_id = ? AND o.status = 'paid' AND o.paid_at >= ?`
     ).bind(photographerId, since).all(),
     env.DB.prepare(
-      `SELECT l.order_id, l.name, l.quantity, l.price_cents
+      `SELECT l.id, l.order_id, l.child_id, l.product_id, l.pack_size, l.name, l.quantity, l.price_cents
          FROM school_order_lines l JOIN school_orders o ON o.id = l.order_id
          JOIN school_years y ON y.id = o.year_id JOIN schools s ON s.id = y.school_id
         WHERE s.photographer_id = ? AND o.status = 'paid' AND o.paid_at >= ?`
@@ -282,6 +327,13 @@ export async function salesForAdmin(env, photographerId, nowSeconds = Math.floor
     env.DB.prepare(
       "SELECT source, schedule FROM client_invoices WHERE photographer_id = ? AND kind = 'invoice' AND status IN ('issued', 'paid') AND source != 'gift'"
     ).bind(photographerId).all(),
+    env.DB.prepare(
+      `SELECT y.id, y.share_mode, y.share_value FROM school_years y JOIN schools s ON s.id = y.school_id WHERE s.photographer_id = ?`
+    ).bind(photographerId).all(),
+    env.DB.prepare(
+      `SELECT b.year_id, b.lab_total, b.sent_at FROM school_lab_batches b JOIN school_years y ON y.id = b.year_id JOIN schools s ON s.id = y.school_id
+        WHERE s.photographer_id = ? AND b.status = 'sent' AND b.lab = 'bephoto' AND b.sent_at >= ?`
+    ).bind(photographerId, since).all(),
   ]);
   // Échéances des factures libres : un acompte déjà payé (réservation,
   // contrat), repris dans la facture (« carried »), est compté avec la
@@ -300,6 +352,8 @@ export async function salesForAdmin(env, photographerId, nowSeconds = Math.floor
       galleries: galleries.results || [],
       schoolOrders: schoolOrders.results || [],
       schoolLines: schoolLines.results || [],
+      schoolYears: schoolYears.results || [],
+      schoolLabCosts: schoolLabCosts.results || [],
       studio: [
         ...(bookings.results || []).map((b) => ({ kind: "session", ...b })),
         ...(contracts.results || []).map((c) => ({ kind: "session", ...c })),

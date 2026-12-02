@@ -725,8 +725,21 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
     bord compte les rappels envoyés. Les familles qui n'ont pas encore
     ouvert leur espace ne sont pas connues : la fiche papier reste le
     premier rappel.
-  - *À venir* : premier envoi réel chez BePhoto (compte de test), part de
-    l'établissement, ventes scolaires dans le tableau des ventes.
+  - *Part de l'établissement* (`worker/src/schoolshare.js`) : par année,
+    aucune, un pourcentage des ventes (au plus 50 %) ou un montant par
+    article vendu (au plus 50 €), repris sur l'année suivante. Calcul sur
+    les commandes payées, hors frais de port (un pack compte pour un
+    article) ; relevé PDF à remettre à l'établissement, en français,
+    anglais ou néerlandais (`GET …/years/:id/share/statement?lang=`, relayé
+    par `/local/…`) ; versement noté (date et montant). Mise en service :
+    `npx wrangler d1 execute galerie-protegee --remote
+    --file=migrations/2026-12-part-etablissement.sql`, puis `npm run deploy`.
+  - *Marge scolaire* (onglet Ventes, `worker/src/sales.js`) : par
+    établissement et au total, ventes des familles moins frais de paiement,
+    part de l'établissement et coût du labo connu (total annoncé par
+    BePhoto pour les lots partis par l'API ; un lot parti à la main est
+    signalé, son coût est à déduire).
+  - *À venir* : premier envoi réel chez BePhoto (compte de test).
 - **Campagnes de vente des tirages** (`worker/src/campaigns.js`, formules
   Pro et Studio : ailleurs, aucune remise appliquée ni relance envoyée ;
   une promotion déjà lancée peut toujours être arrêtée) :
@@ -2345,6 +2358,7 @@ node tests/giftcards.test.mjs         # bons cadeaux : vente sur le mini-site, p
 node tests/schoolpack.test.mjs        # pack « toutes les photos », ordre de la gamme, liste de prénoms collée, autonome
 node tests/schoolreminders.test.mjs   # rappels de commande aux familles, autonome (npm run dev:local -- --test-scheduled)
 node tests/schoollab.test.mjs         # lots, planches et envoi à un faux BePhoto, autonome (BEPHOTO_API_BASE et BEPHOTO_PREVIEW_BASE=http://127.0.0.1:8791 dans worker/.dev.vars)
+node tests/schoolshare.test.mjs       # part de l'établissement : réglage, calcul, relevé PDF, versement, autonome
 node tests/music.test.mjs             # musique côté client (bibliothèque, lien Spotify), autonome
 node tests/delivery.test.mjs          # livraison des photos définitives côté client, autonome
 node tests/capturenotice.test.mjs     # fenêtre « Vous venez de faire une capture d'écran » côté client, autonome

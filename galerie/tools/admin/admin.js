@@ -2635,6 +2635,19 @@
       (note ? '<p class="ad-stat-sub">' + esc(note) + "</p>" : "") + "</div>";
   }
 
+  // Marge scolaire : ce qui reste après frais de paiement, part des
+  // établissements et coût du labo (connu pour les lots partis par l'API).
+  function schoolMarginNote(m) {
+    var parts = [L("après frais ", "after fees ", "na kosten ") + formatEuros(m.feeCents)];
+    if (m.shareCents) parts.push(L("part des établissements ", "school shares ", "aandeel scholen ") + formatEuros(m.shareCents));
+    if (m.labCents) parts.push(L("labo ", "lab ", "labo ") + formatEuros(m.labCents));
+    var note = parts.join(" · ");
+    if (m.yearsWithLabCost < m.years) {
+      note += L(". Coût du labo inconnu pour les lots envoyés à la main : déduisez-le.", ". Lab cost unknown for batches sent by hand: deduct it.", ". Labokosten onbekend voor handmatig verstuurde zendingen: trek ze zelf af.");
+    }
+    return note;
+  }
+
   function salesRankHtml(title, rows, empty, cells) {
     return '<section><div class="ad-section-header"><h3>' + esc(title) + "</h3></div>" +
       (rows.length ? '<ol class="ad-rank">' + rows.map(cells).join("") + "</ol>" : '<p class="ad-hint">' + esc(empty) + "</p>") +
@@ -2867,6 +2880,7 @@
           .join(" · ")) +
       salesStatHtml("Paiements", String(t.orders), t.orders ? "Panier moyen " + formatEuros(t.averageOrderCents) : "") +
       salesStatHtml("Marge estimée sur les tirages", margin.lineRevenueCents ? formatEuros(margin.marginCents) : "—", marginNote) +
+      (withSchool && data.schoolMargin && data.schoolMargin.years ? salesStatHtml(L("Marge scolaire", "School margin", "Schoolmarge"), formatEuros(data.schoolMargin.marginCents), schoolMarginNote(data.schoolMargin)) : "") +
       salesStatHtml("Galeries qui vendent", data.conversion.galleries ? percentText(data.conversion.rate) : "—",
         data.conversion.withSales + " sur " + data.conversion.galleries + " galerie" + (data.conversion.galleries > 1 ? "s" : "") + " créée" + (data.conversion.galleries > 1 ? "s" : "") + " sur la période") +
       "</div>" +
@@ -2891,7 +2905,12 @@
         ? salesRankHtml("Établissements qui rapportent le plus", data.topSchools || [], "Aucune commande scolaire sur la période.", function (x) {
             var name = '<a href="#/scolaire/' + encodeURIComponent(x.schoolId) + "/" + encodeURIComponent(x.yearId) + '">' + esc(x.name) + "</a>" +
               (x.yearLabel ? ' <span class="ad-rank-meta">' + esc(x.yearLabel) + "</span>" : "");
-            return "<li><span>" + name + '</span><span class="ad-rank-meta">' + x.orders + " commande" + (x.orders > 1 ? "s" : "") + " · " + esc(formatEuros(x.revenueCents)) + "</span></li>";
+            var detail = [];
+            if (x.shareCents) detail.push(L("part école ", "school share ", "aandeel school ") + formatEuros(x.shareCents));
+            if (x.labCents !== null && x.labCents !== undefined) detail.push(L("labo ", "lab ", "labo ") + formatEuros(x.labCents));
+            detail.push(L("marge ", "margin ", "marge ") + formatEuros(x.marginCents) + (x.labCents === null || x.labCents === undefined ? L(" hors labo", " before lab", " zonder labo") : ""));
+            return "<li><span>" + name + '</span><span class="ad-rank-meta">' + x.orders + " commande" + (x.orders > 1 ? "s" : "") + " · " + esc(formatEuros(x.revenueCents)) +
+              '<br /><span class="ad-rank-sub">' + esc(detail.join(" · ")) + "</span></span></li>";
           }) +
           salesRankHtml("Articles scolaires les plus vendus", data.topSchoolProducts || [], "Aucun article scolaire vendu sur la période.", function (p) {
             return "<li><span>" + esc(p.label) + '</span><span class="ad-rank-meta">' + p.copies + " ex. · " + esc(formatEuros(p.revenueCents)) + "</span></li>";
@@ -7762,6 +7781,101 @@
     draw();
   }
 
+  /* ---------- Part de l'établissement ---------- */
+
+  // Réglage (pourcentage des ventes ou montant par article), calcul sur les
+  // commandes payées hors frais de port, relevé PDF et suivi du versement.
+  async function loadSchoolShare(year, kind) {
+    var host = document.getElementById("ad-sc-share");
+    if (!host) return;
+    var share;
+    try {
+      share = await api("GET", "/school/years/" + encodeURIComponent(year.id) + "/share");
+    } catch (err) {
+      host.innerHTML = '<p class="ad-hint ad-acc-warn">' + esc(err.message) + "</p>";
+      return;
+    }
+    if (!host.isConnected) return;
+    renderSchoolShare(host, year, kind, share);
+  }
+
+  function renderSchoolShare(host, year, kind, share) {
+    var place = L("l'établissement", "the school", "de school");
+    var valueText = share.mode === "percent"
+      ? String(share.value / 100).replace(".", LANG === "en" ? "." : ",")
+      : share.mode === "per_item" ? (share.value / 100).toFixed(2).replace(".", LANG === "en" ? "." : ",") : "";
+    var ruleText = share.mode === "percent"
+      ? L(valueText + " % des ventes", valueText + "% of sales", valueText + "% van de verkoop")
+      : share.mode === "per_item" ? L(formatEuros(share.value) + " par article vendu", formatEuros(share.value) + " per item sold", formatEuros(share.value) + " per verkocht artikel") : "";
+    var statement = "/local/school/years/" + encodeURIComponent(year.id) + "/share/statement?lang=";
+    var paidLine = !share.mode ? "" : share.paidAt
+      ? '<p class="ad-sc-share-status"><span class="ad-acc-status ad-acc-status-ok">' + esc(L("Versée", "Paid", "Betaald")) + "</span> " +
+        esc(L("le ", "on ", "op ")) + new Date(share.paidAt * 1000).toLocaleDateString(locale()) + " · " + formatEuros(share.paidCents) +
+        (share.paidCents !== share.shareCents ? ' <span class="ad-hint ad-acc-warn">' + esc(L("La part a changé depuis : ", "The share has changed since: ", "Het aandeel is sindsdien gewijzigd: ")) + formatEuros(share.shareCents) + "</span>" : "") +
+        ' <button type="button" class="ad-link-btn" data-share-paid="0">' + esc(L("Retirer la mention", "Undo", "Ongedaan maken")) + "</button></p>"
+      : '<p class="ad-sc-share-status"><span class="ad-acc-status ad-acc-status-trial">' + esc(L("À verser", "To be paid", "Te betalen")) + "</span> " +
+        '<button type="button" class="ad-btn ad-btn-small" data-share-paid="1"' + (share.shareCents ? "" : " disabled") + ">" + esc(L("Marquer comme versée", "Mark as paid", "Markeren als betaald")) + "</button></p>";
+
+    host.innerHTML =
+      '<section class="ad-sc-shop" id="ad-sc-share-sec"><div class="ad-section-header"><h3>' + esc(L("Part de l'établissement", "School share", "Aandeel van de school")) + " · " + esc(year.label) + "</h3></div>" +
+      '<p class="ad-hint">' + esc(L(
+        "Si l'établissement reçoit une part des ventes photo, réglez-la ici. Holypixx la calcule sur les commandes payées, hors frais de port, et prépare le relevé à lui remettre.",
+        "If the school receives a share of photo sales, set it here. Holypixx works it out on paid orders, excluding shipping, and prepares the statement to hand over.",
+        "Krijgt de school een deel van de fotoverkoop? Stel het hier in. Holypixx berekent het op de betaalde bestellingen, zonder verzendkosten, en maakt het overzicht dat je aan de school geeft.")) + "</p>" +
+      '<form class="ad-sc-share-form" id="ad-sc-share-form">' +
+      '<label class="ad-field"><span>' + esc(L("Calcul", "Calculation", "Berekening")) + '</span><select name="mode">' +
+      '<option value=""' + (share.mode ? "" : " selected") + ">" + esc(L("Aucune part", "No share", "Geen aandeel")) + "</option>" +
+      '<option value="percent"' + (share.mode === "percent" ? " selected" : "") + ">" + esc(L("Pourcentage des ventes", "Percentage of sales", "Percentage van de verkoop")) + "</option>" +
+      '<option value="per_item"' + (share.mode === "per_item" ? " selected" : "") + ">" + esc(L("Montant par article vendu", "Amount per item sold", "Bedrag per verkocht artikel")) + "</option>" +
+      "</select></label>" +
+      '<label class="ad-field" data-share-value' + (share.mode ? "" : " hidden") + "><span>" + esc(L("Valeur", "Value", "Waarde")) + '</span><span class="ad-sc-price"><input type="text" inputmode="decimal" name="value" value="' + esc(valueText) + '" /> <em data-share-unit>' + (share.mode === "per_item" ? "€" : "%") + "</em></span></label>" +
+      '<button type="submit" class="ad-btn">' + esc(L("Enregistrer", "Save", "Opslaan")) + "</button></form>" +
+      '<div class="ad-sc-kpis">' +
+      "<div><strong>" + formatEuros(share.salesCents) + "</strong><span>" + esc(L("ventes, hors port", "sales, excl. shipping", "verkoop, zonder verzending")) + "</span></div>" +
+      "<div><strong>" + share.articles + "</strong><span>" + esc(L("articles vendus", "items sold", "verkochte artikelen")) + "</span></div>" +
+      "<div><strong>" + share.families + "</strong><span>" + esc(L("familles", "families", "gezinnen")) + "</span></div>" +
+      '<div class="ad-sc-share-kpi"><strong>' + (share.mode ? formatEuros(share.shareCents) : "—") + "</strong><span>" + esc(share.mode ? ruleText : L("aucune part prévue", "no share set", "geen aandeel ingesteld")) + "</span></div>" +
+      "</div>" +
+      paidLine +
+      '<p class="ad-sc-share-docs"><span>' + esc(L("Relevé pour ", "Statement for ", "Overzicht voor ")) + esc(place) + " (PDF) :</span> " +
+      '<a class="ad-link-btn" href="' + statement + 'fr" download>Français</a> · ' +
+      '<a class="ad-link-btn" href="' + statement + 'en" download>English</a> · ' +
+      '<a class="ad-link-btn" href="' + statement + 'nl" download>Nederlands</a></p>' +
+      "</section>";
+
+    var form = document.getElementById("ad-sc-share-form");
+    form.mode.addEventListener("change", function () {
+      host.querySelector("[data-share-value]").hidden = !form.mode.value;
+      host.querySelector("[data-share-unit]").textContent = form.mode.value === "per_item" ? "€" : "%";
+      if (form.mode.value) form.value.focus();
+    });
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        var updated = await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/share", { mode: form.mode.value, value: form.value.value });
+        toast(L("Part de l'établissement enregistrée.", "School share saved.", "Aandeel van de school opgeslagen."));
+        renderSchoolShare(host, year, kind, updated);
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    });
+    host.querySelectorAll("[data-share-paid]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        try {
+          var updated = await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/share/paid", { paid: btn.getAttribute("data-share-paid") === "1" });
+          renderSchoolShare(host, year, kind, updated);
+        } catch (err) {
+          toast(err.message, true);
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
   /* ---------- Envois au labo : lots, compte BePhoto ---------- */
 
   var BATCH_STATUS = {
@@ -8107,9 +8221,11 @@
       '<p class="ad-hint">Le fichier de production range les fichiers d\'impression par ' + esc(groupWord) + " puis par enfant, avec un récapitulatif (CSV) et la liste de distribution.</p>" +
       remindersLineHtml(shop) +
       "</section>" +
+      '<div id="ad-sc-share"></div>' +
       '<div id="ad-sc-lab"></div>';
 
     function refresh() { loadSchoolShop(year, kind); }
+    loadSchoolShare(year, kind);
     loadSchoolLab(year, kind);
 
     var starter = document.getElementById("ad-sc-starter");

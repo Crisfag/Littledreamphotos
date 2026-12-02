@@ -97,6 +97,25 @@ check("articles scolaires classés (quantités × prix unitaire), hors commandes
 check("la marge des tirages et la conversion des galeries ne bougent pas",
       withSchool.printMargin.marginCents === s.printMargin.marginCents && withSchool.conversion.withSales === s.conversion.withSales);
 
+const withMargin = summarizeSales({
+  payments, orders, products, galleries, schoolOrders, schoolLines, nowSeconds: NOW,
+  schoolYears: [{ id: "y1", share_mode: "percent", share_value: 1000 }, { id: "y2", share_mode: "per_item", share_value: 50 }],
+  schoolLabCosts: [
+    { year_id: "y1", lab_total: JSON.stringify({ totalCents: 1200 }), sent_at: at("2026-10-02T12:00:00Z") },
+    { year_id: "y1", lab_total: JSON.stringify({ totalCents: 999 }), sent_at: at("2024-10-02T12:00:00Z") },
+    { year_id: "y2", lab_total: "", sent_at: at("2026-10-02T12:00:00Z") },
+  ],
+});
+const centre = withMargin.topSchools.find((x) => x.yearId === "y1");
+const lutins = withMargin.topSchools.find((x) => x.yearId === "y2");
+check("marge scolaire par établissement : frais, part de l'école (10 % ou 0,50 € par article), coût labo connu",
+      centre.feeCents === 293 && centre.shareCents === 650 && centre.labCents === 1200 && centre.marginCents === 4357 &&
+      lutins.shareCents === 100 && lutins.labCents === null && lutins.marginCents === 1332,
+      JSON.stringify([centre, lutins]));
+check("marge scolaire globale : un lot ancien ou sans total n'entre pas, années sans coût labo comptées",
+      withMargin.schoolMargin.shareCents === 750 && withMargin.schoolMargin.labCents === 1200 && withMargin.schoolMargin.marginCents === 5689 &&
+      withMargin.schoolMargin.years === 2 && withMargin.schoolMargin.yearsWithLabCost === 1, JSON.stringify(withMargin.schoolMargin));
+
 const empty = summarizeSales({ payments: [], orders: [], products: [], galleries: [], nowSeconds: NOW });
 check("sans vente, tout vaut zéro sans division par zéro",
       empty.totals.revenueCents === 0 && empty.totals.averageOrderCents === 0 && empty.conversion.rate === 0 && empty.printMargin.coverage === 0 && empty.months.length === 12 &&

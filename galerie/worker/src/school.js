@@ -20,6 +20,7 @@ import { randomBytes, b64url, hashPassword } from "./auth.js";
 import { isOwner, featureRefusal, schoolLaunched, schoolEnabled } from "./subscription.js";
 import { handleSchoolShopAdmin, copyProducts, eraseShopStatements } from "./schoolshop.js";
 import { handleSchoolLabAdmin } from "./schoollab.js";
+import { handleSchoolShareAdmin } from "./schoolshare.js";
 
 // Vocabulaire selon le type d'établissement (affiché tel quel par le
 // tableau de bord).
@@ -252,7 +253,11 @@ async function createYear(request, env, photographer, schoolId) {
     }
     // La gamme et les frais de port suivent aussi : mêmes produits, mêmes prix.
     statements.push(...(await copyProducts(env, source.id, id)));
-    statements.push(env.DB.prepare("UPDATE school_years SET home_shipping_cents = (SELECT home_shipping_cents FROM school_years WHERE id = ?) WHERE id = ?").bind(source.id, id));
+    // Comme la part de l'établissement (sans la mention « versée »).
+    statements.push(env.DB.prepare(
+      `UPDATE school_years SET (home_shipping_cents, share_mode, share_value) =
+         (SELECT home_shipping_cents, share_mode, share_value FROM school_years WHERE id = ?) WHERE id = ?`
+    ).bind(source.id, id));
   }
   await env.DB.batch(statements);
   return json({ id, label }, { status: 201 });
@@ -686,6 +691,8 @@ export async function handleSchoolAdmin(request, env, photographer, rest, helper
   if (shop) return shop;
   const lab = await handleSchoolLabAdmin(request, env, photographer, rest, new URL(request.url).origin);
   if (lab) return lab;
+  const share = await handleSchoolShareAdmin(request, env, photographer, rest);
+  if (share) return share;
   const [kind, id, sub] = rest;
   if (kind === "schools" && rest.length === 1 && method === "POST") return createSchool(request, env, photographer);
   if (kind === "schools" && rest.length === 2 && method === "POST") return updateSchool(request, env, photographer, id);

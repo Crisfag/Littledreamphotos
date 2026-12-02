@@ -154,7 +154,8 @@ const schoolLine = (id, order, name, price, qty) =>
   `VALUES ('${id}_${stamp}', '${order}_${stamp}', 'chd_x', 'grp_x', 'prd_x', 'pho_x', 'pack', '${name}', ${price}, ${qty});`;
 await d1(
   `INSERT INTO schools (id, photographer_id, kind, name, created_at) VALUES ('${sch}', '${schoolPhotographerId}', 'ecole', 'École des Tilleuls', ${now});` +
-  `INSERT INTO school_years (id, school_id, label, status, created_at) VALUES ('${scy}', '${sch}', '2026-2027', 'open', ${now});` +
+  `INSERT INTO school_years (id, school_id, label, status, share_mode, share_value, created_at) VALUES ('${scy}', '${sch}', '2026-2027', 'open', 'percent', 1000, ${now});` +
+  `INSERT INTO school_lab_batches (id, year_id, number, delivery, status, lab, lab_total, created_at, sent_at) VALUES ('slb_v_${stamp}', '${scy}', 1, 'school', 'sent', 'bephoto', '{"totalCents":800}', ${now}, ${daysAgo(1)});` +
   schoolOrder("sco1", 3200, 144, daysAgo(3)) +
   schoolOrder("sco2", 1800, 81, daysAgo(2)) +
   schoolOrder("sco3", 5000, 0, now, "pending") +
@@ -170,6 +171,9 @@ check("classements scolaires : l'établissement et ses articles",
       schoolSales.topSchools[0]?.name === "École des Tilleuls" && schoolSales.topSchools[0].yearLabel === "2026-2027" && schoolSales.topSchools[0].orders === 2 &&
       schoolSales.topSchoolProducts.map((p) => `${p.label}:${p.copies}`).join("|") === "Photo de classe 20 × 30:3|Pochette Classique:1",
       schoolSales.topSchoolProducts.map((p) => `${p.label}:${p.copies}:${p.revenueCents}`).join("|"));
+check("marge scolaire : ventes moins frais, part de l'école (10 %) et coût du labo BePhoto",
+      schoolSales.schoolMargin?.shareCents === 500 && schoolSales.schoolMargin.labCents === 800 && schoolSales.schoolMargin.marginCents === 3475 &&
+      schoolSales.topSchools[0].marginCents === 3475, JSON.stringify(schoolSales.schoolMargin));
 check("le photographe sans établissement ne voit pas la série scolaire", sales.hasSchools === false && sales.totals.schoolCents === 0);
 
 const schoolPage = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
@@ -187,6 +191,9 @@ const schoolRanks = await schoolPage.textContent(".ad-sales-ranks");
 check("onglet Ventes : série « Photos scolaires » dans la légende, montant scolaire dans les indicateurs",
       (await schoolPage.locator(".ad-legend li").count()) === 3 && (await schoolPage.textContent(".ad-legend")).includes("Photos scolaires") &&
       schoolStats.includes("50,00") && schoolStats.includes("50 € scolaire") && !schoolStats.includes("0 € tirages"), schoolStats.replace(/\s+/g, " "));
+check("onglet Ventes : carte « Marge scolaire » et détail par établissement",
+      schoolStats.includes("Marge scolaire") && schoolStats.includes("34,75") && schoolRanks.includes("part école 5,00") && schoolRanks.includes("labo 8,00"),
+      schoolRanks.replace(/\s+/g, " ").slice(0, 300));
 check("onglet Ventes : établissements et articles scolaires classés, lien vers l'année",
       schoolRanks.includes("École des Tilleuls") && schoolRanks.includes("Pochette Classique") &&
       (await schoolPage.getAttribute(".ad-rank a[href^='#/scolaire/']", "href")) === `#/scolaire/${sch}/${scy}`);
