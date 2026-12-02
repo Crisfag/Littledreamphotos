@@ -405,8 +405,9 @@
     return message;
   }
 
-  // Sections pas encore traduites : un bandeau le dit, en anglais.
-  var UNTRANSLATED_TABS = { clients: 1, mailing: 1, booking: 1, giftcards: 1, contracts: 1, sales: 1, portfolio: 1, school: 1, owner: 1 };
+  // Sections pas encore traduites : un bandeau le dit, en anglais. Il ne
+  // reste que l'onglet Admin, réservé à la fondatrice.
+  var UNTRANSLATED_TABS = { owner: 1 };
 
   // En néerlandais, les sections encore en français portent un bandeau
   // d'inscription à la newsletter (POST /local/newsletter → newsletter.js).
@@ -757,13 +758,15 @@
   function confirmAction(text, onConfirm) {
     document.getElementById("ad-confirm-text").textContent = text;
     openModal("ad-confirm-modal");
+    // Une seule action en attente : celle de la dernière demande. Fermer la
+    // fenêtre (Échap, Annuler, clic sur le fond) puis confirmer autre chose ne
+    // déclenche jamais l'action abandonnée.
     var okBtn = document.getElementById("ad-confirm-ok");
-    var handler = function () {
+    okBtn.onclick = function () {
+      okBtn.onclick = null;
       closeModal("ad-confirm-modal");
-      okBtn.removeEventListener("click", handler);
       onConfirm();
     };
-    okBtn.addEventListener("click", handler);
   }
 
   // Échap ferme la fenêtre ouverte, comme un clic sur le fond.
@@ -872,15 +875,20 @@
   async function renderList(skipHash) {
     if (!skipHash && location.hash) history.pushState(null, "", location.pathname);
     setActiveTab("galleries");
+    var startHash = location.hash;
     el.view.innerHTML = '<p class="ad-loading">' + L("Chargement des galeries…", "Loading galleries…") + "</p>";
     var data;
     try {
       data = await api("GET", "/galleries");
     } catch (err) {
+      if (location.hash !== startHash) return;
       el.view.innerHTML =
         '<div class="ad-error-panel"><h2>' + L("Impossible de joindre le Worker", "Can't reach the server") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
+    // Un autre écran a été ouvert pendant le chargement (lien, onglet) : la
+    // liste ne doit pas le recouvrir.
+    if (location.hash !== startHash) return;
     state.galleries = data.galleries;
 
     // Purement informatif : un échec ici ne doit jamais empêcher de voir ou
@@ -892,6 +900,7 @@
     } catch (err) {
       stats = null;
     }
+    if (location.hash !== startHash) return;
     var statsBar = stats ? statsHtml(stats) : "";
 
     var header =
@@ -7522,6 +7531,7 @@
       toast(err.message, true);
       return renderList();
     }
+    if (location.hash.indexOf("#/scolaire") !== 0) return;
     if (!data.access.allowed) return renderSchoolTeaser(data);
     var school = schoolId && data.schools.find(function (s) { return s.id === schoolId; });
     if (school) return renderSchoolDetail(data, school, yearId);

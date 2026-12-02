@@ -1345,4 +1345,6 @@ window.HOLYPIXX_NL = {
   "Ask your question out loud": "Stel je vraag hardop",
   "Lumi can make mistakes: double-check what matters.": "Lumi kan zich vergissen: controleer wat belangrijk is.",
   "How it works": "Zo werkt het",
+  "Emails": "E-mails",
+  "Reminders and campaigns": "Herinneringen en campagnes",
 };

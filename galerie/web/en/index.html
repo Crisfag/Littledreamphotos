@@ -47,10 +47,8 @@
 
   <script>
     window.HOME_CONFIG = {
-      // Espace photographe : inscription en anglais (?lang=en), réservation,
-      // contrats et fiches clients encore en français.
+      // Espace photographe : inscription en anglais (?lang=en).
       adminUrl: "https://admin.holypixx.com/",
-      // Liste d'attente « booking & contracts in English » (POST /api/public/waitlist).
       api: "https://galerie-protegee.littledreamphotos-be.workers.dev",
     };
   </script>
@@ -96,7 +94,7 @@
     "@type": "FAQPage",
     "mainEntity": [
       { "@type": "Question", "name": "Is Holypixx available in English?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your clients' side is fully in English: galleries, emails, print shop, payment pages and invoices. Your dashboard is in English too for everything you need to run galleries: creating them, styles, proofing, HD delivery, print shop, billing and settings. Online booking, contracts and client records are still in French while we translate them; join the list and we'll email you once, when they open in English." } },
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your clients' side is fully in English: galleries, emails, print shop, payment pages and invoices. Your whole dashboard is in English too: galleries, bookings, quotes and contracts, client records, reminders and campaigns, sales, press room, billing and settings. Only the ready-made contract templates are written in French: start from your own terms." } },
       { "@type": "Question", "name": "Can a client download the photos?",
         "acceptedAnswer": { "@type": "Answer", "text": "Not while they choose: photos are cut into tiles and reassembled on screen, so there is no file to download. Once the session is done, you upload the final files and they download them in high resolution, as a ZIP or one by one." } },
       { "@type": "Question", "name": "Can you stop a screenshot?",
@@ -792,7 +790,7 @@
       <div class="wrap faq-wrap">
         <h2>Good questions, straight answers.</h2>
         <div class="faq">
-          <details><summary>Is Holypixx available in English?</summary><p>Yes. Your clients' side is fully in English: galleries, emails, print shop, payment pages and invoices. Your dashboard is in English too for everything you need to run galleries: creating them, styles, proofing, HD delivery, print shop, billing and settings. Online booking, contracts and client records are still in French while we translate them: <a class="inline-link" href="#waitlist">join the list</a> and we'll email you once, when they open in English.</p></details>
+          <details><summary>Is Holypixx available in English?</summary><p>Yes. Your clients' side is fully in English: galleries, emails, print shop, payment pages and invoices. Your whole dashboard is in English too: galleries, bookings, quotes and contracts, client records, reminders and campaigns, sales, press room, billing and settings. Only the ready-made contract templates are written in French: start from your own terms.</p></details>
           <details><summary>Can a client download the photos?</summary><p>Not while they choose: photos are cut into tiles and reassembled on screen, so there is no file to download. Once the session is done, you upload the final files and they download them in high resolution, as a ZIP or one by one.</p></details>
           <details><summary>Can you stop a screenshot?</summary><p>No website in the world can. Holypixx makes a screenshot useless (low resolution, dense watermark), emails you when one is attempted, and finds the source gallery of an image from its invisible fingerprint.</p></details>
           <details><summary>Do my clients need an account?</summary><p>No. They get a link and a password, nothing else.</p></details>
@@ -813,46 +811,6 @@
         <h2>Your first protected gallery,<br />in English, today.</h2>
         <p>Free up to 3 galleries, no card needed. Your dashboard, your clients' galleries and their emails are in English.</p>
         <a class="btn btn-primary btn-lg" data-signup href="https://admin.holypixx.com/#/inscription?lang=en" rel="nofollow">Start free</a>
-        <h3 class="wl-title">Waiting for booking and contracts in English?</h3>
-        <p class="wl-lede">They're being translated. Leave your email: we'll write once, the day they open.</p>
-        <form class="wl-form" id="waitlist-form" novalidate>
-          <label class="wl-field wl-email"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="200" placeholder="you@yourstudio.com" /></label>
-          <label class="wl-field"><span>Country</span>
-            <select name="country" autocomplete="country">
-              <option value="">Choose…</option>
-              <option value="US">United States</option>
-              <option value="GB">United Kingdom</option>
-              <option value="CA">Canada</option>
-              <option value="AU">Australia</option>
-              <option value="NZ">New Zealand</option>
-              <option value="IE">Ireland</option>
-              <option value="BE">Belgium</option>
-              <option value="NL">Netherlands</option>
-              <option value="DE">Germany</option>
-              <option value="SG">Singapore</option>
-              <option value="HK">Hong Kong</option>
-              <option value="ZA">South Africa</option>
-              <option value="IN">India</option>
-              <option value="ZZ">Somewhere else</option>
-            </select>
-          </label>
-          <label class="wl-field"><span>You mostly shoot</span>
-            <select name="specialty">
-              <option value="">Choose…</option>
-              <option value="wedding">Weddings</option>
-              <option value="family">Families</option>
-              <option value="newborn">Newborns</option>
-              <option value="portrait">Portraits</option>
-              <option value="events">Events</option>
-              <option value="school">Schools</option>
-              <option value="other">Something else</option>
-            </select>
-          </label>
-          <label class="wl-trap" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
-          <button type="submit" class="btn btn-outline-night btn-lg" id="waitlist-submit">Notify me</button>
-        </form>
-        <p class="wl-status" id="waitlist-status" role="status" aria-live="polite"></p>
-        <p class="wl-fine">One email when booking and contracts open in English, nothing else; ask us any time to remove your address.</p>
       </div>
     </section>
   </main>

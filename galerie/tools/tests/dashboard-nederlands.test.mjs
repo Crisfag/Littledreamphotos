@@ -130,40 +130,16 @@ const stored = await page.evaluate(async (s) => (await (await fetch(`/local/gall
 check("galerie enregistrée en néerlandais pour le client", stored.gallery.presentation.language === "nl", stored.gallery.presentation.language);
 await shot("nl-06-detail");
 
-/* ---------- Onglet encore en français : bandeau et newsletter ---------- */
+/* ---------- Onglets autrefois en français : traduits, sans bandeau ---------- */
 
-await page.evaluate(() => localStorage.removeItem("holypixx-nl-news"));
-await page.click("#ad-tab-booking");
-await page.waitForSelector("#ad-nl-news", { timeout: 10000 });
-await page.waitForTimeout(800);
-check("onglet Réservations : bandeau néerlandais en tête de page",
-      (await page.textContent("#ad-nl-news")).includes("Wil je meer in het Nederlands?") &&
-      await page.evaluate(() => document.getElementById("ad-view").firstElementChild.id === "ad-nl-news"));
-check("e-mail du compte prérempli", await page.inputValue("#ad-nl-news [name=email]") === email);
-await shot("nl-07-banner");
-await page.click("#ad-nl-news button[type=submit]");
-check("sans case cochée : refus, en néerlandais", /Vink het vakje aan/.test(await page.textContent(".ad-nl-news-status")));
-await page.check("#ad-nl-news [name=consent]");
-await page.click("#ad-nl-news button[type=submit]");
-await page.waitForFunction(() => /Bedankt/.test(document.getElementById("ad-nl-news").textContent), null, { timeout: 10000 });
-check("inscription : merci en néerlandais", true);
-const row = await (async () => {
-  // Lecture directe de la base locale (le tableau propriétaire demande OWNER_EMAIL).
-  const { execFileSync } = await import("node:child_process");
-  const { dirname: d, join: j } = await import("node:path");
-  const { fileURLToPath } = await import("node:url");
-  const out = execFileSync("npx", ["wrangler", "d1", "execute", "galerie-protegee", "--local", "--json", "--command",
-    `SELECT email, lang, source, consent_at FROM newsletter_subscribers WHERE email = '${email}'`],
-  { cwd: j(d(fileURLToPath(import.meta.url)), "..", "..", "worker"), stdio: "pipe" }).toString();
-  return JSON.parse(out.slice(out.indexOf("[")))[0].results[0];
-})();
-check("abonné·e enregistré·e : néerlandais, depuis l'espace, consentement daté", row && row.lang === "nl" && row.source === "admin" && row.consent_at > 0, JSON.stringify(row));
-await page.click("#ad-tab-clients");
-await page.waitForSelector("#ad-nl-news", { timeout: 10000 });
-check("ensuite, le bandeau dit simplement qu'on est sur la liste", /Je staat op de lijst/.test(await page.textContent("#ad-nl-news")));
-await page.click("#ad-tab-galleries");
-await page.waitForSelector("#ad-new-gallery", { timeout: 10000 });
-check("onglet traduit : plus de bandeau", !(await page.$("#ad-nl-news")));
+for (const tab of ["booking", "clients", "contracts", "mailing", "giftcards", "sales", "portfolio"]) {
+  await page.click(`#ad-tab-${tab}`);
+  await page.waitForTimeout(900);
+  const text = await page.innerText("#ad-view");
+  check(`onglet ${tab} : en néerlandais, sans bandeau « Wil je meer in het Nederlands? »`,
+        !(await page.$("#ad-nl-news")) && leftovers(text).length === 0, leftovers(text).slice(0, 5).join(" | "));
+}
+await shot("nl-07-booking");
 
 /* ---------- Langue dans Paramètres ---------- */
 
@@ -197,7 +173,6 @@ check("aucune erreur JavaScript", exceptions.length === 0, exceptions.join(" | "
 /* ---------- Nettoyage ---------- */
 
 await page.evaluate(async (s) => fetch(`/local/galleries/${s}`, { method: "DELETE" }), slug);
-await localSql(API, `DELETE FROM newsletter_subscribers WHERE email = '${email}'`).catch(() => {});
 await browser.close();
 
 const failed = checks.filter((c) => !c.ok);
