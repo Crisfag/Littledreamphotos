@@ -7283,15 +7283,216 @@
 
   /* ---------- Écoles, crèches et clubs (module photo de groupe) ---------- */
 
-  var YEAR_STATUS = {
-    draft: { text: "En préparation", cls: "ad-acc-status-muted" },
-    open: { text: "En vente", cls: "ad-acc-status-ok" },
-    closed: { text: "Ventes closes", cls: "ad-acc-status-warn" },
-    archived: { text: "Archivée", cls: "ad-acc-status-muted" },
-  };
+  // Messages des modules scolaires du serveur (school.js, schoolshop.js,
+  // schoollab.js, schoolshare.js, schoolreminders.js, bephoto.js).
+  Object.assign(SERVER_EN, {
+    "Type d'établissement inconnu": "Unknown type of school, nursery or club",
+    "Nom de l'établissement requis": "Enter a name for the school, nursery or club",
+    "E-mail de contact invalide": "Invalid contact email",
+    "Établissement introuvable": "School, nursery or club not found",
+    "Année invalide (format 2026-2027)": "Invalid year (format 2026-2027)",
+    "Année à reprendre introuvable": "Year to copy from not found",
+    "Année introuvable": "Year not found",
+    "Statut inconnu": "Unknown status",
+    "Date invalide": "Invalid date",
+    "La commande à domicile doit se terminer après la commande groupée": "Home ordering must end after the group order",
+    "Nom du groupe requis": "Group name required",
+    "Groupe introuvable": "Group not found",
+    "Aucune photo dans ce groupe": "No photos in this group",
+    "Aucune photo choisie": "No photos selected",
+    "Enfant introuvable": "Child not found",
+    "Collez au moins un prénom": "Paste at least one first name",
+    "Aucun enfant dans ce groupe : importez et rangez d'abord les photos.": "No children in this group: import and sort the photos first.",
+    "Enfant de destination invalide": "Invalid child to merge into",
+    "Route inconnue": "Unknown request",
+    "Type de produit inconnu": "Unknown product type",
+    "Un pack « toutes les photos » se compose de fichiers numériques ou de tirages, pas de pochettes.": "An “all photos” pack is made of digital files or prints, not folders.",
+    "Nom du produit requis": "Product name required",
+    "Prix invalide (entre 0,50 € et 1 000 €)": "Invalid price (between €0.50 and €1,000)",
+    "La gamme de cette année n'est pas vide": "This year's range is not empty",
+    "Produit introuvable": "Product not found",
+    "Ordre invalide": "Invalid sort order",
+    "Lot introuvable": "Batch not found",
+    "Clé d'API invalide": "Invalid API key",
+    "BePhoto refuse cette clé d'API.": "BePhoto rejects this API key.",
+    "Indiquez votre clé d'API BePhoto, ou l'e-mail et le mot de passe du compte.": "Enter your BePhoto API key, or the account's email and password.",
+    "Mot de passe requis": "Password required",
+    "BePhoto refuse cet e-mail ou ce mot de passe.": "BePhoto rejects this email or password.",
+    "Connectez d'abord votre compte BePhoto.": "Connect your BePhoto account first.",
+    "BePhoto refuse la connexion : vérifiez votre compte BePhoto.": "BePhoto refuses the connection: check your BePhoto account.",
+    "Le catalogue BePhoto ne répond pas : seules les planches sont proposées.": "The BePhoto catalogue is not responding: only the photo sheets are offered.",
+    "Visuel inconnu": "Unknown preview",
+    "Visuel indisponible": "Preview unavailable",
+    "Un fichier numérique ne s'imprime pas": "A digital file is not printed",
+    "Aucun envoi à domicile en attente.": "No home deliveries waiting.",
+    "Aucun article en attente pour l'établissement.": "No items waiting for the school.",
+    "Ce lot est déjà parti ou en cours d'envoi.": "This batch has already gone or is being sent.",
+    "Un lot parti (ou en cours d'envoi) ne s'annule plus.": "A batch that has gone (or is being sent) can no longer be cancelled.",
+    "Une photo commandée n'existe plus : retirez-la du lot avant l'envoi.": "An ordered photo no longer exists: remove it from the batch before sending.",
+    "Adresse de l'établissement incomplète : indiquez « rue et numéro, code postal localité » sur sa fiche, ou choisissez une autre livraison.": "Incomplete school address: enter “street and number, postcode town” in its details, or choose another delivery.",
+    "Commande BePhoto introuvable pour cette étape": "BePhoto order not found for this step",
+    "Enveloppe BePhoto introuvable pour cette étape": "BePhoto envelope not found for this step",
+    "Cet envoi a été préparé par une ancienne version : contactez le support.": "This send was prepared by an older version: contact support.",
+    "Ce lot est en cours d'envoi depuis une autre fenêtre.": "This batch is being sent from another window.",
+    "Ce lot vient d'être envoyé depuis une autre fenêtre.": "This batch has just been sent from another window.",
+    "Ce lot n'attend pas de confirmation.": "This batch is not awaiting confirmation.",
+    "Ce lot vient d'être confirmé depuis une autre fenêtre.": "This batch has just been confirmed from another window.",
+    "Ce lot est déjà parti chez BePhoto.": "This batch has already gone to BePhoto.",
+    "Lien expiré": "Link expired",
+    "Composition invalide": "Invalid lab composition",
+    "Produit BePhoto invalide": "Invalid BePhoto product",
+    "Papier inconnu (1 brillant, 2 lustré)": "Unknown paper (1 glossy, 2 lustre)",
+    "Quantité invalide (1 à 50)": "Invalid quantity (1 to 50)",
+    "BePhoto ne répond pas": "BePhoto is not responding",
+    "Connexion à BePhoto refusée": "Connection to BePhoto refused",
+    "BePhoto n'a pas renvoyé de jeton": "BePhoto did not return a token",
+    "BePhoto n'a pas renvoyé de commande": "BePhoto did not return an order",
+    "Mode de livraison inconnu": "Unknown delivery method",
+    "Mode de calcul inconnu": "Unknown calculation method",
+    "Pourcentage invalide": "Invalid percentage",
+    "Montant invalide": "Invalid amount",
+    "50 % au plus": "50% at most",
+    "50 € par article au plus": "€50 per item at most",
+    "Lien de désinscription invalide": "Invalid unsubscribe link",
+  });
+  Object.assign(NL, {
+    "Unknown type of school, nursery or club": "Onbekend type school, kinderopvang of club",
+    "Enter a name for the school, nursery or club": "Geef de school, kinderopvang of club een naam",
+    "Invalid contact email": "Ongeldig e-mailadres van de contactpersoon",
+    "School, nursery or club not found": "School, kinderopvang of club niet gevonden",
+    "Invalid year (format 2026-2027)": "Ongeldig jaar (formaat 2026-2027)",
+    "Year to copy from not found": "Jaar om over te nemen niet gevonden",
+    "Year not found": "Jaar niet gevonden",
+    "Unknown status": "Onbekende status",
+    "Invalid date": "Ongeldige datum",
+    "Home ordering must end after the group order": "Bestellen met levering thuis moet eindigen na de groepsbestelling",
+    "Group name required": "Naam van de groep verplicht",
+    "Group not found": "Groep niet gevonden",
+    "No photos in this group": "Geen foto's in deze groep",
+    "No photos selected": "Geen foto's gekozen",
+    "Child not found": "Kind niet gevonden",
+    "Paste at least one first name": "Plak minstens één voornaam",
+    "No children in this group: import and sort the photos first.": "Geen kinderen in deze groep: importeer en sorteer eerst de foto's.",
+    "Invalid child to merge into": "Ongeldig kind om mee samen te voegen",
+    "Unknown request": "Onbekende aanvraag",
+    "Unknown product type": "Onbekend producttype",
+    "An “all photos” pack is made of digital files or prints, not folders.": "Een pakket ‘alle foto's’ bestaat uit digitale bestanden of afdrukken, niet uit fotomapjes.",
+    "Product name required": "Productnaam verplicht",
+    "Invalid price (between €0.50 and €1,000)": "Ongeldige prijs (tussen € 0,50 en € 1.000)",
+    "This year's range is not empty": "Het aanbod van dit jaar is niet leeg",
+    "Product not found": "Product niet gevonden",
+    "Invalid sort order": "Ongeldige volgorde",
+    "Batch not found": "Zending niet gevonden",
+    "Invalid API key": "Ongeldige API-sleutel",
+    "BePhoto rejects this API key.": "BePhoto weigert deze API-sleutel.",
+    "Enter your BePhoto API key, or the account's email and password.": "Vul je BePhoto-API-sleutel in, of het e-mailadres en wachtwoord van het account.",
+    "Password required": "Wachtwoord verplicht",
+    "BePhoto rejects this email or password.": "BePhoto weigert dit e-mailadres of wachtwoord.",
+    "Connect your BePhoto account first.": "Koppel eerst je BePhoto-account.",
+    "BePhoto refuses the connection: check your BePhoto account.": "BePhoto weigert de verbinding: controleer je BePhoto-account.",
+    "The BePhoto catalogue is not responding: only the photo sheets are offered.": "De BePhoto-catalogus reageert niet: alleen de fotovellen worden voorgesteld.",
+    "Unknown preview": "Onbekende afbeelding",
+    "Preview unavailable": "Afbeelding niet beschikbaar",
+    "A digital file is not printed": "Een digitaal bestand wordt niet afgedrukt",
+    "No home deliveries waiting.": "Geen leveringen thuis in afwachting.",
+    "No items waiting for the school.": "Geen artikelen in afwachting voor de school.",
+    "This batch has already gone or is being sent.": "Deze zending is al vertrokken of wordt nu verstuurd.",
+    "A batch that has gone (or is being sent) can no longer be cancelled.": "Een vertrokken zending (of een die nu verstuurd wordt) kun je niet meer annuleren.",
+    "An ordered photo no longer exists: remove it from the batch before sending.": "Een bestelde foto bestaat niet meer: haal ze uit de zending voor je verstuurt.",
+    "Incomplete school address: enter “street and number, postcode town” in its details, or choose another delivery.": "Onvolledig adres van de school: vul ‘straat en nummer, postcode gemeente’ in bij de gegevens, of kies een andere levering.",
+    "BePhoto order not found for this step": "BePhoto-bestelling niet gevonden voor deze stap",
+    "BePhoto envelope not found for this step": "BePhoto-envelop niet gevonden voor deze stap",
+    "This send was prepared by an older version: contact support.": "Deze verzending is voorbereid met een oudere versie: neem contact op met de support.",
+    "This batch is being sent from another window.": "Deze zending wordt vanuit een ander venster verstuurd.",
+    "This batch has just been sent from another window.": "Deze zending is net vanuit een ander venster verstuurd.",
+    "This batch is not awaiting confirmation.": "Deze zending wacht niet op bevestiging.",
+    "This batch has just been confirmed from another window.": "Deze zending is net vanuit een ander venster bevestigd.",
+    "This batch has already gone to BePhoto.": "Deze zending is al naar BePhoto vertrokken.",
+    "Link expired": "Link verlopen",
+    "Invalid lab composition": "Ongeldige samenstelling voor het labo",
+    "Invalid BePhoto product": "Ongeldig BePhoto-product",
+    "Unknown paper (1 glossy, 2 lustre)": "Onbekend papier (1 glanzend, 2 zijdeglans)",
+    "Invalid quantity (1 to 50)": "Ongeldig aantal (1 tot 50)",
+    "BePhoto is not responding": "BePhoto reageert niet",
+    "Connection to BePhoto refused": "Verbinding met BePhoto geweigerd",
+    "BePhoto did not return a token": "BePhoto gaf geen token terug",
+    "BePhoto did not return an order": "BePhoto gaf geen bestelling terug",
+    "Unknown delivery method": "Onbekende leveringswijze",
+    "Unknown calculation method": "Onbekende berekeningswijze",
+    "Invalid percentage": "Ongeldig percentage",
+    "Invalid amount": "Ongeldig bedrag",
+    "50% at most": "Maximaal 50%",
+    "€50 per item at most": "Maximaal € 50 per artikel",
+    "Invalid unsubscribe link": "Ongeldige uitschrijflink",
+  });
+  // Messages composés (avec un nom, un nombre) : anglais puis néerlandais,
+  // au même rang dans les deux listes.
+  [
+    [/^L'année (\S+) existe déjà pour cet établissement$/,
+      function (m) { return "The year " + m[1] + " already exists here"; },
+      function (m) { return "Het jaar " + m[1] + " bestaat hier al"; }],
+    [/^(\d+) groupes au maximum par année$/,
+      function (m) { return m[1] + " groups maximum per year"; },
+      function (m) { return "Maximaal " + m[1] + " groepen per jaar"; }],
+    [/^(\d+) produits au maximum par année$/,
+      function (m) { return m[1] + " products maximum per year"; },
+      function (m) { return "Maximaal " + m[1] + " producten per jaar"; }],
+    [/^(\d+) éléments au maximum par produit$/,
+      function (m) { return m[1] + " items maximum per product"; },
+      function (m) { return "Maximaal " + m[1] + " elementen per product"; }],
+    [/^Indiquez d'abord ce que le labo imprime pour : (.+) \(Gamme et prix → Labo\)\.$/,
+      function (m) { return "First say what the lab prints for: " + m[1] + " (Range and prices → Lab)."; },
+      function (m) { return "Geef eerst aan wat het labo afdrukt voor: " + m[1] + " (Aanbod en prijzen → Labo)."; }],
+    [/^Adresse de livraison incomplète pour : (.+)\. Envoyez ce lot avec son fichier de production\.$/,
+      function (m) { return "Incomplete delivery address for: " + m[1] + ". Send this batch using its production file."; },
+      function (m) { return "Onvolledig leveradres voor: " + m[1] + ". Verstuur deze zending met het productiebestand."; }],
+    [/^Fichier d'impression introuvable \((.+)\)$/,
+      function (m) { return "Print file not found (" + m[1] + ")"; },
+      function (m) { return "Afdrukbestand niet gevonden (" + m[1] + ")"; }],
+    [/^BePhoto a refusé la demande \((.*)\)$/,
+      function (m) { return "BePhoto refused the request (" + m[1] + ")"; },
+      function (m) { return "BePhoto heeft de aanvraag geweigerd (" + m[1] + ")"; }],
+  ].forEach(function (p) {
+    SERVER_EN_PATTERNS.push([p[0], p[1]]);
+    SERVER_NL_PATTERNS.push(p[2]);
+  });
+
+  // Libellés des types d'établissement envoyés par le serveur en français
+  // (SCHOOL_KINDS de school.js), dans la langue en cours.
+  function SCHOOL_KIND_TEXTS() {
+    if (LANG === "en") {
+      return {
+        ecole: { label: "School", period: "School year", group: "Class", groups: "Classes", leader: "Teacher", groupPhoto: "Class photo" },
+        creche: { label: "Nursery", period: "Year", group: "Room", groups: "Rooms", leader: "Nursery practitioner", groupPhoto: "Group photo" },
+        club: { label: "Sports club", period: "Season", group: "Team", groups: "Teams", leader: "Coach", groupPhoto: "Team photo" },
+      };
+    }
+    if (LANG === "nl") {
+      return {
+        ecole: { label: "School", period: "Schooljaar", group: "Klas", groups: "Klassen", leader: "Leerkracht", groupPhoto: "Klasfoto", art: "de" },
+        creche: { label: "Kinderopvang", period: "Jaar", group: "Groep", groups: "Groepen", leader: "Begeleider", groupPhoto: "Groepsfoto", art: "de" },
+        club: { label: "Sportclub", period: "Seizoen", group: "Team", groups: "Teams", leader: "Trainer", groupPhoto: "Teamfoto", art: "het" },
+      };
+    }
+    return {};
+  }
+
+  function schoolKindText(key, kind) {
+    var t = SCHOOL_KIND_TEXTS()[key];
+    return t && kind ? Object.assign({}, kind, t) : kind;
+  }
+
+  function YEAR_STATUS() {
+    return {
+      draft: { text: L("En préparation", "In preparation", "In voorbereiding"), cls: "ad-acc-status-muted" },
+      open: { text: L("En vente", "On sale", "In verkoop"), cls: "ad-acc-status-ok" },
+      closed: { text: L("Ventes closes", "Sales closed", "Verkoop gesloten"), cls: "ad-acc-status-warn" },
+      archived: { text: L("Archivée", "Archived", "Gearchiveerd"), cls: "ad-acc-status-muted" },
+    };
+  }
 
   function schoolKindOf(data, kind) {
-    return data.kinds[kind] || data.kinds.ecole;
+    return data.kinds[kind] ? schoolKindText(kind, data.kinds[kind]) : schoolKindText("ecole", data.kinds.ecole);
   }
 
   // Date (epoch) → valeur d'un champ <input type="date"> (heure belge ≈ UTC).
@@ -7313,7 +7514,7 @@
     var yearId = match && match[2] ? decodeURIComponent(match[2]) : "";
     if (!skipHash && location.hash.indexOf("#/scolaire") !== 0) history.pushState(null, "", "#/scolaire");
     setActiveTab("school");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/school");
@@ -7329,16 +7530,26 @@
 
   function renderSchoolTeaser(data) {
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Écoles, crèches et clubs</h2>' +
-      '<p class="ad-hint">Vendez vos photos de groupe : établissements, classes ou équipes, fiches parents avec QR, espace famille et commande groupée.</p></div></header>' +
+      '<header class="ad-detail-header"><div><h2>' + L("Écoles, crèches et clubs", "Schools, nurseries and clubs", "Scholen, kinderopvang en clubs") + "</h2>" +
+      '<p class="ad-hint">' + L("Vendez vos photos de groupe : établissements, classes ou équipes, fiches parents avec QR, espace famille et commande groupée.",
+        "Sell your group photos: schools, classes or teams, parent cards with a QR code, a family space and group ordering.",
+        "Verkoop je groepsfoto's: scholen, klassen of teams, oudersfiches met QR-code, een gezinsruimte en een groepsbestelling.") + "</p></div></header>" +
       '<section class="ad-sc-teaser">' +
-      "<p>Le module " + (data.access.launched ? "est" : "sera") + " inclus dans ces formules :</p>" +
-      "<ul><li><strong>Scolaire</strong> : sans abonnement, 5 % sur les ventes scolaires, frais bancaires compris.</li>" +
-      "<li><strong>Essentiel et Pro</strong> : votre abonnement, plus 5 % sur les ventes scolaires.</li>" +
-      "<li><strong>Studio</strong> : 490 € par an, tout Pro plus le scolaire, sans commission.</li></ul>" +
+      "<p>" + (data.access.launched
+        ? L("Le module est inclus dans ces formules :", "The module is included in these plans:", "De module zit in deze formules:")
+        : L("Le module sera inclus dans ces formules :", "The module will be included in these plans:", "De module komt in deze formules:")) + "</p>" +
+      "<ul><li>" + L("<strong>Scolaire</strong> : sans abonnement, 5 % sur les ventes scolaires, frais bancaires compris.",
+        "<strong>School</strong>: no subscription, 5% on school sales, bank fees included.",
+        "<strong>School</strong>: zonder abonnement, 5% op de schoolverkoop, bankkosten inbegrepen.") + "</li>" +
+      "<li>" + L("<strong>Essentiel et Pro</strong> : votre abonnement, plus 5 % sur les ventes scolaires.",
+        "<strong>Essentials and Pro</strong>: your subscription, plus 5% on school sales.",
+        "<strong>Essentieel en Pro</strong>: je abonnement, plus 5% op de schoolverkoop.") + "</li>" +
+      "<li>" + L("<strong>Studio</strong> : 490 € par an, tout Pro plus le scolaire, sans commission.",
+        "<strong>Studio</strong>: €490 a year, everything in Pro plus schools, with no commission.",
+        "<strong>Studio</strong>: € 490 per jaar, alles van Pro plus scholen, zonder commissie.") + "</li></ul>" +
       (data.access.launched
-        ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-to-plans">Voir les formules</button>'
-        : '<p class="ad-hint">Bientôt disponible.</p>') +
+        ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-to-plans">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button>"
+        : '<p class="ad-hint">' + L("Bientôt disponible.", "Coming soon.", "Binnenkort beschikbaar.") + "</p>") +
       "</section>";
     var btn = document.getElementById("ad-sc-to-plans");
     if (btn) btn.addEventListener("click", function () { renderSubscription(); });
@@ -7348,21 +7559,21 @@
     var s = school || { kind: "ecole", name: "", address: "", contactName: "", contactEmail: "", contactPhone: "" };
     return (
       '<form class="ad-sc-form" id="ad-sc-form">' +
-      '<div class="ad-seg" role="radiogroup" aria-label="Type d\'établissement">' +
+      '<div class="ad-seg" role="radiogroup" aria-label="' + esc(L("Type d'établissement", "Type of organisation", "Soort instelling")) + '">' +
       Object.keys(data.kinds).map(function (k) {
-        return '<button type="button" class="ad-seg-btn" data-kind="' + k + '" aria-pressed="' + (s.kind === k) + '">' + esc(data.kinds[k].label) + "</button>";
+        return '<button type="button" class="ad-seg-btn" data-kind="' + k + '" aria-pressed="' + (s.kind === k) + '">' + esc(schoolKindText(k, data.kinds[k]).label) + "</button>";
       }).join("") +
       "</div>" +
       '<input type="hidden" name="kind" value="' + esc(s.kind) + '" />' +
-      '<label class="ad-field"><span>Nom</span><input type="text" name="name" required maxlength="120" value="' + esc(s.name) + '" placeholder="École communale de Rotheux" /></label>' +
-      '<label class="ad-field"><span>Adresse <em>(livraison des commandes groupées)</em></span><input type="text" name="address" maxlength="240" value="' + esc(s.address) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input type="text" name="name" required maxlength="120" value="' + esc(s.name) + '" placeholder="' + esc(L("École communale de Rotheux", "Riverside Primary School", "Basisschool De Linde")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Adresse <em>(livraison des commandes groupées)</em>", "Address <em>(delivery of group orders)</em>", "Adres <em>(levering van de groepsbestellingen)</em>") + '</span><input type="text" name="address" maxlength="240" value="' + esc(s.address) + '" /></label>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Contact <em>(direction, responsable)</em></span><input type="text" name="contactName" maxlength="120" value="' + esc(s.contactName) + '" /></label>' +
-      '<label class="ad-field"><span>Téléphone</span><input type="tel" name="contactPhone" maxlength="40" value="' + esc(s.contactPhone) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Contact <em>(direction, responsable)</em>", "Contact <em>(head, person in charge)</em>", "Contactpersoon <em>(directie, verantwoordelijke)</em>") + '</span><input type="text" name="contactName" maxlength="120" value="' + esc(s.contactName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="contactPhone" maxlength="40" value="' + esc(s.contactPhone) + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>E-mail du contact</span><input type="email" name="contactEmail" maxlength="200" value="' + esc(s.contactEmail) + '" /></label>' +
-      '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (school ? "Enregistrer" : "Ajouter l'établissement") + "</button>" +
-      (school ? "" : '<button type="button" class="ad-btn" id="ad-sc-cancel">Annuler</button>') + "</div>" +
+      '<label class="ad-field"><span>' + L("E-mail du contact", "Contact email", "E-mailadres van de contactpersoon") + '</span><input type="email" name="contactEmail" maxlength="200" value="' + esc(s.contactEmail) + '" /></label>' +
+      '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (school ? L("Enregistrer", "Save", "Opslaan") : L("Ajouter l'établissement", "Add", "Toevoegen")) + "</button>" +
+      (school ? "" : '<button type="button" class="ad-btn" id="ad-sc-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>") + "</div>" +
       "</form>"
     );
   }
@@ -7399,21 +7610,39 @@
     // Classe, section, équipe : toutes féminines, « son » devant une voyelle.
     var groupName = kind.group.toLowerCase();
     var vowel = /^[aeéèêiîouy]/.test(groupName);
+    var groupsName = esc(kind.groups.toLowerCase());
+    var place = esc(kind.label.toLowerCase());
+    var g = esc(groupName);
     return (
-      '<section class="ad-sc-coupons"><div class="ad-section-header"><h3>Fiches parents' + (group ? "" : " · toutes les " + esc(kind.groups.toLowerCase())) + "</h3></div>" +
-      '<p class="ad-hint">Une fiche par enfant : son portrait, ' + (group ? (vowel ? "l'" : "la ") : (vowel ? "son " : "sa ")) + esc(groupName) +
-      ", la date limite, un code d'accès personnel et un QR code qui ouvre l'espace famille. À distribuer par l'établissement.</p>" +
+      '<section class="ad-sc-coupons"><div class="ad-section-header"><h3>' + L("Fiches parents", "Parent cards", "Oudersfiches") +
+      (group ? "" : L(" · toutes les " + groupsName, " · all " + groupsName, " · alle " + groupsName)) + "</h3></div>" +
+      '<p class="ad-hint">' + L(
+        "Une fiche par enfant : son portrait, " + (group ? (vowel ? "l'" : "la ") : (vowel ? "son " : "sa ")) + g +
+          ", la date limite, un code d'accès personnel et un QR code qui ouvre l'espace famille. À distribuer par l'établissement.",
+        "One card per child: their portrait, " + (group ? "the " : "their ") + g +
+          ", the deadline, a personal access code and a QR code that opens the family space. Handed out by the " + place + ".",
+        "Eén fiche per kind: het portret, " + (kind.art || "de") + " " + g +
+          ", de uiterste datum, een persoonlijke toegangscode en een QR-code die de gezinsruimte opent. De " + place + " deelt ze uit.") + "</p>" +
       // Sans enfant, le serveur refuse les fiches : un lien de téléchargement
       // n'afficherait qu'un échec muet dans le navigateur.
       (childCount
         ? '<div class="ad-sc-actions">' +
-          '<a class="ad-btn ad-btn-primary" href="' + base + 'format=pdf" download>PDF à imprimer (A4, 4 par feuille)</a>' +
-          '<a class="ad-btn" href="' + base + 'format=lab" download>Images 10×15 pour le labo (ZIP)</a></div>'
-        : '<p class="ad-hint ad-acc-warn">Les fiches seront prêtes dès que les photos d\'au moins une ' + esc(kind.group.toLowerCase()) +
-          " auront été importées et regroupées par enfant.</p>") +
-      '<p class="ad-hint">Le PDF regroupe les fiches ' + (group ? "" : esc(kind.group.toLowerCase()) + " par " + esc(kind.group.toLowerCase()) + ", ") +
-      "chacune précédée d'une feuille-paquet (liste des enfants à cocher à la distribution) ; les images 10×15 se tirent comme des photos, rangées par dossier.</p>" +
-      (year.orderDeadline ? "" : '<p class="ad-hint ad-acc-warn">Aucune date de commande groupée n\'est fixée : elle n\'apparaîtra pas sur les fiches.</p>') +
+          '<a class="ad-btn ad-btn-primary" href="' + base + 'format=pdf" download>' + L("PDF à imprimer (A4, 4 par feuille)", "PDF to print (A4, 4 per sheet)", "Pdf om af te drukken (A4, 4 per blad)") + "</a>" +
+          '<a class="ad-btn" href="' + base + 'format=lab" download>' + L("Images 10×15 pour le labo (ZIP)", "10×15 images for the lab (ZIP)", "Afbeeldingen 10×15 voor het labo (zip)") + "</a></div>"
+        : '<p class="ad-hint ad-acc-warn">' + L(
+          "Les fiches seront prêtes dès que les photos d'au moins une " + g + " auront été importées et regroupées par enfant.",
+          "The cards will be ready once the photos of at least one " + g + " have been imported and grouped by child.",
+          "De fiches zijn klaar zodra de foto's van minstens één " + g + " geïmporteerd en per kind gegroepeerd zijn.") + "</p>") +
+      '<p class="ad-hint">' + L(
+        "Le PDF regroupe les fiches " + (group ? "" : g + " par " + g + ", ") +
+          "chacune précédée d'une feuille-paquet (liste des enfants à cocher à la distribution) ; les images 10×15 se tirent comme des photos, rangées par dossier.",
+        "In the PDF, the cards come " + (group ? "after" : g + " by " + g + ", each bundle preceded by") +
+          " a cover sheet (a list of children to tick off when handing them out); the 10×15 images print like photos, sorted into folders.",
+        "In de pdf staan de fiches " + (group ? "na" : "per " + g + ", telkens na") +
+          " een voorblad (lijst van de kinderen om af te vinken bij het uitdelen); de afbeeldingen 10×15 druk je af als foto's, per map gesorteerd.") + "</p>" +
+      (year.orderDeadline ? "" : '<p class="ad-hint ad-acc-warn">' + L("Aucune date de commande groupée n'est fixée : elle n'apparaîtra pas sur les fiches.",
+        "No group order date is set: it won't appear on the cards.",
+        "Er is geen datum voor de groepsbestelling ingesteld: die staat dus niet op de fiches.") + "</p>") +
       "</section>"
     );
   }
@@ -7422,25 +7651,27 @@
     var cards = data.schools.map(function (s) {
       var kind = schoolKindOf(data, s.kind);
       var year = currentYearOf(s);
-      var status = year && YEAR_STATUS[year.status];
+      var status = year && YEAR_STATUS()[year.status];
       return (
         '<div class="ad-card" tabindex="0" role="link" data-school="' + esc(s.id) + '">' +
         '<p class="ad-sc-kind">' + esc(kind.label) + "</p>" +
         "<h3>" + esc(s.name) + "</h3>" +
         '<p class="ad-card-sub">' + (s.address ? esc(s.address) : "&nbsp;") + "</p>" +
-        '<div class="ad-card-meta"><span>' + (year ? esc(year.label) + " · " + year.groups.length + " " + esc(year.groups.length > 1 ? kind.groups.toLowerCase() : kind.group.toLowerCase()) : "Aucune année") + "</span>" +
+        '<div class="ad-card-meta"><span>' + (year ? esc(year.label) + " · " + year.groups.length + " " + esc(year.groups.length === 1 || (LANG === "fr" && year.groups.length < 2) ? kind.group.toLowerCase() : kind.groups.toLowerCase()) : L("Aucune année", "No year yet", "Nog geen jaar")) + "</span>" +
         (status ? '<span class="ad-acc-status ' + status.cls + '">' + status.text + "</span>" : "") + "</div>" +
         "</div>"
       );
     });
     el.view.innerHTML =
-      '<div class="ad-section-header"><h2>Écoles, crèches et clubs</h2>' +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-new">+ Nouvel établissement</button></div>' +
+      '<div class="ad-section-header"><h2>' + L("Écoles, crèches et clubs", "Schools, nurseries and clubs", "Scholen, kinderopvang en clubs") + "</h2>" +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-new">' + L("+ Nouvel établissement", "+ New school or club", "+ Nieuwe school of club") + "</button></div>" +
       '<div id="ad-sc-new-panel" hidden></div>' +
       (data.schools.length
         ? '<div class="ad-grid">' + cards.join("") + "</div>"
-        : '<div class="ad-empty"><h2>Aucun établissement pour le moment</h2>' +
-          "<p>Ajoutez une école, une crèche ou un club : vous y créerez ensuite ses classes, sections ou équipes pour l'année.</p></div>");
+        : '<div class="ad-empty"><h2>' + L("Aucun établissement pour le moment", "No schools, nurseries or clubs yet", "Nog geen scholen, kinderopvang of clubs") + "</h2>" +
+          "<p>" + L("Ajoutez une école, une crèche ou un club : vous y créerez ensuite ses classes, sections ou équipes pour l'année.",
+            "Add a school, a nursery or a club: you'll then create its classes, rooms or teams for the year.",
+            "Voeg een school, kinderopvang of club toe: daarna maak je er de klassen, groepen of teams voor het jaar aan.") + "</p></div>");
 
     el.view.querySelectorAll("[data-school]").forEach(function (card) {
       function open() {
@@ -7453,12 +7684,12 @@
     document.getElementById("ad-sc-new").addEventListener("click", function () {
       var panel = document.getElementById("ad-sc-new-panel");
       panel.hidden = false;
-      panel.innerHTML = '<section><h3>Nouvel établissement</h3>' + schoolFormHtml(data, null) + "</section>";
+      panel.innerHTML = "<section><h3>" + L("Nouvel établissement", "New school, nursery or club", "Nieuwe school, kinderopvang of club") + "</h3>" + schoolFormHtml(data, null) + "</section>";
       panel.querySelector('[name="name"]').focus();
       document.getElementById("ad-sc-cancel").addEventListener("click", function () { panel.hidden = true; panel.innerHTML = ""; });
       wireSchoolForm(async function (fields) {
         var created = await api("POST", "/school/schools", fields);
-        toast("Établissement ajouté.");
+        toast(L("Établissement ajouté.", "Added.", "Toegevoegd."));
         history.pushState(null, "", "#/scolaire/" + encodeURIComponent(created.id));
         renderSchool(true);
       });
@@ -7478,59 +7709,77 @@
         ? '<ul class="ad-sc-groups">' + year.groups.map(function (g) {
             return (
               '<li data-group="' + esc(g.id) + '">' +
-              '<input type="text" class="ad-sc-in" data-field="name" maxlength="60" value="' + esc(g.name) + '" aria-label="Nom" />' +
+              '<input type="text" class="ad-sc-in" data-field="name" maxlength="60" value="' + esc(g.name) + '" aria-label="' + L("Nom", "Name", "Naam") + '" />' +
               '<input type="text" class="ad-sc-in ad-sc-in-muted" data-field="leader" maxlength="80" value="' + esc(g.leader) + '" placeholder="' + esc(kind.leader) + '" aria-label="' + esc(kind.leader) + '" />' +
               '<button type="button" class="ad-btn ad-sc-open" data-open-group>' +
-              (g.photoCount ? g.childrenCount + " enfant" + (g.childrenCount > 1 ? "s" : "") + " · " + g.photoCount + " photo" + (g.photoCount > 1 ? "s" : "") : "Importer les photos") +
+              (g.photoCount
+                ? L(g.childrenCount + " enfant" + (g.childrenCount > 1 ? "s" : "") + " · " + g.photoCount + " photo" + (g.photoCount > 1 ? "s" : ""),
+                    g.childrenCount + (g.childrenCount === 1 ? " child" : " children") + " · " + g.photoCount + " photo" + (g.photoCount === 1 ? "" : "s"),
+                    g.childrenCount + (g.childrenCount === 1 ? " kind" : " kinderen") + " · " + g.photoCount + " foto" + (g.photoCount === 1 ? "" : "'s"))
+                : L("Importer les photos", "Import the photos", "Foto's importeren")) +
               "</button>" +
-              '<button type="button" class="ad-link-btn ad-sc-del" data-del-group aria-label="Supprimer ' + esc(g.name) + '">Supprimer</button>' +
+              '<button type="button" class="ad-link-btn ad-sc-del" data-del-group aria-label="' + L("Supprimer ", "Delete ", "Verwijder ") + esc(g.name) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
               "</li>"
             );
           }).join("") + "</ul>"
-        : '<p class="ad-hint">Aucun groupe pour cette année. Ajoutez-les ci-dessous, un par ligne.</p>';
+        : '<p class="ad-hint">' + L("Aucun groupe pour cette année. Ajoutez-les ci-dessous, un par ligne.",
+            "No groups for this year yet. Add them below, one per line.",
+            "Nog geen groepen voor dit jaar. Voeg ze hieronder toe, één per regel.") + "</p>";
     }
+    var groupsLower = esc(kind.groups.toLowerCase());
+    var statuses = YEAR_STATUS();
 
     el.view.innerHTML =
-      '<p class="ad-sc-back"><button type="button" class="ad-link-btn" id="ad-sc-back">← Tous les établissements</button></p>' +
+      '<p class="ad-sc-back"><button type="button" class="ad-link-btn" id="ad-sc-back">' + L("← Tous les établissements", "← All schools and clubs", "← Alle scholen en clubs") + "</button></p>" +
       '<header class="ad-detail-header"><div><p class="ad-sc-kind">' + esc(kind.label) + "</p><h2>" + esc(school.name) + "</h2>" +
-      '<p class="ad-hint">' + esc([school.address, school.contactName, school.contactEmail, school.contactPhone].filter(Boolean).join(" · ") || "Coordonnées à compléter") + "</p></div>" +
-      '<button type="button" class="ad-btn" id="ad-sc-edit">Modifier</button></header>' +
+      '<p class="ad-hint">' + esc([school.address, school.contactName, school.contactEmail, school.contactPhone].filter(Boolean).join(" · ") || L("Coordonnées à compléter", "Contact details to fill in", "Contactgegevens nog in te vullen")) + "</p></div>" +
+      '<button type="button" class="ad-btn" id="ad-sc-edit">' + L("Modifier", "Edit", "Bewerken") + "</button></header>" +
       '<div id="ad-sc-edit-panel" hidden></div>' +
 
       '<section><div class="ad-section-header"><h3>' + esc(kind.period) + "</h3>" +
       '<div class="ad-sc-years"><div class="ad-seg" id="ad-sc-years" role="group" aria-label="' + esc(kind.period) + '">' + yearsNav + "</div>" +
-      '<button type="button" class="ad-btn" id="ad-sc-new-year">+ ' + (school.years.length ? "Année suivante" : "Nouvelle année") + "</button></div></div>" +
+      '<button type="button" class="ad-btn" id="ad-sc-new-year">+ ' + (school.years.length ? L("Année suivante", "Next year", "Volgend jaar") : L("Nouvelle année", "New year", "Nieuw jaar")) + "</button></div></div>" +
       (year
         ? '<div class="ad-field-row ad-sc-year-fields">' +
-          '<label class="ad-field"><span>Statut</span><select id="ad-sc-status">' +
-          Object.keys(YEAR_STATUS).map(function (k) { return '<option value="' + k + '"' + (year.status === k ? " selected" : "") + ">" + YEAR_STATUS[k].text + "</option>"; }).join("") +
+          '<label class="ad-field"><span>' + L("Statut", "Status", "Status") + '</span><select id="ad-sc-status">' +
+          Object.keys(statuses).map(function (k) { return '<option value="' + k + '"' + (year.status === k ? " selected" : "") + ">" + statuses[k].text + "</option>"; }).join("") +
           "</select></label>" +
-          '<label class="ad-field"><span>Commande groupée jusqu\'au <em>(livrée à l\'établissement)</em></span><input type="date" id="ad-sc-deadline" value="' + dateInputValue(year.orderDeadline) + '" /></label>' +
-          '<label class="ad-field"><span>Commande à domicile jusqu\'au <em>(facultatif)</em></span><input type="date" id="ad-sc-late" value="' + dateInputValue(year.lateDeadline) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Commande groupée jusqu'au <em>(livrée à l'établissement)</em>", "Group order until <em>(delivered to the " + esc(kind.label.toLowerCase()) + ")</em>", "Groepsbestelling tot <em>(geleverd aan de " + esc(kind.label.toLowerCase()) + ")</em>") +
+          '</span><input type="date" id="ad-sc-deadline" value="' + dateInputValue(year.orderDeadline) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Commande à domicile jusqu'au <em>(facultatif)</em>", "Home ordering until <em>(optional)</em>", "Bestellen met levering thuis tot <em>(optioneel)</em>") +
+          '</span><input type="date" id="ad-sc-late" value="' + dateInputValue(year.lateDeadline) + '" /></label>' +
           "</div>" +
           '<label class="ad-sc-toggle ad-sc-reminders"><input type="checkbox" id="ad-sc-reminders"' + (year.familyReminders ? " checked" : "") + " /> " +
-          "Rappeler par e-mail les familles qui n\'ont pas encore commandé (7 et 2 jours avant la date limite)</label>"
-        : '<p class="ad-hint">Créez l\'année en cours pour y ajouter les ' + esc(kind.groups.toLowerCase()) + ".</p>") +
+          L("Rappeler par e-mail les familles qui n'ont pas encore commandé (7 et 2 jours avant la date limite)",
+            "Email a reminder to families who haven't ordered yet (7 and 2 days before the deadline)",
+            "Gezinnen die nog niet besteld hebben een herinnering mailen (7 en 2 dagen voor de uiterste datum)") + "</label>"
+        : '<p class="ad-hint">' + L("Créez l'année en cours pour y ajouter les " + groupsLower + ".",
+            "Create the current year to add the " + groupsLower + " to it.",
+            "Maak het huidige jaar aan om er de " + groupsLower + " aan toe te voegen.") + "</p>") +
       "</section>" +
 
       (year
         ? '<section><div class="ad-section-header"><h3>' + esc(kind.groups) + " · " + esc(year.label) + " (" + year.groups.length + ")</h3></div>" +
           groupsHtml +
           '<form id="ad-sc-add-groups" class="ad-sc-add">' +
-          '<label class="ad-field"><span>Ajouter des ' + esc(kind.groups.toLowerCase()) + ' <em>(une par ligne)</em></span>' +
-          '<textarea name="names" rows="3" placeholder="' + esc(school.kind === "club" ? "U7\nU9\nU11" : school.kind === "creche" ? "Bébés\nMoyens\nGrands" : "M1\nM2\nP1") + '"></textarea></label>' +
-          '<button type="submit" class="ad-btn ad-btn-primary">Ajouter</button></form>' +
-          '<p class="ad-hint ad-sc-next">Ouvrez chaque ' + esc(kind.group.toLowerCase()) + " pour importer ses photos : Holypixx les regroupe par enfant d'après l'heure de prise de vue.</p>" +
+          '<label class="ad-field"><span>' + L("Ajouter des " + groupsLower + " <em>(une par ligne)</em>", "Add " + groupsLower + " <em>(one per line)</em>", groupsLower.charAt(0).toUpperCase() + groupsLower.slice(1) + " toevoegen <em>(één per regel)</em>") + "</span>" +
+          '<textarea name="names" rows="3" placeholder="' + esc(school.kind === "club" ? "U7\nU9\nU11" : school.kind === "creche" ? L("Bébés\nMoyens\nGrands", "Babies\nToddlers\nPreschool", "Baby's\nPeuters\nKleuters") : L("M1\nM2\nP1", "Reception\nYear 1\nYear 2", "K1\nK2\nL1")) + '"></textarea></label>' +
+          '<button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter", "Add", "Toevoegen") + "</button></form>" +
+          '<p class="ad-hint ad-sc-next">' + L("Ouvrez chaque " + esc(kind.group.toLowerCase()) + " pour importer ses photos : Holypixx les regroupe par enfant d'après l'heure de prise de vue.",
+            "Open each " + esc(kind.group.toLowerCase()) + " to import its photos: Holypixx groups them by child using the time each one was taken.",
+            "Open elke " + esc(kind.group.toLowerCase()) + " om de foto's te importeren: Holypixx groepeert ze per kind op basis van het tijdstip van de opname.") + "</p>" +
           "</section>" +
           couponsSectionHtml(year, null, kind, year.groups.reduce(function (n, g) { return n + (g.childrenCount || 0); }, 0)) +
-          '<div id="ad-sc-shop"><p class="ad-loading">Chargement de la boutique…</p></div>'
+          '<div id="ad-sc-shop"><p class="ad-loading">' + L("Chargement de la boutique…", "Loading the shop…", "Winkel laden…") + "</p></div>"
         : "") +
 
-      '<section class="ad-sc-danger"><div class="ad-section-header"><h3>Supprimer</h3></div>' +
-      '<p class="ad-hint">Supprime l\'établissement avec toutes ses années et ses ' + esc(kind.groups.toLowerCase()) + ".</p>" +
-      '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete">Supprimer l\'établissement</button>' +
-      '<span id="ad-sc-delete-confirm" hidden><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete-yes">Oui, supprimer définitivement</button> ' +
-      '<button type="button" class="ad-btn" id="ad-sc-delete-no">Annuler</button></span></div></section>';
+      '<section class="ad-sc-danger"><div class="ad-section-header"><h3>' + L("Supprimer", "Delete", "Verwijderen") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Supprime l'établissement avec toutes ses années et ses " + groupsLower + ".",
+        "Deletes the " + esc(kind.label.toLowerCase()) + " with all its years and " + groupsLower + ".",
+        "Verwijdert de " + esc(kind.label.toLowerCase()) + " met alle jaren en " + groupsLower + ".") + "</p>" +
+      '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete">' + L("Supprimer l'établissement", "Delete the " + esc(kind.label.toLowerCase()), "Verwijder de " + esc(kind.label.toLowerCase())) + "</button>" +
+      '<span id="ad-sc-delete-confirm" hidden><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete-yes">' + L("Oui, supprimer définitivement", "Yes, delete permanently", "Ja, definitief verwijderen") + "</button> " +
+      '<button type="button" class="ad-btn" id="ad-sc-delete-no">' + L("Annuler", "Cancel", "Annuleren") + "</button></span></div></section>";
 
     function reload(newYearId) {
       history.replaceState(null, "", "#/scolaire/" + encodeURIComponent(school.id) + (newYearId ? "/" + encodeURIComponent(newYearId) : ""));
@@ -7548,7 +7797,7 @@
       panel.innerHTML = "<section>" + schoolFormHtml(data, school) + "</section>";
       wireSchoolForm(async function (fields) {
         await api("POST", "/school/schools/" + encodeURIComponent(school.id), fields);
-        toast("Établissement enregistré.");
+        toast(L("Établissement enregistré.", "Saved.", "Opgeslagen."));
         reload(year && year.id);
       });
     });
@@ -7561,7 +7810,9 @@
       this.disabled = true;
       try {
         var created = await api("POST", "/school/schools/" + encodeURIComponent(school.id) + "/years", {});
-        toast("Année " + created.label + " créée" + (school.years.length ? ", avec les " + kind.groups.toLowerCase() + " de l'an dernier." : "."));
+        toast(L("Année " + created.label + " créée" + (school.years.length ? ", avec les " + kind.groups.toLowerCase() + " de l'an dernier." : "."),
+          "Year " + created.label + " created" + (school.years.length ? ", with last year's " + kind.groups.toLowerCase() + "." : "."),
+          "Jaar " + created.label + " aangemaakt" + (school.years.length ? ", met de " + kind.groups.toLowerCase() + " van vorig jaar." : ".")));
         reload(created.id);
       } catch (err) {
         toast(err.message, true);
@@ -7573,7 +7824,7 @@
       async function saveYear(patch) {
         try {
           await api("POST", "/school/years/" + encodeURIComponent(year.id), patch);
-          toast("Enregistré.");
+          toast(L("Enregistré.", "Saved.", "Opgeslagen."));
         } catch (err) {
           toast(err.message, true);
         }
@@ -7591,7 +7842,7 @@
             patch[input.getAttribute("data-field")] = input.value;
             try {
               await api("POST", "/school/groups/" + encodeURIComponent(id), patch);
-              toast("Enregistré.");
+              toast(L("Enregistré.", "Saved.", "Opgeslagen."));
             } catch (err) {
               toast(err.message, true);
             }
@@ -7617,7 +7868,9 @@
         if (!names.length) return;
         try {
           await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/groups", { names: names });
-          toast(names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() + " ajoutées" : kind.group.toLowerCase() + " ajoutée") + ".");
+          toast(L(names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() + " ajoutées" : kind.group.toLowerCase() + " ajoutée") + ".",
+            names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() : kind.group.toLowerCase()) + " added.",
+            names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() : kind.group.toLowerCase()) + " toegevoegd."));
           reload(year.id);
         } catch (err) {
           toast(err.message, true);
@@ -7636,7 +7889,7 @@
     document.getElementById("ad-sc-delete-yes").addEventListener("click", async function () {
       try {
         await api("DELETE", "/school/schools/" + encodeURIComponent(school.id));
-        toast("Établissement supprimé.");
+        toast(L("Établissement supprimé.", "Deleted.", "Verwijderd."));
         history.pushState(null, "", "#/scolaire");
         renderSchool(true);
       } catch (err) {
@@ -7647,7 +7900,29 @@
 
   /* ---------- Boutique d'une année : gamme, prix, commandes ---------- */
 
-  var SCHOOL_SCOPES = { portrait: "Portrait de l'enfant", group: "Photo de groupe", all: "Toutes les photos de l'enfant (pack)" };
+  function SCHOOL_SCOPES() {
+    return {
+      portrait: L("Portrait de l'enfant", "Portrait of the child", "Portret van het kind"),
+      group: L("Photo de groupe", "Group photo", "Groepsfoto"),
+      all: L("Toutes les photos de l'enfant (pack)", "All the child's photos (pack)", "Alle foto's van het kind (pakket)"),
+    };
+  }
+
+  // Types de produits envoyés par le serveur en français (PRODUCT_KINDS de
+  // schoolshop.js).
+  function schoolProductKindText(key, fr) {
+    var t = {
+      pochette: L("Pochette", "Print folder", "Fotomapje"),
+      tirage: L("Tirage", "Print", "Afdruk"),
+      numerique: L("Fichier numérique", "Digital file", "Digitaal bestand"),
+    }[key];
+    return LANG === "fr" || !t ? fr || key : t;
+  }
+
+  // Prix saisi : virgule décimale en français et en néerlandais.
+  function schoolPriceInput(cents) {
+    return eurosInput(cents).replace(".", LANG === "en" ? "." : ",");
+  }
 
   async function loadSchoolShop(year, kind) {
     var host = document.getElementById("ad-sc-shop");
@@ -7668,25 +7943,28 @@
     return (
       '<li data-product="' + esc(p.id) + '"' + (p.active ? "" : ' class="ad-sc-off"') + ">" +
       '<div class="ad-sc-prod-main">' +
-      '<input type="text" class="ad-sc-in" data-pfield="name" maxlength="80" value="' + esc(p.name) + '" aria-label="Nom du produit" />' +
-      '<input type="text" class="ad-sc-in ad-sc-in-muted" data-pfield="description" maxlength="240" value="' + esc(p.description) + '" placeholder="Contenu, format…" aria-label="Description" />' +
+      '<input type="text" class="ad-sc-in" data-pfield="name" maxlength="80" value="' + esc(p.name) + '" aria-label="' + L("Nom du produit", "Product name", "Productnaam") + '" />' +
+      '<input type="text" class="ad-sc-in ad-sc-in-muted" data-pfield="description" maxlength="240" value="' + esc(p.description) + '" placeholder="' + L("Contenu, format…", "Contents, size…", "Inhoud, formaat…") + '" aria-label="' + L("Description", "Description", "Beschrijving") + '" />' +
       "</div>" +
-      '<span class="ad-sc-tag">' + esc(shop.kinds[p.kind] || p.kind) + " · " + esc(p.scope === "group" ? "groupe" : p.scope === "all" ? "pack toutes les photos" : "portrait") + "</span>" +
-      '<label class="ad-sc-price"><input type="text" inputmode="decimal" class="ad-sc-in" data-pfield="price" value="' + eurosInput(p.priceCents).replace(".", ",") + '" aria-label="Prix en euros" /> €</label>' +
-      '<label class="ad-sc-toggle"><input type="checkbox" data-pfield="active"' + (p.active ? " checked" : "") + " /> En vente</label>" +
-      '<span class="ad-sc-move" role="group" aria-label="Ordre d\'affichage"><button type="button" class="ad-link-btn" data-move="-1" aria-label="Monter ' + esc(p.name) + '">↑</button>' +
-      '<button type="button" class="ad-link-btn" data-move="1" aria-label="Descendre ' + esc(p.name) + '">↓</button></span>' +
-      '<button type="button" class="ad-link-btn ad-sc-del" data-del-product aria-label="Supprimer ' + esc(p.name) + '">Supprimer</button>' +
-      '<div class="ad-sc-prod-lab">' + (p.preview ? '<img class="ad-sc-prod-thumb" src="' + esc(labPreviewUrl(p.preview)) + '" alt="Visuel de la planche" loading="lazy" />' : "") + (p.kind === "numerique"
-        ? '<span class="ad-hint">Labo : rien à imprimer (téléchargé par la famille)</span>'
-        : '<span class="' + (p.labItems.length ? "ad-hint" : "ad-hint ad-acc-warn") + '">Labo : ' + esc(labItemsSummary(p.labItems)) + "</span> " +
-          '<button type="button" class="ad-link-btn" data-lab-product>' + (p.labItems.length ? "Modifier" : "Indiquer") + "</button>") +
+      '<span class="ad-sc-tag">' + esc(schoolProductKindText(p.kind, shop.kinds[p.kind])) + " · " +
+      esc(p.scope === "group" ? L("groupe", "group", "groep") : p.scope === "all" ? L("pack toutes les photos", "all-photos pack", "pakket alle foto's") : L("portrait", "portrait", "portret")) + "</span>" +
+      '<label class="ad-sc-price"><input type="text" inputmode="decimal" class="ad-sc-in" data-pfield="price" value="' + schoolPriceInput(p.priceCents) + '" aria-label="' + L("Prix en euros", "Price in euros", "Prijs in euro") + '" /> €</label>' +
+      '<label class="ad-sc-toggle"><input type="checkbox" data-pfield="active"' + (p.active ? " checked" : "") + " /> " + L("En vente", "On sale", "Te koop") + "</label>" +
+      '<span class="ad-sc-move" role="group" aria-label="' + esc(L("Ordre d'affichage", "Display order", "Volgorde")) + '"><button type="button" class="ad-link-btn" data-move="-1" aria-label="' + L("Monter ", "Move up ", "Omhoog: ") + esc(p.name) + '">↑</button>' +
+      '<button type="button" class="ad-link-btn" data-move="1" aria-label="' + L("Descendre ", "Move down ", "Omlaag: ") + esc(p.name) + '">↓</button></span>' +
+      '<button type="button" class="ad-link-btn ad-sc-del" data-del-product aria-label="' + L("Supprimer ", "Delete ", "Verwijder ") + esc(p.name) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
+      '<div class="ad-sc-prod-lab">' + (p.preview ? '<img class="ad-sc-prod-thumb" src="' + esc(labPreviewUrl(p.preview)) + '" alt="' + L("Visuel de la planche", "Photo sheet preview", "Voorbeeld van het fotovel") + '" loading="lazy" />' : "") + (p.kind === "numerique"
+        ? '<span class="ad-hint">' + L("Labo : rien à imprimer (téléchargé par la famille)", "Lab: nothing to print (downloaded by the family)", "Labo: niets af te drukken (het gezin downloadt het)") + "</span>"
+        : '<span class="' + (p.labItems.length ? "ad-hint" : "ad-hint ad-acc-warn") + '">' + L("Labo : ", "Lab: ", "Labo: ") + esc(labItemsSummary(p.labItems)) + "</span> " +
+          '<button type="button" class="ad-link-btn" data-lab-product>' + (p.labItems.length ? L("Modifier", "Edit", "Bewerken") : L("Indiquer", "Set", "Instellen")) + "</button>") +
       '<div class="ad-sc-lab-editor" hidden></div></div>' +
       "</li>"
     );
   }
 
-  var PAPER_NAMES = { 1: "brillant", 2: "lustré" };
+  function PAPER_NAMES() {
+    return { 1: L("brillant", "glossy", "glanzend"), 2: L("lustré", "lustre", "zijdeglans") };
+  }
   var schoolLabCatalogue = null;
 
   function labPreviewUrl(path) {
@@ -7694,10 +7972,35 @@
   }
 
   function labItemsSummary(items) {
-    if (!items || !items.length) return "à indiquer (ce que BePhoto imprime pour un exemplaire)";
+    if (!items || !items.length) return L("à indiquer (ce que BePhoto imprime pour un exemplaire)", "to be set (what BePhoto prints for one copy)", "nog in te stellen (wat BePhoto afdrukt voor één exemplaar)");
     return items.map(function (i) {
-      return i.quantity + "× " + (i.label || "produit " + i.idproduct) + " " + (PAPER_NAMES[i.idpaper] || "");
+      return i.quantity + "× " + (i.label ? labItemText(i.label) : L("produit ", "product ", "product ") + i.idproduct) + " " + (PAPER_NAMES()[i.idpaper] || "");
     }).join(" + ");
+  }
+
+  // Nom enregistré d'un élément (« Planche 13×18 n°1033 ») dans la langue
+  // en cours ; le nom d'un produit BePhoto reste tel quel.
+  function labItemText(label) {
+    var m = /^Planche (\S+) n°(\d+)$/.exec(label || "");
+    if (!m || LANG === "fr") return label;
+    return L("", "Photo sheet " + m[1] + " no. " + m[2], "Fotovel " + m[1] + " nr. " + m[2]);
+  }
+
+  // Description d'une planche de la grille BePhoto (bephoto.js, en
+  // français) : « 4 photos 5×7 (dont 1 noir et blanc) + 6 photos d'identité ».
+  function plancheText(label) {
+    if (LANG === "fr" || !label) return label;
+    var en = LANG === "en";
+    return label
+      .replace(/^Planche (\S+) à l'italienne/, en ? "Landscape photo sheet $1" : "Liggend fotovel $1")
+      .replace(/photos d'identité/g, en ? "passport photos" : "pasfoto's")
+      .replace(/\bphotos\b/g, en ? "photos" : "foto's")
+      .replace(/\bphoto\b/g, en ? "photo" : "foto")
+      .replace(/\(dont /g, en ? "(incl. " : "(waarvan ")
+      .replace(/noir et blanc/g, en ? "black and white" : "zwart-wit")
+      .replace(/sépia/g, en ? "sepia" : "sepia")
+      .replace(/\(sans visuel\)/g, en ? "(no preview)" : "(zonder afbeelding)")
+      .replace(/(\d),(\d)/g, en ? "$1.$2" : "$1,$2");
   }
 
   // Nom court d'un élément de composition (résumé, nom de fichier au labo).
@@ -7731,7 +8034,7 @@
   }
 
   function eurosRange(r) {
-    return r.min === r.max ? formatEuros(r.min) : formatEuros(r.min) + " à " + formatEuros(r.max);
+    return r.min === r.max ? formatEuros(r.min) : formatEuros(r.min) + L(" à ", " to ", " tot ") + formatEuros(r.max);
   }
 
   // Menu déroulant illustré : un bouton qui montre le choix (vignette, nom,
@@ -7809,7 +8112,7 @@
     var box = li.querySelector(".ad-sc-lab-editor");
     if (!box.hidden) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = '<p class="ad-loading">Catalogue BePhoto…</p>';
+    box.innerHTML = '<p class="ad-loading">' + L("Catalogue BePhoto…", "BePhoto catalogue…", "BePhoto-catalogus…") + "</p>";
     if (!schoolLabCatalogue) {
       try {
         schoolLabCatalogue = await api("GET", "/school/lab/catalogue");
@@ -7820,41 +8123,47 @@
     }
     var cat = schoolLabCatalogue;
     var options = cat.planches.map(function (c) {
-      return { value: c.idproduct, label: c.name, sub: "Sur " + c.sheet + " · n° " + c.idproduct + " · " + eurosRange({ min: c.minCents, max: c.maxCents }), img: labPreviewUrl(c.preview), group: "Planches composées par le labo" };
+      return { value: c.idproduct, label: plancheText(c.name), sub: L("Sur ", "On ", "Op ") + c.sheet + L(" · n° ", " · no. ", " · nr. ") + c.idproduct + " · " + eurosRange({ min: c.minCents, max: c.maxCents }), img: labPreviewUrl(c.preview),
+        group: L("Planches composées par le labo", "Photo sheets laid out by the lab", "Fotovellen opgemaakt door het labo") };
     }).concat(cat.others.map(function (c) {
       var prices = c.prices.map(function (pr) { return pr.cents; });
-      return { value: c.idproduct, label: c.name, sub: "n° " + c.idproduct + (c.dimensions ? " · " + c.dimensions + " mm" : "") + (prices.length ? " · " + eurosRange({ min: Math.min.apply(null, prices), max: Math.max.apply(null, prices) }) : ""), img: "", group: c.montage ? "Montages de votre compte BePhoto" : "Tirages et autres produits BePhoto", montage: Boolean(c.montage) };
+      return { value: c.idproduct, label: c.name, sub: L("n° ", "no. ", "nr. ") + c.idproduct + (c.dimensions ? " · " + c.dimensions + " mm" : "") + (prices.length ? " · " + eurosRange({ min: Math.min.apply(null, prices), max: Math.max.apply(null, prices) }) : ""), img: "",
+        group: c.montage ? L("Montages de votre compte BePhoto", "Layouts from your BePhoto account", "Opmaken uit je BePhoto-account") : L("Tirages et autres produits BePhoto", "Prints and other BePhoto products", "Afdrukken en andere BePhoto-producten"), montage: Boolean(c.montage) };
     }).sort(function (x, y) { return (y.montage ? 1 : 0) - (x.montage ? 1 : 0); }));
     var rows = product.labItems.length ? product.labItems.map(function (i) { return Object.assign({}, i); }) : [{ idproduct: 0, idpaper: 1, quantity: 1 }];
     function draw() {
       var filled = rows.filter(function (r) { return r.idproduct; });
       var cost = filled.length ? labCostRange(filled) : null;
       box.innerHTML =
-        '<p class="ad-hint">Pour <strong>un</strong> exemplaire de « ' + esc(product.name) + " », BePhoto imprime :</p>" +
-        (cat.warning ? '<p class="ad-hint ad-acc-warn">' + esc(cat.warning) + "</p>" : "") +
+        '<p class="ad-hint">' + L("Pour <strong>un</strong> exemplaire de « " + esc(product.name) + " », BePhoto imprime :",
+          "For <strong>one</strong> copy of “" + esc(product.name) + "”, BePhoto prints:",
+          "Voor <strong>één</strong> exemplaar van ‘" + esc(product.name) + "’ drukt BePhoto af:") + "</p>" +
+        (cat.warning ? '<p class="ad-hint ad-acc-warn">' + esc(serverText(cat.warning)) + "</p>" : "") +
         rows.map(function (r, i) {
           var entry = labEntry(r.idproduct);
           var papers = entry && !entry.planche && entry.prices.length ? entry.prices : [{ idpaper: 1 }, { idpaper: 2 }];
           return '<div class="ad-sc-lab-row" data-row="' + i + '">' +
-            '<input type="number" min="1" max="50" value="' + r.quantity + '" data-f="quantity" aria-label="Quantité" />' +
+            '<input type="number" min="1" max="50" value="' + r.quantity + '" data-f="quantity" aria-label="' + L("Quantité", "Quantity", "Aantal") + '" />' +
             '<span aria-hidden="true">×</span>' +
             '<div data-vsel></div>' +
-            '<select data-f="idpaper" aria-label="Papier">' + papers.map(function (pp) {
-              return '<option value="' + pp.idpaper + '"' + (pp.idpaper === r.idpaper ? " selected" : "") + ">" + esc((PAPER_NAMES[pp.idpaper] || "papier " + pp.idpaper) + (pp.cents !== undefined ? " · " + formatEuros(pp.cents) : "")) + "</option>";
+            '<select data-f="idpaper" aria-label="' + L("Papier", "Paper", "Papier") + '">' + papers.map(function (pp) {
+              return '<option value="' + pp.idpaper + '"' + (pp.idpaper === r.idpaper ? " selected" : "") + ">" + esc((PAPER_NAMES()[pp.idpaper] || L("papier ", "paper ", "papier ") + pp.idpaper) + (pp.cents !== undefined ? " · " + formatEuros(pp.cents) : "")) + "</option>";
             }).join("") + "</select>" +
-            '<button type="button" class="ad-link-btn ad-sc-del" data-remove-row aria-label="Retirer">Retirer</button></div>';
+            '<button type="button" class="ad-link-btn ad-sc-del" data-remove-row aria-label="' + L("Retirer", "Remove", "Verwijderen") + '">' + L("Retirer", "Remove", "Verwijderen") + "</button></div>";
         }).join("") +
-        '<div class="ad-sc-actions"><button type="button" class="ad-link-btn" data-add-row>+ Ajouter une planche ou un tirage</button>' +
-        (cost ? '<span class="ad-hint" data-lab-cost>Coût labo ≈ ' + eurosRange(cost) + " · marge ≈ " + eurosRange({ min: product.priceCents - cost.max, max: product.priceCents - cost.min }) +
-          " (selon la taille du lot, avant pochette et livraison)</span>" : "") +
+        '<div class="ad-sc-actions"><button type="button" class="ad-link-btn" data-add-row>' + L("+ Ajouter une planche ou un tirage", "+ Add a photo sheet or a print", "+ Fotovel of afdruk toevoegen") + "</button>" +
+        (cost ? '<span class="ad-hint" data-lab-cost>' + L("Coût labo ≈ ", "Lab cost ≈ ", "Labokosten ≈ ") + eurosRange(cost) + L(" · marge ≈ ", " · margin ≈ ", " · marge ≈ ") + eurosRange({ min: product.priceCents - cost.max, max: product.priceCents - cost.min }) +
+          L(" (selon la taille du lot, avant pochette et livraison)", " (depending on batch size, before folder and delivery)", " (afhankelijk van de grootte van de zending, zonder mapje en levering)") + "</span>" : "") +
         "</div>" +
-        (cat.connected ? "" : '<p class="ad-hint">Sans compte BePhoto connecté, seules les planches de la grille publique sont proposées.</p>') +
-        '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-primary" data-save-lab>Enregistrer</button>' +
-        '<button type="button" class="ad-btn" data-cancel-lab>Annuler</button></div>';
+        (cat.connected ? "" : '<p class="ad-hint">' + L("Sans compte BePhoto connecté, seules les planches de la grille publique sont proposées.",
+          "Without a connected BePhoto account, only the photo sheets from the public price list are offered.",
+          "Zonder gekoppeld BePhoto-account worden alleen de fotovellen uit de openbare prijslijst voorgesteld.") + "</p>") +
+        '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-primary" data-save-lab>' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+        '<button type="button" class="ad-btn" data-cancel-lab>' + L("Annuler", "Cancel", "Annuleren") + "</button></div>";
       box.querySelectorAll(".ad-sc-lab-row").forEach(function (rowEl) {
         var i = Number(rowEl.getAttribute("data-row"));
         visualSelect(rowEl.querySelector("[data-vsel]"), {
-          options: options, value: rows[i].idproduct || null, placeholder: "Choisir une planche ou un tirage…", ariaLabel: "Produit BePhoto",
+          options: options, value: rows[i].idproduct || null, placeholder: L("Choisir une planche ou un tirage…", "Choose a photo sheet or a print…", "Kies een fotovel of afdruk…"), ariaLabel: L("Produit BePhoto", "BePhoto product", "BePhoto-product"),
           onChange: function (value) {
             rows[i].idproduct = value;
             var entry = labEntry(value);
@@ -7880,7 +8189,7 @@
         });
         try {
           await api("POST", "/school/products/" + encodeURIComponent(product.id) + "/lab", { items: items });
-          toast("Composition labo enregistrée.");
+          toast(L("Composition labo enregistrée.", "Lab composition saved.", "Samenstelling voor het labo opgeslagen."));
           onSaved();
         } catch (err) {
           toast(err.message, true);
@@ -7909,7 +8218,7 @@
   }
 
   function renderSchoolShare(host, year, kind, share) {
-    var place = L("l'établissement", "the school", "de school");
+    var place = L("l'établissement", "the " + kind.label.toLowerCase(), "de " + kind.label.toLowerCase());
     var valueText = share.mode === "percent"
       ? String(share.value / 100).replace(".", LANG === "en" ? "." : ",")
       : share.mode === "per_item" ? (share.value / 100).toFixed(2).replace(".", LANG === "en" ? "." : ",") : "";
@@ -7941,12 +8250,12 @@
       '<button type="submit" class="ad-btn">' + esc(L("Enregistrer", "Save", "Opslaan")) + "</button></form>" +
       '<div class="ad-sc-kpis">' +
       "<div><strong>" + formatEuros(share.salesCents) + "</strong><span>" + esc(L("ventes, hors port", "sales, excl. shipping", "verkoop, zonder verzending")) + "</span></div>" +
-      "<div><strong>" + share.articles + "</strong><span>" + esc(L("articles vendus", "items sold", "verkochte artikelen")) + "</span></div>" +
-      "<div><strong>" + share.families + "</strong><span>" + esc(L("familles", "families", "gezinnen")) + "</span></div>" +
+      "<div><strong>" + share.articles + "</strong><span>" + esc(L("articles vendus", share.articles === 1 ? "item sold" : "items sold", share.articles === 1 ? "verkocht artikel" : "verkochte artikelen")) + "</span></div>" +
+      "<div><strong>" + share.families + "</strong><span>" + esc(L("familles", share.families === 1 ? "family" : "families", share.families === 1 ? "gezin" : "gezinnen")) + "</span></div>" +
       '<div class="ad-sc-share-kpi"><strong>' + (share.mode ? formatEuros(share.shareCents) : "—") + "</strong><span>" + esc(share.mode ? ruleText : L("aucune part prévue", "no share set", "geen aandeel ingesteld")) + "</span></div>" +
       "</div>" +
       paidLine +
-      '<p class="ad-sc-share-docs"><span>' + esc(L("Relevé pour ", "Statement for ", "Overzicht voor ")) + esc(place) + " (PDF) :</span> " +
+      '<p class="ad-sc-share-docs"><span>' + esc(L("Relevé pour ", "Statement for ", "Overzicht voor ")) + esc(place) + L(" (PDF) :", " (PDF):", " (pdf):") + "</span> " +
       '<a class="ad-link-btn" href="' + statement + 'fr" download>Français</a> · ' +
       '<a class="ad-link-btn" href="' + statement + 'en" download>English</a> · ' +
       '<a class="ad-link-btn" href="' + statement + 'nl" download>Nederlands</a></p>' +
@@ -7987,33 +8296,47 @@
 
   /* ---------- Envois au labo : lots, compte BePhoto ---------- */
 
-  var BATCH_STATUS = {
-    ready: { text: "Prêt", cls: "ad-acc-status-trial" },
-    sending: { text: "Envoi en cours", cls: "ad-acc-status-warn" },
-    priced: { text: "Prix à confirmer", cls: "ad-acc-status-warn" },
-    sent: { text: "Parti", cls: "ad-acc-status-ok" },
-  };
-  var LAB_SHIPPING = {
-    school: "Livrer à l'établissement",
-    account: "Livrer à l'adresse de mon compte BePhoto",
-    pickup: "Enlèvement chez BePhoto",
-    home: "Une commande par famille, livrée chez elle",
-  };
+  function BATCH_STATUS() {
+    return {
+      ready: { text: L("Prêt", "Ready", "Klaar"), cls: "ad-acc-status-trial" },
+      sending: { text: L("Envoi en cours", "Sending", "Wordt verstuurd"), cls: "ad-acc-status-warn" },
+      priced: { text: L("Prix à confirmer", "Price to confirm", "Prijs te bevestigen"), cls: "ad-acc-status-warn" },
+      sent: { text: L("Parti", "Sent", "Vertrokken"), cls: "ad-acc-status-ok" },
+    };
+  }
+  function LAB_SHIPPING(kind) {
+    var place = kind ? kind.label.toLowerCase() : L("établissement", "school", "school");
+    return {
+      school: L("Livrer à l'établissement", "Deliver to the " + place, "Leveren aan de " + place),
+      account: L("Livrer à l'adresse de mon compte BePhoto", "Deliver to my BePhoto account address", "Leveren op het adres van mijn BePhoto-account"),
+      pickup: L("Enlèvement chez BePhoto", "Collect from BePhoto", "Afhalen bij BePhoto"),
+      home: L("Une commande par famille, livrée chez elle", "One order per family, delivered to their home", "Eén bestelling per gezin, thuis geleverd"),
+    };
+  }
 
   // Montant insécable (le symbole ne passe pas seul à la ligne).
   function labEuros(cents) { return formatEuros(cents).replace(/ /g, "\u00a0"); }
 
+  // « 3 enveloppes », « 1 commande » dans la langue en cours.
+  function labCount(n, word) {
+    var words = {
+      enveloppe: L(["enveloppe", "enveloppes"], ["envelope", "envelopes"], ["envelop", "enveloppen"]),
+      commande: L(["commande", "commandes"], ["order", "orders"], ["bestelling", "bestellingen"]),
+    }[word];
+    return n + " " + (LANG === "fr" ? (n > 1 ? words[1] : words[0]) : (n === 1 ? words[0] : words[1]));
+  }
+
   // Prix annoncé par BePhoto (avant confirmation, puis total facturé).
   function labTotalText(t) {
     if (!t) return "";
-    var plural = function (n, word) { return n + " " + word + (n > 1 ? "s" : ""); };
-    var what = t.envelopes ? plural(t.envelopes, "enveloppe") : t.orders > 1 ? plural(t.orders, "commande") : "";
+    var what = t.envelopes ? labCount(t.envelopes, "enveloppe") : t.orders > 1 ? labCount(t.orders, "commande") : "";
     if (t.totalCents !== null && t.totalCents !== undefined) {
-      return "Total BePhoto : " + labEuros(t.totalCents) + (t.envelopes ? " · " + plural(t.envelopes, "enveloppe") : "");
+      return L("Total BePhoto : ", "BePhoto total: ", "Totaal BePhoto: ") + labEuros(t.totalCents) + (t.envelopes ? " · " + labCount(t.envelopes, "enveloppe") : "");
     }
-    return "Prix BePhoto : tirages " + labEuros(t.productsCents) +
-      (t.feesCents ? " + frais d'enveloppes " + labEuros(t.feesCents) + " (" + plural(t.feeEnvelopeCount, "enveloppe") + " sous le minimum du compte)" : "") +
-      ", hors livraison" + (what ? " · " + what : "");
+    return L("Prix BePhoto : tirages ", "BePhoto price: prints ", "Prijs BePhoto: afdrukken ") + labEuros(t.productsCents) +
+      (t.feesCents ? L(" + frais d'enveloppes ", " + envelope fees ", " + envelopkosten ") + labEuros(t.feesCents) + " (" + labCount(t.feeEnvelopeCount, "enveloppe") +
+        L(" sous le minimum du compte)", " below the account minimum)", " onder het minimum van het account)") : "") +
+      L(", hors livraison", ", excluding delivery", ", zonder levering") + (what ? " · " + what : "");
   }
 
   async function loadSchoolLab(year, kind) {
@@ -8033,81 +8356,102 @@
   function renderSchoolLab(host, year, kind, data) {
     var base = "/local/school/years/" + encodeURIComponent(year.id) + "/production?batch=";
     var connected = data.lab.connected;
+    var shipping = LAB_SHIPPING(kind);
+    var statuses = BATCH_STATUS();
+    var groupWord = esc(kind.group.toLowerCase());
+    var place = esc(kind.label.toLowerCase());
     var pendingCard = function (delivery, title, hint) {
       var p = data.pending[delivery];
       return '<div class="ad-sc-pending">' +
         "<div><strong>" + esc(title) + "</strong><span>" + (p.lines
-          ? p.quantity + " article" + (p.quantity > 1 ? "s" : "") + " · " + p.children + " enfant" + (p.children > 1 ? "s" : "") + " · " + p.orders + " commande" + (p.orders > 1 ? "s" : "")
-          : "Rien en attente") + "</span>" + (hint ? '<span class="ad-hint">' + esc(hint) + "</span>" : "") + "</div>" +
-        '<button type="button" class="ad-btn' + (p.lines ? " ad-btn-primary" : "") + '" data-new-batch="' + delivery + '"' + (p.lines ? "" : " disabled") + ">Préparer un lot</button></div>";
+          ? L(p.quantity + " article" + (p.quantity > 1 ? "s" : "") + " · " + p.children + " enfant" + (p.children > 1 ? "s" : "") + " · " + p.orders + " commande" + (p.orders > 1 ? "s" : ""),
+              p.quantity + (p.quantity === 1 ? " item" : " items") + " · " + p.children + (p.children === 1 ? " child" : " children") + " · " + labCount(p.orders, "commande"),
+              p.quantity + (p.quantity === 1 ? " artikel" : " artikelen") + " · " + p.children + (p.children === 1 ? " kind" : " kinderen") + " · " + labCount(p.orders, "commande"))
+          : L("Rien en attente", "Nothing waiting", "Niets in afwachting")) + "</span>" + (hint ? '<span class="ad-hint">' + esc(hint) + "</span>" : "") + "</div>" +
+        '<button type="button" class="ad-btn' + (p.lines ? " ad-btn-primary" : "") + '" data-new-batch="' + delivery + '"' + (p.lines ? "" : " disabled") + ">" + L("Préparer un lot", "Prepare a batch", "Zending klaarmaken") + "</button></div>";
     };
     var shipSelect = function (b) {
       var choices = (data.schoolAddress ? ["school"] : []).concat(["account", "pickup"]);
-      return '<label class="ad-sc-ship"><span class="ad-visually-hidden">Livraison du lot ' + b.number + '</span><select data-ship="' + esc(b.id) + '">' +
-        choices.map(function (c) { return '<option value="' + c + '">' + esc(LAB_SHIPPING[c]) + "</option>"; }).join("") + "</select></label>";
+      return '<label class="ad-sc-ship"><span class="ad-visually-hidden">' + L("Livraison du lot ", "Delivery of batch ", "Levering van zending ") + b.number + '</span><select data-ship="' + esc(b.id) + '">' +
+        choices.map(function (c) { return '<option value="' + c + '">' + esc(shipping[c]) + "</option>"; }).join("") + "</select></label>";
     };
     var rows = data.batches.map(function (b) {
-      var st = BATCH_STATUS[b.status] || BATCH_STATUS.ready;
-      var labRef = b.labOrders.length > 1 ? b.labOrders.length + " commandes BePhoto" : "BePhoto n° " + esc(b.labOrderId);
+      var st = statuses[b.status] || statuses.ready;
+      var labRef = b.labOrders.length > 1 ? b.labOrders.length + L(" commandes BePhoto", " BePhoto orders", " BePhoto-bestellingen") : L("BePhoto n° ", "BePhoto no. ", "BePhoto nr. ") + esc(b.labOrderId);
       var statusText = b.status === "sent"
-        ? "Parti le " + new Date(b.sentAt * 1000).toLocaleDateString("fr-BE") + (b.lab === "bephoto" ? " · " + labRef : " · à la main") +
+        ? L("Parti le ", "Sent on ", "Vertrokken op ") + new Date(b.sentAt * 1000).toLocaleDateString(locale()) + (b.lab === "bephoto" ? " · " + labRef : L(" · à la main", " · by hand", " · handmatig")) +
           (b.labTotal ? "<br />" + esc(labTotalText(b.labTotal)) : "")
-        : b.status === "sending" ? "Transmission : " + b.progress.sent + " / " + b.progress.total + " étapes"
-        : b.status === "priced" ? esc(labTotalText(b.labTotal)) + (b.shipping && LAB_SHIPPING[b.shipping] ? "<br />" + esc(LAB_SHIPPING[b.shipping]) : "") +
+        : b.status === "sending" ? L("Transmission : ", "Sending: ", "Versturen: ") + b.progress.sent + " / " + b.progress.total + L(" étapes", " steps", " stappen")
+        : b.status === "priced" ? esc(labTotalText(b.labTotal)) + (b.shipping && shipping[b.shipping] ? "<br />" + esc(shipping[b.shipping]) : "") +
           (b.labTotal && b.labTotal.feeEnvelopes && b.labTotal.feeEnvelopes.length
-            ? '<details class="ad-sc-fees"><summary>Enveloppes sous le minimum</summary><ul>' + b.labTotal.feeEnvelopes.map(function (f) {
-                return "<li>" + esc(f.label) + " · " + f.prints + " tirage" + (f.prints > 1 ? "s" : "") + " · " + labEuros(f.feeCents) + "</li>";
+            ? '<details class="ad-sc-fees"><summary>' + L("Enveloppes sous le minimum", "Envelopes below the minimum", "Enveloppen onder het minimum") + "</summary><ul>" + b.labTotal.feeEnvelopes.map(function (f) {
+                return "<li>" + esc(f.label) + " · " + f.prints + L(" tirage" + (f.prints > 1 ? "s" : ""), f.prints === 1 ? " print" : " prints", f.prints === 1 ? " afdruk" : " afdrukken") + " · " + labEuros(f.feeCents) + "</li>";
               }).join("") + "</ul></details>"
             : "")
-        : "Prêt à partir";
-      var actions = '<a class="ad-link-btn" href="' + base + encodeURIComponent(b.id) + '" download>Fichier (ZIP)</a>';
+        : L("Prêt à partir", "Ready to go", "Klaar om te vertrekken");
+      var actions = '<a class="ad-link-btn" href="' + base + encodeURIComponent(b.id) + '" download>' + L("Fichier (ZIP)", "File (ZIP)", "Bestand (zip)") + "</a>";
       if (b.status === "ready") {
         if (connected) {
           actions += (b.delivery === "school" ? " " + shipSelect(b) : "") +
-            ' <button type="button" class="ad-link-btn" data-estimate="' + esc(b.id) + '">Estimer le prix</button>' +
-            ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">Envoyer à BePhoto</button>';
+            ' <button type="button" class="ad-link-btn" data-estimate="' + esc(b.id) + '">' + L("Estimer le prix", "Estimate the price", "Prijs schatten") + "</button>" +
+            ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">' + L("Envoyer à BePhoto", "Send to BePhoto", "Naar BePhoto sturen") + "</button>";
         }
-        actions += ' <button type="button" class="ad-link-btn" data-mark-sent="' + esc(b.id) + '">Marquer comme parti</button>' +
-          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">Annuler</button>';
+        actions += ' <button type="button" class="ad-link-btn" data-mark-sent="' + esc(b.id) + '">' + L("Marquer comme parti", "Mark as sent", "Markeren als vertrokken") + "</button>" +
+          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
       } else if (b.status === "sending") {
-        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">Reprendre l\'envoi</button>';
+        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">' + L("Reprendre l'envoi", "Resume sending", "Versturen hervatten") + "</button>";
       } else if (b.status === "priced") {
-        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-confirm-batch="' + esc(b.id) + '" data-number="' + b.number + '">Confirmer la commande</button>' +
-          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">Annuler</button>';
+        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-confirm-batch="' + esc(b.id) + '" data-number="' + b.number + '">' + L("Confirmer la commande", "Confirm the order", "Bestelling bevestigen") + "</button>" +
+          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
       }
-      return "<tr><td><strong>Lot " + b.number + "</strong></td>" +
-        "<td>" + (b.delivery === "home" ? "À domicile" : "École") + "</td>" +
+      return "<tr><td><strong>" + L("Lot ", "Batch ", "Zending ") + b.number + "</strong></td>" +
+        "<td>" + (b.delivery === "home" ? L("À domicile", "Home", "Thuis") : L("École", esc(kind.label), esc(kind.label))) + "</td>" +
         '<td class="ad-num">' + b.quantity + "</td>" +
         '<td class="ad-num">' + b.children + "</td>" +
         '<td><span class="ad-acc-status ' + st.cls + '">' + st.text + '</span> <span class="ad-hint" data-batch-status="' + esc(b.id) + '">' + statusText + "</span>" +
-        (b.error ? '<br /><span class="ad-hint ad-acc-warn">' + esc(b.error) + "</span>" : "") + "</td>" +
+        (b.error ? '<br /><span class="ad-hint ad-acc-warn">' + esc(serverText(b.error)) + "</span>" : "") + "</td>" +
         '<td class="ad-sc-batch-actions">' + actions + "</td></tr>";
     }).join("");
 
     host.innerHTML =
-      '<section class="ad-sc-shop"><div class="ad-section-header"><h3>Envois au labo · ' + esc(year.label) + "</h3></div>" +
-      '<p class="ad-hint">Conseil du labo : regroupez les commandes une ou deux fois pendant la vente (toutes les deux semaines, par exemple) plutôt que de les envoyer une à une. Un article ne part qu\'une fois : il entre dans un seul lot.</p>' +
+      '<section class="ad-sc-shop"><div class="ad-section-header"><h3>' + L("Envois au labo · ", "Sending to the lab · ", "Naar het labo · ") + esc(year.label) + "</h3></div>" +
+      '<p class="ad-hint">' + L("Conseil du labo : regroupez les commandes une ou deux fois pendant la vente (toutes les deux semaines, par exemple) plutôt que de les envoyer une à une. Un article ne part qu'une fois : il entre dans un seul lot.",
+        "The lab's advice: group the orders once or twice during the sale (every two weeks, for example) rather than sending them one by one. An item only goes once: it is part of a single batch.",
+        "Tip van het labo: bundel de bestellingen een of twee keer tijdens de verkoop (bijvoorbeeld om de twee weken) in plaats van ze een voor een te versturen. Een artikel vertrekt maar één keer: het zit in één enkele zending.") + "</p>" +
       '<div class="ad-sc-pendings">' +
-      pendingCard("school", "À livrer à l'établissement", connected ? "Une enveloppe par enfant, triée par classe" : "") +
-      pendingCard("home", "À livrer à domicile", connected ? "Une commande BePhoto par famille, livrée chez elle" : "Adresse des familles dans le fichier du lot") +
+      pendingCard("school", L("À livrer à l'établissement", "To deliver to the " + place, "Te leveren aan de " + place),
+        connected ? L("Une enveloppe par enfant, triée par classe", "One envelope per child, sorted by " + groupWord, "Eén envelop per kind, gesorteerd per " + groupWord) : "") +
+      pendingCard("home", L("À livrer à domicile", "To deliver to homes", "Thuis te leveren"),
+        connected ? L("Une commande BePhoto par famille, livrée chez elle", "One BePhoto order per family, delivered to their home", "Eén BePhoto-bestelling per gezin, thuis geleverd")
+          : L("Adresse des familles dans le fichier du lot", "Families' addresses in the batch file", "Adressen van de gezinnen in het bestand van de zending")) +
       "</div>" +
       (data.unmappedProducts.length
-        ? '<p class="ad-hint ad-acc-warn">Pour envoyer à BePhoto, indiquez ce que le labo imprime pour : ' + esc(data.unmappedProducts.join(", ")) + " (Gamme et prix → Labo).</p>"
+        ? '<p class="ad-hint ad-acc-warn">' + L("Pour envoyer à BePhoto, indiquez ce que le labo imprime pour : ", "To send to BePhoto, say what the lab prints for: ", "Om naar BePhoto te sturen, geef aan wat het labo afdrukt voor: ") +
+          esc(data.unmappedProducts.join(", ")) + L(" (Gamme et prix → Labo).", " (Range and prices → Lab).", " (Aanbod en prijzen → Labo).") + "</p>"
         : "") +
       (data.batches.length
-        ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Lot</th><th>Livraison</th><th class="ad-num">Articles</th><th class="ad-num">Enfants</th><th>Statut</th><th><span class="ad-visually-hidden">Actions</span></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
-        : '<p class="ad-hint">Aucun lot pour l\'instant.</p>') +
+        ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>' + L("Lot", "Batch", "Zending") + "</th><th>" + L("Livraison", "Delivery", "Levering") + '</th><th class="ad-num">' + L("Articles", "Items", "Artikelen") +
+          '</th><th class="ad-num">' + L("Enfants", "Children", "Kinderen") + "</th><th>" + L("Statut", "Status", "Status") + '</th><th><span class="ad-visually-hidden">' + L("Actions", "Actions", "Acties") + "</span></th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+        : '<p class="ad-hint">' + L("Aucun lot pour l'instant.", "No batches yet.", "Nog geen zendingen.") + "</p>") +
       '<div class="ad-sc-labacct">' +
       (connected
-        ? "<p><strong>Compte BePhoto connecté</strong> · " + (data.lab.method === "key" ? "par clé d'API" : esc(data.lab.email)) + ' <button type="button" class="ad-link-btn" id="ad-sc-lab-off">Déconnecter</button></p>' +
-          '<p class="ad-hint">Vos lots partent directement chez BePhoto, qui vous facture l\'impression : pour l\'établissement, une enveloppe par enfant, triée par classe, avec son nom sur l\'étiquette ; à domicile, une commande par famille, livrée à son adresse, avec le nom de l\'enfant au dos des photos. BePhoto annonce son prix avant toute impression : rien ne part sans votre confirmation.</p>' +
-          (data.lab.method === "password" ? '<p class="ad-hint">Conseil : demandez une clé d\'API à BePhoto, puis reconnectez-vous avec elle. Holypixx ne gardera plus votre mot de passe.</p>' : "")
-        : '<form id="ad-sc-lab-form" class="ad-sc-lab-form" data-mode="key"><p><strong>Connecter votre compte BePhoto</strong> <span class="ad-hint">(facultatif)</span></p>' +
-          '<p class="ad-hint">Pour envoyer vos lots directement au labo. BePhoto fournit une clé d\'API sur demande, pour votre compte. Elle est chiffrée et ne s\'affiche plus jamais ; c\'est vous que BePhoto facture.</p>' +
-          '<label class="ad-field" data-lab-mode="key"><span>Clé d\'API BePhoto</span><input type="password" name="apiKey" required autocomplete="off" spellcheck="false" /></label>' +
-          '<label class="ad-field" data-lab-mode="password" hidden><span>E-mail du compte BePhoto</span><input type="email" name="email" autocomplete="off" /></label>' +
-          '<label class="ad-field" data-lab-mode="password" hidden><span>Mot de passe</span><input type="password" name="password" autocomplete="new-password" /></label>' +
-          '<div class="ad-sc-lab-form-actions"><button type="submit" class="ad-btn">Connecter</button> <button type="button" class="ad-link-btn" id="ad-sc-lab-mode">Pas encore de clé ? Utiliser l\'e-mail et le mot de passe</button></div></form>') +
+        ? "<p><strong>" + L("Compte BePhoto connecté", "BePhoto account connected", "BePhoto-account gekoppeld") + "</strong> · " + (data.lab.method === "key" ? L("par clé d'API", "with an API key", "met een API-sleutel") : esc(data.lab.email)) +
+          ' <button type="button" class="ad-link-btn" id="ad-sc-lab-off">' + L("Déconnecter", "Disconnect", "Ontkoppelen") + "</button></p>" +
+          '<p class="ad-hint">' + L("Vos lots partent directement chez BePhoto, qui vous facture l'impression : pour l'établissement, une enveloppe par enfant, triée par classe, avec son nom sur l'étiquette ; à domicile, une commande par famille, livrée à son adresse, avec le nom de l'enfant au dos des photos. BePhoto annonce son prix avant toute impression : rien ne part sans votre confirmation.",
+            "Your batches go straight to BePhoto, which bills you for the printing: for the " + place + ", one envelope per child, sorted by " + groupWord + ", with the child's name on the label; for homes, one order per family, delivered to their address, with the child's name on the back of the photos. BePhoto states its price before printing anything: nothing goes without your confirmation.",
+            "Je zendingen gaan rechtstreeks naar BePhoto, dat jou de afdrukken factureert: voor de " + place + " één envelop per kind, gesorteerd per " + groupWord + ", met de naam op het etiket; thuis één bestelling per gezin, geleverd op hun adres, met de naam van het kind op de achterkant van de foto's. BePhoto geeft de prijs op voor er iets wordt afgedrukt: niets vertrekt zonder jouw bevestiging.") + "</p>" +
+          (data.lab.method === "password" ? '<p class="ad-hint">' + L("Conseil : demandez une clé d'API à BePhoto, puis reconnectez-vous avec elle. Holypixx ne gardera plus votre mot de passe.",
+            "Tip: ask BePhoto for an API key, then reconnect with it. Holypixx will then no longer keep your password.",
+            "Tip: vraag BePhoto om een API-sleutel en koppel opnieuw met die sleutel. Holypixx bewaart je wachtwoord dan niet meer.") + "</p>" : "")
+        : '<form id="ad-sc-lab-form" class="ad-sc-lab-form" data-mode="key"><p><strong>' + L("Connecter votre compte BePhoto", "Connect your BePhoto account", "Koppel je BePhoto-account") + '</strong> <span class="ad-hint">' + L("(facultatif)", "(optional)", "(optioneel)") + "</span></p>" +
+          '<p class="ad-hint">' + L("Pour envoyer vos lots directement au labo. BePhoto fournit une clé d'API sur demande, pour votre compte. Elle est chiffrée et ne s'affiche plus jamais ; c'est vous que BePhoto facture.",
+            "To send your batches straight to the lab. BePhoto provides an API key for your account on request. It is encrypted and never shown again; BePhoto bills you.",
+            "Om je zendingen rechtstreeks naar het labo te sturen. BePhoto geeft op aanvraag een API-sleutel voor je account. Die wordt versleuteld en nooit meer getoond; BePhoto factureert jou.") + "</p>" +
+          '<label class="ad-field" data-lab-mode="key"><span>' + L("Clé d'API BePhoto", "BePhoto API key", "BePhoto-API-sleutel") + '</span><input type="password" name="apiKey" required autocomplete="off" spellcheck="false" /></label>' +
+          '<label class="ad-field" data-lab-mode="password" hidden><span>' + L("E-mail du compte BePhoto", "BePhoto account email", "E-mailadres van het BePhoto-account") + '</span><input type="email" name="email" autocomplete="off" /></label>' +
+          '<label class="ad-field" data-lab-mode="password" hidden><span>' + L("Mot de passe", "Password", "Wachtwoord") + '</span><input type="password" name="password" autocomplete="new-password" /></label>' +
+          '<div class="ad-sc-lab-form-actions"><button type="submit" class="ad-btn">' + L("Connecter", "Connect", "Koppelen") + '</button> <button type="button" class="ad-link-btn" id="ad-sc-lab-mode">' +
+          L("Pas encore de clé ? Utiliser l'e-mail et le mot de passe", "No key yet? Use the email and password", "Nog geen sleutel? Gebruik het e-mailadres en wachtwoord") + "</button></div></form>") +
       "</div></section>";
 
     function refresh() { loadSchoolLab(year, kind); }
@@ -8118,9 +8462,10 @@
       var status = statusEl(id);
       for (var guard = 0; guard < 2000; guard++) {
         var step = await api("POST", "/school/batches/" + encodeURIComponent(id) + "/send", body || {});
-        if (status) status.textContent = step.done ? "Terminé" : step.awaiting ? "Prix reçu" : "Transmission : " + step.sent + " / " + step.total + " étapes";
-        if (step.done) { toast("Lot " + number + " confirmé chez BePhoto : il part en production."); return; }
-        if (step.awaiting) { toast("Lot " + number + " transmis. Vérifiez le prix annoncé par BePhoto, puis confirmez."); return; }
+        if (status) status.textContent = step.done ? L("Terminé", "Done", "Klaar") : step.awaiting ? L("Prix reçu", "Price received", "Prijs ontvangen")
+          : L("Transmission : ", "Sending: ", "Versturen: ") + step.sent + " / " + step.total + L(" étapes", " steps", " stappen");
+        if (step.done) { toast(L("Lot " + number + " confirmé chez BePhoto : il part en production.", "Batch " + number + " confirmed at BePhoto: it is going into production.", "Zending " + number + " bevestigd bij BePhoto: ze gaat in productie.")); return; }
+        if (step.awaiting) { toast(L("Lot " + number + " transmis. Vérifiez le prix annoncé par BePhoto, puis confirmez.", "Batch " + number + " sent. Check the price BePhoto states, then confirm.", "Zending " + number + " doorgestuurd. Controleer de prijs die BePhoto opgeeft en bevestig.")); return; }
       }
     }
 
@@ -8129,7 +8474,7 @@
         btn.disabled = true;
         try {
           var created = await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/batches", { delivery: btn.getAttribute("data-new-batch") });
-          toast("Lot " + created.number + " préparé.");
+          toast(L("Lot " + created.number + " préparé.", "Batch " + created.number + " prepared.", "Zending " + created.number + " klaargemaakt."));
           refresh();
         } catch (err) {
           toast(err.message, true);
@@ -8149,12 +8494,12 @@
       btn.addEventListener("click", async function () {
         if (btn.getAttribute("data-confirm") !== "1") {
           btn.setAttribute("data-confirm", "1");
-          btn.textContent = "Confirmer l'annulation";
+          btn.textContent = L("Confirmer l'annulation", "Confirm cancellation", "Annulering bevestigen");
           return;
         }
         try {
           await api("DELETE", "/school/batches/" + encodeURIComponent(btn.getAttribute("data-cancel-batch")));
-          toast("Lot annulé : ses articles sont de nouveau en attente.");
+          toast(L("Lot annulé : ses articles sont de nouveau en attente.", "Batch cancelled: its items are waiting again.", "Zending geannuleerd: de artikelen staan weer in afwachting."));
           refresh();
         } catch (err) { toast(err.message, true); }
       });
@@ -8168,14 +8513,14 @@
         var id = btn.getAttribute("data-estimate");
         var status = statusEl(id);
         btn.disabled = true;
-        if (status) status.textContent = "Estimation chez BePhoto…";
+        if (status) status.textContent = L("Estimation chez BePhoto…", "Estimating with BePhoto…", "Schatting bij BePhoto…");
         try {
           var e = await api("POST", "/school/batches/" + encodeURIComponent(id) + "/estimate", shippingFor(id));
-          if (status) status.textContent = "Estimation : tirages " + labEuros(e.productsCents) + " + livraison " + labEuros(e.shippingCents) +
-            " = " + labEuros(e.totalCents) + (e.estimated < e.orders ? " (" + e.estimated + " commandes sur " + e.orders + ")" : "") +
-            (e.envelopes ? ", hors frais d'enveloppes éventuels" : "") + ".";
+          if (status) status.textContent = L("Estimation : tirages ", "Estimate: prints ", "Schatting: afdrukken ") + labEuros(e.productsCents) + L(" + livraison ", " + delivery ", " + levering ") + labEuros(e.shippingCents) +
+            " = " + labEuros(e.totalCents) + (e.estimated < e.orders ? " (" + L(e.estimated + " commandes sur " + e.orders, e.estimated + " orders out of " + e.orders, e.estimated + " bestellingen van de " + e.orders) + ")" : "") +
+            (e.envelopes ? L(", hors frais d'enveloppes éventuels", ", excluding any envelope fees", ", zonder eventuele envelopkosten") : "") + ".";
         } catch (err) {
-          if (status) status.textContent = "Prêt à partir";
+          if (status) status.textContent = L("Prêt à partir", "Ready to go", "Klaar om te vertrekken");
           toast(err.message, true);
         }
         btn.disabled = false;
@@ -8198,7 +8543,7 @@
         var id = btn.getAttribute("data-confirm-batch");
         if (btn.getAttribute("data-confirm") !== "1") {
           btn.setAttribute("data-confirm", "1");
-          btn.textContent = "Sûr ? BePhoto imprime et vous facture";
+          btn.textContent = L("Sûr ? BePhoto imprime et vous facture", "Sure? BePhoto prints and bills you", "Zeker? BePhoto drukt af en factureert jou");
           return;
         }
         btn.disabled = true;
@@ -8221,7 +8566,8 @@
         label.hidden = !on;
         label.querySelector("input").required = on;
       });
-      modeBtn.textContent = mode === "key" ? "Pas encore de clé ? Utiliser l'e-mail et le mot de passe" : "J'ai une clé d'API BePhoto";
+      modeBtn.textContent = mode === "key" ? L("Pas encore de clé ? Utiliser l'e-mail et le mot de passe", "No key yet? Use the email and password", "Nog geen sleutel? Gebruik het e-mailadres en wachtwoord")
+        : L("J'ai une clé d'API BePhoto", "I have a BePhoto API key", "Ik heb een BePhoto-API-sleutel");
     });
     if (form) form.addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -8232,7 +8578,7 @@
           ? { apiKey: form.apiKey.value }
           : { email: form.email.value, password: form.password.value });
         schoolLabCatalogue = null;
-        toast("Compte BePhoto connecté.");
+        toast(L("Compte BePhoto connecté.", "BePhoto account connected.", "BePhoto-account gekoppeld."));
         refresh();
       } catch (err) {
         toast(err.message, true);
@@ -8244,7 +8590,7 @@
       try {
         await api("DELETE", "/school/lab");
         schoolLabCatalogue = null;
-        toast("Compte BePhoto déconnecté.");
+        toast(L("Compte BePhoto déconnecté.", "BePhoto account disconnected.", "BePhoto-account ontkoppeld."));
         refresh();
       } catch (err) { toast(err.message, true); }
     });
@@ -8252,23 +8598,32 @@
 
   // Rappels envoyés aux familles pour l'année (schoolreminders.js).
   function remindersLineHtml(shop) {
-    if (!shop.familyReminders) return '<p class="ad-hint" id="ad-sc-reminders-stats">Rappels aux familles désactivés pour cette année.</p>';
+    if (!shop.familyReminders) return '<p class="ad-hint" id="ad-sc-reminders-stats">' + L("Rappels aux familles désactivés pour cette année.", "Reminders to families are off for this year.", "Herinneringen aan gezinnen staan uit voor dit jaar.") + "</p>";
     var r = shop.reminders || {};
-    var parts = [["j7", "à 7 jours"], ["j2", "à 2 jours"], ["late2", "avant la fin des commandes à domicile"]]
+    var parts = [["j7", L("à 7 jours", "7 days before", "7 dagen vooraf")], ["j2", L("à 2 jours", "2 days before", "2 dagen vooraf")],
+      ["late2", L("avant la fin des commandes à domicile", "before home ordering closes", "voor het einde van de thuisbestellingen")]]
       .filter(function (k) { return r[k[0]]; })
-      .map(function (k) { return r[k[0]].families + " famille" + (r[k[0]].families > 1 ? "s" : "") + " " + k[1]; });
+      .map(function (k) {
+        var n = r[k[0]].families;
+        return L(n + " famille" + (n > 1 ? "s" : ""), n + (n === 1 ? " family" : " families"), n + (n === 1 ? " gezin" : " gezinnen")) + " " + k[1];
+      });
     return '<p class="ad-hint" id="ad-sc-reminders-stats">' + (parts.length
-      ? "Rappels envoyés : " + esc(parts.join(", ")) + "."
-      : "Rappels aux familles : le premier part 7 jours avant la date limite, aux familles qui ont ouvert leur espace sans commander.") + "</p>";
+      ? L("Rappels envoyés : ", "Reminders sent: ", "Herinneringen verstuurd: ") + esc(parts.join(", ")) + "."
+      : L("Rappels aux familles : le premier part 7 jours avant la date limite, aux familles qui ont ouvert leur espace sans commander.",
+        "Reminders to families: the first goes out 7 days before the deadline, to families who opened their space without ordering.",
+        "Herinneringen aan gezinnen: de eerste vertrekt 7 dagen voor de uiterste datum, naar gezinnen die hun ruimte openden zonder te bestellen.")) + "</p>";
   }
 
   function renderSchoolShop(host, year, kind, shop) {
     var t = shop.totals;
     var groupWord = kind.group.toLowerCase();
+    var scopes = SCHOOL_SCOPES();
     var productsHtml = shop.products.length
       ? '<ul class="ad-sc-products">' + shop.products.map(function (p) { return schoolProductRowHtml(p, shop); }).join("") + "</ul>"
-      : '<div class="ad-sc-empty-shop"><p>Aucun produit pour cette année. Partez d\'une gamme type (pochettes, tirages, fichier numérique, photo de groupe) et ajustez les prix, ou créez vos produits un à un.</p>' +
-        '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-starter">Créer la gamme de départ</button></div>';
+      : '<div class="ad-sc-empty-shop"><p>' + L("Aucun produit pour cette année. Partez d'une gamme type (pochettes, tirages, fichier numérique, photo de groupe) et ajustez les prix, ou créez vos produits un à un.",
+          "No products for this year yet. Start from a typical range (print folders, prints, digital file, group photo) and adjust the prices, or create your products one by one.",
+          "Nog geen producten voor dit jaar. Vertrek van een standaardaanbod (fotomapjes, afdrukken, digitaal bestand, groepsfoto) en pas de prijzen aan, of maak je producten een voor een aan.") + "</p>" +
+        '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-starter">' + L("Créer la gamme de départ", "Create the starter range", "Standaardaanbod aanmaken") + "</button></div>";
 
     var groupRows = shop.groups.map(function (g) {
       var pct = g.children ? Math.round((g.childrenOrdered / g.children) * 100) : 0;
@@ -8277,57 +8632,67 @@
         '<td><span class="ad-sc-meter" aria-hidden="true"><span style="width:' + pct + '%"></span></span> ' + g.childrenOrdered + " / " + g.children + "</td>" +
         '<td class="ad-num">' + g.orders + "</td>" +
         '<td class="ad-num">' + formatEuros(g.amountCents) + "</td>" +
-        '<td class="ad-num">' + (g.orders ? '<a class="ad-link-btn" href="/local/school/years/' + encodeURIComponent(year.id) + "/production?group=" + encodeURIComponent(g.id) + '" download>Fichier</a>' : "") + "</td></tr>"
+        '<td class="ad-num">' + (g.orders ? '<a class="ad-link-btn" href="/local/school/years/' + encodeURIComponent(year.id) + "/production?group=" + encodeURIComponent(g.id) + '" download>' + L("Fichier", "File", "Bestand") + "</a>" : "") + "</td></tr>"
       );
     }).join("");
 
     var orderRows = shop.orders.map(function (o) {
       return (
-        "<tr><td>" + esc(new Date(o.paidAt * 1000).toLocaleDateString("fr-BE")) + "</td>" +
+        "<tr><td>" + esc(new Date(o.paidAt * 1000).toLocaleDateString(locale())) + "</td>" +
         "<td>" + esc(o.email) + "</td>" +
-        "<td>" + (o.delivery === "home" ? "À domicile" + (o.shippingName ? " · " + esc(o.shippingName) : "") : "École") + "</td>" +
+        "<td>" + (o.delivery === "home" ? L("À domicile", "Home", "Thuis") + (o.shippingName ? " · " + esc(o.shippingName) : "") : L("École", esc(kind.label), esc(kind.label))) + "</td>" +
         '<td class="ad-num">' + o.lines + "</td>" +
         '<td class="ad-num">' + formatEuros(o.amountCents) + "</td></tr>"
       );
     }).join("");
 
     host.innerHTML =
-      '<section class="ad-sc-shop" id="ad-sc-range"><div class="ad-section-header"><h3>Gamme et prix · ' + esc(year.label) + "</h3></div>" +
-      '<p class="ad-hint">Ce que les familles peuvent commander, sur un portrait de leur enfant ou sur la photo de ' + esc(groupWord) + '. Prix TTC, payés en ligne ; les montants arrivent sur votre compte Stripe.</p>' +
+      '<section class="ad-sc-shop" id="ad-sc-range"><div class="ad-section-header"><h3>' + L("Gamme et prix · ", "Range and prices · ", "Aanbod en prijzen · ") + esc(year.label) + "</h3></div>" +
+      '<p class="ad-hint">' + L("Ce que les familles peuvent commander, sur un portrait de leur enfant ou sur la photo de " + esc(groupWord) + ". Prix TTC, payés en ligne ; les montants arrivent sur votre compte Stripe.",
+        "What families can order, on a portrait of their child or on the " + esc(kind.groupPhoto.toLowerCase()) + ". Prices include VAT and are paid online; the money goes to your Stripe account.",
+        "Wat gezinnen kunnen bestellen, op een portret van hun kind of op de " + esc(kind.groupPhoto.toLowerCase()) + ". Prijzen inclusief btw, online betaald; de bedragen komen op je Stripe-account.") + "</p>" +
       productsHtml +
       '<form id="ad-sc-add-product" class="ad-sc-prod-form">' +
-      '<label class="ad-field"><span>Type</span><select name="kind">' +
-      Object.keys(shop.kinds).map(function (k) { return '<option value="' + k + '">' + esc(shop.kinds[k]) + "</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Sur</span><select name="scope">' +
-      Object.keys(SCHOOL_SCOPES).map(function (k) { return '<option value="' + k + '">' + esc(k === "group" ? "Photo de " + groupWord : SCHOOL_SCOPES[k]) + "</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Nom</span><input type="text" name="name" required maxlength="80" placeholder="Pochette Duo" /></label>' +
-      '<label class="ad-field"><span>Contenu <em>(facultatif)</em></span><input type="text" name="description" maxlength="240" placeholder="2 tirages 13×18" /></label>' +
-      '<label class="ad-field"><span>Prix (€)</span><input type="text" name="price" required inputmode="decimal" placeholder="18,00" /></label>' +
-      '<button type="submit" class="ad-btn">+ Ajouter</button></form>' +
-      '<p class="ad-hint">Les familles voient la gamme dans cet ordre (flèches ↑ ↓ pour mettre en avant ce que vous voulez vendre d\'abord). ' +
-      "« Toutes les photos de l'enfant (pack) » : tous ses portraits en fichiers numériques, ou un tirage de chacun, en un clic pour les parents, au prix que vous fixez.</p>" +
-      '<div class="ad-sc-shipping"><label class="ad-field"><span>Frais de port, commande à domicile <em>(après la commande groupée)</em></span>' +
-      '<span class="ad-sc-price"><input type="text" inputmode="decimal" id="ad-sc-shipping" value="' + eurosInput(shop.homeShippingCents).replace(".", ",") + '" /> €</span></label>' +
-      '<p class="ad-hint">Jusqu\'à la date de commande groupée, tout est livré à l\'établissement, sans frais. Ensuite, et jusqu\'à la date de commande à domicile, les familles paient ces frais et donnent leur adresse.</p></div>' +
+      '<label class="ad-field"><span>' + L("Type", "Type", "Soort") + '</span><select name="kind">' +
+      Object.keys(shop.kinds).map(function (k) { return '<option value="' + k + '">' + esc(schoolProductKindText(k, shop.kinds[k])) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Sur", "On", "Op") + '</span><select name="scope">' +
+      Object.keys(scopes).map(function (k) { return '<option value="' + k + '">' + esc(k === "group" ? L("Photo de " + groupWord, kind.groupPhoto, kind.groupPhoto) : scopes[k]) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input type="text" name="name" required maxlength="80" placeholder="' + L("Pochette Duo", "Duo folder", "Duomapje") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Contenu <em>(facultatif)</em>", "Contents <em>(optional)</em>", "Inhoud <em>(optioneel)</em>") + '</span><input type="text" name="description" maxlength="240" placeholder="' + L("2 tirages 13×18", "2 prints 13×18", "2 afdrukken 13×18") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Prix (€)", "Price (€)", "Prijs (€)") + '</span><input type="text" name="price" required inputmode="decimal" placeholder="' + L("18,00", "18.00", "18,00") + '" /></label>' +
+      '<button type="submit" class="ad-btn">' + L("+ Ajouter", "+ Add", "+ Toevoegen") + "</button></form>" +
+      '<p class="ad-hint">' + L("Les familles voient la gamme dans cet ordre (flèches ↑ ↓ pour mettre en avant ce que vous voulez vendre d'abord). " +
+        "« Toutes les photos de l'enfant (pack) » : tous ses portraits en fichiers numériques, ou un tirage de chacun, en un clic pour les parents, au prix que vous fixez.",
+        "Families see the range in this order (use the ↑ ↓ arrows to put first what you most want to sell). " +
+        "“All the child's photos (pack)”: all their portraits as digital files, or one print of each, in one click for the parents, at the price you set.",
+        "Gezinnen zien het aanbod in deze volgorde (met de pijlen ↑ ↓ zet je vooraan wat je het liefst verkoopt). " +
+        "‘Alle foto's van het kind (pakket)’: alle portretten als digitale bestanden, of van elk een afdruk, met één klik voor de ouders, tegen de prijs die jij kiest.") + "</p>" +
+      '<div class="ad-sc-shipping"><label class="ad-field"><span>' + L("Frais de port, commande à domicile <em>(après la commande groupée)</em>", "Shipping cost, home ordering <em>(after the group order)</em>", "Verzendkosten, levering thuis <em>(na de groepsbestelling)</em>") + "</span>" +
+      '<span class="ad-sc-price"><input type="text" inputmode="decimal" id="ad-sc-shipping" value="' + schoolPriceInput(shop.homeShippingCents) + '" /> €</span></label>' +
+      '<p class="ad-hint">' + L("Jusqu'à la date de commande groupée, tout est livré à l'établissement, sans frais. Ensuite, et jusqu'à la date de commande à domicile, les familles paient ces frais et donnent leur adresse.",
+        "Until the group order date, everything is delivered to the " + esc(kind.label.toLowerCase()) + " free of charge. After that, and until the home ordering date, families pay this cost and give their address.",
+        "Tot de datum van de groepsbestelling wordt alles gratis aan de " + esc(kind.label.toLowerCase()) + " geleverd. Daarna, en tot de datum voor levering thuis, betalen gezinnen deze kosten en geven ze hun adres op.") + "</p></div>" +
       "</section>" +
 
-      '<section class="ad-sc-shop" id="ad-sc-orders"><div class="ad-section-header"><h3>Commandes · ' + esc(year.label) + "</h3>" +
-      (t.orders ? '<a class="ad-btn ad-btn-primary" href="/local/school/years/' + encodeURIComponent(year.id) + '/production" download>Fichier de production (ZIP)</a>' : "") + "</div>" +
+      '<section class="ad-sc-shop" id="ad-sc-orders"><div class="ad-section-header"><h3>' + L("Commandes · ", "Orders · ", "Bestellingen · ") + esc(year.label) + "</h3>" +
+      (t.orders ? '<a class="ad-btn ad-btn-primary" href="/local/school/years/' + encodeURIComponent(year.id) + '/production" download>' + L("Fichier de production (ZIP)", "Production file (ZIP)", "Productiebestand (zip)") + "</a>" : "") + "</div>" +
       '<div class="ad-sc-kpis">' +
-      '<div><strong>' + t.orders + "</strong><span>commande" + (t.orders > 1 ? "s" : "") + "</span></div>" +
-      '<div><strong>' + t.families + "</strong><span>famille" + (t.families > 1 ? "s" : "") + "</span></div>" +
-      '<div><strong>' + formatEuros(t.amountCents) + "</strong><span>encaissé</span></div>" +
-      '<div><strong>' + formatEuros(t.amountCents - t.feeCents) + "</strong><span>pour vous, après frais</span></div>" +
+      "<div><strong>" + t.orders + "</strong><span>" + L("commande" + (t.orders > 1 ? "s" : ""), t.orders === 1 ? "order" : "orders", t.orders === 1 ? "bestelling" : "bestellingen") + "</span></div>" +
+      "<div><strong>" + t.families + "</strong><span>" + L("famille" + (t.families > 1 ? "s" : ""), t.families === 1 ? "family" : "families", t.families === 1 ? "gezin" : "gezinnen") + "</span></div>" +
+      "<div><strong>" + formatEuros(t.amountCents) + "</strong><span>" + L("encaissé", "collected", "ontvangen") + "</span></div>" +
+      "<div><strong>" + formatEuros(t.amountCents - t.feeCents) + "</strong><span>" + L("pour vous, après frais", "for you, after fees", "voor jou, na kosten") + "</span></div>" +
       "</div>" +
       (shop.groups.length
-        ? '<div class="ad-table-wrap"><table class="ad-table ad-sc-group-table"><thead><tr><th>' + esc(kind.group) + "</th><th>Enfants ayant commandé</th>" +
-          '<th class="ad-num">Commandes</th><th class="ad-num">Montant</th><th class="ad-num"><span class="ad-visually-hidden">Production</span></th></tr></thead><tbody>' + groupRows + "</tbody></table></div>"
+        ? '<div class="ad-table-wrap"><table class="ad-table ad-sc-group-table"><thead><tr><th>' + esc(kind.group) + "</th><th>" + L("Enfants ayant commandé", "Children who ordered", "Kinderen die bestelden") + "</th>" +
+          '<th class="ad-num">' + L("Commandes", "Orders", "Bestellingen") + '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + '</th><th class="ad-num"><span class="ad-visually-hidden">' + L("Production", "Production", "Productie") + "</span></th></tr></thead><tbody>" + groupRows + "</tbody></table></div>"
         : "") +
       (shop.orders.length
-        ? '<h4 class="ad-sc-subhead">Dernières commandes</h4><div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Date</th><th>E-mail</th><th>Livraison</th>' +
-          '<th class="ad-num">Articles</th><th class="ad-num">Montant</th></tr></thead><tbody>' + orderRows + "</tbody></table></div>"
-        : '<p class="ad-hint">Aucune commande pour l\'instant. Elles apparaîtront ici dès que les familles auront payé.</p>') +
-      '<p class="ad-hint">Le fichier de production range les fichiers d\'impression par ' + esc(groupWord) + " puis par enfant, avec un récapitulatif (CSV) et la liste de distribution.</p>" +
+        ? '<h4 class="ad-sc-subhead">' + L("Dernières commandes", "Latest orders", "Laatste bestellingen") + '</h4><div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("E-mail", "Email", "E-mail") + "</th><th>" + L("Livraison", "Delivery", "Levering") + "</th>" +
+          '<th class="ad-num">' + L("Articles", "Items", "Artikelen") + '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + "</th></tr></thead><tbody>" + orderRows + "</tbody></table></div>"
+        : '<p class="ad-hint">' + L("Aucune commande pour l'instant. Elles apparaîtront ici dès que les familles auront payé.", "No orders yet. They will appear here as soon as families have paid.", "Nog geen bestellingen. Ze verschijnen hier zodra gezinnen betaald hebben.") + "</p>") +
+      '<p class="ad-hint">' + L("Le fichier de production range les fichiers d'impression par " + esc(groupWord) + " puis par enfant, avec un récapitulatif (CSV) et la liste de distribution.",
+        "The production file sorts the print files by " + esc(groupWord) + " then by child, with a summary (CSV) and the distribution list.",
+        "Het productiebestand ordent de afdrukbestanden per " + esc(groupWord) + " en daarna per kind, met een overzicht (CSV) en de verdeellijst.") + "</p>" +
       remindersLineHtml(shop) +
       "</section>" +
       '<div id="ad-sc-share"></div>' +
@@ -8342,7 +8707,7 @@
       this.disabled = true;
       try {
         await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/starter-products", {});
-        toast("Gamme de départ créée : ajustez les prix à votre convenance.");
+        toast(L("Gamme de départ créée : ajustez les prix à votre convenance.", "Starter range created: adjust the prices as you like.", "Standaardaanbod aangemaakt: pas de prijzen aan zoals je wilt."));
         refresh();
       } catch (err) {
         toast(err.message, true);
@@ -8364,7 +8729,7 @@
           try {
             await api("POST", "/school/products/" + encodeURIComponent(id), patch);
             if (field === "active") li.classList.toggle("ad-sc-off", !input.checked);
-            toast("Enregistré.");
+            toast(L("Enregistré.", "Saved.", "Opgeslagen."));
           } catch (err) {
             toast(err.message, true);
           }
@@ -8402,7 +8767,7 @@
         await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/products", {
           kind: form.kind.value, scope: form.scope.value, name: form.name.value, description: form.description.value, price: form.price.value,
         });
-        toast("Produit ajouté.");
+        toast(L("Produit ajouté.", "Product added.", "Product toegevoegd."));
         refresh();
       } catch (err) {
         toast(err.message, true);
@@ -8412,7 +8777,7 @@
     document.getElementById("ad-sc-shipping").addEventListener("change", async function () {
       try {
         await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/shipping", { price: this.value });
-        toast("Frais de port enregistrés.");
+        toast(L("Frais de port enregistrés.", "Shipping cost saved.", "Verzendkosten opgeslagen."));
       } catch (err) {
         toast(err.message, true);
       }
@@ -8453,7 +8818,7 @@
       history.replaceState(null, "", "#/scolaire");
       return renderSchool(true);
     }
-    var kind = data.kinds[data.school.kind] || data.kinds.ecole;
+    var kind = schoolKindOf(data, data.school.kind);
     var selected = {};
     schoolSelection.ids = schoolSelection.ids.filter(function (id) { return data.photos.some(function (p) { return p.id === id; }); });
     schoolSelection.ids.forEach(function (id) { selected[id] = true; });
@@ -8465,11 +8830,20 @@
     });
     var undatedCount = unsorted.filter(function (p) { return !p.takenAt; }).length;
 
+    function photoCount(n) {
+      return L(n + " photo" + (n > 1 ? "s" : ""), n + (n === 1 ? " photo" : " photos"), n + (n === 1 ? " foto" : " foto's"));
+    }
+    function childCount(n) {
+      return L(n + " enfant" + (n > 1 ? "s" : ""), n + (n === 1 ? " child" : " children"), n + (n === 1 ? " kind" : " kinderen"));
+    }
+    function childrenFound(n) {
+      return L(n + " enfant" + (n > 1 ? "s trouvés." : " trouvé."), n + (n === 1 ? " child found." : " children found."), n + (n === 1 ? " kind gevonden." : " kinderen gevonden."));
+    }
     function thumbs(list) {
       return '<div class="ad-sc-thumbs">' + list.map(function (p) { return schoolThumb(p, selected[p.id]); }).join("") + "</div>";
     }
     function childLabel(c) {
-      return "Enfant " + c.number + (c.firstName ? " · " + c.firstName : "");
+      return L("Enfant ", "Child ", "Kind ") + c.number + (c.firstName ? " · " + c.firstName : "");
     }
 
     var childrenHtml = data.children.map(function (c, i) {
@@ -8477,70 +8851,85 @@
       return (
         '<article class="ad-sc-child" data-child="' + esc(c.id) + '">' +
         '<header><span class="ad-sc-child-num">' + c.number + "</span>" +
-        '<input type="text" class="ad-sc-in" data-child-name maxlength="60" value="' + esc(c.firstName) + '" placeholder="Prénom (facultatif)" aria-label="Prénom de l\'enfant ' + c.number + '" />' +
-        '<span class="ad-hint">' + (byChild[c.id] || []).length + " photo" + ((byChild[c.id] || []).length > 1 ? "s" : "") + "</span>" +
-        (c.code ? '<span class="ad-sc-code" title="Code d\'accès de la famille">' + esc(c.code) + "</span>" : "") +
-        (prev ? '<button type="button" class="ad-link-btn" data-merge="' + esc(prev.id) + '" title="Même enfant : réunir avec ' + esc(childLabel(prev)) + '">Fusionner avec le n° ' + prev.number + "</button>" : "") +
+        '<input type="text" class="ad-sc-in" data-child-name maxlength="60" value="' + esc(c.firstName) + '" placeholder="' + L("Prénom (facultatif)", "First name (optional)", "Voornaam (optioneel)") +
+        '" aria-label="' + esc(L("Prénom de l'enfant ", "First name of child ", "Voornaam van kind ")) + c.number + '" />' +
+        '<span class="ad-hint">' + photoCount((byChild[c.id] || []).length) + "</span>" +
+        (c.code ? '<span class="ad-sc-code" title="' + esc(L("Code d'accès de la famille", "Family access code", "Toegangscode van het gezin")) + '">' + esc(c.code) + "</span>" : "") +
+        (prev ? '<button type="button" class="ad-link-btn" data-merge="' + esc(prev.id) + '" title="' + L("Même enfant : réunir avec ", "Same child: merge with ", "Hetzelfde kind: samenvoegen met ") + esc(childLabel(prev)) + '">' +
+          L("Fusionner avec le n° ", "Merge with no. ", "Samenvoegen met nr. ") + prev.number + "</button>" : "") +
         "</header>" + thumbs(byChild[c.id] || []) + "</article>"
       );
     }).join("");
 
-    var moveOptions = '<option value="">Déplacer vers…</option>' +
-      '<option value="new">Un nouvel enfant</option>' +
+    var moveOptions = '<option value="">' + L("Déplacer vers…", "Move to…", "Verplaatsen naar…") + "</option>" +
+      '<option value="new">' + L("Un nouvel enfant", "A new child", "Een nieuw kind") + "</option>" +
       '<option value="group">' + esc(kind.groupPhoto) + "</option>" +
-      '<option value="unsorted">À trier</option>' +
+      '<option value="unsorted">' + L("À trier", "To sort", "Te sorteren") + "</option>" +
       data.children.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(childLabel(c)) + "</option>"; }).join("");
 
     el.view.innerHTML =
       '<p class="ad-sc-back"><button type="button" class="ad-link-btn" id="ad-sc-back-school">← ' + esc(data.school.name) + " · " + esc(data.year.label) + "</button></p>" +
       '<header class="ad-detail-header"><div><p class="ad-sc-kind">' + esc(kind.group) + "</p><h2>" + esc(data.group.name) + "</h2>" +
-      '<p class="ad-hint">' + esc([data.group.leader, data.photos.length + " photo" + (data.photos.length > 1 ? "s" : ""),
-        data.children.length + " enfant" + (data.children.length > 1 ? "s" : "")].filter(Boolean).join(" · ")) + "</p></div></header>" +
+      '<p class="ad-hint">' + esc([data.group.leader, photoCount(data.photos.length), childCount(data.children.length)].filter(Boolean).join(" · ")) + "</p></div></header>" +
 
       '<section class="ad-dropzone" id="ad-sc-drop">' +
-      "<p><strong>Glissez les photos de " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portraits et " + esc(kind.groupPhoto.toLowerCase()) + "), ou</p>" +
+      "<p>" + L("<strong>Glissez les photos de " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portraits et " + esc(kind.groupPhoto.toLowerCase()) + "), ou",
+        "<strong>Drop the photos of " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portraits and " + esc(kind.groupPhoto.toLowerCase()) + "), or",
+        "<strong>Sleep de foto's van " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portretten en " + esc(kind.groupPhoto.toLowerCase()) + "), of") + "</p>" +
       '<div class="ad-sc-actions" style="justify-content:center">' +
-      '<label class="ad-btn ad-btn-primary">Choisir des photos<input type="file" id="ad-sc-files" accept="image/jpeg,image/*" multiple hidden /></label>' +
-      '<label class="ad-btn">Choisir un dossier<input type="file" id="ad-sc-folder" webkitdirectory multiple hidden /></label></div>' +
-      '<p class="ad-hint ad-sc-drop-hint">Gardez les fichiers d\'origine de l\'appareil : leur heure de prise de vue sert à reconnaître chaque enfant.</p>' +
+      '<label class="ad-btn ad-btn-primary">' + L("Choisir des photos", "Choose photos", "Foto's kiezen") + '<input type="file" id="ad-sc-files" accept="image/jpeg,image/*" multiple hidden /></label>' +
+      '<label class="ad-btn">' + L("Choisir un dossier", "Choose a folder", "Map kiezen") + '<input type="file" id="ad-sc-folder" webkitdirectory multiple hidden /></label></div>' +
+      '<p class="ad-hint ad-sc-drop-hint">' + L("Gardez les fichiers d'origine de l'appareil : leur heure de prise de vue sert à reconnaître chaque enfant.",
+        "Keep the camera's original files: the time each photo was taken is used to recognise each child.",
+        "Bewaar de originele bestanden van de camera: het tijdstip van de opname dient om elk kind te herkennen.") + "</p>" +
       '<div class="ad-sc-progress" id="ad-sc-progress" hidden><div class="ad-sc-progress-bar"><span id="ad-sc-progress-fill"></span></div><p class="ad-hint" id="ad-sc-progress-text"></p></div>' +
       "</section>" +
 
       '<div class="ad-sc-toolbar" id="ad-sc-toolbar"' + (schoolSelection.ids.length ? "" : " hidden") + '>' +
       '<span id="ad-sc-sel-count"></span>' +
-      '<select id="ad-sc-move" aria-label="Déplacer les photos choisies">' + moveOptions + "</select>" +
-      '<button type="button" class="ad-btn ad-btn-danger" id="ad-sc-sel-delete">Supprimer</button>' +
-      '<button type="button" class="ad-link-btn" id="ad-sc-sel-clear">Annuler</button></div>' +
+      '<select id="ad-sc-move" aria-label="' + L("Déplacer les photos choisies", "Move the selected photos", "Gekozen foto's verplaatsen") + '">' + moveOptions + "</select>" +
+      '<button type="button" class="ad-btn ad-btn-danger" id="ad-sc-sel-delete">' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
+      '<button type="button" class="ad-link-btn" id="ad-sc-sel-clear">' + L("Annuler", "Cancel", "Annuleren") + "</button></div>" +
 
       (unsorted.length
-        ? '<section class="ad-sc-unsorted"><div class="ad-section-header"><h3>À trier (' + unsorted.length + ")</h3>" +
-          (unsorted.length > undatedCount ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-arrange">Regrouper par enfant</button>' : "") + "</div>" +
-          (undatedCount ? '<p class="ad-hint">' + undatedCount + " photo" + (undatedCount > 1 ? "s n'ont" : " n'a") + " pas d'heure de prise de vue : choisissez-les puis « Déplacer vers… ».</p>" : "") +
+        ? '<section class="ad-sc-unsorted"><div class="ad-section-header"><h3>' + L("À trier (", "To sort (", "Te sorteren (") + unsorted.length + ")</h3>" +
+          (unsorted.length > undatedCount ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-arrange">' + L("Regrouper par enfant", "Group by child", "Per kind groeperen") + "</button>" : "") + "</div>" +
+          (undatedCount ? '<p class="ad-hint">' + L(undatedCount + " photo" + (undatedCount > 1 ? "s n'ont" : " n'a") + " pas d'heure de prise de vue : choisissez-les puis « Déplacer vers… ».",
+            undatedCount + (undatedCount === 1 ? " photo has no capture time: select it, then" : " photos have no capture time: select them, then") + " “Move to…”.",
+            undatedCount + (undatedCount === 1 ? " foto heeft" : " foto's hebben") + " geen tijdstip van opname: kies ze en gebruik dan ‘Verplaatsen naar…’.") + "</p>" : "") +
           thumbs(unsorted) + "</section>"
         : "") +
 
       '<section><div class="ad-section-header"><h3>' + esc(kind.groupPhoto) + " (" + groupPhotos.length + ")</h3></div>" +
       (groupPhotos.length ? thumbs(groupPhotos)
-        : '<p class="ad-hint">Choisissez la ou les photos de groupe dans la grille, puis « Déplacer vers… » ' + esc(kind.groupPhoto.toLowerCase()) + ". Toutes les familles du groupe la verront.</p>") +
+        : '<p class="ad-hint">' + L("Choisissez la ou les photos de groupe dans la grille, puis « Déplacer vers… » " + esc(kind.groupPhoto.toLowerCase()) + ". Toutes les familles du groupe la verront.",
+          "Select the group photo(s) in the grid, then “Move to…” " + esc(kind.groupPhoto.toLowerCase()) + ". Every family in the group will see it.",
+          "Kies de groepsfoto('s) in het raster en dan ‘Verplaatsen naar…’ " + esc(kind.groupPhoto.toLowerCase()) + ". Alle gezinnen van de groep zien ze.") + "</p>") +
       "</section>" +
 
       (data.children.length ? couponsSectionHtml({ id: data.year.id, orderDeadline: data.year.orderDeadline }, data.group, kind, data.children.length) : "") +
-      '<section><div class="ad-section-header"><h3>Enfants (' + data.children.length + ")</h3></div>" +
+      '<section><div class="ad-section-header"><h3>' + L("Enfants (", "Children (", "Kinderen (") + data.children.length + ")</h3></div>" +
       (data.children.length
-        ? '<p class="ad-hint">Vérifiez d\'un coup d\'œil : chaque carte doit montrer un seul enfant. Cliquez sur des photos pour les choisir et les déplacer ; deux cartes du même enfant se fusionnent.</p>' +
+        ? '<p class="ad-hint">' + L("Vérifiez d'un coup d'œil : chaque carte doit montrer un seul enfant. Cliquez sur des photos pour les choisir et les déplacer ; deux cartes du même enfant se fusionnent.",
+            "Check at a glance: each card should show only one child. Click photos to select and move them; two cards of the same child can be merged.",
+            "Controleer in één oogopslag: elke kaart moet één enkel kind tonen. Klik op foto's om ze te kiezen en te verplaatsen; twee kaarten van hetzelfde kind voeg je samen.") + "</p>" +
           '<div class="ad-sc-children">' + childrenHtml + "</div>" +
-          '<details class="ad-sc-names"><summary>Coller la liste des prénoms</summary>' +
-          '<p class="ad-hint">Un enfant par ligne, dans l\'ordre des numéros (enfant 1, enfant 2…). Copiez la colonne des prénoms de la liste de la ' + esc(kind.group.toLowerCase()) +
-          ', ou de votre tableur : « Léo », « Léo Martin » ou « Léo;Martin ». Une ligne vide garde le prénom déjà saisi.</p>' +
-          '<textarea id="ad-sc-names-text" rows="6" placeholder="Léo&#10;Emma Martin&#10;Jules"></textarea>' +
-          '<button type="button" class="ad-btn" id="ad-sc-names-save">Nommer les enfants</button></details>'
-        : '<p class="ad-hint">Les enfants apparaîtront ici une fois les photos importées et regroupées.</p>') +
+          '<details class="ad-sc-names"><summary>' + L("Coller la liste des prénoms", "Paste the list of first names", "Lijst met voornamen plakken") + "</summary>" +
+          '<p class="ad-hint">' + L("Un enfant par ligne, dans l'ordre des numéros (enfant 1, enfant 2…). Copiez la colonne des prénoms de la liste de la " + esc(kind.group.toLowerCase()) +
+            ", ou de votre tableur : « Léo », « Léo Martin » ou « Léo;Martin ». Une ligne vide garde le prénom déjà saisi.",
+            "One child per line, in number order (child 1, child 2…). Copy the first-name column from the " + esc(kind.group.toLowerCase()) +
+            " list, or from your spreadsheet: “Leo”, “Leo Martin” or “Leo;Martin”. An empty line keeps the first name already entered.",
+            "Eén kind per regel, in de volgorde van de nummers (kind 1, kind 2…). Kopieer de kolom met voornamen uit de lijst van de " + esc(kind.group.toLowerCase()) +
+            ", of uit je rekenblad: ‘Lotte’, ‘Lotte Peeters’ of ‘Lotte;Peeters’. Een lege regel behoudt de voornaam die al ingevuld is.") + "</p>" +
+          '<textarea id="ad-sc-names-text" rows="6" placeholder="' + L("Léo&#10;Emma Martin&#10;Jules", "Leo&#10;Emma Martin&#10;Jack", "Lotte&#10;Emma Peeters&#10;Lucas") + '"></textarea>' +
+          '<button type="button" class="ad-btn" id="ad-sc-names-save">' + L("Nommer les enfants", "Name the children", "Kinderen een naam geven") + "</button></details>"
+        : '<p class="ad-hint">' + L("Les enfants apparaîtront ici une fois les photos importées et regroupées.", "The children will appear here once the photos have been imported and grouped.", "De kinderen verschijnen hier zodra de foto's geïmporteerd en gegroepeerd zijn.") + "</p>") +
       "</section>";
 
     function updateToolbar() {
       var n = schoolSelection.ids.length;
       document.getElementById("ad-sc-toolbar").hidden = n === 0;
-      document.getElementById("ad-sc-sel-count").textContent = n + " photo" + (n > 1 ? "s choisies" : " choisie");
+      document.getElementById("ad-sc-sel-count").textContent = L(n + " photo" + (n > 1 ? "s choisies" : " choisie"), n + (n === 1 ? " photo selected" : " photos selected"), n + (n === 1 ? " foto gekozen" : " foto's gekozen"));
     }
     updateToolbar();
 
@@ -8585,7 +8974,7 @@
         for (var i = 0; i < ids.length; i++) {
           await api("DELETE", "/galleries/" + encodeURIComponent(data.group.gallerySlug) + "/photos/" + encodeURIComponent(ids[i]));
         }
-        toast(ids.length + " photo" + (ids.length > 1 ? "s supprimées." : " supprimée."));
+        toast(L(ids.length + " photo" + (ids.length > 1 ? "s supprimées." : " supprimée."), ids.length + (ids.length === 1 ? " photo deleted." : " photos deleted."), ids.length + (ids.length === 1 ? " foto verwijderd." : " foto's verwijderd.")));
         schoolSelection.ids = [];
         reload();
       } catch (err) {
@@ -8599,7 +8988,9 @@
         namesSave.disabled = true;
         try {
           var result = await api("POST", "/school/groups/" + encodeURIComponent(groupId) + "/names", { text: document.getElementById("ad-sc-names-text").value });
-          toast(result.named + " enfant" + (result.named > 1 ? "s nommés" : " nommé") + (result.extra ? " · " + result.extra + " ligne" + (result.extra > 1 ? "s" : "") + " en trop, ignorée" + (result.extra > 1 ? "s" : "") + " (plus de prénoms que d'enfants)" : "") + ".");
+          toast(L(result.named + " enfant" + (result.named > 1 ? "s nommés" : " nommé") + (result.extra ? " · " + result.extra + " ligne" + (result.extra > 1 ? "s" : "") + " en trop, ignorée" + (result.extra > 1 ? "s" : "") + " (plus de prénoms que d'enfants)" : "") + ".",
+            result.named + (result.named === 1 ? " child named" : " children named") + (result.extra ? " · " + result.extra + (result.extra === 1 ? " extra line ignored" : " extra lines ignored") + " (more first names than children)" : "") + ".",
+            result.named + (result.named === 1 ? " kind benoemd" : " kinderen benoemd") + (result.extra ? " · " + result.extra + (result.extra === 1 ? " regel te veel, genegeerd" : " regels te veel, genegeerd") + " (meer voornamen dan kinderen)" : "") + "."));
           renderSchoolGroup(groupId);
         } catch (err) {
           namesSave.disabled = false;
@@ -8612,7 +9003,7 @@
       this.disabled = true;
       try {
         var result = await api("POST", "/school/groups/" + encodeURIComponent(groupId) + "/arrange", {});
-        toast(result.created + " enfant" + (result.created > 1 ? "s trouvés." : " trouvé."));
+        toast(childrenFound(result.created));
         reload();
       } catch (err) {
         toast(err.message, true);
@@ -8624,7 +9015,7 @@
       card.querySelector("[data-child-name]").addEventListener("change", async function () {
         try {
           await api("POST", "/school/children/" + encodeURIComponent(childId), { firstName: this.value });
-          toast("Prénom enregistré.");
+          toast(L("Prénom enregistré.", "First name saved.", "Voornaam opgeslagen."));
         } catch (err) {
           toast(err.message, true);
         }
@@ -8651,7 +9042,7 @@
       var done = 0, failed = 0, next = 0, base = data.photos.length;
       function show() {
         fill.style.width = Math.round(((done + failed) / files.length) * 100) + "%";
-        label.textContent = (done + failed) + " / " + files.length + " photos traitées" + (failed ? " · " + failed + " en échec" : "");
+        label.textContent = (done + failed) + " / " + files.length + L(" photos traitées", " photos processed", " foto's verwerkt") + (failed ? " · " + failed + L(" en échec", " failed", " mislukt") : "");
       }
       show();
       async function worker() {
@@ -8676,8 +9067,9 @@
       await Promise.all([worker(), worker(), worker()]);
       try {
         var result = await api("POST", "/school/groups/" + encodeURIComponent(groupId) + "/arrange", {});
-        toast(done + " photo" + (done > 1 ? "s importées" : " importée") + ", " + result.created + " enfant" + (result.created > 1 ? "s trouvés." : " trouvé.") +
-          (failed ? " " + failed + " en échec : réessayez-les." : ""), Boolean(failed));
+        toast(L(done + " photo" + (done > 1 ? "s importées" : " importée"), done + (done === 1 ? " photo imported" : " photos imported"), done + (done === 1 ? " foto geïmporteerd" : " foto's geïmporteerd")) +
+          ", " + childrenFound(result.created) +
+          (failed ? " " + failed + L(" en échec : réessayez-les.", " failed: try them again.", " mislukt: probeer ze opnieuw.") : ""), Boolean(failed));
       } catch (err) {
         toast(err.message, true);
       }
