@@ -10514,6 +10514,81 @@
 
   /* ---------- Devis et contrats signés en ligne ---------- */
 
+  // Messages du Worker (contracts.js, portfolio.js), en anglais et néerlandais.
+  Object.assign(SERVER_EN, {
+    "Ajoutez au moins une prestation": "Add at least one service",
+    "Chaque prestation a besoin d'un libellé": "Each service needs a description",
+    "Document introuvable": "Document not found",
+    "Donnez un nom au modèle (ex. Séance naissance)": "Give the template a name (e.g. Newborn session)",
+    "Les conditions du modèle sont trop courtes": "The template's terms are too short",
+    "Acompte suggéré invalide (0 à 100 %)": "Invalid suggested deposit (0 to 100%)",
+    "Indiquez le nom du client": "Enter the client's name",
+    "Adresse e-mail du client invalide": "Invalid client email address",
+    "Donnez un titre au devis (ex. Séance famille)": "Give the quote a title (e.g. Family session)",
+    "L'acompte doit être compris entre 0 et le total": "The deposit must be between 0 and the total",
+    "L'acompte en ligne est d'au moins 1 €": "An online deposit must be at least €1",
+    "Les conditions du contrat sont trop courtes": "The contract terms are too short",
+    "Date de validité invalide": "Invalid expiry date",
+    "Date de séance invalide": "Invalid session date",
+    "Heure de séance invalide": "Invalid session time",
+    "Contrat introuvable": "Contract not found",
+    "Les conditions sont trop courtes": "The terms are too short",
+    "30 modèles au maximum": "30 templates maximum",
+    "Modèle introuvable": "Template not found",
+    "Modèle de contrat introuvable": "Contract template not found",
+    "Un contrat signé ou refusé ne se modifie plus": "A signed or declined contract can no longer be edited",
+    "Ce document ne s'envoie plus": "This document can no longer be sent",
+    "Un contrat signé ne s'annule pas ici : contactez votre client.": "A signed contract can't be cancelled here: get in touch with your client.",
+    "Seuls les brouillons, devis annulés ou refusés se suppriment": "Only drafts and cancelled or declined quotes can be deleted",
+    "Réservation introuvable": "Booking not found",
+    "Cette réservation n'est plus active": "This booking is no longer active",
+    "Cette séance a déjà son contrat": "This session already has its contract",
+    "Montant invalide": "Invalid amount",
+    "Ce contrat n'attend plus de signature": "This contract is no longer waiting for a signature",
+    "Le client a reçu le contrat il y a moins d'un jour : laissez-lui un peu de temps.": "The client received the contract less than a day ago: give them a little time.",
+    "Numéro de téléphone invalide": "Invalid phone number",
+    "Route inconnue": "Unknown route",
+    "Méthode non autorisée": "Method not allowed",
+  });
+  Object.assign(NL, {
+    "Add at least one service": "Voeg minstens één prestatie toe",
+    "Each service needs a description": "Elke prestatie heeft een omschrijving nodig",
+    "Document not found": "Document niet gevonden",
+    "Give the template a name (e.g. Newborn session)": "Geef het sjabloon een naam (bv. Newbornshoot)",
+    "The template's terms are too short": "De voorwaarden van het sjabloon zijn te kort",
+    "Invalid suggested deposit (0 to 100%)": "Ongeldig voorgesteld voorschot (0 tot 100%)",
+    "Enter the client's name": "Vul de naam van de klant in",
+    "Invalid client email address": "Ongeldig e-mailadres van de klant",
+    "Give the quote a title (e.g. Family session)": "Geef de offerte een titel (bv. Gezinsshoot)",
+    "The deposit must be between 0 and the total": "Het voorschot moet tussen 0 en het totaal liggen",
+    "An online deposit must be at least €1": "Een online voorschot is minstens € 1",
+    "The contract terms are too short": "De contractvoorwaarden zijn te kort",
+    "Invalid expiry date": "Ongeldige geldigheidsdatum",
+    "Invalid session date": "Ongeldige datum van de shoot",
+    "Invalid session time": "Ongeldig tijdstip van de shoot",
+    "Contract not found": "Contract niet gevonden",
+    "The terms are too short": "De voorwaarden zijn te kort",
+    "30 templates maximum": "Maximaal 30 sjablonen",
+    "Template not found": "Sjabloon niet gevonden",
+    "Contract template not found": "Contractsjabloon niet gevonden",
+    "A signed or declined contract can no longer be edited": "Een ondertekend of geweigerd contract kun je niet meer wijzigen",
+    "This document can no longer be sent": "Dit document kun je niet meer versturen",
+    "A signed contract can't be cancelled here: get in touch with your client.": "Een ondertekend contract annuleer je hier niet: neem contact op met je klant.",
+    "Only drafts and cancelled or declined quotes can be deleted": "Alleen concepten en geannuleerde of geweigerde offertes kun je verwijderen",
+    "Booking not found": "Boeking niet gevonden",
+    "This booking is no longer active": "Deze boeking is niet meer actief",
+    "This session already has its contract": "Deze shoot heeft al een contract",
+    "Invalid amount": "Ongeldig bedrag",
+    "This contract is no longer waiting for a signature": "Dit contract wacht niet meer op een handtekening",
+    "The client received the contract less than a day ago: give them a little time.": "De klant heeft het contract minder dan een dag geleden ontvangen: geef wat tijd.",
+    "Invalid phone number": "Ongeldig telefoonnummer",
+    "Unknown route": "Onbekende route",
+    "Method not allowed": "Methode niet toegestaan",
+  });
+  // « Montant invalide pour « Séance » » (une ligne du devis).
+  SERVER_EN_PATTERNS.push([/^Montant invalide pour « (.+) »$/, function (m) { return "Invalid amount for “" + m[1] + "”"; }]);
+  SERVER_NL_PATTERNS.push(function (m) { return "Ongeldig bedrag voor ‘" + m[1] + "’"; });
+
   var CONTRACT_STATUS = {
     draft: ["Brouillon", ""],
     sent: ["Envoyé", "ad-badge-selected"],
@@ -10523,15 +10598,29 @@
     declined: ["Refusé", "ad-badge-expired"],
     cancelled: ["Annulé", ""],
   };
+  // Même liste, en anglais et néerlandais (le français reste dans CONTRACT_STATUS).
+  function contractStatusText(key) {
+    var t = {
+      draft: ["Draft", "Concept"],
+      sent: ["Sent", "Verstuurd"],
+      viewed: ["Read by the client", "Gelezen door de klant"],
+      signed: ["Signed, deposit due", "Ondertekend, voorschot verwacht"],
+      paid: ["Signed", "Ondertekend"],
+      declined: ["Declined", "Geweigerd"],
+      cancelled: ["Cancelled", "Geannuleerd"],
+    }[key];
+    var fr = (CONTRACT_STATUS[key] || [key])[0];
+    return t ? L(fr, t[0], t[1]) : fr;
+  }
   var contractsState = { data: null, editing: null, templateEditing: null, openId: "" };
 
   function contractStatusHtml(c) {
     var s = CONTRACT_STATUS[c.status] || [c.status, ""];
-    var label = s[0];
+    var label = contractStatusText(c.status);
     var cls = s[1];
     // Signé sans acompte demandé : le contrat est conclu, rien n'est attendu.
-    if (c.status === "signed" && !c.depositCents) { label = "Signé"; cls = "ad-badge-validated"; }
-    if (c.status === "paid") label = c.depositCents ? "Signé, acompte reçu" : "Signé";
+    if (c.status === "signed" && !c.depositCents) { label = L("Signé", "Signed", "Ondertekend"); cls = "ad-badge-validated"; }
+    if (c.status === "paid") label = c.depositCents ? L("Signé, acompte reçu", "Signed, deposit received", "Ondertekend, voorschot ontvangen") : L("Signé", "Signed", "Ondertekend");
     return '<span class="ad-badge ' + cls + '">' + esc(label) + "</span>";
   }
 
@@ -10541,9 +10630,9 @@
 
   function contractLineRowHtml(line) {
     return '<div class="ad-ct-line">' +
-      '<input class="ad-ct-line-label" placeholder="ex. Séance famille 1 h en extérieur" maxlength="160" value="' + esc(line.label || "") + '" aria-label="Prestation" />' +
-      '<input class="ad-ct-line-amount" inputmode="decimal" placeholder="0" value="' + esc(line.amountCents ? bookingEurosInput(line.amountCents) : "") + '" aria-label="Montant en euros" />' +
-      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-ct-remove-line aria-label="Retirer cette ligne">×</button></div>';
+      '<input class="ad-ct-line-label" placeholder="' + esc(L("ex. Séance famille 1 h en extérieur", "e.g. 1-hour outdoor family session", "bv. Gezinsshoot van 1 uur buiten")) + '" maxlength="160" value="' + esc(line.label || "") + '" aria-label="' + esc(L("Prestation", "Service", "Prestatie")) + '" />' +
+      '<input class="ad-ct-line-amount" inputmode="decimal" placeholder="0" value="' + esc(line.amountCents ? bookingEurosInput(line.amountCents) : "") + '" aria-label="' + esc(L("Montant en euros", "Amount in euros", "Bedrag in euro")) + '" />' +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-ct-remove-line aria-label="' + esc(L("Retirer cette ligne", "Remove this line", "Deze regel verwijderen")) + '">×</button></div>';
   }
 
   function contractEditorHtml(data, c) {
@@ -10551,67 +10640,73 @@
     // Nouveau devis, éventuellement ouvert depuis la fiche d'un client.
     c = c || Object.assign({ clientName: "", clientEmail: "", title: "", sessionDate: "", sessionDay: "", sessionTime: "", lines: [{ label: "", amountCents: 0 }], depositCents: 0, terms: data.terms, validUntil: 0 }, contractsState.prefill || {});
     contractsState.prefill = null;
-    return '<section id="ad-ct-editor"><div class="ad-section-header"><h3>' + (editing ? "Modifier le devis n° " + esc(c.number) : "Nouveau devis") + "</h3></div>" +
-      (editing && c.status !== "draft" ? '<p class="ad-banner ad-banner-muted">Ce devis a déjà été envoyé : après modification, renvoyez-le pour que votre client signe la nouvelle version.</p>' : "") +
+    var optional = " <em>" + L("(facultatif)", "(optional)", "(optioneel)") + "</em>";
+    return '<section id="ad-ct-editor"><div class="ad-section-header"><h3>' + (editing ? L("Modifier le devis n° ", "Edit quote no. ", "Offerte nr. ") + esc(c.number) + L("", "", " bewerken") : L("Nouveau devis", "New quote", "Nieuwe offerte")) + "</h3></div>" +
+      (editing && c.status !== "draft" ? '<p class="ad-banner ad-banner-muted">' + L("Ce devis a déjà été envoyé : après modification, renvoyez-le pour que votre client signe la nouvelle version.",
+        "This quote has already been sent: after editing it, send it again so your client signs the new version.",
+        "Deze offerte is al verstuurd: stuur ze na het bewerken opnieuw, zodat je klant de nieuwe versie ondertekent.") + "</p>" : "") +
       '<form id="ad-ct-form" novalidate>' +
       '<div data-cpick="ct"></div>' +
       ((data.templates || []).length && (!editing || c.status === "draft")
-        ? '<label class="ad-field ad-ct-template"><span>Modèle de contrat</span><select name="template">' +
-          contractTemplateOptions(data.templates, "", "Conditions par défaut") + "</select></label>"
+        ? '<label class="ad-field ad-ct-template"><span>' + L("Modèle de contrat", "Contract template", "Contractsjabloon") + '</span><select name="template">' +
+          contractTemplateOptions(data.templates, "") + "</select></label>"
         : "") +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Client</span><input name="clientName" maxlength="120" required placeholder="ex. Camille Dubois" value="' + esc(c.clientName) + '" /></label>' +
-      '<label class="ad-field"><span>E-mail du client</span><input type="email" name="clientEmail" maxlength="200" required placeholder="camille@exemple.be" value="' + esc(c.clientEmail) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="clientName" maxlength="120" required placeholder="' + esc(L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters")) + '" value="' + esc(c.clientName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail du client", "Client's email", "E-mailadres van de klant") + '</span><input type="email" name="clientEmail" maxlength="200" required placeholder="' + esc(L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be")) + '" value="' + esc(c.clientEmail) + '" /></label>' +
       "</div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Titre</span><input name="title" maxlength="160" required placeholder="ex. Séance nouveau-né" value="' + esc(c.title) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Titre", "Title", "Titel") + '</span><input name="title" maxlength="160" required placeholder="' + esc(L("ex. Séance nouveau-né", "e.g. Newborn session", "bv. Newbornshoot")) + '" value="' + esc(c.title) + '" /></label>' +
       // Vraie date (et heure) : le contrat l'écrit en toutes lettres, et la
       // séance arrive dans le Planning.
       '<div class="ad-field-row ad-ct-when">' +
-      '<label class="ad-field"><span>Date de la séance <em>(facultatif)</em></span><input type="date" name="sessionDay" value="' + esc(c.sessionDay || "") + '" /></label>' +
-      '<label class="ad-field"><span>Heure <em>(facultatif)</em></span><input type="time" name="sessionTime" value="' + esc(c.sessionTime || "") + '"' + (c.sessionDay ? "" : " disabled") + " /></label>" +
+      '<label class="ad-field"><span>' + L("Date de la séance", "Session date", "Datum van de shoot") + optional + '</span><input type="date" name="sessionDay" value="' + esc(c.sessionDay || "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Heure", "Time", "Uur") + optional + '</span><input type="time" name="sessionTime" value="' + esc(c.sessionTime || "") + '"' + (c.sessionDay ? "" : " disabled") + " /></label>" +
       "</div>" +
       "</div>" +
       (c.sessionDate && !c.sessionDay
-        ? '<p class="ad-hint">Date notée auparavant : « ' + esc(c.sessionDate) + " ». Choisissez-la dans le calendrier pour qu'elle apparaisse dans le Planning.</p>"
+        ? '<p class="ad-hint">' + L("Date notée auparavant : « " + esc(c.sessionDate) + " ». Choisissez-la dans le calendrier pour qu'elle apparaisse dans le Planning.",
+          "Date noted earlier: “" + esc(c.sessionDate) + "”. Pick it in the calendar so it shows up in the Planning.",
+          "Eerder genoteerde datum: ‘" + esc(c.sessionDate) + "’. Kies ze in de kalender, zodat ze in de Planning verschijnt.") + "</p>"
         : "") +
-      '<div class="ad-field"><span>Prestations <em>(montants TTC, en euros)</em></span><div id="ad-ct-lines" class="ad-ct-lines">' +
+      '<div class="ad-field"><span>' + L("Prestations", "Services", "Prestaties") + " <em>" + L("(montants TTC, en euros)", "(amounts incl. VAT, in euros)", "(bedragen incl. btw, in euro)") + '</em></span><div id="ad-ct-lines" class="ad-ct-lines">' +
       (c.lines.length ? c.lines : [{ label: "", amountCents: 0 }]).map(contractLineRowHtml).join("") + "</div>" +
-      '<button type="button" class="ad-link-btn ad-ct-add-line" id="ad-ct-add-line">+ Ajouter une prestation</button></div>' +
-      '<p class="ad-ct-total">Total TTC : <strong id="ad-ct-total">—</strong></p>' +
+      '<button type="button" class="ad-link-btn ad-ct-add-line" id="ad-ct-add-line">' + L("+ Ajouter une prestation", "+ Add a service", "+ Prestatie toevoegen") + "</button></div>" +
+      '<p class="ad-ct-total">' + L("Total TTC : ", "Total incl. VAT: ", "Totaal incl. btw: ") + '<strong id="ad-ct-total">—</strong></p>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Acompte à la signature <em>(€, 0 = aucun)</em></span><input name="deposit" inputmode="decimal" placeholder="0" value="' + esc(bookingEurosInput(c.depositCents)) + '" /></label>' +
-      '<label class="ad-field"><span>Valable jusqu\'au <em>(facultatif)</em></span><input type="date" name="validUntil" value="' + esc(contractDateInput(c.validUntil)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Acompte à la signature", "Deposit on signing", "Voorschot bij ondertekening") + " <em>" + L("(€, 0 = aucun)", "(€, 0 = none)", "(€, 0 = geen)") + '</em></span><input name="deposit" inputmode="decimal" placeholder="0" value="' + esc(bookingEurosInput(c.depositCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Valable jusqu'au", "Valid until", "Geldig tot") + optional + '</span><input type="date" name="validUntil" value="' + esc(contractDateInput(c.validUntil)) + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Conditions du contrat</span><textarea name="terms" rows="12" maxlength="20000">' + esc(c.terms) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Conditions du contrat", "Contract terms", "Contractvoorwaarden") + '</span><textarea name="terms" rows="12" maxlength="20000">' + esc(c.terms) + "</textarea></label>" +
       '<div class="ad-sc-actions">' +
-      '<button type="submit" class="ad-btn ad-btn-primary" data-ct-submit="send">' + (editing && c.status !== "draft" ? "Enregistrer et renvoyer" : "Envoyer au client") + "</button>" +
-      '<button type="submit" class="ad-btn" data-ct-submit="draft">Enregistrer le brouillon</button>' +
-      '<button type="button" class="ad-btn" id="ad-ct-cancel">Annuler</button>' +
+      '<button type="submit" class="ad-btn ad-btn-primary" data-ct-submit="send">' + (editing && c.status !== "draft" ? L("Enregistrer et renvoyer", "Save and send again", "Opslaan en opnieuw versturen") : L("Envoyer au client", "Send to the client", "Naar de klant sturen")) + "</button>" +
+      '<button type="submit" class="ad-btn" data-ct-submit="draft">' + L("Enregistrer le brouillon", "Save the draft", "Concept opslaan") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-ct-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" +
       "</div></form></section>";
   }
 
   function contractRowHtml(c) {
     var actions = [];
-    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-edit="' + esc(c.id) + '">Modifier</button>');
-    if (c.status === "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ct-send="' + esc(c.id) + '">Envoyer</button>');
-    if (c.status === "sent" || c.status === "viewed") actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-send="' + esc(c.id) + '">Renvoyer</button>');
-    if (c.url) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-copy="' + esc(c.url) + '">Copier le lien</button>');
-    if (c.status === "signed" || c.status === "paid") actions.push('<a class="ad-btn ad-btn-small" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>PDF signé</a>');
-    if (c.status === "signed" || c.status === "paid") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="contract" data-invoice-id="' + esc(c.id) + '">Facturer</button>');
-    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1 && c.status !== "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-cancel="' + esc(c.id) + '">Retirer</button>');
-    if (["draft", "cancelled", "declined"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-delete="' + esc(c.id) + '">Supprimer</button>');
+    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-edit="' + esc(c.id) + '">' + L("Modifier", "Edit", "Bewerken") + "</button>");
+    if (c.status === "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ct-send="' + esc(c.id) + '">' + L("Envoyer", "Send", "Versturen") + "</button>");
+    if (c.status === "sent" || c.status === "viewed") actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-send="' + esc(c.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>");
+    if (c.url) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-copy="' + esc(c.url) + '">' + L("Copier le lien", "Copy the link", "Link kopiëren") + "</button>");
+    if (c.status === "signed" || c.status === "paid") actions.push('<a class="ad-btn ad-btn-small" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>' + L("PDF signé", "Signed PDF", "Ondertekende pdf") + "</a>");
+    if (c.status === "signed" || c.status === "paid") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="contract" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>");
+    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1 && c.status !== "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-cancel="' + esc(c.id) + '">' + L("Retirer", "Withdraw", "Intrekken") + "</button>");
+    if (["draft", "cancelled", "declined"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-delete="' + esc(c.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>");
     var detail = c.signedAt
-      ? "Signé par " + c.signerName + " le " + formatDateTime(c.signedAt) + (c.paidAt ? " · acompte reçu le " + formatDate(c.paidAt) : "")
-      : c.declinedAt ? "Refusé le " + formatDate(c.declinedAt) + (c.declineReason ? " : « " + c.declineReason + " »" : "")
-      : c.viewedAt ? "Lu le " + formatDateTime(c.viewedAt)
-      : c.sentAt ? "Envoyé le " + formatDateTime(c.sentAt)
-      : "Créé le " + formatDate(c.createdAt);
+      ? L("Signé par " + c.signerName + " le " + formatDateTime(c.signedAt), "Signed by " + c.signerName + " on " + formatDateTime(c.signedAt), "Ondertekend door " + c.signerName + " op " + formatDateTime(c.signedAt)) +
+        (c.paidAt ? L(" · acompte reçu le ", " · deposit received on ", " · voorschot ontvangen op ") + formatDate(c.paidAt) : "")
+      : c.declinedAt ? L("Refusé le ", "Declined on ", "Geweigerd op ") + formatDate(c.declinedAt) + (c.declineReason ? L(" : « " + c.declineReason + " »", ": “" + c.declineReason + "”", ": ‘" + c.declineReason + "’") : "")
+      : c.viewedAt ? L("Lu le ", "Read on ", "Gelezen op ") + formatDateTime(c.viewedAt)
+      : c.sentAt ? L("Envoyé le ", "Sent on ", "Verstuurd op ") + formatDateTime(c.sentAt)
+      : L("Créé le ", "Created on ", "Aangemaakt op ") + formatDate(c.createdAt);
     return '<tr data-contract-id="' + esc(c.id) + '">' +
       '<td class="ad-acc-num">' + esc(c.number) + "</td>" +
       '<td><span class="ad-acc-name">' + esc(c.title) + '</span><span class="ad-acc-sub">' + clLink(c.clientName, c.clientEmail) + " · " + esc(c.clientEmail) + "</span>" +
       '<span class="ad-acc-sub">' + esc(detail) + "</span></td>" +
-      '<td class="ad-num">' + formatEuros(c.totalCents) + (c.depositCents ? '<span class="ad-acc-sub">acompte ' + formatEuros(c.depositCents) + "</span>" : "") + "</td>" +
+      '<td class="ad-num">' + formatEuros(c.totalCents) + (c.depositCents ? '<span class="ad-acc-sub">' + L("acompte ", "deposit ", "voorschot ") + formatEuros(c.depositCents) + "</span>" : "") + "</td>" +
       "<td>" + contractStatusHtml(c) + "</td>" +
       '<td class="ad-row-actions"><div class="ad-ct-actions">' + actions.join("") + "</div></td></tr>";
   }
@@ -10619,12 +10714,12 @@
   async function renderContracts(skipHash) {
     if (!skipHash && location.hash !== "#/contrats") history.pushState(null, "", "#/contrats");
     setActiveTab("contracts");
-    if (!contractsState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!contractsState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/contracts");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Devis et contrats indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Devis et contrats indisponibles", "Quotes and contracts unavailable", "Offertes en contracten niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/contrats") return;
@@ -10642,30 +10737,43 @@
     var waiting = list.filter(function (c) { return c.status === "sent" || c.status === "viewed"; }).length;
     var signedCount = list.filter(function (c) { return c.status === "signed" || c.status === "paid"; }).length;
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Devis et contrats</h2>' +
-      '<p class="ad-hint">Envoyez un devis : votre client le lit, le signe en ligne et règle l\'acompte. Chacun reçoit le contrat signé en PDF.</p></div>' +
-      (data.enabled && !editing ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-ct-new">+ Nouveau devis</button>' : "") +
+      '<header class="ad-detail-header"><div><h2>' + L("Devis et contrats", "Quotes and contracts", "Offertes en contracten") + "</h2>" +
+      '<p class="ad-hint">' + L("Envoyez un devis : votre client le lit, le signe en ligne et règle l'acompte. Chacun reçoit le contrat signé en PDF.",
+        "Send a quote: your client reads it, signs it online and pays the deposit. Both of you receive the signed contract as a PDF.",
+        "Stuur een offerte: je klant leest ze, ondertekent online en betaalt het voorschot. Jullie krijgen allebei het ondertekende contract als pdf.") + "</p></div>" +
+      (data.enabled && !editing ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-ct-new">' + L("+ Nouveau devis", "+ New quote", "+ Nieuwe offerte") + "</button>" : "") +
       "</header>" +
-      (!data.enabled ? '<p class="ad-banner ad-banner-muted">Les devis et contrats signés en ligne sont inclus dans la formule Pro. <button type="button" class="ad-link-btn" id="ad-ct-plans">Voir les formules</button></p>' : "") +
-      (data.enabled && !data.stripeReady ? '<p class="ad-banner ad-banner-muted">Sans paiement en ligne actif, vos clients signent mais ne peuvent pas régler l\'acompte en ligne. <button type="button" class="ad-link-btn" id="ad-ct-billing">Onglet Facturation</button></p>' : "") +
+      (!data.enabled ? '<p class="ad-banner ad-banner-muted">' + L("Les devis et contrats signés en ligne sont inclus dans la formule Pro.", "Quotes and contracts signed online are included in the Pro plan.", "Offertes en contracten die online ondertekend worden, zitten in de formule Pro.") +
+        ' <button type="button" class="ad-link-btn" id="ad-ct-plans">' + L("Voir les formules", "See the plans", "Formules bekijken") + "</button></p>" : "") +
+      (data.enabled && !data.stripeReady ? '<p class="ad-banner ad-banner-muted">' + L("Sans paiement en ligne actif, vos clients signent mais ne peuvent pas régler l'acompte en ligne.",
+        "Without online payment switched on, your clients can sign but can't pay the deposit online.",
+        "Zonder actieve online betaling kunnen je klanten ondertekenen, maar het voorschot niet online betalen.") +
+        ' <button type="button" class="ad-link-btn" id="ad-ct-billing">' + L("Onglet Facturation", "Billing tab", "Tabblad Facturatie") + "</button></p>" : "") +
       (editing ? contractEditorHtml(data, editing === "new" ? null : editing) : "") +
       (data.enabled && list.length && !editing
-        ? '<div class="ad-stats">' + salesStatHtml("En attente de signature", String(waiting), "") + salesStatHtml("Contrats signés", String(signedCount), "") + "</div>"
+        ? '<div class="ad-stats">' + salesStatHtml(L("En attente de signature", "Awaiting signature", "Wacht op handtekening"), String(waiting), "") +
+          salesStatHtml(L("Contrats signés", "Signed contracts", "Ondertekende contracten"), String(signedCount), "") + "</div>"
         : "") +
       (!editing
-        ? '<section id="ad-ct-list"><div class="ad-section-header"><h3>Vos devis</h3></div>' +
+        ? '<section id="ad-ct-list"><div class="ad-section-header"><h3>' + L("Vos devis", "Your quotes", "Je offertes") + "</h3></div>" +
           (list.length
-            ? '<div class="ad-table-wrap"><table class="ad-table ad-ct-table"><thead><tr><th>N°</th><th>Devis</th><th class="ad-num">Total</th><th>État</th><th><span class="ad-visually-hidden">Actions</span></th></tr></thead><tbody>' +
+            ? '<div class="ad-table-wrap"><table class="ad-table ad-ct-table"><thead><tr><th>' + L("N°", "No.", "Nr.") + "</th><th>" + L("Devis", "Quote", "Offerte") + '</th><th class="ad-num">' + L("Total", "Total", "Totaal") + "</th><th>" + L("État", "Status", "Status") +
+              '</th><th><span class="ad-visually-hidden">' + L("Actions", "Actions", "Acties") + "</span></th></tr></thead><tbody>" +
               list.map(contractRowHtml).join("") + "</tbody></table></div>"
-            : '<p class="ad-hint">Aucun devis pour l\'instant. Un devis reprend vos prestations et vos conditions ; votre client le signe depuis le lien reçu par e-mail, sans compte à créer.</p>') +
+            : '<p class="ad-hint">' + L("Aucun devis pour l'instant. Un devis reprend vos prestations et vos conditions ; votre client le signe depuis le lien reçu par e-mail, sans compte à créer.",
+              "No quotes yet. A quote lists your services and your terms; your client signs it from the link received by email, with no account to create.",
+              "Nog geen offertes. Een offerte bevat je prestaties en je voorwaarden; je klant ondertekent ze via de link in de e-mail, zonder account aan te maken.") + "</p>") +
           "</section>" +
           (data.enabled ? contractTemplatesHtml(data) : "") +
           (data.enabled
-            ? '<section><details class="ad-advanced" id="ad-ct-terms-box"><summary>Conditions par défaut de vos contrats</summary>' +
-              '<p class="ad-hint">Reprises dans chaque nouveau devis, où vous pouvez encore les adapter. Le modèle proposé est un point de départ, pas un conseil juridique.</p>' +
-              '<form id="ad-ct-terms-form"><label class="ad-field"><span class="ad-visually-hidden">Conditions</span><textarea name="terms" rows="14" maxlength="20000">' + esc(data.terms) + "</textarea></label>" +
-              '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">Enregistrer les conditions</button>' +
-              '<button type="button" class="ad-btn" id="ad-ct-terms-reset">Revenir au modèle Holypixx</button></div></form></details></section>'
+            ? '<section><details class="ad-advanced" id="ad-ct-terms-box"><summary>' + L("Conditions par défaut de vos contrats", "Default terms of your contracts", "Standaardvoorwaarden van je contracten") + "</summary>" +
+              '<p class="ad-hint">' + L("Reprises dans chaque nouveau devis, où vous pouvez encore les adapter. Le modèle proposé est un point de départ, pas un conseil juridique.",
+                "Copied into every new quote, where you can still adjust them. The suggested template is a starting point, not legal advice.",
+                "Ze worden overgenomen in elke nieuwe offerte, waar je ze nog kunt aanpassen. Het voorgestelde sjabloon is een vertrekpunt, geen juridisch advies.") +
+              (LANG !== "fr" ? " " + L("", "Holypixx's template is written in French: replace it with your own terms in your clients' language.", "Het sjabloon van Holypixx is in het Frans geschreven: vervang het door je eigen voorwaarden in de taal van je klanten.") : "") + "</p>" +
+              '<form id="ad-ct-terms-form"><label class="ad-field"><span class="ad-visually-hidden">' + L("Conditions", "Terms", "Voorwaarden") + '</span><textarea name="terms" rows="14" maxlength="20000">' + esc(data.terms) + "</textarea></label>" +
+              '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Enregistrer les conditions", "Save the terms", "Voorwaarden opslaan") + "</button>" +
+              '<button type="button" class="ad-btn" id="ad-ct-terms-reset">' + L("Revenir au modèle Holypixx", "Back to the Holypixx template", "Terug naar het sjabloon van Holypixx") + "</button></div></form></details></section>"
             : "")
         : "");
     bindContracts(data);
@@ -10681,7 +10789,7 @@
       if (label || amount) lines.push({ label: label, amountCents: amount });
     });
     var deposit = bookingCents(form.elements.deposit.value);
-    if (bad || isNaN(deposit)) return { error: "Montant illisible : écrivez par exemple 180 ou 180,50." };
+    if (bad || isNaN(deposit)) return { error: L("Montant illisible : écrivez par exemple 180 ou 180,50.", "Unreadable amount: write for example 180 or 180.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 180 of 180,50.") };
     return {
       body: {
         clientName: form.elements.clientName.value, clientEmail: form.elements.clientEmail.value, title: form.elements.title.value,
@@ -10767,7 +10875,7 @@
         read.body.send = mode === "send";
         var editing = contractsState.editing;
         var result = await contractsCall("POST", editing && editing.id ? "/" + encodeURIComponent(editing.id) : "", read.body,
-          read.body.send ? "Devis envoyé à " + read.body.clientEmail + "." : "Brouillon enregistré.");
+          read.body.send ? L("Devis envoyé à " + read.body.clientEmail + ".", "Quote sent to " + read.body.clientEmail + ".", "Offerte verstuurd naar " + read.body.clientEmail + ".") : L("Brouillon enregistré.", "Draft saved.", "Concept opgeslagen."));
         if (result) { contractsState.editing = null; paintContracts(result); }
       });
     }
@@ -10781,29 +10889,29 @@
     });
     el.view.querySelectorAll("[data-ct-send]").forEach(function (b) {
       b.addEventListener("click", async function () {
-        var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-send")) + "/send", {}, "Devis envoyé au client.");
+        var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-send")) + "/send", {}, L("Devis envoyé au client.", "Quote sent to the client.", "Offerte naar de klant verstuurd."));
         if (result) paintContracts(result);
       });
     });
     el.view.querySelectorAll("[data-ct-copy]").forEach(function (b) {
       b.addEventListener("click", function () {
         navigator.clipboard.writeText(b.getAttribute("data-ct-copy")).then(function () {
-          toast("Lien copié : votre client peut l'ouvrir pour lire et signer.");
-        }).catch(function () { toast("Impossible de copier le lien.", true); });
+          toast(L("Lien copié : votre client peut l'ouvrir pour lire et signer.", "Link copied: your client can open it to read and sign.", "Link gekopieerd: je klant kan hem openen om te lezen en te ondertekenen."));
+        }).catch(function () { toast(L("Impossible de copier le lien.", "Couldn't copy the link.", "De link kopiëren lukt niet."), true); });
       });
     });
     el.view.querySelectorAll("[data-ct-cancel]").forEach(function (b) {
       b.addEventListener("click", function () {
-        confirmAction("Retirer ce devis ? Le lien envoyé au client n'en permettra plus la signature.", async function () {
-          var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-cancel")) + "/cancel", {}, "Devis retiré.");
+        confirmAction(L("Retirer ce devis ? Le lien envoyé au client n'en permettra plus la signature.", "Withdraw this quote? The link sent to the client will no longer allow it to be signed.", "Deze offerte intrekken? Via de link die de klant kreeg, kan ze dan niet meer ondertekend worden."), async function () {
+          var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-cancel")) + "/cancel", {}, L("Devis retiré.", "Quote withdrawn.", "Offerte ingetrokken."));
           if (result) paintContracts(result);
         });
       });
     });
     el.view.querySelectorAll("[data-ct-delete]").forEach(function (b) {
       b.addEventListener("click", function () {
-        confirmAction("Supprimer définitivement ce devis ?", async function () {
-          var result = await contractsCall("DELETE", "/" + encodeURIComponent(b.getAttribute("data-ct-delete")), null, "Devis supprimé.");
+        confirmAction(L("Supprimer définitivement ce devis ?", "Delete this quote permanently?", "Deze offerte definitief verwijderen?"), async function () {
+          var result = await contractsCall("DELETE", "/" + encodeURIComponent(b.getAttribute("data-ct-delete")), null, L("Devis supprimé.", "Quote deleted.", "Offerte verwijderd."));
           if (result) paintContracts(result);
         });
       });
@@ -10814,7 +10922,7 @@
     if (termsForm) {
       termsForm.addEventListener("submit", async function (e) {
         e.preventDefault();
-        var result = await contractsCall("POST", "/terms", { terms: termsForm.elements.terms.value }, "Conditions enregistrées : elles seront reprises dans vos prochains devis.");
+        var result = await contractsCall("POST", "/terms", { terms: termsForm.elements.terms.value }, L("Conditions enregistrées : elles seront reprises dans vos prochains devis.", "Terms saved: they will be used in your next quotes.", "Voorwaarden opgeslagen: ze worden overgenomen in je volgende offertes."));
         if (result) { paintContracts(result); document.getElementById("ad-ct-terms-box").open = true; }
       });
       on("ad-ct-terms-reset", function () { termsForm.elements.terms.value = data.defaultTerms; });
@@ -10833,6 +10941,19 @@
     { name: "Mini-séance", depositPercent: 100, clause: "Mini-séance\nLes mini-séances se suivent à horaires fixes : un retard réduit la durée de la séance sans la prolonger. Le prix est réglé à la réservation. Un report n'est possible que vers une autre date de mini-séances, selon les places disponibles." },
   ];
 
+  // Nom d'un exemple dans la langue de l'écran (son article reste en
+  // français : c'est un texte juridique destiné aux clients).
+  var CONTRACT_STARTER_NAMES = {
+    "Séance grossesse": ["Maternity session", "Zwangerschapsshoot"],
+    "Séance naissance": ["Newborn session", "Newbornshoot"],
+    "Mariage": ["Wedding", "Huwelijk"],
+    "Mini-séance": ["Mini session", "Minishoot"],
+  };
+  function starterName(st) {
+    var t = CONTRACT_STARTER_NAMES[st.name];
+    return t ? L(st.name, t[0], t[1]) : st.name;
+  }
+
   function starterTerms(base, clause) {
     // Numéro suivant le dernier article des conditions de base.
     var nums = (String(base).match(/^\s*(\d+)\./gm) || []).map(function (m) { return parseInt(m, 10); });
@@ -10845,15 +10966,17 @@
     var editing = Boolean(t && t.id);
     t = t || { name: "", depositPercent: 0, terms: data.terms };
     return '<form id="ad-ctt-form" class="ad-flow-panel" novalidate>' +
-      '<div class="ad-bk-book-head"><h4>' + (editing ? "Modifier « " + esc(t.name) + " »" : "Nouveau modèle de contrat") + "</h4>" +
-      '<p class="ad-hint">Choisissez-le au moment d\'envoyer un contrat, ou attachez-le à une formule de séance (onglet Réservations) : il sera proposé d\'office.</p></div>' +
+      '<div class="ad-bk-book-head"><h4>' + (editing ? L("Modifier « " + esc(t.name) + " »", "Edit “" + esc(t.name) + "”", "‘" + esc(t.name) + "’ bewerken") : L("Nouveau modèle de contrat", "New contract template", "Nieuw contractsjabloon")) + "</h4>" +
+      '<p class="ad-hint">' + L("Choisissez-le au moment d'envoyer un contrat, ou attachez-le à une formule de séance (onglet Réservations) : il sera proposé d'office.",
+        "Pick it when you send a contract, or attach it to a session package (Bookings tab): it will be suggested automatically.",
+        "Kies het wanneer je een contract verstuurt, of koppel het aan een shootformule (tabblad Boekingen): dan wordt het automatisch voorgesteld.") + "</p></div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Nom du modèle</span><input name="name" maxlength="80" required placeholder="ex. Séance naissance" value="' + esc(t.name) + '" /></label>' +
-      '<label class="ad-field"><span>Acompte suggéré <em>(% du prix, 0 = aucun)</em></span><input name="depositPercent" inputmode="numeric" maxlength="3" placeholder="30" value="' + esc(t.depositPercent ? String(t.depositPercent) : "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Nom du modèle", "Template name", "Naam van het sjabloon") + '</span><input name="name" maxlength="80" required placeholder="' + esc(L("ex. Séance naissance", "e.g. Newborn session", "bv. Newbornshoot")) + '" value="' + esc(t.name) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Acompte suggéré", "Suggested deposit", "Voorgesteld voorschot") + " <em>" + L("(% du prix, 0 = aucun)", "(% of the price, 0 = none)", "(% van de prijs, 0 = geen)") + '</em></span><input name="depositPercent" inputmode="numeric" maxlength="3" placeholder="30" value="' + esc(t.depositPercent ? String(t.depositPercent) : "") + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Conditions du contrat</span><textarea name="terms" rows="14" maxlength="20000">' + esc(t.terms) + "</textarea></label>" +
-      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (editing ? "Enregistrer le modèle" : "Créer le modèle") + "</button>" +
-      '<button type="button" class="ad-btn ad-btn-ghost" id="ad-ctt-cancel">Annuler</button></div></form>';
+      '<label class="ad-field"><span>' + L("Conditions du contrat", "Contract terms", "Contractvoorwaarden") + '</span><textarea name="terms" rows="14" maxlength="20000">' + esc(t.terms) + "</textarea></label>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (editing ? L("Enregistrer le modèle", "Save the template", "Sjabloon opslaan") : L("Créer le modèle", "Create the template", "Sjabloon aanmaken")) + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-ghost" id="ad-ctt-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
   }
 
   function contractTemplatesHtml(data) {
@@ -10861,23 +10984,26 @@
     var editing = contractsState.templateEditing;
     var used = {};
     list.forEach(function (t) { used[t.name.toLowerCase()] = true; });
-    var starters = CONTRACT_STARTERS.filter(function (st) { return !used[st.name.toLowerCase()]; });
-    return '<section id="ad-ctt"><div class="ad-section-header"><h3>Modèles de contrat</h3>' +
-      (editing ? "" : '<button type="button" class="ad-btn ad-btn-small" id="ad-ctt-new">+ Nouveau modèle</button>') + "</div>" +
-      '<p class="ad-hint">Un contrat prêt pour chaque type de séance : ses conditions et son acompte. Au moment d\'envoyer, il suffit de le choisir.</p>' +
+    var starters = CONTRACT_STARTERS.filter(function (st) { return !used[st.name.toLowerCase()] && !used[starterName(st).toLowerCase()]; });
+    return '<section id="ad-ctt"><div class="ad-section-header"><h3>' + L("Modèles de contrat", "Contract templates", "Contractsjablonen") + "</h3>" +
+      (editing ? "" : '<button type="button" class="ad-btn ad-btn-small" id="ad-ctt-new">' + L("+ Nouveau modèle", "+ New template", "+ Nieuw sjabloon") + "</button>") + "</div>" +
+      '<p class="ad-hint">' + L("Un contrat prêt pour chaque type de séance : ses conditions et son acompte. Au moment d'envoyer, il suffit de le choisir.",
+        "A ready-made contract for each type of session: its terms and its deposit. When sending, just pick it.",
+        "Een kant-en-klaar contract voor elk soort shoot, met de voorwaarden en het voorschot. Bij het versturen kies je het gewoon.") + "</p>" +
       (list.length
         ? '<ul class="ad-ctt-list">' + list.map(function (t) {
             return '<li class="ad-ctt-item"><span class="ad-ctt-name">' + esc(t.name) + "</span>" +
-              '<span class="ad-acc-sub">' + (t.depositPercent ? "Acompte suggéré : " + t.depositPercent + " %" : "Sans acompte") + "</span>" +
-              '<span class="ad-ctt-actions"><button type="button" class="ad-btn ad-btn-small" data-ctt-edit="' + esc(t.id) + '">Modifier</button>' +
-              '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-ctt-delete="' + esc(t.id) + '">Supprimer</button></span></li>';
+              '<span class="ad-acc-sub">' + (t.depositPercent ? L("Acompte suggéré : " + t.depositPercent + " %", "Suggested deposit: " + t.depositPercent + "%", "Voorgesteld voorschot: " + t.depositPercent + "%") : L("Sans acompte", "No deposit", "Zonder voorschot")) + "</span>" +
+              '<span class="ad-ctt-actions"><button type="button" class="ad-btn ad-btn-small" data-ctt-edit="' + esc(t.id) + '">' + L("Modifier", "Edit", "Bewerken") + "</button>" +
+              '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-ctt-delete="' + esc(t.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button></span></li>";
           }).join("") + "</ul>"
         : "") +
       (!editing && starters.length
-        ? '<div class="ad-ctt-starters"><span class="ad-hint">' + (list.length ? "Ajouter un exemple :" : "Partir d'un exemple, à adapter :") + "</span>" +
+        ? '<div class="ad-ctt-starters"><span class="ad-hint">' + (list.length ? L("Ajouter un exemple :", "Add an example:", "Een voorbeeld toevoegen:") : L("Partir d'un exemple, à adapter :", "Start from an example and adapt it:", "Vertrek van een voorbeeld en pas het aan:")) + "</span>" +
           starters.map(function (st) {
-            return '<button type="button" class="ad-chip-btn" data-ctt-starter="' + esc(st.name) + '">' + esc(st.name) + "</button>";
-          }).join("") + "</div>"
+            return '<button type="button" class="ad-chip-btn" data-ctt-starter="' + esc(st.name) + '">' + esc(starterName(st)) + "</button>";
+          }).join("") +
+          (LANG !== "fr" ? '<span class="ad-hint">' + L("", "The examples' contract text is in French.", "De contracttekst van de voorbeelden is in het Frans.") + "</span>" : "") + "</div>"
         : "") +
       (editing ? contractTemplateFormHtml(data, editing === "new" ? null : editing) : "") +
       "</section>";
@@ -10896,7 +11022,7 @@
     el.view.querySelectorAll("[data-ctt-starter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var st = CONTRACT_STARTERS.filter(function (x) { return x.name === btn.getAttribute("data-ctt-starter"); })[0];
-        openForm({ name: st.name, depositPercent: st.depositPercent, terms: starterTerms(data.terms, st.clause) });
+        openForm({ name: starterName(st), depositPercent: st.depositPercent, terms: starterTerms(data.terms, st.clause) });
       });
     });
     el.view.querySelectorAll("[data-ctt-edit]").forEach(function (btn) {
@@ -10907,8 +11033,10 @@
     el.view.querySelectorAll("[data-ctt-delete]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var t = (data.templates || []).filter(function (x) { return x.id === btn.getAttribute("data-ctt-delete"); })[0];
-        confirmAction("Supprimer le modèle « " + t.name + " » ? Les contrats déjà envoyés gardent leur texte ; les formules qui le proposaient reprennent vos conditions par défaut.", async function () {
-          var result = await contractsCall("DELETE", "/templates/" + encodeURIComponent(t.id), null, "Modèle supprimé.");
+        confirmAction(L("Supprimer le modèle « " + t.name + " » ? Les contrats déjà envoyés gardent leur texte ; les formules qui le proposaient reprennent vos conditions par défaut.",
+          "Delete the template “" + t.name + "”? Contracts already sent keep their text; packages that suggested it go back to your default terms.",
+          "Het sjabloon ‘" + t.name + "’ verwijderen? Contracten die al verstuurd zijn, houden hun tekst; formules die het voorstelden, krijgen weer je standaardvoorwaarden."), async function () {
+          var result = await contractsCall("DELETE", "/templates/" + encodeURIComponent(t.id), null, L("Modèle supprimé.", "Template deleted.", "Sjabloon verwijderd."));
           if (result) paintContracts(result);
         });
       });
@@ -10918,12 +11046,13 @@
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         var percent = String(form.elements.depositPercent.value || "").replace(/[%\s]/g, "");
-        if (percent && !/^\d{1,3}$/.test(percent)) { toast("Acompte suggéré : un nombre entre 0 et 100.", true); return; }
+        if (percent && !/^\d{1,3}$/.test(percent)) { toast(L("Acompte suggéré : un nombre entre 0 et 100.", "Suggested deposit: a number between 0 and 100.", "Voorgesteld voorschot: een getal tussen 0 en 100."), true); return; }
         var editing = contractsState.templateEditing;
         var id = editing && editing.id;
         var result = await contractsCall("POST", "/templates" + (id ? "/" + encodeURIComponent(id) : ""), {
           name: form.elements.name.value, terms: form.elements.terms.value, depositPercent: Number(percent || 0),
-        }, id ? "Modèle enregistré." : "Modèle créé : choisissez-le en envoyant un contrat, ou attachez-le à une formule.");
+        }, id ? L("Modèle enregistré.", "Template saved.", "Sjabloon opgeslagen.") : L("Modèle créé : choisissez-le en envoyant un contrat, ou attachez-le à une formule.",
+          "Template created: pick it when sending a contract, or attach it to a package.", "Sjabloon aangemaakt: kies het bij het versturen van een contract, of koppel het aan een formule."));
         if (result) { contractsState.templateEditing = null; paintContracts(result); }
       });
     }
@@ -10931,7 +11060,9 @@
 
   // Liste de choix d'un modèle (éditeur de devis, formule, envoi depuis une séance).
   function contractTemplateOptions(templates, selected, defaultLabel) {
-    return '<option value="">' + esc(defaultLabel || "Conditions par défaut") + "</option>" +
+    // Libellé par défaut traduit, y compris quand un autre écran le passe en français.
+    if (!defaultLabel || defaultLabel === "Conditions par défaut") defaultLabel = L("Conditions par défaut", "Default terms", "Standaardvoorwaarden");
+    return '<option value="">' + esc(defaultLabel) + "</option>" +
       (templates || []).map(function (t) {
         return '<option value="' + esc(t.id) + '"' + (t.id === selected ? " selected" : "") + ">" + esc(t.name) + "</option>";
       }).join("");
@@ -10940,19 +11071,101 @@
   /* ---------- Clients : fiches, dates à retenir, relances ---------- */
 
   // filter : all | upcoming | dates | prospects ; tag : filtre par tag (vide : aucun).
+  // Messages du Worker (clients.js), en anglais et néerlandais.
+  Object.assign(SERVER_EN, {
+    "Client introuvable": "Client not found",
+    "Tags illisibles": "Unreadable tags",
+    "Ce client a déjà une fiche": "This client already has a record",
+    "5 000 fiches au maximum": "5,000 records maximum",
+    "Fiche inconnue": "Unknown record",
+    "Choisissez l'occasion": "Choose the occasion",
+    "Indiquez la date de la séance": "Enter the session date",
+    "Indiquez le prénom": "Enter the first name",
+    "Donnez un nom à cette date": "Give this date a name",
+    "Âge à la séance invalide": "Invalid age at the session",
+    "Date invalide": "Invalid date",
+    "Cette date est dans le futur : indiquez la date de naissance ou de mariage": "This date is in the future: enter the date of birth or the wedding date",
+    "Choisissez au moins une étape à proposer": "Choose at least one milestone to offer",
+    "Toutes ces étapes sont déjà passées : cochez « chaque anniversaire »": "All these milestones have already passed: tick “Every birthday”",
+    "20 temps forts au maximum": "20 studio dates maximum",
+    "20 dates au maximum par client": "20 dates maximum per client",
+    "Date introuvable": "Date not found",
+  });
+  Object.assign(NL, {
+    "Client not found": "Klant niet gevonden",
+    "Unreadable tags": "Onleesbare tags",
+    "This client already has a record": "Deze klant heeft al een fiche",
+    "5,000 records maximum": "Maximaal 5.000 fiches",
+    "Unknown record": "Onbekende fiche",
+    "Choose the occasion": "Kies de gelegenheid",
+    "Enter the session date": "Vul de datum van de shoot in",
+    "Enter the first name": "Vul de voornaam in",
+    "Give this date a name": "Geef deze datum een naam",
+    "Invalid age at the session": "Ongeldige leeftijd bij de shoot",
+    "Invalid date": "Ongeldige datum",
+    "This date is in the future: enter the date of birth or the wedding date": "Deze datum ligt in de toekomst: vul de geboortedatum of de huwelijksdatum in",
+    "Choose at least one milestone to offer": "Kies minstens één mijlpaal om voor te stellen",
+    "All these milestones have already passed: tick “Every birthday”": "Al deze mijlpalen zijn al voorbij: vink ‘Elke verjaardag’ aan",
+    "20 studio dates maximum": "Maximaal 20 studiodatums",
+    "20 dates maximum per client": "Maximaal 20 datums per klant",
+    "Date not found": "Datum niet gevonden",
+  });
+
   var clientsState = { data: null, query: "", filter: "all", tag: "", creating: false, detailTab: "overview", detailKey: "" };
+  // [clé, type, libellé du nom] en français, puis anglais, puis néerlandais.
   var CL_DATE_KINDS = [
-    ["baby", "Suivi bébé (3 mois, 1 an…)", "Prénom"],
-    ["birthday", "Naissance d'un enfant", "Prénom"],
-    ["season", "Séance de saison (Noël…)", "Occasion"],
-    ["wedding", "Mariage", "Prénoms du couple"],
-    ["other", "Autre date", "Nom de la date"],
+    ["baby", "Suivi bébé (3 mois, 1 an…)", "Prénom", "Baby milestones (3 months, 1 year…)", "First name", "Babymijlpalen (3 maanden, 1 jaar…)", "Voornaam"],
+    ["birthday", "Naissance d'un enfant", "Prénom", "A child's birthday", "First name", "Verjaardag van een kind", "Voornaam"],
+    ["season", "Séance de saison (Noël…)", "Occasion", "Seasonal session (Christmas…)", "Occasion", "Seizoensshoot (Kerstmis…)", "Gelegenheid"],
+    ["wedding", "Mariage", "Prénoms du couple", "Wedding", "The couple's first names", "Huwelijk", "Voornamen van het koppel"],
+    ["other", "Autre date", "Nom de la date", "Other date", "Name of the date", "Andere datum", "Naam van de datum"],
   ];
-  // Mêmes listes que le Worker (clients.js).
-  var CL_SEASONS = [["noel", "Noël"], ["valentin", "Saint-Valentin"], ["paques", "Pâques"], ["meres", "Fête des mères"], ["peres", "Fête des pères"], ["rentree", "Rentrée"], ["halloween", "Halloween"]];
-  var CL_STEPS = [["3", "3 mois"], ["6", "6 mois"], ["9", "9 mois"], ["12", "1 an"], ["18", "18 mois"], ["y", "Chaque anniversaire"]];
-  var CL_LEADS = [[14, "2 semaines avant"], [21, "3 semaines avant"], [30, "1 mois avant"], [42, "6 semaines avant"], [60, "2 mois avant"]];
+  function clKindLabel(k) { return L(k[1], k[3], k[5]); }
+  function clKindName(k) { return L(k[2], k[4], k[6]); }
+  // Mêmes listes que le Worker (clients.js) ; libellés anglais et néerlandais ensuite.
+  var CL_SEASONS = [
+    ["noel", "Noël", "Christmas", "Kerstmis"], ["valentin", "Saint-Valentin", "Valentine's Day", "Valentijnsdag"], ["paques", "Pâques", "Easter", "Pasen"],
+    ["meres", "Fête des mères", "Mother's Day", "Moederdag"], ["peres", "Fête des pères", "Father's Day", "Vaderdag"],
+    ["rentree", "Rentrée", "Back-to-school", "Terug naar school"], ["halloween", "Halloween", "Halloween", "Halloween"],
+  ];
+  var CL_STEPS = [
+    ["3", "3 mois", "3 months", "3 maanden"], ["6", "6 mois", "6 months", "6 maanden"], ["9", "9 mois", "9 months", "9 maanden"],
+    ["12", "1 an", "1 year", "1 jaar"], ["18", "18 mois", "18 months", "18 maanden"], ["y", "Chaque anniversaire", "Every birthday", "Elke verjaardag"],
+  ];
+  var CL_LEADS = [
+    [14, "2 semaines avant", "2 weeks before", "2 weken vooraf"], [21, "3 semaines avant", "3 weeks before", "3 weken vooraf"],
+    [30, "1 mois avant", "1 month before", "1 maand vooraf"], [42, "6 semaines avant", "6 weeks before", "6 weken vooraf"],
+    [60, "2 mois avant", "2 months before", "2 maanden vooraf"],
+  ];
+  // Libellé d'une ligne [clé, français, anglais, néerlandais] dans la langue en cours.
+  function clText(row) { return L(row[1], row[2], row[3]); }
   var CL_LEAD_DEFAULT = { baby: 30, birthday: 30, season: 42, wedding: 30, other: 21 };
+
+  // « 6 mois », « 2 ans » : âge d'une étape ou d'une option.
+  function clMonths(n) {
+    if (n % 12 === 0) {
+      var y = n / 12;
+      return L(y + (y > 1 ? " ans" : " an"), y + (y > 1 ? " years" : " year"), y + " jaar");
+    }
+    return L(n + " mois", n + (n > 1 ? " months" : " month"), n + (n > 1 ? " maanden" : " maand"));
+  }
+
+  // Titre d'une date à retenir (rédigé en français par le Worker) : recomposé
+  // dans la langue de l'écran, comme dans le Planning.
+  function clEventTitle(d, studio) {
+    if (LANG === "fr" || !d.next) return d.next ? d.next.title : d.label;
+    return plReminderTitle({ title: d.next.title, label: d.label, kind: d.kind, months: d.next.months, years: d.next.years, type: studio ? "season" : "reminder" });
+  }
+
+  // Titres composés par le Worker en français (« Facture F-12 · Album »,
+  // « Tirages · Galerie ») : le début est traduit.
+  function clServerTitle(title) {
+    if (LANG === "fr") return title;
+    return String(title || "")
+      .replace(/^Facture(?= |$)/, L("Facture", "Invoice", "Factuur"))
+      .replace(/^Tirages(?= · |$)/, L("Tirages", "Prints", "Afdrukken"))
+      .replace(/^Suppléments(?= · |$)/, L("Suppléments", "Extras", "Extra foto's"));
+  }
 
   function clToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" }); }
   function clIsoOf(ts) { return new Date(ts * 1000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" }); }
@@ -10973,10 +11186,10 @@
   }
   function clFullDay(iso, withWeekday) {
     var sameYear = iso.slice(0, 4) === clToday().slice(0, 4);
-    return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-BE", { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", year: sameYear ? undefined : "numeric", timeZone: "Europe/Brussels" });
+    return new Date(iso + "T12:00:00Z").toLocaleDateString(locale(), { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", year: sameYear ? undefined : "numeric", timeZone: "Europe/Brussels" });
   }
   function clMonthYear(iso) {
-    return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-BE", { month: "long", year: "numeric", timeZone: "Europe/Brussels" });
+    return new Date(iso + "T12:00:00Z").toLocaleDateString(locale(), { month: "long", year: "numeric", timeZone: "Europe/Brussels" });
   }
   // Étapes d'un bébé encore à venir (même calcul que le Worker).
   function clBabySteps(birth, plan, today) {
@@ -10984,22 +11197,22 @@
     CL_STEPS.forEach(function (st) {
       if (st[0] === "y" || plan.indexOf(st[0]) === -1) return;
       var date = clAddMonths(birth, Number(st[0]));
-      if (date >= today) out.push({ date: date, label: st[1], key: st[0] });
+      if (date >= today) out.push({ date: date, label: clText(st), key: st[0] });
     });
     if (plan.indexOf("y") !== -1) {
       for (var y = 2; y <= 18; y++) {
         var date = clAddMonths(birth, 12 * y);
-        if (date >= today) out.push({ date: date, label: y + " ans", key: "y" });
+        if (date >= today) out.push({ date: date, label: clMonths(12 * y), key: "y" });
       }
     }
     return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   }
   function clLeadOptions(selected) {
-    return CL_LEADS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === selected ? " selected" : "") + ">" + esc(l[1]) + "</option>"; }).join("");
+    return CL_LEADS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === selected ? " selected" : "") + ">" + esc(clText(l)) + "</option>"; }).join("");
   }
   function clSeasonName(key) {
     var found = CL_SEASONS.filter(function (x) { return x[0] === key; })[0];
-    return found ? found[1] : key;
+    return found ? clText(found) : key;
   }
 
   function clHref(email) { return "#/clients/" + encodeURIComponent(email); }
@@ -11021,20 +11234,22 @@
     if (!ts) return "—";
     var days = Math.floor((Date.now() / 1000 - ts) / 86400);
     if (days < 0) return clIn(-days);
-    if (days === 0) return "aujourd'hui";
-    if (days === 1) return "hier";
-    if (days < 30) return "il y a " + days + " jours";
+    if (days === 0) return L("aujourd'hui", "today", "vandaag");
+    if (days === 1) return L("hier", "yesterday", "gisteren");
+    if (days < 30) return L("il y a " + days + " jours", days + " days ago", days + " dagen geleden");
     var months = Math.round(days / 30.4);
-    if (months < 12) return "il y a " + months + " mois";
+    if (months < 12) return L("il y a " + months + " mois", months + (months > 1 ? " months" : " month") + " ago", months + (months > 1 ? " maanden" : " maand") + " geleden");
     var years = Math.floor(days / 365);
     var rest = Math.round((days - years * 365) / 30.4);
-    return "il y a " + years + " an" + (years > 1 ? "s" : "") + (rest >= 2 ? " et " + rest + " mois" : "");
+    return L("il y a " + years + " an" + (years > 1 ? "s" : "") + (rest >= 2 ? " et " + rest + " mois" : ""),
+      years + (years > 1 ? " years" : " year") + (rest >= 2 ? " and " + rest + " months" : "") + " ago",
+      years + " jaar" + (rest >= 2 ? " en " + rest + " maanden" : "") + " geleden");
   }
   function clIn(days) {
-    return days === 0 ? "aujourd'hui" : days === 1 ? "demain" : "dans " + days + " jours";
+    return days === 0 ? L("aujourd'hui", "today", "vandaag") : days === 1 ? L("demain", "tomorrow", "morgen") : L("dans " + days + " jours", "in " + days + " days", "over " + days + " dagen");
   }
   function clDay(isoDate, withWeekday) {
-    return new Date(isoDate + "T12:00:00Z").toLocaleDateString("fr-BE", { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", timeZone: "Europe/Brussels" });
+    return new Date(isoDate + "T12:00:00Z").toLocaleDateString(locale(), { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", timeZone: "Europe/Brussels" });
   }
   function clWhenChip(next, lead) {
     var soon = next.daysUntil <= (lead || 21);
@@ -11043,34 +11258,37 @@
 
   function clRemindRowHtml(item) {
     return '<li class="ad-cl-remind">' + clAvatar(item.name) +
-      '<div class="ad-cl-remind-main"><strong>' + esc(item.next.title) + "</strong>" +
+      '<div class="ad-cl-remind-main"><strong>' + esc(clEventTitle(item, false)) + "</strong>" +
       '<span class="ad-hint">' + clLink(item.name, item.email) + " · " + esc(clDay(item.next.date, true)) + "</span></div>" +
       clWhenChip(item.next, item.lead) +
-      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">Proposer une séance</button>' +
-      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="Ouvrir le message dans votre messagerie">Ma messagerie</a></div></li>';
+      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">' + L("Proposer une séance", "Suggest a session", "Een shoot voorstellen") + "</button>" +
+      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="' + esc(L("Ouvrir le message dans votre messagerie", "Open the message in your email app", "Het bericht openen in je mailprogramma")) + '">' + L("Ma messagerie", "My email app", "Mijn mailprogramma") + "</a></div></li>";
   }
   // Temps fort du studio arrivé dans sa période de rappel : à proposer à tous.
   var CL_SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/></svg>';
   function clSeasonRemindHtml(item) {
     var n = item.recipients;
     return '<li class="ad-cl-remind ad-cl-remind-season" data-cl-season="' + esc(item.id) + '"><span class="ad-cl-avatar ad-cl-avatar-season" aria-hidden="true">' + CL_SPARK + "</span>" +
-      '<div class="ad-cl-remind-main"><strong>' + esc(item.next.title) + " le " + esc(clFullDay(item.next.date, true)) + "</strong>" +
-      '<span class="ad-hint">Temps fort du studio · à proposer à ' + (n === 1 ? "votre client" : "vos " + n + " clients") + "</span></div>" +
+      '<div class="ad-cl-remind-main"><strong>' + esc(clEventTitle(item, true)) + L(" le ", " on ", " op ") + esc(clFullDay(item.next.date, true)) + "</strong>" +
+      '<span class="ad-hint">' + L("Temps fort du studio · à proposer à " + (n === 1 ? "votre client" : "vos " + n + " clients"),
+        "Studio date · to offer to " + (n === 1 ? "your client" : "your " + n + " clients"),
+        "Studiodatum · voor te stellen aan " + (n === 1 ? "je klant" : "je " + n + " klanten")) + "</span></div>" +
       clWhenChip(item.next, item.lead) +
       '<div class="ad-cl-remind-actions">' +
-      (CL_SEASON_TEMPLATE[item.label] ? '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-cl-campaign="' + esc(CL_SEASON_TEMPLATE[item.label]) + '">En faire une campagne</button>' : "") +
-      (n && n <= 60 ? '<a class="ad-btn ad-btn-small" href="' + esc(item.mailto) + '">Écrire à tous</a>' : "") +
-      '<button type="button" class="ad-btn ad-btn-small" data-cl-copy-emails>Copier les ' + n + " adresse" + (n > 1 ? "s" : "") + "</button></div></li>";
+      (CL_SEASON_TEMPLATE[item.label] ? '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-cl-campaign="' + esc(CL_SEASON_TEMPLATE[item.label]) + '">' + L("En faire une campagne", "Turn it into a campaign", "Er een campagne van maken") + "</button>" : "") +
+      (n && n <= 60 ? '<a class="ad-btn ad-btn-small" href="' + esc(item.mailto) + '">' + L("Écrire à tous", "Email everyone", "Iedereen mailen") + "</a>" : "") +
+      '<button type="button" class="ad-btn ad-btn-small" data-cl-copy-emails>' + L("Copier les " + n + " adresse" + (n > 1 ? "s" : ""),
+        n === 1 ? "Copy the address" : "Copy the " + n + " addresses", n === 1 ? "Het adres kopiëren" : "De " + n + " adressen kopiëren") + "</button></div></li>";
   }
   // Temps fort du studio → modèle de campagne correspondant (Relances).
   var CL_SEASON_TEMPLATE = { noel: "noel", valentin: "valentin", meres: "fete_meres", rentree: "rentree" };
   function clDormantRowHtml(item) {
     return '<li class="ad-cl-remind">' + clAvatar(item.name) +
       '<div class="ad-cl-remind-main"><strong>' + clLink(item.name, item.email) + "</strong>" +
-      '<span class="ad-hint">Dernière séance ' + esc(clAgo(item.lastSessionAt)) + "</span></div>" +
-      '<span class="ad-cl-when">À recontacter</span>' +
-      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">Envoyer</button>' +
-      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="Ouvrir le message dans votre messagerie">Écrire</a></div></li>';
+      '<span class="ad-hint">' + L("Dernière séance ", "Last session ", "Laatste shoot ") + esc(clAgo(item.lastSessionAt)) + "</span></div>" +
+      '<span class="ad-cl-when">' + L("À recontacter", "Time to reconnect", "Opnieuw contacteren") + "</span>" +
+      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">' + L("Envoyer", "Send", "Versturen") + "</button>" +
+      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="' + esc(L("Ouvrir le message dans votre messagerie", "Open the message in your email app", "Het bericht openen in je mailprogramma")) + '">' + L("Écrire", "Write", "Schrijven") + "</a></div></li>";
   }
 
   // Boutons « Envoyer » des listes de relances : message direct, déjà rédigé.
@@ -11120,29 +11338,29 @@
   }
 
   function clRowsHtml(list) {
-    if (!list.length) return '<tr><td colspan="5" class="ad-cl-none">Aucun client ne correspond à cette recherche.</td></tr>';
+    if (!list.length) return '<tr><td colspan="5" class="ad-cl-none">' + L("Aucun client ne correspond à cette recherche.", "No client matches this search.", "Geen enkele klant past bij deze zoekopdracht.") + "</td></tr>";
     return list.map(function (c) {
       return '<tr class="ad-cl-row" tabindex="0" data-cl-email="' + esc(c.key || c.email) + '">' +
         '<td><div class="ad-cl-who">' + clAvatar(c.name) + '<div><span class="ad-acc-name">' + esc(c.name) +
-        (c.prospect ? ' <span class="ad-badge ad-badge-soon">Prospect</span>' : "") + "</span>" +
-        '<span class="ad-acc-sub">' + (c.email ? esc(c.email) : "Sans adresse e-mail") + "</span>" + (c.tags && c.tags.length ? '<span class="ad-cl-tags">' + clTagsHtml(c.tags) + "</span>" : "") + "</div></div></td>" +
+        (c.prospect ? ' <span class="ad-badge ad-badge-soon">' + L("Prospect", "Prospect", "Prospect") + "</span>" : "") + "</span>" +
+        '<span class="ad-acc-sub">' + (c.email ? esc(c.email) : L("Sans adresse e-mail", "No email address", "Zonder e-mailadres")) + "</span>" + (c.tags && c.tags.length ? '<span class="ad-cl-tags">' + clTagsHtml(c.tags) + "</span>" : "") + "</div></div></td>" +
         '<td class="ad-num">' + (c.sessions || "—") + "</td>" +
         '<td class="ad-num">' + (c.paidCents ? formatEuros(c.paidCents) : "—") +
-        (c.dueCents ? '<span class="ad-cl-due-mini">' + esc(formatEuros(c.dueCents)) + " à régler</span>" : "") + "</td>" +
-        "<td>" + esc(c.upcomingSessionAt ? "Séance " + clAgo(c.upcomingSessionAt).replace("dans", "dans") : clAgo(c.lastAt)) + "</td>" +
-        "<td>" + (c.nextDate ? '<span class="ad-cl-date">' + esc(c.nextDate.next.title) + "</span> " + clWhenChip(c.nextDate.next) : '<span class="ad-hint">—</span>') + "</td></tr>";
+        (c.dueCents ? '<span class="ad-cl-due-mini">' + esc(formatEuros(c.dueCents)) + L(" à régler", " to pay", " te betalen") + "</span>" : "") + "</td>" +
+        "<td>" + esc(c.upcomingSessionAt ? L("Séance ", "Session ", "Shoot ") + clAgo(c.upcomingSessionAt) : clAgo(c.lastAt)) + "</td>" +
+        "<td>" + (c.nextDate ? '<span class="ad-cl-date">' + esc(clEventTitle(c.nextDate, false)) + "</span> " + clWhenChip(c.nextDate.next) : '<span class="ad-hint">—</span>') + "</td></tr>";
     }).join("");
   }
 
   async function renderClients(skipHash) {
     if (!skipHash && location.hash !== "#/clients") history.pushState(null, "", "#/clients");
     setActiveTab("clients");
-    if (!clientsState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!clientsState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/clients");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Clients indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Clients indisponibles", "Clients unavailable", "Klanten niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/clients") return;
@@ -11165,7 +11383,7 @@
       tab.appendChild(badge);
     }
     badge.textContent = String(due);
-    badge.setAttribute("aria-label", due + " client" + (due > 1 ? "s" : "") + " à relancer");
+    badge.setAttribute("aria-label", L(due + " client" + (due > 1 ? "s" : "") + " à relancer", due + (due > 1 ? " clients" : " client") + " to follow up", due + (due > 1 ? " klanten" : " klant") + " op te volgen"));
   }
 
   function paintClients() {
@@ -11175,42 +11393,52 @@
     var seasonsDue = (data.seasons || []).filter(function (x) { return x.remind && x.next && x.next.daysUntil <= Math.max(45, x.lead) && data.emails.length; });
     var remindCount = seasonsDue.length + data.upcoming.length + data.dormant.length;
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Clients</h2>' +
-      '<p class="ad-hint">Tous ceux qui vous ont confié une séance, réunis par adresse e-mail : galeries, réservations, contrats, factures, bons cadeaux et paiements — et vos prospects, les demandes reçues par votre portfolio. Ajoutez vos notes et les dates à retenir, Holypixx vous prévient au bon moment.</p></div>' +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-new">+ Nouveau client</button></header>' +
+      '<header class="ad-detail-header"><div><h2>' + L("Clients", "Clients", "Klanten") + "</h2>" +
+      '<p class="ad-hint">' + L("Tous ceux qui vous ont confié une séance, réunis par adresse e-mail : galeries, réservations, contrats, factures, bons cadeaux et paiements — et vos prospects, les demandes reçues par votre portfolio. Ajoutez vos notes et les dates à retenir, Holypixx vous prévient au bon moment.",
+        "Everyone who has trusted you with a session, grouped by email address: galleries, bookings, contracts, invoices, gift vouchers and payments — plus your prospects, the enquiries received through your portfolio. Add your notes and the dates to remember: Holypixx reminds you at the right time.",
+        "Iedereen die je een shoot toevertrouwde, gegroepeerd per e-mailadres: galerijen, boekingen, contracten, facturen, cadeaubonnen en betalingen — en je prospects, de aanvragen via je portfolio. Voeg je notities en de datums om te onthouden toe: Holypixx laat het je op het juiste moment weten.") + "</p></div>" +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-new">' + L("+ Nouveau client", "+ New client", "+ Nieuwe klant") + "</button></header>" +
       (clientsState.creating
-        ? '<section id="ad-cl-create"><div class="ad-section-header"><h3>Nouveau client</h3></div>' +
+        ? '<section id="ad-cl-create"><div class="ad-section-header"><h3>' + L("Nouveau client", "New client", "Nieuwe klant") + "</h3></div>" +
           '<form id="ad-cl-create-form" class="ad-cl-create" novalidate>' +
-          '<label class="ad-field"><span>Nom</span><input name="name" maxlength="120" required placeholder="ex. Camille Dubois" autocomplete="off" /></label>' +
-          '<label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" required placeholder="camille@exemple.be" autocomplete="off" /></label>' +
-          '<label class="ad-field"><span>Téléphone <em>(facultatif)</em></span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
-          '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">Créer la fiche</button><button type="button" class="ad-btn" id="ad-cl-create-cancel">Annuler</button></div>' +
+          '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="name" maxlength="120" required placeholder="' + esc(L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters")) + '" autocomplete="off" /></label>' +
+          '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" required placeholder="' + esc(L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be")) + '" autocomplete="off" /></label>' +
+          '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + " <em>" + L("(facultatif)", "(optional)", "(optioneel)") + '</em></span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
+          '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Créer la fiche", "Create the record", "Fiche aanmaken") + '</button><button type="button" class="ad-btn" id="ad-cl-create-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div>" +
           "</form></section>"
         : "") +
       (remindCount
-        ? '<section id="ad-cl-reminders"><div class="ad-section-header"><h3>À relancer</h3><span class="ad-hint">' + remindCount + " suggestion" + (remindCount > 1 ? "s" : "") + "</span></div>" +
+        ? '<section id="ad-cl-reminders"><div class="ad-section-header"><h3>' + L("À relancer", "To follow up", "Op te volgen") + '</h3><span class="ad-hint">' +
+          L(remindCount + " suggestion" + (remindCount > 1 ? "s" : ""), remindCount + (remindCount > 1 ? " suggestions" : " suggestion"), remindCount + (remindCount > 1 ? " suggesties" : " suggestie")) + "</span></div>" +
           '<ul class="ad-cl-reminds">' + seasonsDue.map(clSeasonRemindHtml).join("") + data.upcoming.map(clRemindRowHtml).join("") + data.dormant.map(clDormantRowHtml).join("") + "</ul>" +
-          '<p class="ad-hint ad-cl-reminds-note">Chaque bouton ouvre votre messagerie avec un message déjà rédigé' + (data.bookingUrl ? ", lien de réservation compris" : "") + ". Vous recevez aussi un e-mail au moment choisi pour chaque date.</p></section>"
+          '<p class="ad-hint ad-cl-reminds-note">' + L("Chaque bouton ouvre votre messagerie avec un message déjà rédigé" + (data.bookingUrl ? ", lien de réservation compris" : "") + ". Vous recevez aussi un e-mail au moment choisi pour chaque date.",
+            "Each button opens a ready-written message" + (data.bookingUrl ? ", booking link included" : "") + ". You also receive an email at the time chosen for each date.",
+            "Elke knop opent een bericht dat al geschreven is" + (data.bookingUrl ? ", met de boekingslink erbij" : "") + ". Je krijgt ook een e-mail op het gekozen moment voor elke datum.") +
+          (LANG !== "fr" ? " " + L("", "The suggested messages are in French: adjust them before sending.", "De voorgestelde berichten zijn in het Frans: pas ze aan voor je ze verstuurt.") : "") + "</p></section>"
         : "") +
       clSeasonsHtml(data) +
       '<section id="ad-cl-list">' +
       (data.clients.length
         ? '<div class="ad-cl-toolbar">' +
           '<label class="ad-cl-search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-          '<input type="search" id="ad-cl-search" placeholder="Rechercher un nom, un e-mail, un numéro" value="' + esc(clientsState.query) + '" aria-label="Rechercher un client" /><kbd>/</kbd></label>' +
-          '<div class="ad-seg" role="group" aria-label="Filtrer">' +
-          [["all", "Tous (" + data.clients.length + ")"], ["prospects", "Prospects (" + (data.prospects || 0) + ")"], ["upcoming", "Séance prévue"], ["dates", "Avec date à retenir"]].map(function (f) {
+          '<input type="search" id="ad-cl-search" placeholder="' + esc(L("Rechercher un nom, un e-mail, un numéro", "Search a name, an email, a number", "Zoek een naam, e-mail of nummer")) + '" value="' + esc(clientsState.query) + '" aria-label="' + esc(L("Rechercher un client", "Search a client", "Klant zoeken")) + '" /><kbd>/</kbd></label>' +
+          '<div class="ad-seg" role="group" aria-label="' + esc(L("Filtrer", "Filter", "Filteren")) + '">' +
+          [["all", L("Tous (", "All (", "Alle (") + data.clients.length + ")"], ["prospects", L("Prospects (", "Prospects (", "Prospects (") + (data.prospects || 0) + ")"],
+            ["upcoming", L("Séance prévue", "Session planned", "Shoot gepland")], ["dates", L("Avec date à retenir", "With a date to remember", "Met een datum om te onthouden")]].map(function (f) {
             return '<button type="button" class="ad-seg-btn" data-cl-filter="' + f[0] + '" aria-pressed="' + (clientsState.filter === f[0]) + '">' + esc(f[1]) + "</button>";
           }).join("") + "</div></div>" +
           (data.tags && data.tags.length
-            ? '<div class="ad-cl-tagbar" role="group" aria-label="Filtrer par tag"><span class="ad-hint">Tags :</span>' + data.tags.map(function (t) {
+            ? '<div class="ad-cl-tagbar" role="group" aria-label="' + esc(L("Filtrer par tag", "Filter by tag", "Filteren op tag")) + '"><span class="ad-hint">' + L("Tags :", "Tags:", "Tags:") + "</span>" + data.tags.map(function (t) {
                 return '<button type="button" class="ad-cl-tag ad-cl-tag-btn" data-cl-tag="' + esc(t.tag) + '" aria-pressed="' + (clientsState.tag === t.tag) + '">' + esc(t.tag) + " <span>" + t.count + "</span></button>";
               }).join("") + "</div>"
             : "") +
-          '<div class="ad-table-wrap"><table class="ad-table ad-cl-table"><thead><tr><th>Client</th><th class="ad-num">Séances</th><th class="ad-num">Encaissé</th><th>Activité</th><th>Prochaine date</th></tr></thead>' +
+          '<div class="ad-table-wrap"><table class="ad-table ad-cl-table"><thead><tr><th>' + L("Client", "Client", "Klant") + '</th><th class="ad-num">' + L("Séances", "Sessions", "Shoots") + '</th><th class="ad-num">' + L("Encaissé", "Received", "Ontvangen") +
+          "</th><th>" + L("Activité", "Activity", "Activiteit") + "</th><th>" + L("Prochaine date", "Next date", "Volgende datum") + "</th></tr></thead>" +
           '<tbody id="ad-cl-rows">' + clRowsHtml(list) + "</tbody></table></div>"
-        : '<div class="ad-cl-empty">' + clAvatar("?") + "<h3>Vos clients arrivent ici tout seuls</h3>" +
-          "<p>Dès votre première galerie, réservation ou devis, chaque client a sa fiche : historique, montants encaissés, notes et dates à retenir. Vous pouvez aussi en créer une à la main.</p></div>") +
+        : '<div class="ad-cl-empty">' + clAvatar("?") + "<h3>" + L("Vos clients arrivent ici tout seuls", "Your clients show up here on their own", "Je klanten verschijnen hier vanzelf") + "</h3>" +
+          "<p>" + L("Dès votre première galerie, réservation ou devis, chaque client a sa fiche : historique, montants encaissés, notes et dates à retenir. Vous pouvez aussi en créer une à la main.",
+            "From your first gallery, booking or quote, every client gets a record: history, amounts received, notes and dates to remember. You can also create one by hand.",
+            "Vanaf je eerste galerij, boeking of offerte krijgt elke klant een fiche: geschiedenis, ontvangen bedragen, notities en datums om te onthouden. Je kunt er ook zelf een aanmaken.") + "</p></div>") +
       "</section>";
     bindClients();
   }
@@ -11218,30 +11446,32 @@
   // Temps forts du studio : séances de saison proposées à tous les clients.
   function clSeasonsHtml(data) {
     var seasons = data.seasons || [];
-    return '<section id="ad-cl-seasons"><div class="ad-section-header"><h3>Temps forts du studio</h3>' +
-      '<span class="ad-hint">Proposés à tous vos clients</span></div>' +
+    return '<section id="ad-cl-seasons"><div class="ad-section-header"><h3>' + L("Temps forts du studio", "Studio dates", "Studiodatums") + "</h3>" +
+      '<span class="ad-hint">' + L("Proposés à tous vos clients", "Offered to all your clients", "Voorgesteld aan al je klanten") + "</span></div>" +
       (seasons.length
         ? '<ul class="ad-cl-dates ad-cl-seasons">' + seasons.map(function (x) {
             return '<li class="ad-cl-dateitem" data-cls="' + esc(x.id) + '">' +
               '<span class="ad-cl-avatar ad-cl-avatar-season" aria-hidden="true">' + CL_SPARK + "</span>" +
-              '<div class="ad-cl-dateitem-main"><strong>' + esc(x.next ? x.next.title : "Séances de " + clSeasonName(x.label)) + "</strong>" +
-              '<span class="ad-hint">' + (x.next ? "Le " + esc(clFullDay(x.next.date, true)) + (x.remind ? " · e-mail de rappel le " + esc(clFullDay(x.next.remindOn)) : "") : "") + "</span></div>" +
+              '<div class="ad-cl-dateitem-main"><strong>' + esc(x.next ? clEventTitle(x, true) : L("Séances de " + clSeasonName(x.label), clSeasonName(x.label) + " sessions", "Shoots: " + clSeasonName(x.label))) + "</strong>" +
+              '<span class="ad-hint">' + (x.next ? L("Le ", "On ", "Op ") + esc(clFullDay(x.next.date, true)) + (x.remind ? L(" · e-mail de rappel le ", " · reminder email on ", " · herinneringsmail op ") + esc(clFullDay(x.next.remindOn)) : "") : "") + "</span></div>" +
               (x.next ? clWhenChip(x.next, x.lead) : "") +
               clRemindControlsHtml(x) +
-              '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="Retirer ce temps fort">×</button></li>';
+              '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="' + esc(L("Retirer ce temps fort", "Remove this studio date", "Deze studiodatum verwijderen")) + '">×</button></li>';
           }).join("") + "</ul>"
-        : '<p class="ad-hint ad-cl-seasons-intro">Séances de Noël, fête des mères, rentrée… Indiquez quand elles ont lieu : Holypixx vous prévient à l\'avance, avec un message prêt à envoyer à tous vos clients.</p>') +
+        : '<p class="ad-hint ad-cl-seasons-intro">' + L("Séances de Noël, fête des mères, rentrée… Indiquez quand elles ont lieu : Holypixx vous prévient à l'avance, avec un message prêt à envoyer à tous vos clients.",
+          "Christmas, Mother's Day, back-to-school sessions… Say when they take place: Holypixx reminds you ahead of time, with a message ready to send to all your clients.",
+          "Kerstshoots, Moederdag, terug naar school… Geef aan wanneer ze plaatsvinden: Holypixx laat het je op tijd weten, met een bericht dat klaarstaat voor al je klanten.") + "</p>") +
       '<form id="ad-cl-season-form" class="ad-cl-date-form ad-cl-season-form" novalidate>' +
-      '<label class="ad-field"><span>Occasion</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + "</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Date des séances</span><input type="date" name="date" required /></label>' +
-      '<label class="ad-field"><span>Me prévenir</span><select name="lead">' + clLeadOptions(42) + "</select></label>" +
-      '<button type="submit" class="ad-btn">Ajouter</button></form></section>';
+      '<label class="ad-field"><span>' + L("Occasion", "Occasion", "Gelegenheid") + '</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(clText(x)) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Date des séances", "Date of the sessions", "Datum van de shoots") + '</span><input type="date" name="date" required /></label>' +
+      '<label class="ad-field"><span>' + L("Me prévenir", "Remind me", "Herinner me") + '</span><select name="lead">' + clLeadOptions(42) + "</select></label>" +
+      '<button type="submit" class="ad-btn">' + L("Ajouter", "Add", "Toevoegen") + "</button></form></section>";
   }
 
   // Case « Me prévenir » et délai du rappel, communs aux dates et temps forts.
   function clRemindControlsHtml(d) {
-    return '<div class="ad-cl-remind-ctl"><label class="ad-sc-toggle" title="Recevoir un e-mail avant la date"><input type="checkbox" data-cld-remind ' + (d.remind ? "checked" : "") + " /> Me prévenir</label>" +
-      '<select data-cld-lead aria-label="Délai du rappel"' + (d.remind ? "" : " disabled") + ">" + clLeadOptions(d.lead) + "</select></div>";
+    return '<div class="ad-cl-remind-ctl"><label class="ad-sc-toggle" title="' + esc(L("Recevoir un e-mail avant la date", "Get an email before the date", "Een e-mail krijgen vóór de datum")) + '"><input type="checkbox" data-cld-remind ' + (d.remind ? "checked" : "") + " /> " + L("Me prévenir", "Remind me", "Herinner me") + "</label>" +
+      '<select data-cld-lead aria-label="' + esc(L("Délai du rappel", "When to remind", "Wanneer herinneren")) + '"' + (d.remind ? "" : " disabled") + ">" + clLeadOptions(d.lead) + "</select></div>";
   }
 
   // Branche la case, le délai et la croix d'une ligne de date ; « refresh »
@@ -11250,13 +11480,14 @@
     row.querySelector("[data-cld-remind]").addEventListener("change", async function (e) {
       try {
         refresh(await api("POST", "/clients/dates/" + encodeURIComponent(id), { remind: e.target.checked }));
-        toast(e.target.checked ? "Rappel activé." : "Rappel désactivé.");
+        toast(e.target.checked ? L("Rappel activé.", "Reminder on.", "Herinnering aan.") : L("Rappel désactivé.", "Reminder off.", "Herinnering uit."));
       } catch (err) { toast(err.message, true); }
     });
     row.querySelector("[data-cld-lead]").addEventListener("change", async function (e) {
       try {
+        var lead = e.target.options[e.target.selectedIndex].text;
         refresh(await api("POST", "/clients/dates/" + encodeURIComponent(id), { lead: Number(e.target.value) }));
-        toast("Rappel " + e.target.options[e.target.selectedIndex].text + ".");
+        toast(L("Rappel ", "Reminder ", "Herinnering ") + lead + ".");
       } catch (err) { toast(err.message, true); }
     });
     row.querySelector("[data-cld-remove]").addEventListener("click", async function () {
@@ -11271,23 +11502,26 @@
     var data = clientsState.data;
     var repaint = function (fresh) { clientsState.data = fresh; updateClientsBadge(fresh); paintClients(); };
     el.view.querySelectorAll("[data-cls]").forEach(function (row) {
-      clBindDateRow(row, row.getAttribute("data-cls"), repaint, "Temps fort retiré.");
+      clBindDateRow(row, row.getAttribute("data-cls"), repaint, L("Temps fort retiré.", "Studio date removed.", "Studiodatum verwijderd."));
     });
     var seasonForm = document.getElementById("ad-cl-season-form");
     seasonForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       var f = seasonForm.elements;
-      if (!f.date.value) { toast("Indiquez la date de vos séances.", true); f.date.focus(); return; }
+      if (!f.date.value) { toast(L("Indiquez la date de vos séances.", "Enter the date of your sessions.", "Vul de datum van je shoots in."), true); f.date.focus(); return; }
       try {
         repaint(await api("POST", "/clients/dates", { studio: true, kind: "season", label: f.label.value, date: f.date.value, lead: Number(f.lead.value) }));
-        toast("Temps fort ajouté : rappel " + f.lead.options[f.lead.selectedIndex].text + ".");
+        toast(L("Temps fort ajouté : rappel ", "Studio date added: reminder ", "Studiodatum toegevoegd: herinnering ") + f.lead.options[f.lead.selectedIndex].text + ".");
       } catch (err) { toast(err.message, true); }
     });
     el.view.querySelectorAll("[data-cl-copy-emails]").forEach(function (b) {
       b.addEventListener("click", function () {
         navigator.clipboard.writeText(data.emails.join(", ")).then(function () {
-          toast(data.emails.length + " adresse" + (data.emails.length > 1 ? "s" : "") + " copiée" + (data.emails.length > 1 ? "s" : "") + " : collez-les en copie cachée.");
-        }).catch(function () { toast("Impossible de copier les adresses.", true); });
+          var n = data.emails.length;
+          toast(L(n + " adresse" + (n > 1 ? "s" : "") + " copiée" + (n > 1 ? "s" : "") + " : collez-les en copie cachée.",
+            n + (n > 1 ? " addresses" : " address") + " copied: paste them as Bcc.",
+            n + (n > 1 ? " adressen" : " adres") + " gekopieerd: plak ze in bcc."));
+        }).catch(function () { toast(L("Impossible de copier les adresses.", "Couldn't copy the addresses.", "De adressen kopiëren lukt niet."), true); });
       });
     });
     document.getElementById("ad-cl-new").addEventListener("click", function () {
@@ -11304,12 +11538,13 @@
         try {
           var detail = await api("POST", "/clients", { create: true, name: f.name.value, email: f.email.value, phone: f.phone.value });
           clientsState.creating = false;
-          toast("Fiche créée pour " + detail.client.name + ".");
+          toast(L("Fiche créée pour " + detail.client.name + ".", "Record created for " + detail.client.name + ".", "Fiche aangemaakt voor " + detail.client.name + "."));
           location.hash = clHref(detail.client.email);
         } catch (err) {
-          if (err.status === 409 && /déjà une fiche/.test(err.message)) {
+          // Le message d'erreur est déjà traduit (serverText) hors français.
+          if (err.status === 409 && (/déjà une fiche/.test(err.message) || err.message === serverText("Ce client a déjà une fiche"))) {
             clientsState.creating = false;
-            toast("Ce client a déjà une fiche : la voici.");
+            toast(L("Ce client a déjà une fiche : la voici.", "This client already has a record: here it is.", "Deze klant heeft al een fiche: hier is ze."));
             location.hash = clHref(f.email.value.trim().toLowerCase());
             return;
           }
@@ -11365,32 +11600,35 @@
   /* Fiche d'un client */
 
   var CL_HISTORY = {
-    gallery: ["Galerie", '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>'],
-    booking: ["Séance réservée", '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>'],
-    contract: ["Contrat", '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h3"/></svg>'],
-    payment: ["Paiement", '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>'],
-    message: ["Demande reçue", '<svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>'],
-    gift: ["Bon cadeau", '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/></svg>'],
-    invoice: ["Facture", '<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'],
+    gallery: ["Galerie", '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>', "Gallery", "Galerij"],
+    booking: ["Séance réservée", '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>', "Booked session", "Geboekte shoot"],
+    contract: ["Contrat", '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h3"/></svg>', "Contract", "Contract"],
+    payment: ["Paiement", '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>', "Payment", "Betaling"],
+    message: ["Demande reçue", '<svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>', "Enquiry received", "Aanvraag ontvangen"],
+    gift: ["Bon cadeau", '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/></svg>', "Gift voucher", "Cadeaubon"],
+    invoice: ["Facture", '<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>', "Invoice", "Factuur"],
   };
 
   function clHistoryHtml(items) {
-    if (!items.length) return '<p class="ad-hint">Rien encore : l\'historique se remplit à chaque galerie, réservation, contrat ou paiement.</p>';
+    if (!items.length) return '<p class="ad-hint">' + L("Rien encore : l'historique se remplit à chaque galerie, réservation, contrat ou paiement.",
+      "Nothing yet: the history fills up with every gallery, booking, contract or payment.",
+      "Nog niets: de geschiedenis vult zich met elke galerij, boeking, contract of betaling.") + "</p>";
     return '<ol class="ad-cl-history">' + items.map(function (h) {
       var kind = CL_HISTORY[h.type];
       var title = h.type === "gallery" ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>"
-        : h.type === "contract" ? '<a href="#/contrats">' + esc(h.title) + "</a> <span class=\"ad-hint\">n° " + esc(h.number) + "</span>"
-        : h.type === "payment" ? esc(h.kind === "print" ? "Tirages" : "Suppléments") + " · " + (h.slug ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>" : esc(h.title || ""))
-        : h.type === "message" ? "« " + esc(h.title) + " »" + (h.eventDate ? ' <span class="ad-hint">date souhaitée : ' + esc(h.eventDate) + "</span>" : "")
-        : h.type === "gift" ? '<a href="#/bons-cadeaux">' + esc(h.role === "buyer" ? "Offert à " + h.toName : "Reçu de " + h.fromName) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
-        : h.type === "invoice" ? '<a href="#/facturation">' + esc((h.kind === "credit" ? "Note de crédit " : "Facture ") + h.number) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
+        : h.type === "contract" ? '<a href="#/contrats">' + esc(h.title) + "</a> <span class=\"ad-hint\">" + L("n° ", "no. ", "nr. ") + esc(h.number) + "</span>"
+        : h.type === "payment" ? esc(h.kind === "print" ? L("Tirages", "Prints", "Afdrukken") : L("Suppléments", "Extras", "Extra foto's")) + " · " + (h.slug ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>" : esc(h.title || ""))
+        : h.type === "message" ? L("« " + esc(h.title) + " »", "“" + esc(h.title) + "”", "‘" + esc(h.title) + "’") + (h.eventDate ? ' <span class="ad-hint">' + L("date souhaitée : ", "preferred date: ", "gewenste datum: ") + esc(h.eventDate) + "</span>" : "")
+        : h.type === "gift" ? '<a href="#/bons-cadeaux">' + esc(h.role === "buyer" ? L("Offert à ", "Given to ", "Geschonken aan ") + h.toName : L("Reçu de ", "Received from ", "Ontvangen van ") + h.fromName) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
+        : h.type === "invoice" ? '<a href="#/facturation">' + esc((h.kind === "credit" ? L("Note de crédit ", "Credit note ", "Creditnota ") : L("Facture ", "Invoice ", "Factuur ")) + h.number) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
         : esc(h.title);
-      var status = h.type === "booking" && h.status === "cancelled" ? ' <span class="ad-badge ad-badge-expired">Annulée</span>'
+      var status = h.type === "booking" && h.status === "cancelled" ? ' <span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>"
         : h.type === "contract" ? " " + contractStatusHtml({ status: h.status, depositCents: h.status === "paid" ? 1 : 0 })
-        : h.type === "invoice" && h.kind === "invoice" ? " " + (h.status === "paid" ? '<span class="ad-badge ad-badge-validated">Réglée</span>' : h.status === "credited" ? '<span class="ad-badge ad-badge-expired">Annulée</span>' : '<span class="ad-badge ad-badge-soon">À régler</span>')
+        : h.type === "invoice" && h.kind === "invoice" ? " " + (h.status === "paid" ? '<span class="ad-badge ad-badge-validated">' + L("Réglée", "Paid", "Betaald") + "</span>"
+          : h.status === "credited" ? '<span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>" : '<span class="ad-badge ad-badge-soon">' + L("À régler", "To pay", "Te betalen") + "</span>")
         : "";
       return '<li class="ad-cl-event ad-cl-event-' + h.type + '"><span class="ad-cl-event-ico" aria-hidden="true">' + kind[1] + "</span>" +
-        '<div class="ad-cl-event-main"><span class="ad-cl-event-kind">' + esc(kind[0]) + " · " + esc(formatDate(h.at)) + "</span>" +
+        '<div class="ad-cl-event-main"><span class="ad-cl-event-kind">' + esc(L(kind[0], kind[2], kind[3])) + " · " + esc(formatDate(h.at)) + "</span>" +
         '<span class="ad-cl-event-title">' + title + status + "</span></div>" +
         (h.amountCents && !(h.type === "gift" && h.role === "recipient") ? '<span class="ad-cl-event-amount">' + formatEuros(h.amountCents) + "</span>" : "") + "</li>";
     }).join("") + "</ol>";
@@ -11398,58 +11636,64 @@
 
   // « Naissance vers avril 2026 (estimée) », « Mariage le 3 juin 2016 »…
   function clDateDesc(d) {
-    var full = new Date(d.date + "T12:00:00Z").toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
-    if (d.kind === "baby") return d.approx ? "Naissance vers " + clMonthYear(d.date) + " (estimée)" : "Naissance le " + full;
-    if (d.kind === "birthday") return "Naissance le " + full;
-    if (d.kind === "wedding") return "Mariage le " + full;
-    if (d.kind === "season") return "Séance du " + full + ", chaque année";
-    return "Le " + full + ", chaque année";
+    var full = new Date(d.date + "T12:00:00Z").toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
+    if (d.kind === "baby") return d.approx ? L("Naissance vers " + clMonthYear(d.date) + " (estimée)", "Born around " + clMonthYear(d.date) + " (estimated)", "Geboren rond " + clMonthYear(d.date) + " (geschat)")
+      : L("Naissance le ", "Born on ", "Geboren op ") + full;
+    if (d.kind === "birthday") return L("Naissance le ", "Born on ", "Geboren op ") + full;
+    if (d.kind === "wedding") return L("Mariage le ", "Married on ", "Getrouwd op ") + full;
+    if (d.kind === "season") return L("Séance du " + full + ", chaque année", "Session on " + full + ", every year", "Shoot op " + full + ", elk jaar");
+    return L("Le " + full + ", chaque année", "On " + full + ", every year", "Op " + full + ", elk jaar");
   }
 
   function clDatesHtml(dates, client) {
     return (dates.length
       ? '<ul class="ad-cl-dates">' + dates.map(function (d) {
-          var steps = d.kind === "baby" ? CL_STEPS.filter(function (st) { return d.plan.indexOf(st[0]) !== -1; }).map(function (st) { return st[1].toLowerCase(); }) : [];
+          var steps = d.kind === "baby" ? CL_STEPS.filter(function (st) { return d.plan.indexOf(st[0]) !== -1; }).map(function (st) { return clText(st).toLowerCase(); }) : [];
           return '<li class="ad-cl-dateitem" data-cld="' + esc(d.id) + '">' +
-            '<div class="ad-cl-dateitem-main"><strong>' + esc(d.next ? d.next.title : d.label) + "</strong>" +
+            '<div class="ad-cl-dateitem-main"><strong>' + esc(clEventTitle(d, false)) + "</strong>" +
             '<span class="ad-hint">' + esc(clDateDesc(d)) + "</span>" +
-            (steps.length ? '<span class="ad-hint">Étapes : ' + esc(steps.join(" · ")) + "</span>" : "") +
+            (steps.length ? '<span class="ad-hint">' + L("Étapes : ", "Milestones: ", "Mijlpalen: ") + esc(steps.join(" · ")) + "</span>" : "") +
             (d.next
-              ? '<span class="ad-cl-dateitem-next">Le ' + esc(clFullDay(d.next.date, true)) +
-                (d.remind ? " · " + (d.next.remindOn > clToday() ? "e-mail de rappel le " + esc(clFullDay(d.next.remindOn)) : "à relancer dès maintenant") : "") + "</span>"
-              : '<span class="ad-hint">Plus d\'étape à venir.</span>') +
+              ? '<span class="ad-cl-dateitem-next">' + L("Le ", "On ", "Op ") + esc(clFullDay(d.next.date, true)) +
+                (d.remind ? " · " + (d.next.remindOn > clToday() ? L("e-mail de rappel le ", "reminder email on ", "herinneringsmail op ") + esc(clFullDay(d.next.remindOn)) : L("à relancer dès maintenant", "time to get in touch now", "nu contact opnemen")) : "") + "</span>"
+              : '<span class="ad-hint">' + L("Plus d'étape à venir.", "No more milestones ahead.", "Geen mijlpalen meer gepland.") + "</span>") +
             "</div>" +
             (d.next ? clWhenChip(d.next, d.lead) : "") +
             clRemindControlsHtml(d) +
-            (d.mailto ? '<a class="ad-btn ad-btn-small" href="' + esc(d.mailto) + '">Proposer une séance</a>' : "") +
-            '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="Retirer cette date">×</button></li>';
+            (d.mailto ? '<a class="ad-btn ad-btn-small" href="' + esc(d.mailto) + '">' + L("Proposer une séance", "Suggest a session", "Een shoot voorstellen") + "</a>" : "") +
+            '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="' + esc(L("Retirer cette date", "Remove this date", "Deze datum verwijderen")) + '">×</button></li>';
         }).join("") + "</ul>"
-      : '<p class="ad-hint">Une séance bébé, une naissance, Noël, un anniversaire de mariage… Notez-le ici : Holypixx calcule les prochaines séances à proposer et vous prévient à l\'avance, avec un message prêt à envoyer.</p>') +
+      : '<p class="ad-hint">' + L("Une séance bébé, une naissance, Noël, un anniversaire de mariage… Notez-le ici : Holypixx calcule les prochaines séances à proposer et vous prévient à l'avance, avec un message prêt à envoyer.",
+        "A baby session, a birth, Christmas, a wedding anniversary… Note it here: Holypixx works out the next sessions to offer and reminds you ahead of time, with a message ready to send.",
+        "Een babyshoot, een geboorte, Kerstmis, een huwelijksverjaardag… Noteer het hier: Holypixx berekent de volgende shoots om voor te stellen en laat het je op tijd weten, met een bericht dat klaarstaat.") + "</p>") +
       '<form id="ad-cl-date-form" class="ad-cl-date-form ad-cl-date-form-full" novalidate>' +
-      '<label class="ad-field ad-cl-date-kind"><span>Type</span><select name="kind">' + CL_DATE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field ad-cl-date-kind"><span>' + L("Type", "Type", "Soort") + '</span><select name="kind">' + CL_DATE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(clKindLabel(k)) + "</option>"; }).join("") + "</select></label>" +
       '<div class="ad-cl-date-fields" id="ad-cl-date-fields"></div>' +
-      '<fieldset class="ad-cl-steps" id="ad-cl-steps"><legend>Séances à proposer</legend>' +
-      CL_STEPS.map(function (st) { return '<label class="ad-cl-step"><input type="checkbox" name="plan" value="' + st[0] + '" checked /><span>' + esc(st[1]) + "</span></label>"; }).join("") + "</fieldset>" +
-      '<div class="ad-cl-date-foot"><label class="ad-field ad-cl-lead"><span>Me prévenir</span><select name="lead">' + clLeadOptions(30) + "</select></label>" +
+      '<fieldset class="ad-cl-steps" id="ad-cl-steps"><legend>' + L("Séances à proposer", "Sessions to offer", "Shoots om voor te stellen") + "</legend>" +
+      CL_STEPS.map(function (st) { return '<label class="ad-cl-step"><input type="checkbox" name="plan" value="' + st[0] + '" checked /><span>' + esc(clText(st)) + "</span></label>"; }).join("") + "</fieldset>" +
+      '<div class="ad-cl-date-foot"><label class="ad-field ad-cl-lead"><span>' + L("Me prévenir", "Remind me", "Herinner me") + '</span><select name="lead">' + clLeadOptions(30) + "</select></label>" +
       '<p class="ad-cl-preview" id="ad-cl-date-preview" aria-live="polite"></p>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">Ajouter</button></div></form>';
+      '<button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter", "Add", "Toevoegen") + "</button></div></form>";
   }
 
   // Champs du formulaire selon le type de date.
   function clDateFieldsHtml(kind, sessionIso) {
-    var label = CL_DATE_KINDS.filter(function (k) { return k[0] === kind; })[0][2];
+    var label = clKindName(CL_DATE_KINDS.filter(function (k) { return k[0] === kind; })[0]);
     var name = kind === "season"
-      ? '<label class="ad-field"><span id="ad-cl-label-name">Occasion</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + "</option>"; }).join("") + "</select></label>"
+      ? '<label class="ad-field"><span id="ad-cl-label-name">' + L("Occasion", "Occasion", "Gelegenheid") + '</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(clText(x)) + "</option>"; }).join("") + "</select></label>"
       : '<label class="ad-field"><span id="ad-cl-label-name">' + esc(label) + '</span><input name="label" maxlength="80" required autocomplete="off" /></label>';
     if (kind === "baby") {
-      var ages = '<option value="birth">Je connais sa date de naissance</option><option value="0">Nouveau-né</option>';
-      for (var m = 1; m <= 12; m++) ages += '<option value="' + m + '"' + (m === 6 ? " selected" : "") + ">" + (m === 12 ? "1 an" : m + " mois") + "</option>";
-      ages += '<option value="15">15 mois</option><option value="18">18 mois</option><option value="24">2 ans</option>';
+      var ages = '<option value="birth">' + L("Je connais sa date de naissance", "I know the date of birth", "Ik ken de geboortedatum") + '</option><option value="0">' + L("Nouveau-né", "Newborn", "Pasgeboren") + "</option>";
+      for (var m = 1; m <= 12; m++) ages += '<option value="' + m + '"' + (m === 6 ? " selected" : "") + ">" + clMonths(m) + "</option>";
+      ages += '<option value="15">' + clMonths(15) + '</option><option value="18">' + clMonths(18) + '</option><option value="24">' + clMonths(24) + "</option>";
       return name +
-        '<label class="ad-field"><span>Âge à la séance</span><select name="ageMonths">' + ages + "</select></label>" +
-        '<label class="ad-field"><span id="ad-cl-date-label">Date de la séance</span><input type="date" name="date" required value="' + esc(sessionIso) + '" /></label>';
+        '<label class="ad-field"><span>' + L("Âge à la séance", "Age at the session", "Leeftijd bij de shoot") + '</span><select name="ageMonths">' + ages + "</select></label>" +
+        '<label class="ad-field"><span id="ad-cl-date-label">' + L("Date de la séance", "Session date", "Datum van de shoot") + '</span><input type="date" name="date" required value="' + esc(sessionIso) + '" /></label>';
     }
-    var dateLabel = { birthday: "Date de naissance", season: "Date de la séance", wedding: "Date du mariage", other: "Date" }[kind];
+    var dateLabel = {
+      birthday: L("Date de naissance", "Date of birth", "Geboortedatum"), season: L("Date de la séance", "Session date", "Datum van de shoot"),
+      wedding: L("Date du mariage", "Wedding date", "Huwelijksdatum"), other: L("Date", "Date", "Datum"),
+    }[kind];
     return name + '<label class="ad-field"><span id="ad-cl-date-label">' + dateLabel + '</span><input type="date" name="date" required value="' + (kind === "season" ? esc(sessionIso) : "") + '" /></label>';
   }
 
@@ -11504,19 +11748,20 @@
         cb.closest(".ad-cl-step").classList.toggle("ad-cl-step-past", past);
       });
       var dateLabel = document.getElementById("ad-cl-date-label");
-      if (dateLabel) dateLabel.textContent = f.ageMonths.value === "birth" ? "Date de naissance" : "Date de la séance";
+      if (dateLabel) dateLabel.textContent = f.ageMonths.value === "birth" ? L("Date de naissance", "Date of birth", "Geboortedatum") : L("Date de la séance", "Session date", "Datum van de shoot");
       info = clReadDateForm(form);
     }
     var preview = document.getElementById("ad-cl-date-preview");
     if (!info.date) { preview.textContent = ""; return; }
     var parts = [];
-    if (kind === "baby" && info.approx) parts.push("Naissance vers " + clMonthYear(info.birth));
+    if (kind === "baby" && info.approx) parts.push(L("Naissance vers ", "Born around ", "Geboren rond ") + clMonthYear(info.birth));
     if (info.next) {
       var remindOn = clAddDays(info.next.date, -info.lead);
-      parts.push((kind === "baby" ? "Prochaine : " + info.next.title + " le " : "Prochaine fois le ") + clFullDay(info.next.date, true));
-      parts.push(remindOn > today ? "e-mail de rappel le " + clFullDay(remindOn) : "à relancer dès maintenant");
+      parts.push((kind === "baby" ? L("Prochaine : " + info.next.title + " le ", "Next: " + info.next.title + " on ", "Volgende: " + info.next.title + " op ")
+        : L("Prochaine fois le ", "Next time on ", "Volgende keer op ")) + clFullDay(info.next.date, true));
+      parts.push(remindOn > today ? L("e-mail de rappel le ", "reminder email on ", "herinneringsmail op ") + clFullDay(remindOn) : L("à relancer dès maintenant", "time to get in touch now", "nu contact opnemen"));
     } else if (kind === "baby") {
-      parts.push("Aucune étape à venir : cochez « Chaque anniversaire »");
+      parts.push(L("Aucune étape à venir : cochez « Chaque anniversaire »", "No milestone ahead: tick “Every birthday”", "Geen volgende mijlpaal: vink ‘Elke verjaardag’ aan"));
     }
     preview.textContent = parts.join(" · ");
   }
@@ -11525,106 +11770,126 @@
     var hash = clHref(email);
     if (!skipHash && location.hash !== hash) history.pushState(null, "", hash);
     setActiveTab("clients");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/clients/detail?email=" + encodeURIComponent(email));
     } catch (err) {
-      el.view.innerHTML = '<button type="button" class="ad-back" id="ad-cl-back">&larr; Tous les clients</button><div class="ad-error-panel"><h2>Fiche introuvable</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<button type="button" class="ad-back" id="ad-cl-back">&larr; ' + L("Tous les clients", "All clients", "Alle klanten") + '</button><div class="ad-error-panel"><h2>' + L("Fiche introuvable", "Record not found", "Fiche niet gevonden") + "</h2><p>" + esc(err.message) + "</p></div>";
       document.getElementById("ad-cl-back").addEventListener("click", function () { renderClients(); });
       return;
     }
     paintClientDetail(data);
   }
 
-  var CL_METHODS = { card: "carte", cash: "espèces", transfer: "virement" };
+  // Libellés en français, anglais, néerlandais.
+  var CL_METHODS = { card: ["carte", "card", "kaart"], cash: ["espèces", "cash", "contant"], transfer: ["virement", "bank transfer", "overschrijving"] };
+  function clMethod(key) { var m = CL_METHODS[key]; return m ? L(m[0], m[1], m[2]) : ""; }
   var CL_ORDER_STATUS = {
-    pending_payment: "En attente de paiement", paid: "Payée", submitted: "Envoyée au labo", in_production: "En production",
-    shipped: "Expédiée", cancelled: "Annulée", failed: "À renvoyer au labo",
+    pending_payment: ["En attente de paiement", "Awaiting payment", "Wacht op betaling"], paid: ["Payée", "Paid", "Betaald"],
+    submitted: ["Envoyée au labo", "Sent to the lab", "Naar het labo gestuurd"], in_production: ["En production", "In production", "In productie"],
+    shipped: ["Expédiée", "Shipped", "Verzonden"], cancelled: ["Annulée", "Cancelled", "Geannuleerd"], failed: ["À renvoyer au labo", "To send to the lab again", "Opnieuw naar het labo sturen"],
   };
-  var CL_TABS = [["overview", "Résumé"], ["sessions", "Séances"], ["billing", "Factures"], ["paid", "Règlements"], ["history", "Historique"]];
+  var CL_TABS = [
+    ["overview", "Résumé", "Summary", "Overzicht"], ["sessions", "Séances", "Sessions", "Shoots"], ["billing", "Factures", "Invoices", "Facturen"],
+    ["paid", "Règlements", "Payments", "Betalingen"], ["history", "Historique", "History", "Geschiedenis"],
+  ];
 
   // « 18 nov. 2026 » : date courte des tableaux de la fiche.
   function clShort(ts) {
-    return ts ? new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Brussels" }) : "—";
+    return ts ? new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Brussels" }) : "—";
   }
 
   function clSessionTypeLabel(key) {
     var t = SESSION_TYPES.filter(function (x) { return x[0] === key; })[0];
-    return t ? t[1] : "";
+    return t ? L(t[1], t[2]) : "";
   }
+
+  // « 3 photos », « 1 photo » ; « 2 tirages ».
+  function clPhotos(n) { return L(n + " photo" + (n > 1 ? "s" : ""), n + (n > 1 ? " photos" : " photo"), n + (n > 1 ? " foto's" : " foto")); }
+  var CL_TO_PAY = function () { return L(" à régler", " to pay", " te betalen"); };
 
   // Ce qui reste à régler : suppléments non payés, règlements annoncés en
   // espèces ou par virement, factures ouvertes.
   function clDueHtml(due) {
     if (!due.length) return "";
-    return '<section class="ad-cl-due"><div class="ad-section-header"><h3>À régler</h3><span class="ad-cl-due-total">' + esc(formatEuros(due.reduce(function (n, d) { return n + d.amountCents; }, 0))) + "</span></div>" +
+    return '<section class="ad-cl-due"><div class="ad-section-header"><h3>' + L("À régler", "To pay", "Te betalen") + '</h3><span class="ad-cl-due-total">' + esc(formatEuros(due.reduce(function (n, d) { return n + d.amountCents; }, 0))) + "</span></div>" +
       '<ul class="ad-cl-lines">' + due.map(function (d) {
-        var what = d.type === "supplement" ? d.count + " photo" + (d.count > 1 ? "s" : "") + " en supplément · " + '<a href="#/g/' + encodeURIComponent(d.slug) + '">' + esc(d.title) + "</a>"
-          : d.type === "awaiting" ? esc(d.title) + ' <span class="ad-hint">· annoncé en ' + esc(CL_METHODS[d.method] || d.method) + ", à confirmer à réception</span>"
-          : '<a href="#/facturation">' + esc(d.title) + "</a>" + (d.overdue ? ' <span class="ad-badge ad-badge-expired">En retard</span>' : "");
+        var what = d.type === "supplement" ? L(d.count + " photo" + (d.count > 1 ? "s" : "") + " en supplément · ", d.count + (d.count > 1 ? " extra photos · " : " extra photo · "), d.count + (d.count > 1 ? " extra foto's · " : " extra foto · ")) + '<a href="#/g/' + encodeURIComponent(d.slug) + '">' + esc(d.title) + "</a>"
+          : d.type === "awaiting" ? esc(clServerTitle(d.title)) + ' <span class="ad-hint">' + L("· annoncé en " + esc(clMethod(d.method) || d.method) + ", à confirmer à réception",
+            "· to be paid by " + esc(clMethod(d.method) || d.method) + ", confirm when received", "· aangekondigd: " + esc(clMethod(d.method) || d.method) + ", te bevestigen bij ontvangst") + "</span>"
+          : '<a href="#/facturation">' + esc(clServerTitle(d.title)) + "</a>" + (d.overdue ? ' <span class="ad-badge ad-badge-expired">' + L("En retard", "Overdue", "Te laat") + "</span>" : "");
         return '<li><span class="ad-cl-line-main">' + what + "</span>" + '<span class="ad-cl-line-amount">' + esc(formatEuros(d.amountCents)) + "</span></li>";
       }).join("") + "</ul></section>";
   }
 
   function clSessionsHtml(sessions, limit) {
-    if (!sessions.length) return '<p class="ad-hint">Aucune séance pour l\'instant : chaque galerie et chaque réservation confirmée de ce client apparaîtra ici.</p>';
+    if (!sessions.length) return '<p class="ad-hint">' + L("Aucune séance pour l'instant : chaque galerie et chaque réservation confirmée de ce client apparaîtra ici.",
+      "No sessions yet: every gallery and every confirmed booking for this client will appear here.",
+      "Nog geen shoots: elke galerij en elke bevestigde boeking van deze klant verschijnt hier.") + "</p>";
     var list = limit ? sessions.slice(0, limit) : sessions;
     return '<ul class="ad-cl-sessions">' + list.map(function (x) {
       var type = x.sessionType ? clSessionTypeLabel(x.sessionType) : "";
       if (x.type === "booking") {
         return '<li class="ad-cl-session"><span class="ad-cl-session-date">' + esc(clShort(x.at)) + "</span>" +
-          '<div class="ad-cl-session-main"><strong>' + esc(x.title || "Séance") + "</strong>" +
-          '<span class="ad-hint">Réservation' + (x.depositCents ? " · acompte " + esc(formatEuros(x.depositCents)) + " réglé" : "") + "</span></div>" +
-          (x.upcoming ? '<span class="ad-badge ad-badge-soon">À venir</span>' : '<span class="ad-badge">Faite</span>') + "</li>";
+          '<div class="ad-cl-session-main"><strong>' + esc(x.title || L("Séance", "Session", "Shoot")) + "</strong>" +
+          '<span class="ad-hint">' + L("Réservation", "Booking", "Boeking") + (x.depositCents ? L(" · acompte " + esc(formatEuros(x.depositCents)) + " réglé", " · deposit " + esc(formatEuros(x.depositCents)) + " paid", " · voorschot " + esc(formatEuros(x.depositCents)) + " betaald") : "") + "</span></div>" +
+          (x.upcoming ? '<span class="ad-badge ad-badge-soon">' + L("À venir", "Upcoming", "Gepland") + "</span>" : '<span class="ad-badge">' + L("Faite", "Done", "Gedaan") + "</span>") + "</li>";
       }
-      var state = x.dueCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(x.dueCents)) + " à régler</span>"
-        : x.deliveryOpen ? '<span class="ad-badge ad-badge-validated">Livrée en HD</span>'
-        : x.selectionDoneAt ? '<span class="ad-badge ad-badge-validated">Sélection validée</span>'
-        : x.expired ? '<span class="ad-badge ad-badge-expired">Expirée</span>'
-        : '<span class="ad-badge">En ligne</span>';
+      var state = x.dueCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(x.dueCents)) + CL_TO_PAY() + "</span>"
+        : x.deliveryOpen ? '<span class="ad-badge ad-badge-validated">' + L("Livrée en HD", "Delivered in HD", "Geleverd in HD") + "</span>"
+        : x.selectionDoneAt ? '<span class="ad-badge ad-badge-validated">' + L("Sélection validée", "Selection confirmed", "Selectie bevestigd") + "</span>"
+        : x.expired ? '<span class="ad-badge ad-badge-expired">' + L("Expirée", "Expired", "Verlopen") + "</span>"
+        : '<span class="ad-badge">' + L("En ligne", "Online", "Online") + "</span>";
       return '<li class="ad-cl-session"><span class="ad-cl-session-date">' + esc(clShort(x.at)) + "</span>" +
         '<div class="ad-cl-session-main"><a href="#/g/' + encodeURIComponent(x.slug) + '"><strong>' + esc(x.title) + "</strong></a>" +
-        '<span class="ad-hint">' + esc([type, x.photos + " photo" + (x.photos > 1 ? "s" : ""), x.selected ? x.selected + " coup" + (x.selected > 1 ? "s" : "") + " de cœur" : ""].filter(Boolean).join(" · ")) +
-        (x.byName ? ' · <span title="Galerie créée sans e-mail, rattachée à ce client par son nom">rattachée par le nom</span>' : "") + "</span></div>" + state + "</li>";
-    }).join("") + "</ul>" + (limit && sessions.length > limit ? '<button type="button" class="ad-link-btn" data-cl-tab="sessions">Voir les ' + sessions.length + " séances</button>" : "");
+        '<span class="ad-hint">' + esc([type, clPhotos(x.photos), x.selected ? L(x.selected + " coup" + (x.selected > 1 ? "s" : "") + " de cœur", x.selected + (x.selected > 1 ? " favourites" : " favourite"), x.selected + (x.selected > 1 ? " favorieten" : " favoriet")) : ""].filter(Boolean).join(" · ")) +
+        (x.byName ? ' · <span title="' + esc(L("Galerie créée sans e-mail, rattachée à ce client par son nom", "Gallery created without an email, linked to this client by name", "Galerij aangemaakt zonder e-mail, via de naam aan deze klant gekoppeld")) + '">' + L("rattachée par le nom", "linked by name", "gekoppeld via de naam") + "</span>" : "") + "</span></div>" + state + "</li>";
+    }).join("") + "</ul>" + (limit && sessions.length > limit ? '<button type="button" class="ad-link-btn" data-cl-tab="sessions">' + L("Voir les " + sessions.length + " séances", "See all " + sessions.length + " sessions", "Alle " + sessions.length + " shoots bekijken") + "</button>" : "");
   }
 
   function clBillingHtml(billing) {
-    if (!billing.length) return '<p class="ad-hint">Aucune facture pour l\'instant. Les factures des suppléments et des tirages réglés dans ses galeries arrivent ici toutes seules, comme les factures que vous lui faites depuis Facturation.</p>';
-    return '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>Date</th><th>N°</th><th>Objet</th><th class="ad-num">Montant</th><th>Statut</th><th></th></tr></thead><tbody>' +
+    if (!billing.length) return '<p class="ad-hint">' + L("Aucune facture pour l'instant. Les factures des suppléments et des tirages réglés dans ses galeries arrivent ici toutes seules, comme les factures que vous lui faites depuis Facturation.",
+      "No invoices yet. Invoices for extras and prints paid in this client's galleries arrive here on their own, as do the invoices you create for them in Billing.",
+      "Nog geen facturen. Facturen voor extra foto's en afdrukken die in de galerijen van deze klant betaald zijn, komen hier vanzelf terecht, net als de facturen die je in Facturatie maakt.") + "</p>";
+    return '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("N°", "No.", "Nr.") + "</th><th>" + L("Objet", "Description", "Omschrijving") +
+      '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + "</th><th>" + L("Statut", "Status", "Status") + "</th><th></th></tr></thead><tbody>" +
       billing.map(function (f) {
         var pdf = f.source === "gallery" ? "/local/invoices/" + encodeURIComponent(f.id) : "/local/client-invoices/" + encodeURIComponent(f.id) + "/pdf";
-        var status = f.kind === "credit" ? '<span class="ad-badge ad-badge-expired">Note de crédit</span>'
-          : f.status === "paid" ? '<span class="ad-badge ad-badge-validated">Réglée</span>'
-          : f.status === "credited" ? '<span class="ad-badge ad-badge-expired">Annulée</span>'
-          : f.status === "overdue" ? '<span class="ad-badge ad-badge-expired">En retard</span>'
-          : f.paidCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(f.totalCents - f.paidCents)) + " à régler</span>"
-          : '<span class="ad-badge ad-badge-soon">À régler</span>';
-        return "<tr><td>" + esc(clShort(f.at)) + "</td><td>" + esc(f.number || "—") + "</td><td>" + esc(f.title || "") +
-          (f.source === "gallery" ? ' <span class="ad-hint">· automatique</span>' : "") + (f.byName ? ' <span class="ad-hint">· rattachée par le nom</span>' : "") + "</td>" +
+        var status = f.kind === "credit" ? '<span class="ad-badge ad-badge-expired">' + L("Note de crédit", "Credit note", "Creditnota") + "</span>"
+          : f.status === "paid" ? '<span class="ad-badge ad-badge-validated">' + L("Réglée", "Paid", "Betaald") + "</span>"
+          : f.status === "credited" ? '<span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>"
+          : f.status === "overdue" ? '<span class="ad-badge ad-badge-expired">' + L("En retard", "Overdue", "Te laat") + "</span>"
+          : f.paidCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(f.totalCents - f.paidCents)) + CL_TO_PAY() + "</span>"
+          : '<span class="ad-badge ad-badge-soon">' + L("À régler", "To pay", "Te betalen") + "</span>";
+        return "<tr><td>" + esc(clShort(f.at)) + "</td><td>" + esc(f.number || "—") + "</td><td>" + esc(f.source === "gallery" ? clServerTitle(f.title || "") : f.title || "") +
+          (f.source === "gallery" ? ' <span class="ad-hint">' + L("· automatique", "· automatic", "· automatisch") + "</span>" : "") + (f.byName ? ' <span class="ad-hint">' + L("· rattachée par le nom", "· linked by name", "· gekoppeld via de naam") + "</span>" : "") + "</td>" +
           '<td class="ad-num">' + esc(formatEuros(f.totalCents)) + "</td><td>" + status + "</td>" +
           '<td><a class="ad-btn ad-btn-small" href="' + pdf + '" target="_blank" rel="noopener">PDF</a></td></tr>';
       }).join("") + "</tbody></table></div>";
   }
 
   function clPaidHtml(paid, totals) {
-    if (!paid.length) return '<p class="ad-hint">Aucun règlement reçu de ce client pour l\'instant.</p>';
+    if (!paid.length) return '<p class="ad-hint">' + L("Aucun règlement reçu de ce client pour l'instant.", "No payment received from this client yet.", "Nog geen betaling ontvangen van deze klant.") + "</p>";
     var parts = [];
-    if (totals.supplementsCents) parts.push("suppléments " + formatEuros(totals.supplementsCents));
-    if (totals.printsCents) parts.push("tirages " + formatEuros(totals.printsCents));
-    if (totals.depositsCents) parts.push("acomptes " + formatEuros(totals.depositsCents));
-    var label = { supplement: "Suppléments", print: "Tirages", deposit: "Acompte de réservation", contract: "Acompte du contrat", gift: "Bon cadeau", invoice: "Facture" };
-    return (parts.length ? '<p class="ad-hint">Dont ' + esc(parts.join(" · ")) + ".</p>" : "") +
-      '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>Date</th><th>Quoi</th><th>Détail</th><th>Moyen</th><th class="ad-num">Montant</th></tr></thead><tbody>' +
+    if (totals.supplementsCents) parts.push(L("suppléments ", "extras ", "extra foto's ") + formatEuros(totals.supplementsCents));
+    if (totals.printsCents) parts.push(L("tirages ", "prints ", "afdrukken ") + formatEuros(totals.printsCents));
+    if (totals.depositsCents) parts.push(L("acomptes ", "deposits ", "voorschotten ") + formatEuros(totals.depositsCents));
+    var label = {
+      supplement: L("Suppléments", "Extras", "Extra foto's"), print: L("Tirages", "Prints", "Afdrukken"), deposit: L("Acompte de réservation", "Booking deposit", "Voorschot van de boeking"),
+      contract: L("Acompte du contrat", "Contract deposit", "Voorschot van het contract"), gift: L("Bon cadeau", "Gift voucher", "Cadeaubon"), invoice: L("Facture", "Invoice", "Factuur"),
+    };
+    return (parts.length ? '<p class="ad-hint">' + L("Dont ", "Including ", "Waarvan ") + esc(parts.join(" · ")) + ".</p>" : "") +
+      '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("Quoi", "What", "Wat") + "</th><th>" + L("Détail", "Details", "Details") +
+      "</th><th>" + L("Moyen", "Method", "Betaalwijze") + '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + "</th></tr></thead><tbody>" +
       paid.map(function (x) {
-        var detail = x.type === "supplement" ? (x.count ? x.count + " photo" + (x.count > 1 ? "s" : "") + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || ""))
-          : x.type === "print" ? (x.count ? x.count + " tirage" + (x.count > 1 ? "s" : "") + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || "")) +
-            (x.orderStatus ? ' <span class="ad-hint">· ' + esc(CL_ORDER_STATUS[x.orderStatus] || x.orderStatus) + "</span>" : "") +
-            (x.trackingUrl ? ' <a class="ad-hint" href="' + esc(x.trackingUrl) + '" target="_blank" rel="noopener">suivi</a>' : "")
-          : x.type === "gift" ? esc(x.title || "") + (x.toName ? ' <span class="ad-hint">· pour ' + esc(x.toName) + "</span>" : "")
-          : esc(x.title || "") + (x.number ? ' <span class="ad-hint">n° ' + esc(x.number) + "</span>" : "");
-        return "<tr><td>" + esc(clShort(x.at)) + "</td><td>" + esc(label[x.type] || "") + "</td><td>" + detail + "</td><td>" + esc(CL_METHODS[x.method] || "—") + "</td>" +
+        var detail = x.type === "supplement" ? (x.count ? clPhotos(x.count) + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || ""))
+          : x.type === "print" ? (x.count ? L(x.count + " tirage" + (x.count > 1 ? "s" : ""), x.count + (x.count > 1 ? " prints" : " print"), x.count + (x.count > 1 ? " afdrukken" : " afdruk")) + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || "")) +
+            (x.orderStatus ? ' <span class="ad-hint">· ' + esc(CL_ORDER_STATUS[x.orderStatus] ? L(CL_ORDER_STATUS[x.orderStatus][0], CL_ORDER_STATUS[x.orderStatus][1], CL_ORDER_STATUS[x.orderStatus][2]) : x.orderStatus) + "</span>" : "") +
+            (x.trackingUrl ? ' <a class="ad-hint" href="' + esc(x.trackingUrl) + '" target="_blank" rel="noopener">' + L("suivi", "tracking", "volgen") + "</a>" : "")
+          : x.type === "gift" ? esc(x.title || "") + (x.toName ? ' <span class="ad-hint">' + L("· pour ", "· for ", "· voor ") + esc(x.toName) + "</span>" : "")
+          : esc(x.title || "") + (x.number ? ' <span class="ad-hint">' + L("n° ", "no. ", "nr. ") + esc(x.number) + "</span>" : "");
+        return "<tr><td>" + esc(clShort(x.at)) + "</td><td>" + esc(label[x.type] || "") + "</td><td>" + detail + "</td><td>" + esc(clMethod(x.method) || "—") + "</td>" +
           '<td class="ad-num">' + esc(formatEuros(x.amountCents)) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -11632,40 +11897,45 @@
   function clLeftHtml(data) {
     var tab = clientsState.detailTab;
     var count = { sessions: data.sessions.length, billing: data.billing.length, paid: data.paid.length, history: data.history.length };
-    var bar = '<div class="ad-seg ad-cl-tabs" role="tablist" aria-label="Sections de la fiche">' + CL_TABS.map(function (t) {
+    var bar = '<div class="ad-seg ad-cl-tabs" role="tablist" aria-label="' + esc(L("Sections de la fiche", "Record sections", "Onderdelen van de fiche")) + '">' + CL_TABS.map(function (t) {
       return '<button type="button" class="ad-seg-btn" role="tab" data-cl-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" aria-pressed="' + (tab === t[0]) + '">' +
-        esc(t[1]) + (count[t[0]] ? ' <span class="ad-cl-tab-count">' + count[t[0]] + "</span>" : "") + "</button>";
+        esc(clText(t)) + (count[t[0]] ? ' <span class="ad-cl-tab-count">' + count[t[0]] + "</span>" : "") + "</button>";
     }).join("") + "</div>";
+    var head = function (fr, en, nl) { return '<div class="ad-section-header"><h3>' + L(fr, en, nl) + "</h3>"; };
     var body;
-    if (tab === "sessions") body = '<section><div class="ad-section-header"><h3>Séances</h3></div>' + clSessionsHtml(data.sessions) + "</section>";
-    else if (tab === "billing") body = clDueHtml(data.due) + '<section><div class="ad-section-header"><h3>Factures</h3></div>' + clBillingHtml(data.billing) + "</section>";
-    else if (tab === "paid") body = '<section><div class="ad-section-header"><h3>Règlements</h3><span class="ad-cl-due-total ad-cl-paid-total">' + esc(formatEuros(data.totals.paidCents)) + "</span></div>" + clPaidHtml(data.paid, data.totals) + "</section>";
-    else if (tab === "history") body = '<section><div class="ad-section-header"><h3>Historique</h3></div>' + clHistoryHtml(data.history) + "</section>";
+    if (tab === "sessions") body = "<section>" + head("Séances", "Sessions", "Shoots") + "</div>" + clSessionsHtml(data.sessions) + "</section>";
+    else if (tab === "billing") body = clDueHtml(data.due) + "<section>" + head("Factures", "Invoices", "Facturen") + "</div>" + clBillingHtml(data.billing) + "</section>";
+    else if (tab === "paid") body = "<section>" + head("Règlements", "Payments", "Betalingen") + '<span class="ad-cl-due-total ad-cl-paid-total">' + esc(formatEuros(data.totals.paidCents)) + "</span></div>" + clPaidHtml(data.paid, data.totals) + "</section>";
+    else if (tab === "history") body = "<section>" + head("Historique", "History", "Geschiedenis") + "</div>" + clHistoryHtml(data.history) + "</section>";
     else {
       body = clDueHtml(data.due) +
-        '<section><div class="ad-section-header"><h3>Dernières séances</h3></div>' + clSessionsHtml(data.sessions, 3) + "</section>" +
-        (data.client.noEmail ? "" : '<section><div class="ad-section-header"><h3>Dates à retenir</h3></div>' + clDatesHtml(data.dates, data.client) + "</section>");
+        "<section>" + head("Dernières séances", "Latest sessions", "Laatste shoots") + "</div>" + clSessionsHtml(data.sessions, 3) + "</section>" +
+        (data.client.noEmail ? "" : "<section>" + head("Dates à retenir", "Dates to remember", "Datums om te onthouden") + "</div>" + clDatesHtml(data.dates, data.client) + "</section>");
     }
     return bar + '<div class="ad-cl-tabbody" role="tabpanel">' + body + "</div>";
   }
 
   // Accord pour recevoir les offres du studio (campagnes), désinscription.
   function clConsentHtml(c) {
-    var state = c.unsubscribed ? '<span class="ad-badge ad-badge-expired">Désinscrit</span> Ne reçoit plus vos offres ni vos relances de fidélité.'
-      : c.consent ? '<span class="ad-badge ad-badge-validated">Accord</span> Reçoit vos campagnes.'
-      : '<span class="ad-badge">Pas d\'accord</span> ' + (c.sessions ? "Peut recevoir vos relances de fidélité et, si vous le choisissez, les campagnes aux clients." : "Ne reçoit pas vos campagnes.");
-    var action = c.unsubscribed ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="resub">Réinscrire</button>'
-      : c.consent ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="withdraw">Retirer l\'accord</button>'
-      : '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="consent">Noter son accord</button>';
-    return '<section class="ad-cl-consent"><div class="ad-section-header"><h3>Offres du studio</h3></div><p class="ad-cl-consent-state">' + state + "</p>" + action + "</section>";
+    var state = c.unsubscribed ? '<span class="ad-badge ad-badge-expired">' + L("Désinscrit", "Unsubscribed", "Uitgeschreven") + "</span> " + L("Ne reçoit plus vos offres ni vos relances de fidélité.", "No longer receives your offers or loyalty follow-ups.", "Ontvangt je aanbiedingen en getrouwheidsberichten niet meer.")
+      : c.consent ? '<span class="ad-badge ad-badge-validated">' + L("Accord", "Consent", "Toestemming") + "</span> " + L("Reçoit vos campagnes.", "Receives your campaigns.", "Ontvangt je campagnes.")
+      : '<span class="ad-badge">' + L("Pas d'accord", "No consent", "Geen toestemming") + "</span> " + (c.sessions ? L("Peut recevoir vos relances de fidélité et, si vous le choisissez, les campagnes aux clients.",
+        "Can receive your loyalty follow-ups and, if you choose, your campaigns to clients.", "Kan je getrouwheidsberichten ontvangen en, als je dat kiest, je campagnes voor klanten.")
+        : L("Ne reçoit pas vos campagnes.", "Doesn't receive your campaigns.", "Ontvangt je campagnes niet."));
+    var action = c.unsubscribed ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="resub">' + L("Réinscrire", "Resubscribe", "Opnieuw inschrijven") + "</button>"
+      : c.consent ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="withdraw">' + L("Retirer l'accord", "Withdraw consent", "Toestemming intrekken") + "</button>"
+      : '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="consent">' + L("Noter son accord", "Record consent", "Toestemming noteren") + "</button>";
+    return '<section class="ad-cl-consent"><div class="ad-section-header"><h3>' + L("Offres du studio", "Studio offers", "Aanbiedingen van de studio") + '</h3></div><p class="ad-cl-consent-state">' + state + "</p>" + action + "</section>";
   }
 
   // Fiche sans e-mail : galeries ou factures créées avec un nom seul.
   function clAttachHtml(c) {
-    return '<section class="ad-cl-attach"><div class="ad-section-header"><h3>Son adresse e-mail</h3></div>' +
-      '<p class="ad-hint">Cette fiche réunit ce qui a été créé au nom de « ' + esc(c.name) + ' » sans adresse e-mail. Ajoutez-la : ses galeries et ses factures la reçoivent, et vous retrouvez notes, tags, dates à retenir et relances.</p>' +
-      '<form id="ad-cl-attach" novalidate><label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" required autocomplete="off" placeholder="client@exemple.be" /></label>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">Rattacher</button></form></section>';
+    return '<section class="ad-cl-attach"><div class="ad-section-header"><h3>' + L("Son adresse e-mail", "Their email address", "Het e-mailadres") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Cette fiche réunit ce qui a été créé au nom de « " + esc(c.name) + " » sans adresse e-mail. Ajoutez-la : ses galeries et ses factures la reçoivent, et vous retrouvez notes, tags, dates à retenir et relances.",
+        "This record gathers what was created under the name “" + esc(c.name) + "” without an email address. Add it: the galleries and invoices receive it, and you get notes, tags, dates to remember and follow-ups.",
+        "Deze fiche bundelt wat op naam van ‘" + esc(c.name) + "’ is aangemaakt zonder e-mailadres. Voeg het toe: de galerijen en facturen krijgen het, en je krijgt er notities, tags, datums om te onthouden en opvolging bij.") + "</p>" +
+      '<form id="ad-cl-attach" novalidate><label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" required autocomplete="off" placeholder="' + esc(L("client@exemple.be", "client@example.com", "klant@voorbeeld.be")) + '" /></label>' +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + L("Rattacher", "Link", "Koppelen") + "</button></form></section>";
   }
 
   function paintClientDetail(data) {
@@ -11674,47 +11944,52 @@
     if (clientsState.detailKey !== key) { clientsState.detailKey = key; clientsState.detailTab = "overview"; }
     var t = data.totals;
     el.view.innerHTML =
-      '<button type="button" class="ad-back" id="ad-cl-back">&larr; Tous les clients</button>' +
+      '<button type="button" class="ad-back" id="ad-cl-back">&larr; ' + L("Tous les clients", "All clients", "Alle klanten") + "</button>" +
       '<header class="ad-cl-head">' + clAvatar(c.name, true) +
-      '<div class="ad-cl-head-main"><h2>' + esc(c.name) + "</h2>" + (c.prospect ? '<span class="ad-badge ad-badge-soon ad-cl-prospect">Prospect</span>' : "") +
+      '<div class="ad-cl-head-main"><h2>' + esc(c.name) + "</h2>" + (c.prospect ? '<span class="ad-badge ad-badge-soon ad-cl-prospect">' + L("Prospect", "Prospect", "Prospect") + "</span>" : "") +
       (c.noEmail
-        ? '<p class="ad-cl-contact"><span class="ad-hint">Sans adresse e-mail</span></p>'
-        : '<p class="ad-cl-contact"><span>' + esc(c.email) + '</span><button type="button" class="ad-link-btn" id="ad-cl-copy">Copier</button>' +
+        ? '<p class="ad-cl-contact"><span class="ad-hint">' + L("Sans adresse e-mail", "No email address", "Zonder e-mailadres") + "</span></p>"
+        : '<p class="ad-cl-contact"><span>' + esc(c.email) + '</span><button type="button" class="ad-link-btn" id="ad-cl-copy">' + L("Copier", "Copy", "Kopiëren") + "</button>" +
           (c.phone ? '<span aria-hidden="true">·</span><a href="tel:' + esc(c.phone.replace(/\s/g, "")) + '">' + esc(c.phone) + "</a>" : "") + "</p>") + "</div>" +
       '<div class="ad-cl-head-actions">' +
-      (c.noEmail ? "" : '<button type="button" class="ad-btn" id="ad-cl-write">Écrire</button>') +
-      '<button type="button" class="ad-btn" id="ad-cl-gallery">Nouvelle galerie</button>' +
-      '<button type="button" class="ad-btn" id="ad-cl-invoice">Nouvelle facture</button>' +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-quote">Nouveau devis</button></div></header>' +
+      (c.noEmail ? "" : '<button type="button" class="ad-btn" id="ad-cl-write">' + L("Écrire", "Write", "Schrijven") + "</button>") +
+      '<button type="button" class="ad-btn" id="ad-cl-gallery">' + L("Nouvelle galerie", "New gallery", "Nieuwe galerij") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-cl-invoice">' + L("Nouvelle facture", "New invoice", "Nieuwe factuur") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-quote">' + L("Nouveau devis", "New quote", "Nieuwe offerte") + "</button></div></header>" +
       '<div class="ad-stats">' +
-      salesStatHtml("Client depuis", c.firstAt ? new Date(c.firstAt * 1000).toLocaleDateString("fr-BE", { month: "long", year: "numeric" }) : "—", c.firstAt ? clAgo(c.firstAt) : "") +
-      salesStatHtml("Séances", String(c.sessions), c.upcomingSessionAt ? "Prochaine " + clAgo(c.upcomingSessionAt) : (c.lastSessionAt ? "Dernière " + clAgo(c.lastSessionAt) : "")) +
-      salesStatHtml("Encaissé", c.paidCents ? formatEuros(c.paidCents) : "—", t.averageCents ? formatEuros(t.averageCents) + " en moyenne par séance" : "Suppléments, tirages, acomptes, factures et bons") +
-      salesStatHtml("Reste à régler", t.dueCents ? formatEuros(t.dueCents) : "—", t.dueCents ? data.due.length + " élément" + (data.due.length > 1 ? "s" : "") + " · onglet Factures" : "Tout est réglé") +
+      salesStatHtml(L("Client depuis", "Client since", "Klant sinds"), c.firstAt ? new Date(c.firstAt * 1000).toLocaleDateString(locale(), { month: "long", year: "numeric" }) : "—", c.firstAt ? clAgo(c.firstAt) : "") +
+      salesStatHtml(L("Séances", "Sessions", "Shoots"), String(c.sessions), c.upcomingSessionAt ? L("Prochaine ", "Next one ", "Volgende ") + clAgo(c.upcomingSessionAt) : (c.lastSessionAt ? L("Dernière ", "Last one ", "Laatste ") + clAgo(c.lastSessionAt) : "")) +
+      salesStatHtml(L("Encaissé", "Received", "Ontvangen"), c.paidCents ? formatEuros(c.paidCents) : "—", t.averageCents ? L(formatEuros(t.averageCents) + " en moyenne par séance", formatEuros(t.averageCents) + " on average per session", "gemiddeld " + formatEuros(t.averageCents) + " per shoot")
+        : L("Suppléments, tirages, acomptes, factures et bons", "Extras, prints, deposits, invoices and vouchers", "Extra foto's, afdrukken, voorschotten, facturen en bonnen")) +
+      salesStatHtml(L("Reste à régler", "Still to pay", "Nog te betalen"), t.dueCents ? formatEuros(t.dueCents) : "—", t.dueCents ? L(data.due.length + " élément" + (data.due.length > 1 ? "s" : "") + " · onglet Factures",
+        data.due.length + (data.due.length > 1 ? " items" : " item") + " · Invoices tab", data.due.length + " item" + (data.due.length > 1 ? "s" : "") + " · tabblad Facturen") : L("Tout est réglé", "All paid", "Alles is betaald")) +
       "</div>" +
-      (t.byName ? '<p class="ad-hint ad-cl-byname">' + t.byName + " élément" + (t.byName > 1 ? "s" : "") + " créé" + (t.byName > 1 ? "s" : "") + " sans e-mail, rattaché" + (t.byName > 1 ? "s" : "") + " à ce client par son nom. Ce n'est pas lui ? Ajoutez la bonne adresse sur la galerie ou la facture.</p>" : "") +
+      (t.byName ? '<p class="ad-hint ad-cl-byname">' + L(t.byName + " élément" + (t.byName > 1 ? "s" : "") + " créé" + (t.byName > 1 ? "s" : "") + " sans e-mail, rattaché" + (t.byName > 1 ? "s" : "") + " à ce client par son nom. Ce n'est pas lui ? Ajoutez la bonne adresse sur la galerie ou la facture.",
+        t.byName + (t.byName > 1 ? " items" : " item") + " created without an email, linked to this client by name. Not the right person? Add the correct address on the gallery or the invoice.",
+        t.byName + " item" + (t.byName > 1 ? "s" : "") + " aangemaakt zonder e-mail, via de naam aan deze klant gekoppeld. Niet de juiste persoon? Vul het juiste adres in bij de galerij of de factuur.") + "</p>" : "") +
       '<div class="ad-cl-grid">' +
       '<div class="ad-cl-col" id="ad-cl-left">' + clLeftHtml(data) + "</div>" +
       '<div class="ad-cl-col">' +
       (c.noEmail ? clAttachHtml(c) :
       clConsentHtml(c) +
-      '<section><div class="ad-section-header"><h3>Tags</h3></div>' +
+      '<section><div class="ad-section-header"><h3>' + L("Tags", "Tags", "Tags") + "</h3></div>" +
       '<div class="ad-cl-tags ad-cl-tags-edit" id="ad-cl-tags">' + (c.tags || []).map(function (t) {
-        return '<span class="ad-cl-tag">' + esc(t) + '<button type="button" data-cl-untag="' + esc(t) + '" aria-label="Retirer le tag ' + esc(t) + '">×</button></span>';
+        return '<span class="ad-cl-tag">' + esc(t) + '<button type="button" data-cl-untag="' + esc(t) + '" aria-label="' + esc(L("Retirer le tag ", "Remove the tag ", "Tag verwijderen: ") + t) + '">×</button></span>';
       }).join("") + "</div>" +
-      '<form id="ad-cl-tag-form" class="ad-cl-tag-form" novalidate><input name="tag" maxlength="30" placeholder="ex. mariage, fidèle, salon 2027" list="ad-cl-tag-list" aria-label="Nouveau tag" />' +
+      '<form id="ad-cl-tag-form" class="ad-cl-tag-form" novalidate><input name="tag" maxlength="30" placeholder="' + esc(L("ex. mariage, fidèle, salon 2027", "e.g. wedding, loyal, fair 2027", "bv. huwelijk, trouw, beurs 2027")) + '" list="ad-cl-tag-list" aria-label="' + esc(L("Nouveau tag", "New tag", "Nieuwe tag")) + '" />' +
       '<datalist id="ad-cl-tag-list">' + ((clientsState.data && clientsState.data.tags) || []).map(function (t) { return '<option value="' + esc(t.tag) + '"></option>'; }).join("") + "</datalist>" +
-      '<button type="submit" class="ad-btn ad-btn-small">Ajouter</button></form>' +
-      '<p class="ad-hint">Pour retrouver vos clients par type de séance, origine, salon… Filtrez la liste par tag.</p></section>' +
-      '<section><div class="ad-section-header"><h3>Notes</h3><span class="ad-cl-saved" id="ad-cl-saved" aria-live="polite"></span></div>' +
-      '<textarea class="ad-cl-notes" id="ad-cl-notes" rows="9" maxlength="10000" placeholder="Prénoms et âges des enfants, préférences, allergies, le chien qui s\'appelle Pixel…">' + esc(c.notes || "") + "</textarea>" +
-      '<p class="ad-hint">Enregistrées automatiquement, visibles par vous seul.</p></section>' +
-      '<section><div class="ad-section-header"><h3>Coordonnées</h3></div><form id="ad-cl-info" novalidate>' +
-      '<label class="ad-field"><span>Nom</span><input name="name" maxlength="120" value="' + esc(c.name) + '" /></label>' +
-      '<label class="ad-field"><span>Téléphone</span><input type="tel" name="phone" maxlength="30" value="' + esc(c.phone || "") + '" /></label>' +
-      '<button type="submit" class="ad-btn">Enregistrer</button></form>' +
-      (c.recordId ? '<details class="ad-danger-zone"><summary>Effacer mes notes sur ce client</summary><p class="ad-hint">Retire le téléphone, les notes et les dates à retenir. Ses galeries, réservations et contrats restent.</p>' +
-        '<button type="button" class="ad-btn ad-btn-danger ad-btn-small" id="ad-cl-erase">Effacer</button></details>' : "") +
+      '<button type="submit" class="ad-btn ad-btn-small">' + L("Ajouter", "Add", "Toevoegen") + "</button></form>" +
+      '<p class="ad-hint">' + L("Pour retrouver vos clients par type de séance, origine, salon… Filtrez la liste par tag.", "To find your clients by session type, origin, fair… Filter the list by tag.", "Om je klanten terug te vinden per soort shoot, herkomst, beurs… Filter de lijst op tag.") + "</p></section>" +
+      '<section><div class="ad-section-header"><h3>' + L("Notes", "Notes", "Notities") + '</h3><span class="ad-cl-saved" id="ad-cl-saved" aria-live="polite"></span></div>' +
+      '<textarea class="ad-cl-notes" id="ad-cl-notes" rows="9" maxlength="10000" placeholder="' + esc(L("Prénoms et âges des enfants, préférences, allergies, le chien qui s'appelle Pixel…", "Children's names and ages, preferences, allergies, the dog called Pixel…", "Namen en leeftijden van de kinderen, voorkeuren, allergieën, de hond die Pixel heet…")) + '">' + esc(c.notes || "") + "</textarea>" +
+      '<p class="ad-hint">' + L("Enregistrées automatiquement, visibles par vous seul.", "Saved automatically, visible only to you.", "Automatisch opgeslagen, alleen zichtbaar voor jou.") + "</p></section>" +
+      '<section><div class="ad-section-header"><h3>' + L("Coordonnées", "Contact details", "Contactgegevens") + '</h3></div><form id="ad-cl-info" novalidate>' +
+      '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="name" maxlength="120" value="' + esc(c.name) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="phone" maxlength="30" value="' + esc(c.phone || "") + '" /></label>' +
+      '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button></form>" +
+      (c.recordId ? '<details class="ad-danger-zone"><summary>' + L("Effacer mes notes sur ce client", "Erase my notes on this client", "Mijn notities over deze klant wissen") + '</summary><p class="ad-hint">' +
+        L("Retire le téléphone, les notes et les dates à retenir. Ses galeries, réservations et contrats restent.", "Removes the phone number, notes and dates to remember. Their galleries, bookings and contracts stay.", "Verwijdert het telefoonnummer, de notities en de datums om te onthouden. De galerijen, boekingen en contracten blijven.") + "</p>" +
+        '<button type="button" class="ad-btn ad-btn-danger ad-btn-small" id="ad-cl-erase">' + L("Effacer", "Erase", "Wissen") + "</button></details>" : "") +
       "</section>") + "</div></div>";
     bindClientDetail(data);
   }
@@ -11725,7 +12000,7 @@
     var byId = function (id) { return document.getElementById(id); };
     byId("ad-cl-back").addEventListener("click", function () { renderClients(); });
     if (byId("ad-cl-copy")) byId("ad-cl-copy").addEventListener("click", function () {
-      navigator.clipboard.writeText(c.email).then(function () { toast("Adresse copiée."); }).catch(function () { toast("Impossible de copier l'adresse.", true); });
+      navigator.clipboard.writeText(c.email).then(function () { toast(L("Adresse copiée.", "Address copied.", "Adres gekopieerd.")); }).catch(function () { toast(L("Impossible de copier l'adresse.", "Couldn't copy the address.", "Het adres kopiëren lukt niet."), true); });
     });
     // Onglets de la fiche (et « Voir les N séances »).
     el.view.querySelectorAll("[data-cl-tab]").forEach(function (btn) {
@@ -11738,7 +12013,7 @@
       });
     });
     if (byId("ad-cl-write")) byId("ad-cl-write").addEventListener("click", function () {
-      openDirectMail(c.email, c.name, { subject: "", body: "Bonjour " + (c.name || "").split(" ")[0] + ",\n\n" });
+      openDirectMail(c.email, c.name, { subject: "", body: L("Bonjour ", "Hello ", "Hallo ") + (c.name || "").split(" ")[0] + ",\n\n" });
     });
     el.view.querySelectorAll("[data-cl-consent]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -11750,10 +12025,10 @@
             await api("POST", "/mailing/contacts", payload);
             mailingState.contacts = null;
             refresh(await api("GET", "/clients/detail?email=" + encodeURIComponent(c.email)));
-            toast(action === "consent" ? "Accord noté." : action === "withdraw" ? "Accord retiré." : "Client réinscrit.");
+            toast(action === "consent" ? L("Accord noté.", "Consent recorded.", "Toestemming genoteerd.") : action === "withdraw" ? L("Accord retiré.", "Consent withdrawn.", "Toestemming ingetrokken.") : L("Client réinscrit.", "Client resubscribed.", "Klant opnieuw ingeschreven."));
           } catch (err) { toast(err.message, true); }
         };
-        if (action === "resub") confirmAction("Réinscrire " + c.name + " ? Faites-le seulement si cette personne vous l'a demandé.", go);
+        if (action === "resub") confirmAction(L("Réinscrire " + c.name + " ? Faites-le seulement si cette personne vous l'a demandé.", "Resubscribe " + c.name + "? Only do this if they asked you to.", c.name + " opnieuw inschrijven? Doe dit alleen als deze persoon erom gevraagd heeft."), go);
         else go();
       });
     });
@@ -11761,13 +12036,13 @@
     if (byId("ad-cl-attach")) byId("ad-cl-attach").addEventListener("submit", async function (e) {
       e.preventDefault();
       var email = e.currentTarget.elements.email.value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("Adresse e-mail invalide.", true); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast(L("Adresse e-mail invalide.", "Invalid email address.", "Ongeldig e-mailadres."), true); return; }
       try {
         var fresh = await api("POST", "/clients/attach", { key: c.key, email: email });
         clientsState.data = null;
         history.replaceState(null, "", clHref(email));
         refresh(fresh);
-        toast("Adresse ajoutée : la fiche de " + fresh.client.name + " est complète.");
+        toast(L("Adresse ajoutée : la fiche de " + fresh.client.name + " est complète.", "Address added: " + fresh.client.name + "'s record is complete.", "Adres toegevoegd: de fiche van " + fresh.client.name + " is volledig."));
       } catch (err) { toast(err.message, true); }
     });
     document.getElementById("ad-cl-quote").addEventListener("click", function () {
@@ -11791,12 +12066,12 @@
       var input = e.currentTarget.elements.tag;
       var tag = input.value.trim().replace(/^#/, "");
       if (!tag) return;
-      saveTags((c.tags || []).concat([tag]), "Tag « " + tag + " » ajouté.");
+      saveTags((c.tags || []).concat([tag]), L("Tag « " + tag + " » ajouté.", "Tag “" + tag + "” added.", "Tag ‘" + tag + "’ toegevoegd."));
     });
     el.view.querySelectorAll("[data-cl-untag]").forEach(function (b) {
       b.addEventListener("click", function () {
         var tag = b.getAttribute("data-cl-untag");
-        saveTags((c.tags || []).filter(function (t) { return t !== tag; }), "Tag retiré.");
+        saveTags((c.tags || []).filter(function (t) { return t !== tag; }), L("Tag retiré.", "Tag removed.", "Tag verwijderd."));
       });
     });
     document.getElementById("ad-cl-gallery").addEventListener("click", function () {
@@ -11816,15 +12091,15 @@
       clearTimeout(timer);
       if (notes.value === lastSaved) return;
       var value = notes.value;
-      saved.textContent = "Enregistrement…";
+      saved.textContent = L("Enregistrement…", "Saving…", "Opslaan…");
       saved.className = "ad-cl-saved";
       try {
         await api("POST", "/clients", { email: c.email, notes: value });
         lastSaved = value;
-        saved.textContent = "Enregistré à " + new Date().toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" });
+        saved.textContent = L("Enregistré à ", "Saved at ", "Opgeslagen om ") + new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
         saved.className = "ad-cl-saved ad-cl-saved-ok";
       } catch (err) {
-        saved.textContent = "Non enregistré : " + err.message;
+        saved.textContent = L("Non enregistré : ", "Not saved: ", "Niet opgeslagen: ") + err.message;
         saved.className = "ad-cl-saved ad-cl-saved-error";
       }
     };
@@ -11838,7 +12113,7 @@
       var f = e.currentTarget.elements;
       try {
         refresh(await api("POST", "/clients", { email: c.email, name: f.name.value, phone: f.phone.value }));
-        toast("Coordonnées enregistrées.");
+        toast(L("Coordonnées enregistrées.", "Contact details saved.", "Contactgegevens opgeslagen."));
       } catch (err) {
         toast(err.message, true);
       }
@@ -11847,15 +12122,15 @@
     var dateForm = byId("ad-cl-date-form");
     if (dateForm) clBindDateForm(dateForm, c, refresh);
     el.view.querySelectorAll("[data-cld]").forEach(function (row) {
-      clBindDateRow(row, row.getAttribute("data-cld"), refresh, "Date retirée.");
+      clBindDateRow(row, row.getAttribute("data-cld"), refresh, L("Date retirée.", "Date removed.", "Datum verwijderd."));
     });
     var erase = byId("ad-cl-erase");
     if (erase) {
       erase.addEventListener("click", function () {
-        confirmAction("Effacer le téléphone, les notes et les dates à retenir de " + c.name + " ?", async function () {
+        confirmAction(L("Effacer le téléphone, les notes et les dates à retenir de " + c.name + " ?", "Erase " + c.name + "'s phone number, notes and dates to remember?", "Telefoonnummer, notities en datums om te onthouden van " + c.name + " wissen?"), async function () {
           try {
             await api("DELETE", "/clients?email=" + encodeURIComponent(c.email));
-            toast("Notes effacées.");
+            toast(L("Notes effacées.", "Notes erased.", "Notities gewist."));
             renderClientDetail(c.email, true);
           } catch (err) { toast(err.message, true); }
         });
@@ -11889,8 +12164,8 @@
     dateForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       var info = clReadDateForm(dateForm);
-      if (!info.label) { toast(info.kind === "baby" || info.kind === "birthday" ? "Indiquez le prénom." : "Donnez un nom à cette date.", true); dateForm.elements.label.focus(); return; }
-      if (!info.date) { toast("Indiquez la date.", true); dateForm.elements.date.focus(); return; }
+      if (!info.label) { toast(info.kind === "baby" || info.kind === "birthday" ? L("Indiquez le prénom.", "Enter the first name.", "Vul de voornaam in.") : L("Donnez un nom à cette date.", "Give this date a name.", "Geef deze datum een naam."), true); dateForm.elements.label.focus(); return; }
+      if (!info.date) { toast(L("Indiquez la date.", "Enter the date.", "Vul de datum in."), true); dateForm.elements.date.focus(); return; }
       var body = { email: c.email, kind: info.kind, label: info.label, date: info.kind === "baby" && info.ageMonths !== "" ? "" : info.date, lead: info.lead };
       if (info.kind === "baby") {
         body.plan = info.plan;
@@ -11898,7 +12173,7 @@
       }
       try {
         refresh(await api("POST", "/clients/dates", body));
-        toast("C'est noté : rappel " + dateForm.elements.lead.options[dateForm.elements.lead.selectedIndex].text + ".");
+        toast(L("C'est noté : rappel ", "Noted: reminder ", "Genoteerd: herinnering ") + dateForm.elements.lead.options[dateForm.elements.lead.selectedIndex].text + ".");
       } catch (err) {
         toast(err.message, true);
       }
