@@ -16,6 +16,7 @@
 import { json, fail } from "./http.js";
 import { signFor, verifySignature } from "./prodigi.js";
 import { sendSchoolReminder } from "./notify.js";
+import { LANGUAGES, languageOf } from "./i18n.js";
 
 export const SCHOOL_REMINDERS_CRON = "*/30 7-18 * * *";
 export const REMINDERS_PER_RUN = 20;
@@ -23,6 +24,28 @@ const DAY = 86400;
 
 function now() {
   return Math.floor(Date.now() / 1000);
+}
+
+/* ---------- Langue de la famille ---------- */
+
+// Langue choisie dans l'espace famille (fr, en ou nl), envoyée par la page
+// avec la connexion, la commande ou le sélecteur de langue ; "" si absente.
+// Les e-mails à la famille (rappels, confirmation de commande, lien de
+// connexion) partent dans cette langue (families.language).
+export function requestedLanguage(body) {
+  return LANGUAGES.includes(body?.lang) ? body.lang : "";
+}
+
+// Adresse de l'espace famille sur le site, dans la langue de la famille :
+// avec ?lang=en|nl, la page s'ouvre dans cette langue, même sur un autre
+// appareil. `params` : paramètres en plus (lien de connexion, désinscription).
+export function familyPageUrl(env, lang, params = {}) {
+  const origin = String(env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "");
+  const query = new URLSearchParams(params);
+  const l = languageOf(lang);
+  if (l !== "fr") query.set("lang", l);
+  const qs = query.toString();
+  return `${origin}/ecole${qs ? `?${qs}` : ""}`;
 }
 
 // Le rappel dû aujourd'hui pour une année, ou null. Un seul à la fois : à
@@ -67,14 +90,13 @@ export async function runSchoolReminders(env, at = now(), limit = REMINDERS_PER_
      FROM school_years y JOIN schools s ON s.id = y.school_id JOIN photographers p ON p.id = s.photographer_id
      WHERE y.status = 'open' AND y.family_reminders = 1`
   ).all();
-  const origin = String(env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "");
   let sent = 0;
   for (const year of years) {
     if (sent >= limit) break;
     const kind = reminderKindFor(year, at);
     if (!kind) continue;
     const { results: families } = await env.DB.prepare(
-      `SELECT f.id, f.email, GROUP_CONCAT(c.first_name, '|') AS names, COUNT(DISTINCT c.id) AS children
+      `SELECT f.id, f.email, f.language, GROUP_CONCAT(c.first_name, '|') AS names, COUNT(DISTINCT c.id) AS children
        FROM families f
        JOIN family_children fc ON fc.family_id = f.id
        JOIN school_children c ON c.id = fc.child_id
@@ -92,7 +114,9 @@ export async function runSchoolReminders(env, at = now(), limit = REMINDERS_PER_
     ));
     for (const f of families) {
       const names = String(f.names || "").split("|").map((n) => n.trim()).filter(Boolean);
+      const lang = languageOf(f.language);
       await sendSchoolReminder(env, {
+        lang,
         to: f.email,
         replyTo: year.photographer_email || undefined,
         kind,
@@ -101,8 +125,8 @@ export async function runSchoolReminders(env, at = now(), limit = REMINDERS_PER_
         childNames: [...new Set(names)],
         childrenCount: f.children,
         deadline: kind === "late2" ? year.late_deadline : year.order_deadline,
-        familyUrl: `${origin}/ecole`,
-        stopUrl: `${origin}/ecole?stop=${encodeURIComponent(await stopToken(env, f.id))}`,
+        familyUrl: familyPageUrl(env, lang),
+        stopUrl: familyPageUrl(env, lang, { stop: await stopToken(env, f.id) }),
       });
     }
     sent += families.length;
