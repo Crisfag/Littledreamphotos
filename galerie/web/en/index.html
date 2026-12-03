@@ -40,6 +40,7 @@
   <meta name="twitter:image:alt" content="Holypixx: a gallery of watermarked, protected photos with a “Screenshot attempted” alert." />
 
   <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="/assets/fonts/geist.css" />
   <link rel="stylesheet" href="/assets/fonts/styles/styles.css" />
   <link rel="preload" as="image" href="/assets/home/famille-champ.webp" type="image/webp" />
@@ -93,6 +94,8 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
+      { "@type": "Question", "name": "Can I sell gift cards?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes, with the Pro plan. Your clients buy a session or an amount on your mini-site, pay online into your Stripe account and get the gift card as a PDF straight away, with a code and a QR code. You design your cards in an editor (photo, logo, fonts, colours) and choose whether the value is shown. When the recipient opens the card you're notified; they book their date online with no deposit, or you record the date you agreed, and the card is marked used after the session." } },
       { "@type": "Question", "name": "Is Holypixx available in English?",
         "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your clients' side is fully in English: galleries, emails, print shop, payment pages and invoices. Your whole dashboard is in English too: galleries, bookings, quotes and contracts, client records, reminders and campaigns, sales, press room, billing and settings. Only the ready-made contract templates are written in French: start from your own terms." } },
       { "@type": "Question", "name": "Can a client download the photos?",
@@ -147,6 +150,8 @@
     <symbol id="i-sign" viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 9 20H4v-5L14.5 4.5Z"/><path d="M12.5 6.5l5 5"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5.5h16l-6 7.2v5.3l-4 2v-7.3L4 5.5Z"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.6" cy="7.6" r="1.1"/><circle cx="15" cy="7.8" r="1.1"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.6 5.2 7.2 4.7 7.2 6.7c0 1.5 2.5 1.8 4.8 1.8s4.8-.3 4.8-1.8c0-2-3.4-1.5-4.8 1.8"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M8.5 20.5h7"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   </svg>
@@ -159,12 +164,9 @@
         <span class="brand-name">Holypixx</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Sections">
-        <a href="#booking">Booking</a>
+        <a href="#features">Features</a>
+        <a href="#gifts">Gift cards</a>
         <a href="#protection">Protection</a>
-        <a href="#proofing">Proofing</a>
-        <a href="#styles">Styles</a>
-        <a href="#selling">Selling</a>
-        <a href="#presse">Press</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
         <a class="nav-login-mobile" href="https://admin.holypixx.com/?lang=en" rel="nofollow">Sign in</a>
@@ -253,32 +255,29 @@
       </div>
 
       <div class="wrap">
-        <ul class="caps" aria-label="At a glance">
-          <li><svg class="ico"><use href="#i-calendar"/></svg>Online booking</li>
-          <li><svg class="ico"><use href="#i-sign"/></svg>Signed contracts</li>
-          <li><svg class="ico"><use href="#i-shield"/></svg>Protected galleries</li>
-          <li><svg class="ico"><use href="#i-palette"/></svg>Nine gallery styles</li>
-          <li><svg class="ico"><use href="#i-pin"/></svg>Annotated proofing</li>
-          <li><svg class="ico"><use href="#i-receipt"/></svg>Extras paid online</li>
-          <li><svg class="ico"><use href="#i-cart"/></svg>Print shop, worldwide</li>
-          <li><svg class="ico"><use href="#i-download"/></svg>HD delivery</li>
-          <li><svg class="ico"><use href="#i-users"/></svg>Client records and reminders</li>
-          <li><svg class="ico"><use href="#i-globe"/></svg>Portfolio in your name</li>
-        </ul>
+        <ul class="caps" aria-label="At a glance"><li><a href="#booking"><svg class="ico"><use href="#i-calendar"/></svg>Online booking</a></li><li><a href="#booking"><svg class="ico"><use href="#i-sign"/></svg>Signed contracts</a></li><li><a href="#gifts"><svg class="ico"><use href="#i-gift"/></svg>Gift cards</a></li><li><a href="#protection"><svg class="ico"><use href="#i-shield"/></svg>Protected galleries</a></li><li><a href="#styles"><svg class="ico"><use href="#i-palette"/></svg>Nine gallery styles</a></li><li><a href="#proofing"><svg class="ico"><use href="#i-pin"/></svg>Annotated proofing</a></li><li><a href="#selling"><svg class="ico"><use href="#i-cart"/></svg>Extras and prints</a></li><li><a href="#clients"><svg class="ico"><use href="#i-users"/></svg>Client records and follow-ups</a></li><li><a href="#presse"><svg class="ico"><use href="#i-mic"/></svg>Press room</a></li><li><a href="#brand"><svg class="ico"><use href="#i-globe"/></svg>A portfolio in your name</a></li></ul>
       </div>
     </section>
 
-    <!-- ============ Before the session: booking, contract, deposit ============ -->
-    <section class="chapter prep" id="booking">
+    <!-- ============ Fonctionnalités : un explorateur à onglets ============ -->
+    <section class="chapter xp-sec" id="features">
       <div class="wrap">
         <div class="chapter-head">
-          <h2>Booked, signed, paid&nbsp;— before the first click of the shutter.</h2>
-          <p class="chapter-lede">Your client picks a slot on your portfolio, signs your contract online and pays the deposit. The session lands in your calendar, with no PDF to print and no message to chase. <span class="tagline">Pro plan</span></p>
+          <h2>Your whole studio, in one place.</h2>
+          <p class="chapter-lede">From booking to the last photo delivered, every step has its place. Pick a topic: the essentials fit on one screen.</p>
         </div>
-
-        <div class="prep-desk" id="prep-desk">
-          <!-- The booking page, as the client sees it -->
-          <figure class="window bk" aria-label="A studio's booking page: an illustrated mini session, its prices and its slots">
+        <div class="xp" id="xp">
+          <nav class="xp-rail" role="tablist" aria-label="Features" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Before the session</span><a class="xp-tab" id="xp-tab-booking" href="#booking" role="tab" aria-controls="booking" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Booking and contracts</span></a><a class="xp-tab" id="xp-tab-gifts" href="#gifts" role="tab" aria-controls="gifts" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Gift cards</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">The gallery</span><a class="xp-tab" id="xp-tab-proofing" href="#proofing" role="tab" aria-controls="proofing" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Proofing</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Gallery styles</span></a><a class="xp-tab" id="xp-tab-selling" href="#selling" role="tab" aria-controls="selling" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Selling and prints</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">All year round</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Clients and follow-ups</span></a><a class="xp-tab" id="xp-tab-brand" href="#brand" role="tab" aria-controls="brand" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Your brand</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Going further</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Press room</span></a><a class="xp-tab" id="xp-tab-school" href="#school" role="tab" aria-controls="school" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>School photography</span> <span class="xp-badge">Soon</span></a></div></nav>
+          <div class="xp-panels">
+          <article class="xp-panel on" id="booking" role="tabpanel" aria-labelledby="xp-tab-booking" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Booked, signed, paid: before the first click of the shutter.</h3>
+              <p class="xp-lede">Your client picks a date, signs your contract and pays the deposit. The session lands in your calendar.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>A real online calendar</b> on your website, on a page in your name or behind a QR code</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Sessions that make people want to book</b> photo, prices, what's included, what to wear</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Periods and mini sessions in one go</b> “every Saturday in December”, private slots for regulars</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Quotes and contracts signed online</b> a signed PDF for each side, deposit paid into your Stripe account</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>A reminder the day before</b> and a calendar invitation for every session</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Pro plan</span></p>
+            </div>
+            <div class="xp-visual xp-v-seance">
+              <figure class="window bk" aria-label="A studio's booking page: an illustrated mini session, its prices and its slots">
             <div class="window-bar">
               <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="window-url"><svg class="ico ico-xs"><use href="#i-lock"/></svg>your-studio.holypixx.com<span class="window-path">/#book</span></span>
@@ -291,10 +290,6 @@
                 <span class="bk-tier on"><b>5 photos</b><span class="num">€90</span></span>
                 <span class="bk-tier"><b>10 photos</b><span class="num">€140</span></span>
               </div>
-              <dl class="bk-notes">
-                <div><dt>Included in your package</dt><dd>Edited photos, private gallery</dd></div>
-                <div><dt>What to wear</dt><dd>Knitwear, cream or burgundy tones</dd></div>
-              </dl>
               <p class="bk-day">Saturday 5 December</p>
               <ul class="bk-slots" aria-label="Saturday's slots">
                 <li class="bk-slot taken"><span>10:00</span></li>
@@ -307,116 +302,39 @@
               <span class="bk-btn">Book and pay the deposit</span>
             </div>
           </figure>
-
-          <!-- The contract, signed online -->
-          <figure class="paper" aria-label="Contract signed electronically by the client">
-            <div class="paper-head">
-              <span class="paper-studio">Your studio</span>
-              <span class="paper-no num">Contract no. 2026-014</span>
-            </div>
-            <p class="paper-title">Holiday mini session</p>
-            <p class="paper-client">Emma Collins · Saturday 5 December, 10:20</p>
-            <dl class="paper-lines">
-              <div><dt>Studio mini session, 20 min</dt><dd class="num">€90.00</dd></div>
-              <div><dt>5 edited photos</dt><dd>included</dd></div>
-              <div class="paper-total"><dt>Total</dt><dd class="num">€90.00</dd></div>
-              <div class="paper-deposit"><dt>Deposit on signing</dt><dd class="num">€30.00</dd></div>
-            </dl>
-            <div class="paper-sign">
-              <svg class="sig" viewBox="0 0 220 64" aria-hidden="true"><path pathLength="1" d="M8 44c6-18 18-30 24-24 6 6-8 30-14 26-5-4 6-20 16-22 8-2 6 14 12 14 7 0 10-18 16-18 5 0 2 16 8 16 7 0 9-14 15-14 5 0 3 12 9 12 8 0 12-16 20-12 6 3-2 14 6 14 10 0 20-12 34-14 12-2 22 2 34-2"/><path pathLength="1" class="sig-tail" d="M40 54c40-6 92-8 150-12"/></svg>
-              <span class="paper-stamp"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Signed</span>
-            </div>
-            <p class="paper-proof">Signed electronically by Emma Collins<br /><span class="num">SHA-256 · 3F5A 21C9 8B07 E4D2…</span></p>
-          </figure>
-
-          <!-- What the photographer receives -->
-          <div class="prep-notes">
-            <div class="prep-note">
+              <div class="prep-note xp-bk-note">
               <span class="note-ico ok"><svg class="ico"><use href="#i-check"/></svg></span>
               <span><strong>Deposit received</strong><em><span class="num">€30.00</span> · Emma Collins</em></span>
             </div>
-            <div class="prep-note">
-              <span class="note-ico"><svg class="ico"><use href="#i-calendar"/></svg></span>
-              <span><strong>Added to your calendar</strong><em>Sat 5 Dec · 10:20 · reminder the day before</em></span>
             </div>
-          </div>
-        </div>
-
-        <ul class="prep-facts">
-          <li><h3>Online booking</h3><p>Packages, time slots and mini-session days opened in two clicks. Clients book from your portfolio and pay the deposit; a slot can never be booked twice.</p></li>
-          <li><h3>Sessions people want to book</h3><p>A photo to show it off, several prices depending on the number of photos, what the package includes and what to wear. Save it once, pick it from the list next time.</p></li>
-          <li><h3>Signed quotes and contracts</h3><p>Your services and your terms, signed online, no printer needed. Everyone gets the signed contract as a PDF, with the date and a fingerprint of the document.</p></li>
-          <li><h3>Calendar and reminders</h3><p>Every session comes with a calendar invite, and your client gets a reminder the day before. Fewer no-shows, fewer messages.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============ Protection (dark chapter) ============ -->
-    <section class="chapter night" id="protection">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>You can't stop a screenshot.<br /><span class="soft">You can make it useless — and trace it.</span></h2>
-          <p class="chapter-lede">
-            No website can block a screenshot: the computer always has the last
-            word. Holypixx stacks four layers of protection that make a leak
-            worthless, then tells you where it came from. Try it.
-          </p>
-        </div>
-
-        <div class="lab" id="lab">
-          <div class="lab-photo" data-tiles="off" data-wm="on" data-print="off">
-            <img src="/assets/home/garcon.webp" width="1200" height="1500" alt="Portrait of a smiling little boy, as a client sees it in their gallery" loading="lazy" />
-            <span class="lab-tiles" aria-hidden="true"></span>
-            <span class="lab-wm" aria-hidden="true"></span>
-            <span class="lab-print" aria-hidden="true"><code>HPX · 7F3A-21C9 · Martin session</code></span>
-            <span class="lab-flash" aria-hidden="true"></span>
-          </div>
-
-          <div class="lab-side">
-            <div class="lab-controls" role="group" aria-label="Layers of protection">
-              <button type="button" class="lab-toggle" data-layer="tiles" aria-pressed="false">
-                <svg class="ico"><use href="#i-grid"/></svg>
-                <span><strong>No file to download</strong><em>Each photo is cut into tiles and reassembled on screen, in low resolution. No right-click, no “Save image as”.</em></span>
-              </button>
-              <button type="button" class="lab-toggle" data-layer="wm" aria-pressed="true">
-                <svg class="ico"><use href="#i-drop"/></svg>
-                <span><strong>Dense watermark</strong><em>A pattern that runs across the whole subject, face included: slow and costly to remove cleanly, even with AI.</em></span>
-              </button>
-              <button type="button" class="lab-toggle" data-layer="print" aria-pressed="false">
-                <svg class="ico"><use href="#i-finger"/></svg>
-                <span><strong>Invisible fingerprint</strong><em>Unique to each gallery, it survives cropping, black and white and screenshots. Drop in an image you found online: Holypixx tells you which gallery it came from.</em></span>
-              </button>
+          </article>
+          <article class="xp-panel" id="gifts" role="tabpanel" aria-labelledby="xp-tab-gifts" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Your sessions, given as gifts.</h3>
+              <p class="xp-lede">Clients buy a gift card on your mini-site and get it straight away, in your style. Everything else follows on its own.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>A session or an amount</b> paid online into your account, PDF sent at once</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Your own layout</b> photo, logo, fonts and colours in a simple editor, saved designs</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>The value, shown or hidden</b> your choice, or the giver's</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Told when the card is opened</b> then booked online with no deposit, or on the date you record</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Marked used after the session</b> and both buyer and recipient get a client record</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Pro plan</span></p>
             </div>
-            <button type="button" class="btn btn-light btn-lg lab-capture" id="lab-capture">
-              <svg class="ico"><use href="#i-camera"/></svg>Simulate a screenshot
-            </button>
-            <div class="lab-result" id="lab-result" aria-live="polite" hidden>
-              <div class="lab-mail">
-                <span class="note-ico warn"><svg class="ico"><use href="#i-mail"/></svg></span>
-                <span><strong>Email to the photographer, within a minute</strong><em>“Screenshot attempted on the Martin session — photo no. 7, tonight at 9:42 pm.”</em></span>
+            <div class="xp-visual xp-v-cadeaux">
+              <figure class="xp-gift">
+                <img src="/assets/home/bon-cadeau.webp" width="1190" height="839" alt="A gift card designed by a studio: a family photo, “Gift card for Léa and Tom, from Grandma Jo”, a code and a QR code" loading="lazy" />
+              </figure>
+              <div class="prep-note xp-gift-note">
+                <span class="note-ico"><svg class="ico"><use href="#i-gift"/></svg></span>
+                <span><strong>Léa just opened her gift card</strong><em>Email sent · session to book</em></span>
               </div>
-              <div class="lab-mail">
-                <span class="note-ico"><svg class="ico"><use href="#i-finger"/></svg></span>
-                <span><strong>And if the image ever turns up online</strong><em>Its fingerprint points to the source gallery: the Martin session, opened on 12 September.</em></span>
-              </div>
+              <span class="xp-gift-btn" aria-hidden="true">Book with my gift card</span>
             </div>
-          </div>
-        </div>
-
-        <a class="chapter-cta" data-signup href="https://admin.holypixx.com/#/inscription?lang=en" rel="nofollow">Protect your first gallery<svg class="ico"><use href="#i-arrow"/></svg></a>
-      </div>
-    </section>
-
-    <!-- ============ Proofing ============ -->
-    <section class="chapter" id="proofing">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Your clients choose. You know exactly what to retouch.</h2>
-          <p class="chapter-lede">A link in your name and a password: no account to create, nothing to install. Clients browse, set aside, comment, then confirm — you get it all, photo by photo.</p>
-        </div>
-
-        <div class="duo">
-          <figure class="annot">
+          </article>
+          <article class="xp-panel" id="proofing" role="tabpanel" aria-labelledby="xp-tab-proofing" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Your clients choose. You know exactly what to retouch.</h3>
+              <p class="xp-lede">A link in your name and a password, no account to create. Clients shortlist, comment, then confirm.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Favourites and colour codes</b> approved, to retouch, to drop</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Annotated pins</b> placed on the exact spot, with the note</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Automatic reminders</b> 7 and 2 days before the gallery expires</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Selection to Lightroom</b> JPEG and RAW files found in one go</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>High-res delivery</b> as a ZIP or one by one, from the gallery</span></li></ul>
+              <p class="xp-meta"><a class="xp-more" href="#protection">How the photos are protected<svg class="ico"><use href="#i-arrow"/></svg></a></p>
+            </div>
+            <div class="xp-visual xp-v-selection">
+              <figure class="annot">
             <img src="/assets/home/famille-lit.webp" width="1500" height="1000" alt="Family photo on a white bed, annotated by the client" loading="lazy" />
             <span class="annot-pin" style="left:52%;top:37%">1</span>
             <span class="annot-note" style="left:14%;top:15%">Soften the shadow under the eyes</span>
@@ -430,28 +348,17 @@
               <span class="annot-btn">Confirm my selection</span>
             </figcaption>
           </figure>
-
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-heart"/></svg><div><h3>Favourites and colour codes</h3><p>Approved, to retouch, set aside: every photo keeps your client's opinion.</p></div></li>
-            <li><svg class="ico"><use href="#i-pin"/></svg><div><h3>Annotated markers</h3><p>A marker placed exactly where it matters, with a note. No more screenshots circled in marker pen.</p></div></li>
-            <li><svg class="ico"><use href="#i-clock"/></svg><div><h3>Automatic reminders</h3><p>Your client is reminded 7 and 2 days before the gallery closes, you 2 days before. Each reminder goes out only once.</p></div></li>
-            <li><svg class="ico"><use href="#i-layout"/></svg><div><h3>Four layouts, your music</h3><p>Grid, mosaic, editorial or story, with a royalty-free library or your own playlist. And <a class="inline-link" href="#styles">nine styles</a> to dress it.</p></div></li>
-            <li><svg class="ico"><use href="#i-filter"/></svg><div><h3>Selection exported to Lightroom</h3><p>Paste the chosen file names into Lightroom's filter: JPEG and RAW found at once, ready to edit.</p></div></li>
-            <li><svg class="ico"><use href="#i-lock"/></svg><div><h3>Access under control</h3><p>A password you can regenerate in one click, automatic expiry, a welcome screen in your colours.</p></div></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Gallery styles ============ -->
-    <section class="chapter" id="styles">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>A gallery that looks like each session.</h2>
-          <p class="chapter-lede">The powdery softness of a newborn, the magazine of a wedding, the black and gold of a night out, the quiet white of an art gallery: nine styles, your fonts, your welcome note, and the wedding film up front. Hover a style to try it.</p>
-        </div>
-
-        <div class="sty" id="sty">
+            </div>
+          </article>
+          <article class="xp-panel xp-panel-wide" id="styles" role="tabpanel" aria-labelledby="xp-tab-styles" tabindex="-1">
+            <div class="xp-copy">
+              <h3>A gallery that looks like each session.</h3>
+              <p class="xp-lede">Nine styles, your fonts, your welcome note, and the wedding film up front. Hover over a style to try it.</p>
+              
+              <p class="xp-meta"><a class="xp-more" href="/galerie-photo-mariage">The wedding gallery guide (in French)<svg class="ico"><use href="#i-arrow"/></svg></a></p>
+            </div>
+            <div class="xp-visual xp-v-styles">
+              <div class="sty" id="sty">
           <div class="sty-side">
             <div class="sty-list" role="group" aria-label="Gallery style">
               <button type="button" class="sty-opt" data-style="classique" aria-pressed="false"><span class="sty-sw" aria-hidden="true"></span><span class="sty-name">Classic</span><span class="sty-ideal">Every session</span></button>
@@ -517,104 +424,37 @@
             <p class="sty-caption" id="sty-caption">Headings in <b>Bodoni Moda</b>, text in <b>Karla</b>: change them freely.</p>
           </div>
         </div>
-
-        <ul class="facts">
-          <li><h3>Nine styles, your fonts</h3><p>Each style brings its palette, its shapes and its pair of fonts. Change the heading font (13&nbsp;to choose from, two of them handwritten) or the text font (10): the preview follows live.</p></li>
-          <li><h3>The wedding film up front</h3><p>Paste a YouTube or Vimeo link: the film opens the gallery and only loads when your clients press play. Or pick the cover photo with one click on the star.</p></li>
-          <li><h3>A welcome note, four layouts</h3><p>A few lines to welcome your clients. Grid, mosaic, editorial or story, which alternates big images and pairs like a photo book.</p></li>
-          <li><h3>English or French, gallery by gallery</h3><p>Each gallery speaks its client's language: the page, the emails they receive, the print shop and the invoices. Protection doesn't change: tiles, watermark and fingerprint stay.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============ Selling ============ -->
-    <section class="chapter tint" id="selling">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>They order their prints. You keep the margin.</h2>
-          <p class="chapter-lede">Extras, prints, canvases and frames are paid online, straight into your Stripe account. The lab prints and ships to your client's door, across Europe, North America and Asia-Pacific. You just take photos.</p>
-        </div>
-
-      </div>
-
-      <figure class="sale">
-        <img class="sale-photo" src="/assets/home/plage.webp" width="2000" height="1335" alt="A mother hugs her little boy by the sea" loading="lazy" />
-        <div class="wrap sale-over">
-          <figcaption class="shop-card">
+            </div>
+          </article>
+          <article class="xp-panel" id="selling" role="tabpanel" aria-labelledby="xp-tab-selling" tabindex="-1">
+            <div class="xp-copy">
+              <h3>They order their prints. You keep the margin.</h3>
+              <p class="xp-lede">Extras, prints, canvases and frames are paid online, into your Stripe account. The lab prints and ships to your client.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Built-in print shop</b> the real lab cost, your price, tracked delivery</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Package and extras online</b> paid on confirmation, PDF invoice sent automatically</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Options to tick</b> advanced retouching, black and white, USB stick</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Bank transfer or cash</b> marked paid in one click, reminders with your IBAN</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>No commission</b> only payment fees: 2% + €0.30</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Essential and Pro</span></p>
+            </div>
+            <div class="xp-visual xp-v-vente">
+              <figure class="xp-sale">
+                <img src="/assets/home/plage.webp" width="2000" height="1335" alt="A mother hugs her little boy by the sea" loading="lazy" />
+                <div class="shop-card">
             <span class="shop-title">Fine art print 16 × 24 in</span>
             <span class="shop-row"><span>Lab cost</span><span class="num">€32.00</span></span>
             <span class="shop-row"><span>Your margin</span><span class="num up">+ €57.00</span></span>
             <span class="shop-row total"><span>Client price</span><span class="num">€89.00</span></span>
             <span class="shop-foot">Example prices: you set your own.</span>
-          </figcaption>
-        </div>
-      </figure>
-
-      <div class="wrap">
-        <ul class="sale-facts">
-          <li><h3>Built-in print shop</h3><p>Pick your formats, see the lab's real cost, set your price. Prodigi prints in the US, the UK, Europe and Australia, and ships to your client with tracking.</p></li>
-          <li><h3>Packages and extras paid online</h3><p>Photos included, a price per extra photo, payment when the client confirms, and a PDF invoice sent on its own.</p></li>
-          <li><h3>Campaigns and dashboard</h3><p>Limited-time promotions, reminders for abandoned carts and favourites; revenue, margin and best-selling formats.</p></li>
-          <li><h3>No commission</h3><p>Only payment fees are deducted: 2&nbsp;% + €0.30 per sale, what the card and the transfer cost.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============ Delivery and brand ============ -->
-    <section class="chapter" id="brand">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Your name, from the first link to the last photo delivered.</h2>
-        </div>
-
-        <div class="trio">
-          <article class="panel panel-url">
-            <div class="url-bar"><svg class="ico ico-xs"><use href="#i-lock"/></svg><span class="url-host"><b>your-studio</b>.holypixx.com</span></div>
-            <h3>A web address in your name</h3>
-            <p>Galleries and portfolio open on your own subdomain, with your studio's name. Your clients only see you. <span class="tagline">Pro plan</span></p>
-          </article>
-
-          <article class="panel panel-hd">
-            <div class="hd-list" aria-hidden="true">
-              <span class="hd-row"><span class="hd-name">martin-session-001.jpg</span><span class="num">24.1 MB</span></span>
-              <span class="hd-row"><span class="hd-name">martin-session-002.jpg</span><span class="num">22.8 MB</span></span>
-              <span class="hd-row"><span class="hd-name">martin-session-003.jpg</span><span class="num">25.3 MB</span></span>
-              <span class="hd-btn"><svg class="ico ico-xs"><use href="#i-download"/></svg>Download all (ZIP)</span>
+          </div>
+              </figure>
             </div>
-            <h3>HD file delivery</h3>
-            <p>Upload the final files: your client gets an email and downloads them from their gallery, as a ZIP or one by one.</p>
           </article>
-
-          <article class="panel panel-folio">
-            <div class="folio" aria-hidden="true">
-              <img src="/assets/home/parents.webp" width="900" height="1348" alt="Parents and their newborn by a window, on the cover of a portfolio" loading="lazy" />
-              <span class="folio-name">Your studio</span>
-              <span class="folio-btn">Contact me</span>
+          <article class="xp-panel" id="clients" role="tabpanel" aria-labelledby="xp-tab-clients" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Your clients come back. Without you having to think about it.</h3>
+              <p class="xp-lede">Every session, invoice and contract adds to the client's record. At the right moment, Holypixx writes to them, in your words.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>A record per client, on its own</b> sessions, invoices, payments, notes</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>The dates that matter</b> baby milestones, wedding anniversary, “one year already”</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Automatic follow-ups</b> day before the session, forgotten selection, cart, deposit, review</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Ready-made campaigns</b> Christmas, Mother's Day, mini sessions, and what they bring in</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Your planning</b> sessions, reminders and today's tasks in one place</span></li></ul>
+              
             </div>
-            <h3>Your online portfolio</h3>
-            <p>Your best photos, your introduction, your services and a contact form that lands in your inbox.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Clients: records and reminders ============ -->
-    <section class="chapter ruled" id="clients">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Your clients come back. You don't have to think about it.</h2>
-          <p class="chapter-lede">Every gallery, booking, invoice and contract adds to your client's record. And when the time is right, Holypixx writes to them itself, in your words and in your name.</p>
-        </div>
-
-        <div class="duo duo-rev">
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-user"/></svg><div><h3>A record for every client, on its own</h3><p>Sessions, invoices, payments and what's still owed file themselves under the client, even one invoiced by name only, with their phone number and your notes.</p></div></li>
-            <li><svg class="ico"><use href="#i-heart"/></svg><div><h3>The dates that matter</h3><p>Baby milestones (3, 6, 9&nbsp;months, 1&nbsp;year), wedding anniversaries, “one year already” after a session: the email goes to your client, as early as you choose.</p></div></li>
-            <li><svg class="ico"><use href="#i-mail"/></svg><div><h3>Reminders that send themselves</h3><p>The day before the session, a forgotten selection, a gallery about to expire, an abandoned cart, a deposit still due, a review request: switch each one on in a click, in English, French or Dutch.</p></div></li>
-            <li><svg class="ico"><use href="#i-calendar"/></svg><div><h3>Ready-made campaigns, and what they bring in</h3><p>Christmas, Mother's Day, mini sessions, a print flash sale: pick the template, who gets it and when it goes out. You see the bookings and sales that follow. One-click unsubscribe, consent recorded.</p></div></li>
-          </ul>
-
-          <div class="cl-stage">
+            <div class="xp-visual xp-v-clients">
+              <div class="cl-stage">
             <figure class="window cl-card" aria-label="Emma Collins's client record in Holypixx">
               <div class="window-bar" aria-hidden="true">
                 <span class="window-dots"><i></i><i></i><i></i></span>
@@ -651,20 +491,42 @@
               <span><strong>“Holiday sessions” campaign</strong><em>86 clients · 7 bookings · €630</em></span>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Press room ============ -->
-    <section class="chapter night" id="presse">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Concerts, festivals, events:<br />your press room.</h2>
-          <p class="chapter-lede">The organiser approves, the media download when the embargo lifts, each with their own licence. And your credit travels with every file. <span class="tagline">Pro plan</span></p>
-        </div>
-
-        <div class="duo press-duo">
-          <div class="press-stage">
+            </div>
+          </article>
+          <article class="xp-panel" id="brand" role="tabpanel" aria-labelledby="xp-tab-brand" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Your name, from the first link to the last photo.</h3>
+              <p class="xp-lede">Galleries, portfolio and booking page on your address, and your workspace in your pocket.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>An address in your name</b> your-studio.holypixx.com, with the Pro plan</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Your online portfolio</b> your photos, your sessions, a contact form</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>An app on your home screen</b> iPhone, Android or computer, no app store</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>In English, French and Dutch</b> for you, and for each of your clients</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Lumi and your suggestions</b> a guide who answers any time, a founder who reads your ideas</span></li></ul>
+              
+            </div>
+            <div class="xp-visual xp-v-marque">
+              <figure class="window xp-brand" aria-hidden="true">
+                <div class="url-bar"><svg class="ico ico-xs"><use href="#i-lock"/></svg><span class="url-host"><b>your-studio</b>.holypixx.com</span></div>
+                <div class="folio" aria-hidden="true">
+              <img src="/assets/home/parents.webp" width="900" height="1348" alt="Parents and their newborn by a window, on the cover of a portfolio" loading="lazy" />
+              <span class="folio-name">Your studio</span>
+              <span class="folio-btn">Contact me</span>
+            </div>
+              </figure>
+              <div class="xp-hd"><div class="hd-list" aria-hidden="true">
+              <span class="hd-row"><span class="hd-name">martin-session-001.jpg</span><span class="num">24.1 MB</span></span>
+              <span class="hd-row"><span class="hd-name">martin-session-002.jpg</span><span class="num">22.8 MB</span></span>
+              <span class="hd-row"><span class="hd-name">martin-session-003.jpg</span><span class="num">25.3 MB</span></span>
+              <span class="hd-btn"><svg class="ico ico-xs"><use href="#i-download"/></svg>Download all (ZIP)</span>
+            </div></div>
+              
+            </div>
+          </article>
+          <article class="xp-panel" id="presse" role="tabpanel" aria-labelledby="xp-tab-presse" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Concerts, festivals, events: your press room.</h3>
+              <p class="xp-lede">The client approves, media download when the embargo lifts, each with their licence.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>One link per recipient</b> client, artist, media, sponsors, no account</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Approval and embargo</b> photo by photo, to the minute</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Licence signed online</b> text, date and fingerprint kept as proof</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Your credit in every file</b> caption, licence and AI opt-out embedded</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Live during the event</b> photos upload on their own from the folder they land in</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Pro plan</span></p>
+            </div>
+            <div class="xp-visual xp-v-presse">
+              <div class="press-stage">
             <figure class="window press-room" aria-label="A festival's press room, as a media outlet sees it: approved photos, mandatory credit, download">
               <div class="window-bar" aria-hidden="true">
                 <span class="window-dots"><i></i><i></i><i></i></span>
@@ -692,31 +554,100 @@
               <span><strong>Licence signed · The Daily Courier</strong><em>Editorial use · credit written into the files</em></span>
             </div>
           </div>
-
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-users"/></svg><div><h3>One link per recipient</h3><p>Organiser, artist or management, media, sponsors: each gets a personal link, with no account or password. A sponsor only sees their own photos.</p></div></li>
-            <li><svg class="ico"><use href="#i-check"/></svg><div><h3>Approved before release</h3><p>The organiser or management approves photo by photo. The media only see approved photos.</p></div></li>
-            <li><svg class="ico"><use href="#i-clock"/></svg><div><h3>Embargo to the minute</h3><p>The media get their link straight away; the photos appear at the set time, with a countdown.</p></div></li>
-            <li><svg class="ico"><use href="#i-sign"/></svg><div><h3>A signed licence, kept as proof</h3><p>Editorial, communication or advertising use: every recipient accepts theirs before downloading. The exact wording, date and fingerprint are kept.</p></div></li>
-            <li><svg class="ico"><use href="#i-tag"/></svg><div><h3>Your credit in every file</h3><p>Credit, caption, licence, the outlet's name and an opt-out from AI training are written into the IPTC metadata of the downloaded JPEG.</p></div></li>
-            <li><svg class="ico"><use href="#i-mail"/></svg><div><h3>Accreditation and download log</h3><p>Journalists request access online, you accept in one click. Every download is logged and can be exported as CSV.</p></div></li>
-          </ul>
+            </div>
+          </article>
+          <article class="xp-panel" id="school" role="tabpanel" aria-labelledby="xp-tab-school" tabindex="-1">
+            <div class="xp-copy">
+              <p class="xp-soon"><span class="soon"><span class="soon-dot" aria-hidden="true"></span>Soon</span></p><h3>School photography, from the classroom to the folder.</h3>
+              <p class="xp-lede">Schools, nurseries and clubs: from the shoot to the lab order, all of it is coming to Holypixx.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Photos sorted by child</b> from the capture time, checked in one go</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Parent cards with a QR code</b> to print yourself or have the lab print</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>A family space</b> siblings together, one cart, online payment</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Lab orders in batches</b> delivered to the school or to the home, reminders to families</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>The school's share</b> calculated for you, with a PDF statement</span></li></ul>
+              
+            </div>
+            <div class="xp-visual xp-v-scolaire">
+              <div class="school-visual" aria-hidden="true">
+            <div class="coupon">
+              <img class="coupon-photo" src="/assets/home/garcon.webp" width="1200" height="1500" alt="" loading="lazy" />
+              <div class="coupon-body">
+                <span class="coupon-name">Hugo</span>
+                <span class="coupon-school">Central School · Year 2</span>
+                <span class="coupon-code">Code <b>K7PM 4QXA</b></span>
+                <span class="coupon-date">Order by 4&nbsp;June</span>
+              </div>
+              <svg class="coupon-qr" id="coupon-qr" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg>
+            </div>
+            <div class="planche" id="planche">
+              <span class="planche-label">Preview of the folder with the child's photo</span>
+            </div>
+          </div>
+            </div>
+          </article>
+          </div>
         </div>
-
-        <a class="chapter-cta" href="/salle-de-presse-photographe" hreflang="fr">The press room guide (in French)<svg class="ico"><use href="#i-arrow"/></svg></a>
       </div>
     </section>
 
-    <!-- ============ Commitments ============ -->
-    <section class="chapter pledges-sec">
+
+    <!-- ============ Protection (dark chapter) ============ -->
+    <section class="chapter night" id="protection">
       <div class="wrap">
-        <div class="pledges">
-          <h2 class="pledges-title">Honest security,<br />not brochure promises.</h2>
+        <div class="chapter-head">
+          <h2>You can't stop a screenshot.<br /><span class="soft">You can make it useless — and trace it.</span></h2>
+          <p class="chapter-lede">
+            No website can block a screenshot: the computer always has the last
+            word. Holypixx stacks four layers of protection that make a leak
+            worthless, then tells you where it came from. Try it.
+          </p>
+        </div>
+
+        <div class="lab" id="lab">
+          <div class="lab-photo" data-tiles="off" data-wm="on" data-print="off">
+            <img src="/assets/home/garcon.webp" width="1200" height="1500" alt="Portrait of a smiling little boy, as a client sees it in their gallery" loading="lazy" />
+            <span class="lab-tiles" aria-hidden="true"></span>
+            <span class="lab-wm" aria-hidden="true"></span>
+            <span class="lab-print" aria-hidden="true"><code>HPX · 7F3A-21C9 · Martin session</code></span>
+            <span class="lab-flash" aria-hidden="true"></span>
+          </div>
+
+          <div class="lab-side">
+            <div class="lab-controls" role="group" aria-label="Layers of protection">
+              <button type="button" class="lab-toggle" data-layer="tiles" aria-pressed="false">
+                <svg class="ico"><use href="#i-grid"/></svg>
+                <span><strong>No file to download</strong><em>Each photo is cut into tiles and reassembled on screen, in low resolution. No right-click, no “Save image as”.</em></span>
+              </button>
+              <button type="button" class="lab-toggle" data-layer="wm" aria-pressed="true">
+                <svg class="ico"><use href="#i-drop"/></svg>
+                <span><strong>Dense watermark</strong><em>A pattern that runs across the whole subject, face included: slow and costly to remove cleanly, even with AI.</em></span>
+              </button>
+              <button type="button" class="lab-toggle" data-layer="print" aria-pressed="false">
+                <svg class="ico"><use href="#i-finger"/></svg>
+                <span><strong>Invisible fingerprint</strong><em>Unique to each gallery, it survives cropping, black and white and screenshots. Drop in an image you found online: Holypixx tells you which gallery it came from.</em></span>
+              </button>
+            </div>
+            <button type="button" class="btn btn-light btn-lg lab-capture" id="lab-capture">
+              <svg class="ico"><use href="#i-camera"/></svg>Simulate a screenshot
+            </button>
+            <div class="lab-result" id="lab-result" aria-live="polite" hidden>
+              <div class="lab-mail">
+                <span class="note-ico warn"><svg class="ico"><use href="#i-mail"/></svg></span>
+                <span><strong>Email to the photographer, within a minute</strong><em>“Screenshot attempted on the Martin session — photo no. 7, tonight at 9:42 pm.”</em></span>
+              </div>
+              <div class="lab-mail">
+                <span class="note-ico"><svg class="ico"><use href="#i-finger"/></svg></span>
+                <span><strong>And if the image ever turns up online</strong><em>Its fingerprint points to the source gallery: the Martin session, opened on 12 September.</em></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pledges pledges-night">
+          <h3 class="pledges-title">Honest security,<br />not brochure promises.</h3>
           <div class="pledge"><h3>Passwords never stored in plain text</h3><p>Neither gallery nor account passwords: only one-way hashes.</p></div>
           <div class="pledge"><h3>Isolated accounts</h3><p>A photographer can neither see nor guess another's galleries, checked by hundreds of automated tests.</p></div>
           <div class="pledge"><h3>Nothing before the password</h3><p>A gallery link never confirms that it exists to anyone without the right password.</p></div>
           <div class="pledge"><h3>Your data belongs to you</h3><p>Full export and permanent deletion of your account, at any time, from your settings.</p></div>
         </div>
+
+        <a class="chapter-cta" data-signup href="https://admin.holypixx.com/#/inscription?lang=en" rel="nofollow">Protect your first gallery<svg class="ico"><use href="#i-arrow"/></svg></a>
       </div>
     </section>
 
@@ -774,6 +705,7 @@
               <li>Everything in Essentials</li>
               <li>Online booking with deposit, illustrated sessions <em class="plan-soon">(in French for now)</em></li>
               <li>Quotes and contracts signed online <em class="plan-soon">(in French for now)</em></li>
+              <li>Gift cards in your style, sold on your mini-site</li>
               <li>Email campaigns from your studio's address, sales tracked <em class="plan-soon">(in French for now)</em></li>
               <li>Press room: events, media, licences, embargo</li>
               <li>Your own address: <span class="nowrap">your-studio.holypixx.com</span></li>
@@ -794,6 +726,7 @@
           <details><summary>Can a client download the photos?</summary><p>Not while they choose: photos are cut into tiles and reassembled on screen, so there is no file to download. Once the session is done, you upload the final files and they download them in high resolution, as a ZIP or one by one.</p></details>
           <details><summary>Can you stop a screenshot?</summary><p>No website in the world can. Holypixx makes a screenshot useless (low resolution, dense watermark), emails you when one is attempted, and finds the source gallery of an image from its invisible fingerprint.</p></details>
           <details><summary>Do my clients need an account?</summary><p>No. They get a link and a password, nothing else.</p></details>
+          <details><summary>Can I sell gift cards?</summary><p>Yes, with the Pro plan. Your clients buy a session or an amount on your mini-site, pay online into your Stripe account and get the gift card as a PDF straight away, with a code and a QR code. You design your cards in an editor (photo, logo, fonts, colours) and choose whether the value is shown. When the recipient opens the card you're notified; they book their date online with no deposit, or you record the date you agreed, and the card is marked used after the session.</p></details>
           <details><summary>Can I customize how my galleries look?</summary><p>Yes, on every plan. Nine styles (classic, soft, architectural, modern, night, editorial, romantic, boho, art gallery), each with its palette, shapes and fonts. You can change the heading font (13&nbsp;to choose from) and the text font (10), write a welcome note, pick the cover photo or put a YouTube or Vimeo film at the top of the gallery, ideal for a wedding.</p></details>
           <details><summary>I shoot concerts and events: how do I share photos with the media?</summary><p>With the press room (Pro plan). You upload your photos; the organiser or the artist's management approves them one by one; media, sponsors and partners each get a personal link, with no account, and see the photos when the embargo lifts. Before downloading, every recipient accepts the licence that applies (editorial, communication or advertising): the exact wording is kept as proof. Credit, caption, licence and an opt-out from AI training are written into every downloaded file. Everything is explained in our <a class="inline-link" href="/salle-de-presse-photographe" hreflang="fr">press room guide for photographers</a> (in French).</p></details>
           <details><summary>Where do you ship prints?</summary><p>Across Europe, and to the United States, Canada, Australia, New Zealand, Japan, Singapore, Hong Kong, South Korea and the United Arab Emirates once you set an international shipping rate. Our partner lab Prodigi prints locally or as close as possible, and ships with tracking.</p></details>
@@ -823,12 +756,14 @@
       </a>
       <nav class="footer-links" aria-label="Footer">
         <a href="#booking">Booking</a>
+        <a href="#gifts">Gift cards</a>
         <a href="#protection">Protection</a>
         <a href="#proofing">Proofing</a>
         <a href="#styles">Styles</a>
         <a href="#selling">Selling</a>
         <a href="#clients">Clients</a>
         <a href="#presse">Press room</a>
+        <a href="#brand">Your brand</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
         <a href="/salle-de-presse-photographe" hreflang="fr">Press room guide (French)</a>

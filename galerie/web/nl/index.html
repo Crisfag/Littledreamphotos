@@ -40,6 +40,7 @@
   <meta name="twitter:image:alt" content="Holypixx: een galerij met foto's beveiligd door een watermerk, met de melding ‘Screenshot geprobeerd’." />
 
   <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="/assets/fonts/geist.css" />
   <link rel="stylesheet" href="/assets/fonts/styles/styles.css" />
   <link rel="preload" as="image" href="/assets/home/famille-champ.webp" type="image/webp" />
@@ -81,6 +82,7 @@
         "image": "https://www.holypixx.com/assets/og-holypixx.jpg",
         "publisher": { "@id": "https://www.holypixx.com/#organization" },
         "featureList": [
+          "Cadeaubonnen verkocht op de minisite, ontworpen in een editor, waarde getoond of niet, shoot geboekt met de bon",
           "Foto's in tegels geknipt, niet te downloaden tijdens de selectie",
           "Dicht watermerk en onzichtbare vingerafdruk, uniek per galerij",
           "E-mailmelding bij een screenshot",
@@ -120,6 +122,8 @@
       "@context": "https://schema.org",
       "@type": "FAQPage",
       "mainEntity": [
+      { "@type": "Question", "name": "Kan ik cadeaubonnen verkopen?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Ja, met de formule Pro. Je klanten kopen op je minisite een shoot of een bedrag, betalen online op je Stripe-rekening en krijgen de bon meteen als pdf, met een code en een QR-code. Je ontwerpt je bonnen in een editor (foto, logo, lettertypes, kleuren) en kiest of de waarde erop staat. Opent de ontvanger de bon, dan word je verwittigd; die boekt de datum online zonder voorschot, of jij noteert de afgesproken datum, en na de shoot staat de bon op gebruikt." } },
         {
           "@type": "Question",
           "name": "Kan een klant de foto's downloaden?",
@@ -326,6 +330,8 @@
     <symbol id="i-sign" viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 9 20H4v-5L14.5 4.5Z"/><path d="M12.5 6.5l5 5"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5.5h16l-6 7.2v5.3l-4 2v-7.3L4 5.5Z"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.6" cy="7.6" r="1.1"/><circle cx="15" cy="7.8" r="1.1"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.6 5.2 7.2 4.7 7.2 6.7c0 1.5 2.5 1.8 4.8 1.8s4.8-.3 4.8-1.8c0-2-3.4-1.5-4.8 1.8"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M8.5 20.5h7"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   </svg>
@@ -338,13 +344,9 @@
         <span class="brand-name">Holypixx</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Secties">
-        <a href="#seance">Boeken</a>
+        <a href="#functies">Functies</a>
+        <a href="#cadeaux">Cadeaubonnen</a>
         <a href="#protection">Beveiliging</a>
-        <a href="#selection">Selectie</a>
-        <a href="#styles">Stijlen</a>
-        <a href="#vente">Verkoop</a>
-        <a href="#presse">Pers</a>
-        <a href="#scolaire">School</a>
         <a href="#tarifs">Prijzen</a>
         <a href="#faq">Vragen</a>
         <a class="nav-login-mobile" href="https://admin.holypixx.com/?lang=nl" rel="nofollow">Inloggen</a>
@@ -434,32 +436,29 @@
       </div>
 
       <div class="wrap">
-        <ul class="caps" aria-label="In het kort">
-          <li><svg class="ico"><use href="#i-calendar"/></svg>Online boeken</li>
-          <li><svg class="ico"><use href="#i-sign"/></svg>Getekende contracten</li>
-          <li><svg class="ico"><use href="#i-shield"/></svg>Beveiligde galerijen</li>
-          <li><svg class="ico"><use href="#i-palette"/></svg>Negen galerijstijlen</li>
-          <li><svg class="ico"><use href="#i-pin"/></svg>Selectie met opmerkingen</li>
-          <li><svg class="ico"><use href="#i-receipt"/></svg>Extra's online betaald</li>
-          <li><svg class="ico"><use href="#i-cart"/></svg>Afdrukkenwinkel</li>
-          <li><svg class="ico"><use href="#i-download"/></svg>HD-levering</li>
-          <li><svg class="ico"><use href="#i-users"/></svg>Klantenfiches en herinneringen</li>
-          <li><svg class="ico"><use href="#i-globe"/></svg>Portfolio op jouw naam</li>
-        </ul>
+        <ul class="caps" aria-label="In het kort"><li><a href="#seance"><svg class="ico"><use href="#i-calendar"/></svg>Online boeken</a></li><li><a href="#seance"><svg class="ico"><use href="#i-sign"/></svg>Ondertekende contracten</a></li><li><a href="#cadeaux"><svg class="ico"><use href="#i-gift"/></svg>Cadeaubonnen</a></li><li><a href="#protection"><svg class="ico"><use href="#i-shield"/></svg>Beveiligde galerijen</a></li><li><a href="#styles"><svg class="ico"><use href="#i-palette"/></svg>Negen galerijstijlen</a></li><li><a href="#selection"><svg class="ico"><use href="#i-pin"/></svg>Selectie met notities</a></li><li><a href="#vente"><svg class="ico"><use href="#i-cart"/></svg>Extra's en afdrukken</a></li><li><a href="#clients"><svg class="ico"><use href="#i-users"/></svg>Klantenfiches en herinneringen</a></li><li><a href="#presse"><svg class="ico"><use href="#i-mic"/></svg>Perskamer</a></li><li><a href="#marque"><svg class="ico"><use href="#i-globe"/></svg>Portfolio op je eigen naam</a></li></ul>
       </div>
     </section>
 
-    <!-- ============ Avant la séance : réservation, contrat, acompte ============ -->
-    <section class="chapter prep" id="seance">
+    <!-- ============ Fonctionnalités : un explorateur à onglets ============ -->
+    <section class="chapter xp-sec" id="functies">
       <div class="wrap">
         <div class="chapter-head">
-          <h2>Geboekt, getekend, betaald: nog vóór de eerste klik.</h2>
-          <p class="chapter-lede">Je klant kiest een datum in je online agenda, tekent je contract en betaalt het voorschot. De shoot staat meteen in jouw agenda, zonder één pdf om af te drukken of één bericht om achteraan te zitten. <span class="tagline">Pro-formule</span></p>
+          <h2>Je hele studio, op één plek.</h2>
+          <p class="chapter-lede">Van de boeking tot de laatste geleverde foto: elke stap heeft zijn plaats. Kies een onderwerp, het belangrijkste past op één scherm.</p>
         </div>
-
-        <div class="prep-desk" id="prep-desk">
-          <!-- La page de réservation, telle que la voit le client -->
-          <figure class="window bk" aria-label="Boekingspagina van een studio: een geïllustreerde minishoot, de prijzen en de tijdsloten">
+        <div class="xp" id="xp">
+          <nav class="xp-rail" role="tablist" aria-label="Functies" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Voor de shoot</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Boeken en contracten</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Cadeaubonnen</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">De galerij</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Selectie</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Galerijstijlen</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Verkoop en afdrukken</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Het hele jaar</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Klanten en herinneringen</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Jouw merk</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Nog meer</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Perskamer</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Schoolfotografie</span> <span class="xp-badge">Binnenkort</span></a></div></nav>
+          <div class="xp-panels">
+          <article class="xp-panel on" id="seance" role="tabpanel" aria-labelledby="xp-tab-seance" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Geboekt, getekend, betaald: nog voor de eerste klik.</h3>
+              <p class="xp-lede">Je klant kiest een datum, tekent je contract en betaalt het voorschot. De shoot staat meteen in je agenda.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een echte online agenda</b> op je website, op een pagina op je naam of achter een QR-code</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Shoots die zin geven om te boeken</b> foto, prijzen, wat inbegrepen is, kledingtip</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Periodes en minishoots in één keer</b> ‘alle zaterdagen in december’, privéslots voor vaste klanten</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Offertes en contracten online getekend</b> een getekende pdf voor iedereen, voorschot op je Stripe-rekening</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Herinnering de dag ervoor</b> en een agenda-uitnodiging bij elke shoot</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Formule Pro</span></p>
+            </div>
+            <div class="xp-visual xp-v-seance">
+              <figure class="window bk" aria-label="Boekingspagina van een studio: een geïllustreerde minishoot, de prijzen en de tijdsloten">
             <div class="window-bar">
               <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="window-url"><svg class="ico ico-xs"><use href="#i-lock"/></svg>jouw-studio.holypixx.com<span class="window-path">/#boeken</span></span>
@@ -472,10 +471,6 @@
                 <span class="bk-tier on"><b>5 foto's</b><span class="num">€&nbsp;90</span></span>
                 <span class="bk-tier"><b>10 foto's</b><span class="num">€&nbsp;140</span></span>
               </div>
-              <dl class="bk-notes">
-                <div><dt>Inbegrepen in je pakket</dt><dd>Bewerkte foto's, privégalerij</dd></div>
-                <div><dt>Kledingtip</dt><dd>Gebreide truien, crème- of bordeauxtinten</dd></div>
-              </dl>
               <div class="bk-week" aria-hidden="true">
                 <span class="bk-week-head"><b>December 2026</b><span class="bk-week-nav"><i>‹</i><i>›</i></span></span>
                 <span class="bk-wd">ma</span><span class="bk-wd">di</span><span class="bk-wd">wo</span><span class="bk-wd">do</span><span class="bk-wd">vr</span><span class="bk-wd">za</span><span class="bk-wd">zo</span>
@@ -493,162 +488,39 @@
               <span class="bk-btn">Boek en betaal het voorschot</span>
             </div>
           </figure>
-
-          <!-- Le contrat, signé en ligne -->
-          <figure class="paper" aria-label="Contract elektronisch ondertekend door de klant">
-            <div class="paper-head">
-              <span class="paper-studio">Jouw studio</span>
-              <span class="paper-no num">Contract nr. 2026-014</span>
-            </div>
-            <p class="paper-title">Kerstminishoot</p>
-            <p class="paper-client">Lotte Peeters · zaterdag 5 december, 10:20</p>
-            <dl class="paper-lines">
-              <div><dt>Minishoot in de studio, 20 min</dt><dd class="num">€&nbsp;90,00</dd></div>
-              <div><dt>5 bewerkte foto's</dt><dd>inbegrepen</dd></div>
-              <div class="paper-total"><dt>Totaal</dt><dd class="num">€&nbsp;90,00</dd></div>
-              <div class="paper-deposit"><dt>Voorschot bij ondertekening</dt><dd class="num">€&nbsp;30,00</dd></div>
-            </dl>
-            <div class="paper-sign">
-              <svg class="sig" viewBox="0 0 220 64" aria-hidden="true"><path pathLength="1" d="M8 44c6-18 18-30 24-24 6 6-8 30-14 26-5-4 6-20 16-22 8-2 6 14 12 14 7 0 10-18 16-18 5 0 2 16 8 16 7 0 9-14 15-14 5 0 3 12 9 12 8 0 12-16 20-12 6 3-2 14 6 14 10 0 20-12 34-14 12-2 22 2 34-2"/><path pathLength="1" class="sig-tail" d="M40 54c40-6 92-8 150-12"/></svg>
-              <span class="paper-stamp"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Getekend</span>
-            </div>
-            <p class="paper-proof">Elektronisch getekend door Lotte Peeters<br /><span class="num">SHA-256 · 3F5A 21C9 8B07 E4D2…</span></p>
-          </figure>
-
-          <!-- Ce que reçoit le photographe -->
-          <div class="prep-notes">
-            <div class="prep-note">
+              <div class="prep-note xp-bk-note">
               <span class="note-ico ok"><svg class="ico"><use href="#i-check"/></svg></span>
               <span><strong>Voorschot ontvangen</strong><em><span class="num">€&nbsp;30,00</span> · Lotte Peeters</em></span>
             </div>
-            <div class="prep-note">
-              <span class="note-ico"><svg class="ico"><use href="#i-calendar"/></svg></span>
-              <span><strong>Toegevoegd aan je agenda</strong><em>Za 5 dec. · 10:20 · herinnering de dag ervoor</em></span>
             </div>
-          </div>
-        </div>
-
-        <!-- L'agenda, là où sont vos clients : votre site, un lien, un QR code -->
-        <div class="duo aw">
-          <div class="aw-stage">
-            <figure class="window aw-site" aria-label="De Holypixx-agenda in de website van een studio: december, en de vrije shoots op zaterdag 12">
-              <div class="window-bar" aria-hidden="true">
-                <span class="window-dots"><i></i><i></i><i></i></span>
-                <span class="window-url"><svg class="ico ico-xs"><use href="#i-lock"/></svg>www.jouw-site.be<span class="window-path">/boeken</span></span>
-              </div>
-              <div class="aw-site-body" aria-hidden="true">
-                <div class="aw-site-nav"><b>Jouw studio</b><span>Portfolio</span><span>Prijzen</span><span class="on">Boeken</span></div>
-                <div class="aw-embed">
-                  <div class="aw-cal">
-                    <span class="aw-cal-head"><b>December 2026</b><span class="bk-week-nav"><i>‹</i><i>›</i></span></span>
-                    <span class="aw-wd">m</span><span class="aw-wd">d</span><span class="aw-wd">w</span><span class="aw-wd">d</span><span class="aw-wd">v</span><span class="aw-wd">z</span><span class="aw-wd">z</span>
-                    <span></span><span>1</span><span class="open">2<i></i></span><span>3</span><span class="open">4<i></i></span><span class="open">5<i></i><i></i></span><span>6</span>
-                    <span>7</span><span>8</span><span class="open">9<i></i></span><span>10</span><span class="open">11<i></i></span><span class="open sel">12<i></i><i></i><i></i></span><span>13</span>
-                    <span>14</span><span>15</span><span class="open">16<i></i></span><span>17</span><span class="open">18<i></i></span><span class="open">19<i></i><i></i></span><span>20</span>
-                    <span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span>
-                  </div>
-                  <div class="aw-day">
-                    <p class="aw-day-title">Zaterdag 12 december<em>3 vrije tijdsloten</em></p>
-                    <p class="aw-offer"><b>Zwangerschapsshoot</b> · 1 u</p>
-                    <span class="aw-times"><i>10:00</i><i>14:00</i></span>
-                    <p class="aw-offer"><b>Peutershoot</b> · 45 min</p>
-                    <span class="aw-times"><i>11:15</i></span>
-                  </div>
-                </div>
-              </div>
-            </figure>
-            <figure class="aw-qr" aria-label="QR-code van de boekingspagina, klaar om af te drukken">
-              <svg class="aw-qr-code" viewBox="-2 -2 29 29" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM13 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM23 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM9 11h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM24 11h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM0 13h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM0 15h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM10 18h1v1h-1zM13 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg>
-              <figcaption><strong>Boek je fotoshoot</strong><span class="num">jouw-studio.holypixx.com/reserver</span></figcaption>
-            </figure>
-            <div class="prep-note aw-note">
-              <span class="note-ico"><svg class="ico"><use href="#i-lock"/></svg></span>
-              <span><strong>Privéslot, vastgehouden voor Lotte</strong><em>Link verstuurd · za 19 dec., 10:00</em></span>
+          </article>
+          <article class="xp-panel" id="cadeaux" role="tabpanel" aria-labelledby="xp-tab-cadeaux" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Je shoots, cadeau gedaan.</h3>
+              <p class="xp-lede">Klanten kopen een cadeaubon op je minisite en krijgen hem meteen, in jouw stijl. De rest gaat vanzelf.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een shoot of een bedrag</b> online betaald op je rekening, pdf meteen verstuurd</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Jouw eigen lay-out</b> foto, logo, lettertypes en kleuren in een eenvoudige editor, opgeslagen ontwerpen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>De waarde, getoond of verborgen</b> jij kiest, of de schenker</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Verwittigd als de bon geopend wordt</b> daarna online geboekt zonder voorschot, of op de datum die jij noteert</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Gebruikt na de shoot</b> en koper en ontvanger krijgen allebei een klantenfiche</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Formule Pro</span></p>
             </div>
-          </div>
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-calendar"/></svg><div><h3>Een echte agenda voor je klanten</h3><p>De maand in één oogopslag: één klik op een datum, en al je vrije shoots van die dag verschijnen, uur per uur.</p></div></li>
-            <li><svg class="ico"><use href="#i-grid"/></svg><div><h3>Op je eigen site, of helemaal zonder site</h3><p>Een boekingspagina op jouw naam, met link en QR-code. Heb je al een website? Plak de knop of de agenda in WordPress, Wix of Squarespace. En in je portfolio, als je dat wil.</p></div></li>
-            <li><svg class="ico"><use href="#i-check"/></svg><div><h3>Een hele periode open in één beweging</h3><p>‘Alle zaterdagen in december, om 10 en 14&nbsp;uur’, voor één of meer soorten shoots. Hetzelfde uur voor twee shoots? Wie eerst boekt, krijgt het slot; het andere verdwijnt.</p></div></li>
-            <li><svg class="ico"><use href="#i-lock"/></svg><div><h3>Privéslots voor je vaste klanten</h3><p>Hou een uur vrij voor één klant: alleen die ziet het, via de link die je stuurt. Of boek het met één klik op de naam van je klant, gekozen uit je klantenfiches.</p></div></li>
-          </ul>
-        </div>
-
-        <ul class="prep-facts">
-          <li><h3>Online boeken</h3><p>Pakketten, tijdsloten op één datum of over een hele periode, reeksen minishoots. Je klanten boeken en betalen het voorschot; een slot wordt nooit twee keer geboekt. Plan je <a class="inline-link" href="/reservation-seance-photo" hreflang="fr">kerstminishoots</a> met onze calculator (in het Frans).</p></li>
-          <li><h3>Shoots waar je klanten zin in krijgen</h3><p>Een foto om ze te tonen, meerdere prijzen naargelang het aantal foto's, wat er in het pakket zit en een kledingtip. Vink ‘Instelling bewaren’ aan: de volgende keer kies je ze uit de lijst en staat alles klaar.</p></li>
-          <li><h3>Offertes en contracten, online getekend</h3><p>Je diensten en je voorwaarden, online getekend, zonder printer. Iedereen krijgt het getekende contract als pdf, met de datum en de vingerafdruk van het document. Nog geen voorwaarden? Vertrek van ons <a class="inline-link" href="/contrat-photographe" hreflang="fr">gratis modelcontract</a> (in het Frans).</p></li>
-          <li><h3>Agenda en herinneringen</h3><p>Elke shoot komt met een uitnodiging voor je agenda, en je klant krijgt de dag ervoor een herinnering. Minder vergeten afspraken, minder berichten.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============ Protection (chapitre sombre) ============ -->
-    <section class="chapter night" id="protection">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Een screenshot kun je niet tegenhouden.<br /><span class="soft">Wel waardeloos maken — en traceren.</span></h2>
-          <p class="chapter-lede">
-            Geen enkele website kan een screenshot blokkeren: de computer heeft
-            altijd het laatste woord. Holypixx stapelt vier beschermingslagen die
-            een lek waardeloos maken, en vertelt je daarna waar het vandaan komt. Probeer maar.
-          </p>
-        </div>
-
-        <div class="lab" id="lab">
-          <div class="lab-photo" data-tiles="off" data-wm="on" data-print="off">
-            <img src="/assets/home/garcon.webp" width="1200" height="1500" alt="Portret van een lachend jongetje, zoals een klant het in de galerij ziet" loading="lazy" />
-            <span class="lab-tiles" aria-hidden="true"></span>
-            <span class="lab-wm" aria-hidden="true"></span>
-            <span class="lab-print" aria-hidden="true"><code>HPX · 7F3A-21C9 · Shoot Martens</code></span>
-            <span class="lab-flash" aria-hidden="true"></span>
-          </div>
-
-          <div class="lab-side">
-            <div class="lab-controls" role="group" aria-label="Beschermingslagen">
-              <button type="button" class="lab-toggle" data-layer="tiles" aria-pressed="false">
-                <svg class="ico"><use href="#i-grid"/></svg>
-                <span><strong>Geen bestand om te downloaden</strong><em>Elke foto wordt in tegels geknipt en op het scherm weer samengezet, in lage resolutie. Geen rechtermuisklik, geen ‘Afbeelding opslaan als’.</em></span>
-              </button>
-              <button type="button" class="lab-toggle" data-layer="wm" aria-pressed="true">
-                <svg class="ico"><use href="#i-drop"/></svg>
-                <span><strong>Dicht watermerk</strong><em>Een patroon over het hele onderwerp, gezicht inbegrepen: veel werk en duur om netjes weg te werken, zelfs met AI.</em></span>
-              </button>
-              <button type="button" class="lab-toggle" data-layer="print" aria-pressed="false">
-                <svg class="ico"><use href="#i-finger"/></svg>
-                <span><strong>Onzichtbare vingerafdruk</strong><em>Uniek per galerij, bestand tegen bijsnijden, zwart-wit en screenshots. Upload een beeld dat je online terugvindt: Holypixx vertelt je uit welke galerij het komt.</em></span>
-              </button>
-            </div>
-            <button type="button" class="btn btn-light btn-lg lab-capture" id="lab-capture">
-              <svg class="ico"><use href="#i-camera"/></svg>Simuleer een screenshot
-            </button>
-            <div class="lab-result" id="lab-result" aria-live="polite" hidden>
-              <div class="lab-mail">
-                <span class="note-ico warn"><svg class="ico"><use href="#i-mail"/></svg></span>
-                <span><strong>E-mail naar de fotograaf, binnen de minuut</strong><em>‘Screenshot geprobeerd bij Shoot Martens — foto nr. 7, vanavond om 21:42.’</em></span>
+            <div class="xp-visual xp-v-cadeaux">
+              <figure class="xp-gift">
+                <img src="/assets/home/bon-cadeau.webp" width="1190" height="839" alt="Cadeaubon ontworpen door een studio: een gezinsfoto, ‘Cadeaubon voor Léa en Tom, van Oma Jo’, een code en een QR-code" loading="lazy" />
+              </figure>
+              <div class="prep-note xp-gift-note">
+                <span class="note-ico"><svg class="ico"><use href="#i-gift"/></svg></span>
+                <span><strong>Léa heeft net haar cadeaubon geopend</strong><em>E-mail verstuurd · shoot te boeken</em></span>
               </div>
-              <div class="lab-mail">
-                <span class="note-ico"><svg class="ico"><use href="#i-finger"/></svg></span>
-                <span><strong>En als het beeld ooit online opduikt</strong><em>De vingerafdruk wijst de oorspronkelijke galerij aan: Shoot Martens, geopend op 12 september.</em></span>
-              </div>
+              <span class="xp-gift-btn" aria-hidden="true">Boeken met mijn cadeaubon</span>
             </div>
-          </div>
-        </div>
-
-        <a class="chapter-cta" data-signup href="https://admin.holypixx.com/#/inscription?lang=nl" rel="nofollow">Beveilig mijn eerste galerij<svg class="ico"><use href="#i-arrow"/></svg></a>
-      </div>
-    </section>
-
-    <!-- ============ Sélection ============ -->
-    <section class="chapter" id="selection">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Je klanten kiezen. Jij weet precies wat je moet retoucheren.</h2>
-          <p class="chapter-lede">Een link op jouw naam en een wachtwoord: geen account aan te maken, niets te installeren. De klant bladert, legt opzij, geeft opmerkingen en bevestigt — jij krijgt alles, foto per foto.</p>
-        </div>
-
-        <div class="duo">
-          <figure class="annot">
+          </article>
+          <article class="xp-panel" id="selection" role="tabpanel" aria-labelledby="xp-tab-selection" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Je klanten kiezen. Jij weet precies wat je moet retoucheren.</h3>
+              <p class="xp-lede">Een link op je naam en een wachtwoord, zonder account. De klant legt opzij, geeft commentaar en bevestigt.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Favorieten en kleurcodes</b> goedgekeurd, te retoucheren, te schrappen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Markeringen met notities</b> op de juiste plek, met de opmerking erbij</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Automatische herinneringen</b> 7 en 2 dagen voor de galerij verloopt</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Selectie naar Lightroom</b> JPEG en RAW in één keer teruggevonden</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Levering in hoge resolutie</b> als ZIP of één voor één, vanuit de galerij</span></li></ul>
+              <p class="xp-meta"><a class="xp-more" href="#protection">Hoe de foto's beveiligd zijn<svg class="ico"><use href="#i-arrow"/></svg></a></p>
+            </div>
+            <div class="xp-visual xp-v-selection">
+              <figure class="annot">
             <img src="/assets/home/famille-lit.webp" width="1500" height="1000" alt="Gezinsfoto op een wit bed, met opmerkingen van de klant" loading="lazy" />
             <span class="annot-pin" style="left:52%;top:37%">1</span>
             <span class="annot-note" style="left:14%;top:15%">Schaduw onder de ogen verzachten</span>
@@ -662,28 +534,17 @@
               <span class="annot-btn">Bevestig mijn selectie</span>
             </figcaption>
           </figure>
-
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-heart"/></svg><div><h3>Favorieten en kleurcodes</h3><p>Goedgekeurd, te retoucheren, weglaten: bij elke foto staat wat je klant ervan vindt.</p></div></li>
-            <li><svg class="ico"><use href="#i-pin"/></svg><div><h3>Pins met opmerkingen</h3><p>Een pin precies op de juiste plek, met de opmerking erbij. Gedaan met screenshots die met stift omcirkeld zijn.</p></div></li>
-            <li><svg class="ico"><use href="#i-clock"/></svg><div><h3>Automatische herinneringen</h3><p>Een herinnering aan de klant 7 en 2 dagen voor de vervaldatum, aan jou 2 dagen ervoor. Elke herinnering vertrekt maar één keer.</p></div></li>
-            <li><svg class="ico"><use href="#i-layout"/></svg><div><h3>Vier lay-outs, jouw muziek</h3><p>Raster, mozaïek, editoriaal of verhaal, met een rechtenvrije bibliotheek of je eigen playlist. En <a class="inline-link" href="#styles">negen stijlen</a> om ze aan te kleden.</p></div></li>
-            <li><svg class="ico"><use href="#i-filter"/></svg><div><h3>Selectie naar Lightroom</h3><p>De namen van de gekozen foto's plak je in de filter van Lightroom: JPEG en RAW in één keer teruggevonden, klaar om te bewerken.</p></div></li>
-            <li><svg class="ico"><use href="#i-lock"/></svg><div><h3>Toegang onder controle</h3><p>Wachtwoord met één klik te vernieuwen, automatische vervaldatum, welkomstscherm in jouw kleuren.</p></div></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Styles de galerie ============ -->
-    <section class="chapter" id="styles">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Een galerij die past bij elke shoot.</h2>
-          <p class="chapter-lede">Het poederzachte van een newborn, het magazine van een huwelijk, het zwart en goud van een avondfeest, het stille wit van een kunstgalerie: negen stijlen, jouw lettertypes, jouw welkomstwoord, en de huwelijksfilm als opener. Ga met je muis over een stijl om hem uit te proberen.</p>
-        </div>
-
-        <div class="sty" id="sty">
+            </div>
+          </article>
+          <article class="xp-panel xp-panel-wide" id="styles" role="tabpanel" aria-labelledby="xp-tab-styles" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Een galerij die past bij elke shoot.</h3>
+              <p class="xp-lede">Negen stijlen, jouw lettertypes, je welkomstwoord en de trouwfilm bovenaan. Ga over een stijl om hem te proberen.</p>
+              
+              
+            </div>
+            <div class="xp-visual xp-v-styles">
+              <div class="sty" id="sty">
           <div class="sty-side">
             <div class="sty-list" role="group" aria-label="Stijl van de galerij">
               <button type="button" class="sty-opt" data-style="classique" aria-pressed="false"><span class="sty-sw" aria-hidden="true"></span><span class="sty-name">Klassiek</span><span class="sty-ideal">Alle shoots</span></button>
@@ -749,107 +610,37 @@
             <p class="sty-caption" id="sty-caption">Titels in <b>Bodoni Moda</b>, tekst in <b>Karla</b>: pas ze vrij aan.</p>
           </div>
         </div>
-
-        <ul class="facts">
-          <li><h3>Negen stijlen, jouw lettertypes</h3><p>Elke stijl brengt een eigen palet, eigen vormen en een duo lettertypes mee. Wijzig het lettertype van de titels (13&nbsp;keuzes, waarvan twee handgeschreven) of van de tekst (10): het voorbeeld volgt live.</p></li>
-          <li><h3>De huwelijksfilm als opener</h3><p>Plak een YouTube- of Vimeo-link: de film staat bovenaan de galerij en laadt pas wanneer je klanten op play drukken. Of kies de coverfoto met één klik op het sterretje. Onze gids over de <a class="inline-link" href="/galerie-photo-mariage" hreflang="fr">huwelijksgalerij</a> (in het Frans) geeft je de leveringsplanning.</p></li>
-          <li><h3>Een welkomstwoord, vier lay-outs</h3><p>Een paar regels om je klanten te verwelkomen, bewaard voor de volgende keer: bij de volgende galerij kies je ze uit een menu. Raster, mozaïek, editoriaal of verhaal, dat grote beelden en duo's afwisselt zoals in een fotoboek.</p></li>
-          <li><h3>Een stijl per soort shoot</h3><p>Kies één keer je standaardstijl; bij elke nieuwe galerij wissel je hem met een muisbeweging, met voorbeeld erbij. Aan de beveiliging verandert niets: tegels, watermerk en vingerafdruk blijven.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============ Vente ============ -->
-    <section class="chapter tint" id="vente">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Zij bestellen hun afdrukken. Jij houdt de marge.</h2>
-          <p class="chapter-lede">Extra's, afdrukken, canvassen en kaders worden online betaald, rechtstreeks op je Stripe-account. Het labo drukt af en levert bij je klant thuis. Jij fotografeert.</p>
-        </div>
-
-      </div>
-
-      <figure class="sale">
-        <img class="sale-photo" src="/assets/home/plage.webp" width="2000" height="1335" alt="Een mama drukt haar zoontje tegen zich aan, aan zee" loading="lazy" />
-        <div class="wrap sale-over">
-          <figcaption class="shop-card">
+            </div>
+          </article>
+          <article class="xp-panel" id="vente" role="tabpanel" aria-labelledby="xp-tab-vente" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Zij bestellen hun afdrukken. Jij houdt de marge.</h3>
+              <p class="xp-lede">Extra's, afdrukken, canvassen en kaders worden online betaald, op je Stripe-rekening. Het labo drukt af en levert bij je klant.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Ingebouwde webshop</b> de echte labokost, jouw prijs, gevolgde levering</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Pakket en extra's online</b> betaald bij de bevestiging, pdf-factuur vanzelf verstuurd</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Opties om aan te vinken</b> geavanceerde retouche, zwart-wit, USB-stick</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Overschrijving of contant</b> met één klik betaald, herinneringen met je IBAN</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Geen commissie</b> alleen betaalkosten: 2% + € 0,30</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Essentieel en Pro</span></p>
+            </div>
+            <div class="xp-visual xp-v-vente">
+              <figure class="xp-sale">
+                <img src="/assets/home/plage.webp" width="2000" height="1335" alt="Een mama drukt haar zoontje tegen zich aan, aan zee" loading="lazy" />
+                <div class="shop-card">
             <span class="shop-title">Fine-art-afdruk 40 × 60 cm</span>
             <span class="shop-row"><span>Kostprijs labo</span><span class="num">€&nbsp;32,00</span></span>
             <span class="shop-row"><span>Jouw marge</span><span class="num up">+ €&nbsp;57,00</span></span>
             <span class="shop-row total"><span>Prijs voor de klant</span><span class="num">€&nbsp;89,00</span></span>
             <span class="shop-foot">Voorbeeldprijzen: jij bepaalt ze zelf.</span>
-          </figcaption>
-        </div>
-      </figure>
-
-      <div class="wrap">
-        <ul class="sale-facts">
-          <li><h3>Ingebouwde afdrukkenwinkel</h3><p>Kies je formaten, zie de echte kostprijs van het labo, bepaal je prijs. Prodigi drukt af en levert bij je klant, met tracking.</p></li>
-          <li><h3>Pakket en extra's online betaald</h3><p>Foto's inbegrepen, een prijs voor elke foto daarboven, betaling bij de bevestiging en een pdf-factuur die vanzelf vertrekt.</p></li>
-          <li><h3>Opties om aan te vinken</h3><p>Geavanceerde retouche, zwart-witversie, usb-stick: je klanten vinken je opties aan in hun galerij en betalen ze samen met hun extra's.</p></li>
-          <li><h3>Overschrijving of cash, alles opgevolgd</h3><p>Betaalt een klant via overschrijving of cash? Vink ‘betaald’ aan in het overzicht van openstaande extra's: de factuur vertrekt. Vergeet je klant te betalen, dan volgt na 3 en na 7&nbsp;dagen een herinnering, met jouw IBAN.</p></li>
-          <li><h3>Campagnes en dashboard</h3><p>Tijdelijke promoties, herinneringen voor vergeten winkelmandjes en favorieten; omzet, marge en de formaten die verkopen.</p></li>
-          <li><h3>Geen commissie</h3><p>Enkel de betaalkosten worden ingehouden: 2&nbsp;% + €&nbsp;0,30 per verkoop, wat de kaart en de overschrijving kosten.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============ Livraison et marque ============ -->
-    <section class="chapter" id="marque">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Jouw naam, van de eerste link tot de laatst geleverde foto.</h2>
-        </div>
-
-        <div class="trio">
-          <article class="panel panel-url">
-            <div class="url-bar"><svg class="ico ico-xs"><use href="#i-lock"/></svg><span class="url-host"><b>jouw-studio</b>.holypixx.com</span></div>
-            <h3>Een adres op jouw naam</h3>
-            <p>Galerijen en portfolio openen op je eigen <span class="nowrap">subdomein</span>, met de naam van je studio. Je klanten zien alleen jou. <span class="tagline">Pro-formule</span></p>
-          </article>
-
-          <article class="panel panel-hd">
-            <div class="hd-list" aria-hidden="true">
-              <span class="hd-row"><span class="hd-name">shoot-martens-001.jpg</span><span class="num">24,1 MB</span></span>
-              <span class="hd-row"><span class="hd-name">shoot-martens-002.jpg</span><span class="num">22,8 MB</span></span>
-              <span class="hd-row"><span class="hd-name">shoot-martens-003.jpg</span><span class="num">25,3 MB</span></span>
-              <span class="hd-btn"><svg class="ico ico-xs"><use href="#i-download"/></svg>Alles downloaden (ZIP)</span>
+          </div>
+              </figure>
             </div>
-            <h3>Levering van de HD-bestanden</h3>
-            <p>Upload de definitieve bestanden: je klant krijgt een e-mail en downloadt ze vanuit de galerij, als ZIP of één voor één.</p>
           </article>
-
-          <article class="panel panel-folio">
-            <div class="folio" aria-hidden="true">
-              <img src="/assets/home/parents.webp" width="900" height="1348" alt="Ouders met hun pasgeboren baby bij een raam, op de cover van een portfolio" loading="lazy" />
-              <span class="folio-name">Jouw studio</span>
-              <span class="folio-btn">Contacteer mij</span>
+          <article class="xp-panel" id="clients" role="tabpanel" aria-labelledby="xp-tab-clients" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Je klanten komen terug. Zonder dat je eraan hoeft te denken.</h3>
+              <p class="xp-lede">Elke shoot, factuur en elk contract vult de klantenfiche aan. Op het juiste moment schrijft Holypixx je klant, met jouw woorden.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een fiche per klant, vanzelf</b> shoots, facturen, betalingen, notities</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>De data die tellen</b> mijlpalen van de baby, trouwdag, ‘al een jaar’</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Automatische herinneringen</b> dag voor de shoot, vergeten selectie, winkelmandje, voorschot, review</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Kant-en-klare campagnes</b> Kerstmis, Moederdag, minishoots, en wat ze opbrengen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Je planning</b> shoots, herinneringen en taken van vandaag op één plek</span></li></ul>
+              
             </div>
-            <h3>Je online portfolio</h3>
-            <p>Je mooiste foto's, je voorstelling, je diensten en een contactformulier dat rechtstreeks in je mailbox belandt.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Clients : fiches et relances ============ -->
-    <section class="chapter ruled" id="clients">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Je klanten komen terug. Jij hoeft er niet meer aan te denken.</h2>
-          <p class="chapter-lede">Elke galerij, boeking, factuur en elk contract vult de fiche van je klant aan. En op het juiste moment schrijft Holypixx je klant zelf, met jouw woorden en op jouw naam.</p>
-        </div>
-
-        <div class="duo duo-rev">
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-user"/></svg><div><h3>Een fiche per klant, vanzelf</h3><p>Shoots, facturen, betalingen en wat nog openstaat komen vanzelf onder de klant terecht, ook als je enkel op naam factureert, met telefoonnummer en jouw notities.</p></div></li>
-            <li><svg class="ico"><use href="#i-heart"/></svg><div><h3>De data die tellen</h3><p>Mijlpalen van de baby (3, 6, 9&nbsp;maanden, 1&nbsp;jaar), huwelijksverjaardagen, ‘al een jaar geleden’ na een shoot: de e-mail vertrekt naar je klant, zo vroeg als jij wil.</p></div></li>
-            <li><svg class="ico"><use href="#i-mail"/></svg><div><h3>De herinneringen vertrekken vanzelf</h3><p>De dag voor de shoot, een vergeten selectie, een galerij die vervalt, een verlaten winkelmandje, een openstaand voorschot, een vraag om een review: elke herinnering zet je met één klik aan, in het Nederlands, Frans of Engels.</p></div></li>
-            <li><svg class="ico"><use href="#i-check"/></svg><div><h3>Een vaste klant, met één klik gekozen</h3><p>Factuur, offerte, nieuwe galerij of shoot: ‘Kiezen uit mijn klantenfiches’, en naam en e-mail vullen zich vanzelf in, op een factuur ook het adres.</p></div></li>
-            <li><svg class="ico"><use href="#i-calendar"/></svg><div><h3>Kant-en-klare campagnes, en wat ze opleveren</h3><p>Kerstmis, Moederdag, minishoots, flashverkoop van afdrukken: kies het model, wie het ontvangt en het uur van verzending. Je ziet de boekingen en verkopen die volgen. Uitschrijven met één klik, toestemming geregistreerd.</p></div></li>
-          </ul>
-
-          <div class="cl-stage">
+            <div class="xp-visual xp-v-clients">
+              <div class="cl-stage">
             <figure class="window cl-card" aria-label="Klantenfiche van Lotte Peeters in Holypixx">
               <div class="window-bar" aria-hidden="true">
                 <span class="window-dots"><i></i><i></i><i></i></span>
@@ -886,22 +677,45 @@
               <span><strong>Campagne ‘Kerstshoots’</strong><em>86 klanten · 7 boekingen · €&nbsp;630</em></span>
             </div>
           </div>
-        </div>
-
-        <a class="chapter-cta" href="/fideliser-clients-photographe" hreflang="fr">De gratis herinneringskalender (in het Frans)<svg class="ico"><use href="#i-arrow"/></svg></a>
-      </div>
-    </section>
-
-    <!-- ============ Perskamer ============ -->
-    <section class="chapter night" id="presse">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Concerten, festivals, evenementen:<br />jouw perskamer.</h2>
-          <p class="chapter-lede">De opdrachtgever keurt goed, de media downloaden zodra het embargo afloopt, elk met de eigen licentie. En je naamsvermelding reist mee met elk bestand. <span class="tagline">Pro-formule</span></p>
-        </div>
-
-        <div class="duo press-duo">
-          <div class="press-stage">
+            </div>
+          </article>
+          <article class="xp-panel" id="marque" role="tabpanel" aria-labelledby="xp-tab-marque" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Je naam, van de eerste link tot de laatste foto.</h3>
+              <p class="xp-lede">Galerijen, portfolio en boekingspagina op je eigen adres, en je omgeving in je broekzak.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een adres op je naam</b> jouw-studio.holypixx.com, met de formule Pro</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Je online portfolio</b> je foto's, je shoots, een contactformulier</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een app op je beginscherm</b> iPhone, Android of computer, zonder store</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>In het Nederlands, Frans en Engels</b> voor jou, en voor elk van je klanten</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Lumi en je suggesties</b> een gids die altijd antwoordt, een oprichtster die je ideeën leest</span></li></ul>
+              
+            </div>
+            <div class="xp-visual xp-v-marque">
+              <figure class="window xp-brand" aria-hidden="true">
+                <div class="url-bar"><svg class="ico ico-xs"><use href="#i-lock"/></svg><span class="url-host"><b>jouw-studio</b>.holypixx.com</span></div>
+                <div class="folio" aria-hidden="true">
+              <img src="/assets/home/parents.webp" width="900" height="1348" alt="Ouders met hun pasgeboren baby bij een raam, op de cover van een portfolio" loading="lazy" />
+              <span class="folio-name">Jouw studio</span>
+              <span class="folio-btn">Contacteer mij</span>
+            </div>
+              </figure>
+              <div class="xp-hd"><div class="hd-list" aria-hidden="true">
+              <span class="hd-row"><span class="hd-name">shoot-martens-001.jpg</span><span class="num">24,1 MB</span></span>
+              <span class="hd-row"><span class="hd-name">shoot-martens-002.jpg</span><span class="num">22,8 MB</span></span>
+              <span class="hd-row"><span class="hd-name">shoot-martens-003.jpg</span><span class="num">25,3 MB</span></span>
+              <span class="hd-btn"><svg class="ico ico-xs"><use href="#i-download"/></svg>Alles downloaden (ZIP)</span>
+            </div></div>
+              <div class="xp-phone"><div class="phone-notif">
+                  <span class="phone-notif-icon"><svg viewBox="0 0 32 32"><path d="M10 8v16M22 8v16M10 16h12"/></svg></span>
+                  <span><b>Voorschot ontvangen</b><em>Lotte Peeters · <span class="num">€&nbsp;30,00</span></em></span>
+                </div></div>
+            </div>
+          </article>
+          <article class="xp-panel" id="presse" role="tabpanel" aria-labelledby="xp-tab-presse" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Concerten, festivals, evenementen: jouw perskamer.</h3>
+              <p class="xp-lede">De opdrachtgever keurt goed, de media downloaden zodra het embargo afloopt, elk met hun licentie.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Eén link per ontvanger</b> opdrachtgever, artiest, media, sponsors, zonder account</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Goedkeuring en embargo</b> foto per foto, tot op de minuut</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Licentie online getekend</b> tekst, datum en vingerafdruk als bewijs bewaard</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Je credit in elk bestand</b> bijschrift, licentie en AI-weigering ingeschreven</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Live tijdens het evenement</b> je foto's vertrekken vanzelf uit de map waar ze binnenkomen</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Formule Pro</span></p>
+            </div>
+            <div class="xp-visual xp-v-presse">
+              <div class="press-stage">
             <figure class="window press-room" aria-label="De perskamer van een festival, zoals een medium ze ziet: goedgekeurde foto's, verplichte vermelding, downloaden">
               <div class="window-bar" aria-hidden="true">
                 <span class="window-dots"><i></i><i></i><i></i></span>
@@ -929,76 +743,17 @@
               <span><strong>Licentie ondertekend · Het Dagblad</strong><em>Redactioneel gebruik · vermelding in de bestanden</em></span>
             </div>
           </div>
-
-          <ul class="rows">
-            <li><svg class="ico"><use href="#i-users"/></svg><div><h3>Eén link per ontvanger</h3><p>Opdrachtgever, artiest of management, media, sponsors: elk een persoonlijke link, zonder account of wachtwoord. Een sponsor ziet alleen de eigen foto's.</p></div></li>
-            <li><svg class="ico"><use href="#i-check"/></svg><div><h3>Goedgekeurd voor verspreiding</h3><p>De organisator of het management keurt foto per foto goed. De media zien alleen de goedgekeurde foto's.</p></div></li>
-            <li><svg class="ico"><use href="#i-clock"/></svg><div><h3>Embargo op de minuut</h3><p>De media krijgen hun link meteen; de foto's verschijnen op het afgesproken uur, met een aftelklok.</p></div></li>
-            <li><svg class="ico"><use href="#i-sign"/></svg><div><h3>Een ondertekende licentie, als bewijs bewaard</h3><p>Redactioneel gebruik, communicatie of reclame: elke ontvanger aanvaardt de eigen licentie voor het downloaden. Exacte tekst, datum en vingerafdruk worden bewaard.</p></div></li>
-            <li><svg class="ico"><use href="#i-tag"/></svg><div><h3>Jouw naamsvermelding in elk bestand</h3><p>Vermelding, bijschrift, licentie, naam van het medium en weigering van AI-training staan in de IPTC-metadata van de gedownloade JPEG.</p></div></li>
-            <li><svg class="ico"><use href="#i-mail"/></svg><div><h3>Accreditaties en logboek</h3><p>Journalisten vragen online toegang aan, jij aanvaardt met één klik. Elke download wordt bijgehouden, exporteerbaar als CSV.</p></div></li>
-          </ul>
-        </div>
-
-        <a class="chapter-cta" href="/salle-de-presse-photographe" hreflang="fr">De gids over de perskamer (in het Frans)<svg class="ico"><use href="#i-arrow"/></svg></a>
-      </div>
-    </section>
-
-    <!-- ============ Appli et suggestions ============ -->
-    <section class="chapter" id="appli">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Altijd op zak.<br />En samen met jou gebouwd.</h2>
-          <p class="chapter-lede">Je omgeving installeer je als een app, zonder appstore, in het Nederlands, Frans of Engels. Een vraag? Lumi, je gids, antwoordt op elk moment. Mis je een optie? Laat het ons weten: Holypixx groeit mee met de vragen van de fotografen die het gebruiken.</p>
-        </div>
-
-        <div class="pocket">
-          <article class="panel panel-app">
-            <div class="phone" aria-hidden="true">
-              <div class="phone-screen">
-                <span class="phone-time num">9:41</span>
-                <div class="phone-apps">
-                  <i></i><i></i><i></i><i></i>
-                  <i></i><i></i><i></i>
-                  <span class="phone-hpx"><span class="phone-hpx-icon"><svg viewBox="0 0 32 32"><path d="M10 8v16M22 8v16M10 16h12"/></svg></span><span>Holypixx</span></span>
-                  <i></i><i></i><i></i><i></i>
-                </div>
-                <div class="phone-notif">
-                  <span class="phone-notif-icon"><svg viewBox="0 0 32 32"><path d="M10 8v16M22 8v16M10 16h12"/></svg></span>
-                  <span><b>Voorschot ontvangen</b><em>Lotte Peeters · <span class="num">€&nbsp;30,00</span></em></span>
-                </div>
-              </div>
             </div>
-            <h3>Een icoon op je beginscherm</h3>
-            <p>Je omgeving opent met één tik, op volledig scherm, op iPhone, Android of computer: boekingen, verkopen en galerijen binnen duimbereik.</p>
           </article>
-
-          <article class="panel panel-ideas">
-            <div class="ideas" aria-hidden="true">
-              <p class="ideas-head">Jouw aanvragen</p>
-              <span class="ideas-row"><span><b>Een maandagenda voor mijn klanten</b><em>Nieuwe functie</em></span><span class="ideas-status done">Klaar</span></span>
-              <span class="ideas-row"><span><b>Boeken zonder minisite</b><em>Nieuwe functie</em></span><span class="ideas-status done">Klaar</span></span>
-              <span class="ideas-reply">Nieuw: ‘Jouw suggestie, gerealiseerd: bedankt!’</span>
-              <span class="ideas-row"><span><b>Jouw volgende idee</b><em>Verbetering</em></span><span class="ideas-status">Ontvangen</span></span>
+          <article class="xp-panel" id="scolaire" role="tabpanel" aria-labelledby="xp-tab-scolaire" tabindex="-1">
+            <div class="xp-copy">
+              <p class="xp-soon"><span class="soon"><span class="soon-dot" aria-hidden="true"></span>Binnenkort</span></p><h3>Schoolfotografie, van de klas tot het mapje.</h3>
+              <p class="xp-lede">Scholen, crèches en clubs: van de shoot tot de bestelling bij het labo, alles komt naar Holypixx.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Foto's per kind gerangschikt</b> volgens het tijdstip van de opname, in één keer nagekeken</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Ouderkaarten met QR-code</b> zelf afdrukken of laten afdrukken door het labo</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een gezinsruimte</b> broers en zussen samen, één winkelmandje, online betalen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Het labo per zending</b> levering op school of thuis, herinneringen aan de gezinnen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Het aandeel van de school</b> vanzelf berekend, met een pdf-overzicht</span></li></ul>
+              <p class="xp-meta"><a class="xp-more" href="#tarifs-scolaire">Bekijk de geplande formules<svg class="ico"><use href="#i-arrow"/></svg></a></p>
             </div>
-            <h3>Een idee? Het komt bij de oprichtster terecht</h3>
-            <p>Het tabblad Nieuw &amp; suggesties stuurt je aanvraag naar Christine, fotografe en oprichtster van Holypixx. Je volgt het antwoord, en elke nieuwigheid wordt er aangekondigd, met de naam van wie ze voorstelde.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Scolaire (bientôt) ============ -->
-    <section class="chapter school" id="scolaire">
-      <div class="wrap">
-        <div class="chapter-head">
-          <h2>Schoolfotografie, van de klas tot het fotomapje.</h2>
-          <p class="chapter-lede"><span class="soon"><span class="soon-dot" aria-hidden="true"></span>Binnenkort beschikbaar</span> Scholen, kinderopvang en clubs: van de fotodag tot het doorsturen van de bestellingen naar het labo, alles voor schoolfotografie komt naar Holypixx. Het zit inbegrepen in Essentieel en Pro, of in de formules School en Studio.</p>
-          <a class="chapter-cta school-cta" href="#tarifs-scolaire">Bekijk de geplande formules<svg class="ico"><use href="#i-arrow"/></svg></a>
-        </div>
-
-        <div class="school-grid">
-          <div class="school-visual" aria-hidden="true">
+            <div class="xp-visual xp-v-scolaire">
+              <div class="school-visual" aria-hidden="true">
             <div class="coupon">
               <img class="coupon-photo" src="/assets/home/garcon.webp" width="1200" height="1500" alt="" loading="lazy" />
               <div class="coupon-body">
@@ -1013,27 +768,75 @@
               <span class="planche-label">Voorbeeld van het fotomapje met de foto van het kind</span>
             </div>
           </div>
-
-          <ol class="steps">
-            <li><svg class="ico"><use href="#i-users"/></svg><div><h3>Importeer een klas, Holypixx sorteert per kind</h3><p>De foto's groeperen zich vanzelf op basis van het tijdstip van opname; jij controleert en corrigeert met één beweging.</p></div></li>
-            <li><svg class="ico"><use href="#i-qr"/></svg><div><h3>Ouderfiches met QR-code</h3><p>Een fiche per kind, met portret en persoonlijke code: zelf af te drukken of door het labo te laten afdrukken.</p></div></li>
-            <li><svg class="ico"><use href="#i-user"/></svg><div><h3>Een gezinsruimte, broers en zussen samen</h3><p>Eén winkelmandje voor alle kinderen, een voorbeeld van elk fotomapje met de gekozen foto, online betalen.</p></div></li>
-            <li><svg class="ico"><use href="#i-box"/></svg><div><h3>Groepsbestelling, labo per batch</h3><p>Levering op school, gesorteerd per klas en per kind, automatische herinneringen aan de gezinnen, met één klik naar het labo.</p></div></li>
-          </ol>
+            </div>
+          </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ Engagements ============ -->
-    <section class="chapter pledges-sec">
+
+    <!-- ============ Protection (chapitre sombre) ============ -->
+    <section class="chapter night" id="protection">
       <div class="wrap">
-        <div class="pledges">
-          <h2 class="pledges-title">Eerlijke beveiliging,<br />geen brochurebeloftes.</h2>
+        <div class="chapter-head">
+          <h2>Een screenshot kun je niet tegenhouden.<br /><span class="soft">Wel waardeloos maken — en traceren.</span></h2>
+          <p class="chapter-lede">
+            Geen enkele website kan een screenshot blokkeren: de computer heeft
+            altijd het laatste woord. Holypixx stapelt vier beschermingslagen die
+            een lek waardeloos maken, en vertelt je daarna waar het vandaan komt. Probeer maar.
+          </p>
+        </div>
+
+        <div class="lab" id="lab">
+          <div class="lab-photo" data-tiles="off" data-wm="on" data-print="off">
+            <img src="/assets/home/garcon.webp" width="1200" height="1500" alt="Portret van een lachend jongetje, zoals een klant het in de galerij ziet" loading="lazy" />
+            <span class="lab-tiles" aria-hidden="true"></span>
+            <span class="lab-wm" aria-hidden="true"></span>
+            <span class="lab-print" aria-hidden="true"><code>HPX · 7F3A-21C9 · Shoot Martens</code></span>
+            <span class="lab-flash" aria-hidden="true"></span>
+          </div>
+
+          <div class="lab-side">
+            <div class="lab-controls" role="group" aria-label="Beschermingslagen">
+              <button type="button" class="lab-toggle" data-layer="tiles" aria-pressed="false">
+                <svg class="ico"><use href="#i-grid"/></svg>
+                <span><strong>Geen bestand om te downloaden</strong><em>Elke foto wordt in tegels geknipt en op het scherm weer samengezet, in lage resolutie. Geen rechtermuisklik, geen ‘Afbeelding opslaan als’.</em></span>
+              </button>
+              <button type="button" class="lab-toggle" data-layer="wm" aria-pressed="true">
+                <svg class="ico"><use href="#i-drop"/></svg>
+                <span><strong>Dicht watermerk</strong><em>Een patroon over het hele onderwerp, gezicht inbegrepen: veel werk en duur om netjes weg te werken, zelfs met AI.</em></span>
+              </button>
+              <button type="button" class="lab-toggle" data-layer="print" aria-pressed="false">
+                <svg class="ico"><use href="#i-finger"/></svg>
+                <span><strong>Onzichtbare vingerafdruk</strong><em>Uniek per galerij, bestand tegen bijsnijden, zwart-wit en screenshots. Upload een beeld dat je online terugvindt: Holypixx vertelt je uit welke galerij het komt.</em></span>
+              </button>
+            </div>
+            <button type="button" class="btn btn-light btn-lg lab-capture" id="lab-capture">
+              <svg class="ico"><use href="#i-camera"/></svg>Simuleer een screenshot
+            </button>
+            <div class="lab-result" id="lab-result" aria-live="polite" hidden>
+              <div class="lab-mail">
+                <span class="note-ico warn"><svg class="ico"><use href="#i-mail"/></svg></span>
+                <span><strong>E-mail naar de fotograaf, binnen de minuut</strong><em>‘Screenshot geprobeerd bij Shoot Martens — foto nr. 7, vanavond om 21:42.’</em></span>
+              </div>
+              <div class="lab-mail">
+                <span class="note-ico"><svg class="ico"><use href="#i-finger"/></svg></span>
+                <span><strong>En als het beeld ooit online opduikt</strong><em>De vingerafdruk wijst de oorspronkelijke galerij aan: Shoot Martens, geopend op 12 september.</em></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pledges pledges-night">
+          <h3 class="pledges-title">Eerlijke beveiliging,<br />geen brochurebeloftes.</h3>
           <div class="pledge"><h3>Wachtwoorden nooit leesbaar opgeslagen</h3><p>Noch die van de galerijen, noch die van de accounts: enkel onomkeerbare hashes.</p></div>
           <div class="pledge"><h3>Afgeschermde accounts</h3><p>Een fotograaf kan de galerijen van een ander niet zien of raden, gecontroleerd door honderden geautomatiseerde tests.</p></div>
           <div class="pledge"><h3>Niets vóór het wachtwoord</h3><p>Een galerijlink bevestigt nooit dat hij bestaat aan wie het juiste wachtwoord niet heeft.</p></div>
           <div class="pledge"><h3>Je gegevens zijn van jou</h3><p>Volledige export en definitieve verwijdering van je account, op elk moment, via je instellingen.</p></div>
         </div>
+
+        <a class="chapter-cta" data-signup href="https://admin.holypixx.com/#/inscription?lang=nl" rel="nofollow">Beveilig mijn eerste galerij<svg class="ico"><use href="#i-arrow"/></svg></a>
       </div>
     </section>
 
@@ -1098,6 +901,7 @@
               <li>Alles uit Essentieel</li>
               <li>Online boeken met voorschot, geïllustreerde shoots</li>
               <li>Agenda op je eigen site of boekingspagina, QR-code, privéslots</li>
+              <li>Cadeaubonnen in jouw stijl, verkocht op je minisite</li>
               <li>Offertes en contracten online getekend</li>
               <li>E-mailcampagnes vanaf het adres van je studio, verkoop gemeten</li>
               <li>Perskamer: evenementen, media, licenties, embargo</li>
@@ -1108,7 +912,8 @@
           </article>
         </div>
 
-        <div class="plans-school" id="tarifs-scolaire">
+        <details class="plans-school" id="tarifs-scolaire">
+          <summary class="plans-school-sum"><span>Schoolfotografie: de geplande formules</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
           <div class="plans-school-head">
             <h3>Schoolfotografie <span class="soon"><span class="soon-dot" aria-hidden="true"></span>Binnenkort</span></h3>
             <p>Scholen, kinderopvang en clubs: klassen, ouderfiches met QR-code, gezinsruimte, online betalen en doorsturen naar het labo. De geplande prijzen bij de lancering van de module:</p>
@@ -1143,7 +948,7 @@
               </ul>
             </article>
           </div>
-        </div>
+        </details>
         <p class="plans-note">Prijzen incl. btw, zonder verbintenis, op elk moment opzegbaar vanuit je account. Geen commissie op de verkoop van je shoots: enkel de betaalkosten (2&nbsp;% + €&nbsp;0,30 per verkoop) worden ingehouden. Schoolfotografie, bij de lancering van de module: 5&nbsp;% van de schoolverkoop, bankkosten inbegrepen, of zonder commissie met Studio.</p>
       </div>
     </section>
@@ -1157,6 +962,7 @@
           <details><summary>Kun je een screenshot verhinderen?</summary><p>Geen enkele website ter wereld kan dat. Holypixx maakt een screenshot onbruikbaar (lage resolutie, dicht watermerk), verwittigt je per e-mail wanneer iemand een screenshot probeert, en vindt de oorspronkelijke galerij van een beeld terug dankzij de onzichtbare vingerafdruk. Alles staat uitgelegd in onze gids <a class="inline-link" href="/proteger-ses-photos" hreflang="fr">foto's online beschermen</a> (in het Frans).</p></details>
           <details><summary>Moet mijn klant een account aanmaken?</summary><p>Nee. Je klant krijgt een link en een wachtwoord, meer niet.</p></details>
           <details><summary>Kan ik de look van mijn galerijen aanpassen?</summary><p>Ja, met alle formules. Negen stijlen (klassiek, zacht, architecturaal, modern, nacht, editoriaal, romantisch, boho, kunstgalerie), elk met een eigen palet, eigen vormen en eigen lettertypes. Je kunt het lettertype van de titels (13&nbsp;keuzes) en van de tekst (10) wijzigen, een welkomstwoord schrijven, de coverfoto kiezen of een YouTube- of Vimeo-film bovenaan de galerij zetten, ideaal voor een huwelijk. Je favoriete stijl stel je één keer in bij je instellingen, en hij geldt voor elke nieuwe galerij.</p></details>
+          <details><summary>Kan ik cadeaubonnen verkopen?</summary><p>Ja, met de formule Pro. Je klanten kopen op je minisite een shoot of een bedrag, betalen online op je Stripe-rekening en krijgen de bon meteen als pdf, met een code en een QR-code. Je ontwerpt je bonnen in een editor (foto, logo, lettertypes, kleuren) en kiest of de waarde erop staat. Opent de ontvanger de bon, dan word je verwittigd; die boekt de datum online zonder voorschot, of jij noteert de afgesproken datum, en na de shoot staat de bon op gebruikt.</p></details>
           <details><summary>Kunnen mijn klanten online boeken en tekenen?</summary><p>Ja, met de formules Pro en Studio. Je opent je tijdsloten op één datum of over een hele periode (of een reeks minishoots); je klanten kiezen hun datum in je online agenda en betalen het voorschot op je Stripe-account. Voor een shoot op maat stuur je hen een offerte die ze online tekenen; iedereen krijgt het getekende contract als pdf.</p></details>
           <details><summary>Ik heb al een website: kunnen mijn klanten daar boeken?</summary><p>Ja. Holypixx geeft je een boekingspagina op jouw naam, zonder minisite te bouwen: deel de link of de QR-code, plak een knop op je site, of integreer de agenda rechtstreeks in een pagina (WordPress, Wix, Squarespace…). Je kunt het boeken ook op je Holypixx-portfolio houden, of allebei.</p></details>
           <details><summary>Een klant betaalt via overschrijving of cash: hoe hou ik het overzicht?</summary><p>Alle openstaande extra's en opties staan samen in één overzicht: vink ‘betaald via overschrijving’ of ‘cash’ aan, en de factuur wordt naar je klant gestuurd. Zonder betaling krijgt je klant 3 en daarna 7&nbsp;dagen na het bevestigen van de selectie een herinnering, met alle manieren om te betalen; je kunt die herinneringen uitschakelen in je instellingen.</p></details>
@@ -1205,13 +1011,14 @@
       </a>
       <nav class="footer-links" aria-label="Voettekst">
         <a href="#seance">Boeken</a>
+        <a href="#cadeaux">Cadeaubonnen</a>
         <a href="#protection">Beveiliging</a>
         <a href="#selection">Selectie</a>
         <a href="#styles">Stijlen</a>
         <a href="#vente">Verkoop</a>
         <a href="#clients">Klanten</a>
         <a href="#presse">Perskamer</a>
-        <a href="#appli">App</a>
+        <a href="#marque">Jouw merk</a>
         <a href="#tarifs">Prijzen</a>
         <a href="#faq">Vragen</a>
         <a href="https://admin.holypixx.com/?lang=nl" rel="nofollow">Inloggen</a>
