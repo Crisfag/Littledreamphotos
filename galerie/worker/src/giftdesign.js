@@ -144,10 +144,16 @@ function wrapText(m, text, maxWidth, size, spacing) {
       var candidate = line ? line + " " + word : word;
       if (textWidth(m, candidate, size, spacing) <= maxWidth + 0.01) { line = candidate; return; }
       if (line) lines.push(line);
-      // Mot plus long que la boîte : coupé où il faut.
+      // Mot plus long que la boîte (adresse web…) : coupé après un « / »,
+      // un « . » ou un « - » quand c'est possible, sinon où il faut.
       line = "";
       for (var ch of word) {
-        if (line && textWidth(m, line + ch, size, spacing) > maxWidth + 0.01) { lines.push(line); line = ""; }
+        if (line && textWidth(m, line + ch, size, spacing) > maxWidth + 0.01) {
+          var cut = Math.max(line.lastIndexOf("/"), line.lastIndexOf("."));
+          if (cut <= 0) cut = line.lastIndexOf("-");
+          if (cut > 0 && cut < line.length - 1) { lines.push(line.slice(0, cut + 1)); line = line.slice(cut + 1); }
+          else { lines.push(line); line = ""; }
+        }
         line += ch;
       }
     });

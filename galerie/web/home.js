@@ -71,6 +71,87 @@
     if (e.key === "Escape" && links.classList.contains("open")) { setMenu(false); toggle.focus(); }
   });
 
+  /* ---------- Fonctionnalités : l'explorateur à onglets ---------- */
+  // Un onglet par branche du métier. Les liens #seance, #cadeaux… de la
+  // page (raccourcis, pied de page, anciens liens) ouvrent le bon onglet.
+  var xp = document.getElementById("xp");
+  if (xp) {
+    var xpTabs = Array.prototype.slice.call(xp.querySelectorAll(".xp-tab"));
+    var xpIds = xpTabs.map(function (t) { return t.getAttribute("aria-controls"); });
+    var XP_ALIAS = { appli: "marque", reservation: "seance", "bons-cadeaux": "cadeaux", gift: "gifts" };
+    var xpTarget = function (hash) {
+      var id = decodeURIComponent(String(hash || "").replace(/^#/, ""));
+      if (XP_ALIAS[id] && xpIds.indexOf(XP_ALIAS[id]) >= 0) id = XP_ALIAS[id];
+      return xpIds.indexOf(id) >= 0 ? id : null;
+    };
+    var xpShow = function (id, focusTab) {
+      xpTabs.forEach(function (tab, i) {
+        var on = xpIds[i] === id;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(xpIds[i]);
+        panel.classList.toggle("on", on);
+        if (on) panel.removeAttribute("inert"); else panel.setAttribute("inert", "");
+        if (on && focusTab) tab.focus();
+      });
+      // Sur mobile, l'onglet choisi reste visible dans la rangée.
+      var current = xpTabs[xpIds.indexOf(id)];
+      var rail = xp.querySelector(".xp-rail");
+      if (current && rail.scrollWidth > rail.clientWidth) {
+        rail.scrollTo({ left: current.offsetLeft - (rail.clientWidth - current.offsetWidth) / 2, behavior: still ? "auto" : "smooth" });
+      }
+    };
+    var xpGo = function (id, scroll) {
+      xpShow(id, false);
+      if (history.replaceState) history.replaceState(null, "", "#" + id);
+      if (scroll) xp.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    };
+    xpShow(xpIds[0], false);
+
+    xpTabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function (e) {
+        e.preventDefault();
+        xpGo(xpIds[i], false);
+      });
+      tab.addEventListener("keydown", function (e) {
+        var step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        var next = e.key === "Home" ? 0 : e.key === "End" ? xpTabs.length - 1 : step ? (i + step + xpTabs.length) % xpTabs.length : -1;
+        if (next < 0) return;
+        e.preventDefault();
+        xpShow(xpIds[next], true);
+        if (history.replaceState) history.replaceState(null, "", "#" + xpIds[next]);
+      });
+    });
+
+    // Les autres liens de la page vers une branche.
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || a.classList.contains("xp-tab")) return;
+      var id = xpTarget(a.getAttribute("href"));
+      if (!id) return;
+      e.preventDefault();
+      xpGo(id, true);
+    });
+    var fromHash = function () {
+      var id = xpTarget(location.hash);
+      if (id) { xpShow(id, false); xp.scrollIntoView({ block: "start" }); }
+    };
+    window.addEventListener("hashchange", fromHash);
+    if (location.hash) fromHash();
+  }
+
+  // Formules scolaires repliées : ouvertes quand un lien y mène.
+  var schoolPlans = document.getElementById("tarifs-scolaire");
+  if (schoolPlans && schoolPlans.tagName === "DETAILS") {
+    var openSchool = function () { if (location.hash === "#tarifs-scolaire") schoolPlans.open = true; };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#tarifs-scolaire"]');
+      if (a) schoolPlans.open = true;
+    });
+    window.addEventListener("hashchange", openSchool);
+    openSchool();
+  }
+
   /* ---------- Recomposition en tuiles ---------- */
   // Les photos d'une galerie Holypixx arrivent tuile par tuile : l'ouverture
   // le montre une fois, puis les notifications de la séance apparaissent.
