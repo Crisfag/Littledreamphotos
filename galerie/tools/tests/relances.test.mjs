@@ -240,7 +240,58 @@ try {
   check("« Écrire » : message envoyé depuis Holypixx, au nom du studio", /Message envoyé/.test(await toastText(/Message envoyé/)) &&
         select(`SELECT COUNT(*) AS n FROM email_sends WHERE photographer_id = '${pid}' AND kind = 'direct' AND subject = 'Votre album'`)[0].n === 1);
 
+  /* ---------- Anglais et néerlandais ---------- */
+
+  // Restes de français : prénoms, nom du studio, noms de langue et nom de la
+  // campagne envoyée (choisi en français) mis à part.
+  const FRENCH = {
+    en: /\b(votre|vos|les|des|avec|pour|une|sont|Enregistrer|Supprimer|Modifier|Aucune?|Relances?|envoyée?s?|séance|Campagnes?)\b|[àâéèêçùô«»]/,
+    nl: /\b(votre|vos|les|des|avec|pour|une|sont|Enregistrer|Supprimer|Modifier|Aucune?|Relances?|envoyée?s?|séance)\b|[àâçù«»]/,
+  };
+  const leftovers = async (lang) => (await page.innerText("#ad-view")).replace(/Lumière|Français|Séances de Noël|Léa/g, "")
+    .split("\n").filter((line) => !line.includes("Nederlands") && FRENCH[lang].test(line)).slice(0, 6);
+  const LABELS = {
+    en: { title: "Reminders & emails", stat: "Emails sent", nudge: "Selection not started", tabs: ["Campaigns", "Contacts", "Sender address", "Log"], template: "Christmas sessions", blank: "Blank message", contacts: "Accepted your offers", sender: "Your domain name", journal: "Campaign · " },
+    nl: { title: "Herinneringen & e-mails", stat: "Verstuurde e-mails", nudge: "Selectie nog niet begonnen", tabs: ["Campagnes", "Contacten", "Afzenderadres", "Logboek"], template: "Kerstshoots", blank: "Vrij bericht", contacts: "Aanbiedingen aanvaard", sender: "Je domeinnaam", journal: "Campagne · " },
+  };
+  for (const lang of ["en", "nl"]) {
+    const t = LABELS[lang];
+    await client.request("POST", "/api/admin/account/language", { language: lang });
+    await page.goto(`${BASE}/#/relances`, { waitUntil: "domcontentloaded" });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForSelector(".ad-ml-list", { timeout: 10000 });
+    const found = [];
+    found.push(...await leftovers(lang));
+    const head = await page.innerText("#ad-view");
+    const autoOk = head.includes(t.title) && head.includes(t.stat) && head.includes(t.nudge) && t.tabs.every((x) => head.includes(x));
+    await page.click('[data-ml-view="campaigns"]');
+    await page.waitForSelector(".ad-ml-templates");
+    found.push(...await leftovers(lang));
+    const campOk = (await page.textContent(".ad-ml-templates")).includes(t.template) && (await page.textContent(".ad-ml-templates")).includes(t.blank);
+    await page.click('[data-ml-view="contacts"]');
+    await page.waitForSelector("#ad-ml-csearch");
+    found.push(...await leftovers(lang));
+    const contactsOk = (await page.textContent("#ad-ml-body")).includes(t.contacts);
+    await page.click('[data-ml-view="sender"]');
+    await page.waitForSelector("#ad-ml-sender");
+    found.push(...await leftovers(lang));
+    const senderOk = (await page.textContent("#ad-ml-body")).includes(t.sender);
+    await page.fill('#ad-ml-sender [name="domain"]', "gmail.com");
+    await page.click('#ad-ml-sender button[type="submit"]');
+    const refusal = await toastText(/Gmail/);
+    await page.click('[data-ml-view="journal"]');
+    await page.waitForSelector("#ad-ml-body table");
+    const journalOk = (await page.textContent("#ad-ml-body")).includes(t.journal);
+    check(`en ${lang === "en" ? "anglais" : "néerlandais"} : relances, campagnes, contacts, adresse d'envoi et journal traduits, sans reste de français`,
+          autoOk && campOk && contactsOk && senderOk && journalOk && found.length === 0 && !/nom de domaine/.test(refusal),
+          JSON.stringify({ autoOk, campOk, contactsOk, senderOk, journalOk, refusal, found }));
+    await shot(`relances-${lang}`);
+  }
+  await client.request("POST", "/api/admin/account/language", { language: "fr" });
+
   // Téléphone : rien ne déborde.
+  await page.goto(`${BASE}/#/relances`, { waitUntil: "domcontentloaded" });
+  await page.reload({ waitUntil: "domcontentloaded" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/#/relances`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('[data-ml-view="automations"]');

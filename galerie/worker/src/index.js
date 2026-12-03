@@ -9,7 +9,7 @@
 // Variables :
 //   ALLOWED_ORIGINS → origines autorisées, séparées par des virgules
 
-import { handlePressPublic } from "./press.js";
+import { handlePressPublic, runPressAlerts, PRESS_ALERTS_CRON } from "./press.js";
 import { handleFamily, purgeFamilies } from "./family.js";
 import { handleLabFile, handleLabPreview } from "./schoollab.js";
 import { runSchoolReminders, SCHOOL_REMINDERS_CRON } from "./schoolreminders.js";
@@ -25,7 +25,7 @@ import { purgeOldAccessLogs } from "./privacy.js";
 import { runSalesReminders } from "./campaigns.js";
 import { handlePortfolioPublic, purgeOldPortfolioMessages } from "./portfolio.js";
 import { handleBookingPublic, runBookingReminders } from "./booking.js";
-import { handleGiftShop, handleGiftPublic, purgeAbandonedGiftCards } from "./giftcards.js";
+import { handleGiftShop, handleGiftPublic, purgeAbandonedGiftCards, redeemGiftCardsAfterSessions } from "./giftcards.js";
 import { handleInvoicePublic, runPaymentReminders } from "./clientinvoices.js";
 import { handleContractPublic } from "./contracts.js";
 import { runClientReminders } from "./clients.js";
@@ -187,6 +187,15 @@ export default {
 
   // Déclencheur planifié (wrangler.toml, [triggers]) : relances automatiques.
   async scheduled(event, env, ctx) {
+    // Salle de presse : alertes « nouvelles photos » aux médias pendant un événement.
+    if (event.cron === PRESS_ALERTS_CRON) {
+      ctx.waitUntil(
+        runPressAlerts(env).catch((err) => {
+          console.error("Alertes de la salle de presse : échec :", err && err.stack ? err.stack : err);
+        })
+      );
+      return;
+    }
     // Rappels de commande aux familles : leur propre déclencheur, de jour.
     if (event.cron === SCHOOL_REMINDERS_CRON) {
       ctx.waitUntil(
@@ -260,6 +269,12 @@ export default {
     ctx.waitUntil(
       purgeAbandonedGiftCards(env).catch((err) => {
         console.error("Bons cadeaux : purge des achats abandonnés impossible :", err && err.stack ? err.stack : err);
+      })
+    );
+    // Bons cadeaux dont la séance a eu lieu : marqués utilisés.
+    ctx.waitUntil(
+      redeemGiftCardsAfterSessions(env).catch((err) => {
+        console.error("Bons cadeaux : marquage après la séance impossible :", err && err.stack ? err.stack : err);
       })
     );
     // Fiches clients : rappel au photographe trois semaines avant une date à retenir.

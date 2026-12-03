@@ -21,34 +21,37 @@
 
   <!-- ============ Connexion : e-mail + code de la fiche ============ -->
   <main class="ec-shell" id="ec-login">
+    <div class="ec-langs ec-langs-login" role="group" aria-label="Langue" data-t-label="language">
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button><button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
+    </div>
     <section class="ec-card">
-      <p class="ec-eyebrow">Espace famille</p>
-      <h1>Les photos de vos enfants</h1>
+      <p class="ec-eyebrow" data-t="area">Espace famille</p>
+      <h1 data-t="loginTitle">Les photos de vos enfants</h1>
       <p class="ec-lede" id="ec-login-lede">Entrez votre adresse e-mail et le code d'accès imprimé sur la fiche remise par l'établissement.</p>
       <p class="ec-ok" id="ec-login-notice" role="status" hidden></p>
 
       <form id="ec-access-form" autocomplete="on" novalidate>
         <label class="ec-field">
-          <span>Adresse e-mail</span>
+          <span data-t="email">Adresse e-mail</span>
           <input type="email" id="ec-email" name="email" autocomplete="email" inputmode="email" required />
         </label>
         <label class="ec-field">
-          <span>Code d'accès <em>(sur la fiche)</em></span>
+          <span data-t-html="codeLabel">Code d'accès <em>(sur la fiche)</em></span>
           <input type="text" id="ec-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false"
                  class="ec-code-input" maxlength="12" placeholder="K7P4 29QX" required />
         </label>
         <p class="ec-error" id="ec-access-error" role="alert" hidden></p>
-        <button type="submit" class="ec-btn" id="ec-access-submit">Voir les photos</button>
+        <button type="submit" class="ec-btn" id="ec-access-submit" data-t="seePhotos">Voir les photos</button>
       </form>
 
       <form id="ec-link-form" novalidate hidden>
         <label class="ec-field">
-          <span>Adresse e-mail de votre espace</span>
+          <span data-t="linkEmail">Adresse e-mail de votre espace</span>
           <input type="email" id="ec-link-email" name="email" autocomplete="email" inputmode="email" required />
         </label>
         <p class="ec-error" id="ec-link-error" role="alert" hidden></p>
         <p class="ec-ok" id="ec-link-ok" role="status" hidden></p>
-        <button type="submit" class="ec-btn" id="ec-link-submit">Recevoir un lien de connexion</button>
+        <button type="submit" class="ec-btn" id="ec-link-submit" data-t="getLink">Recevoir un lien de connexion</button>
       </form>
 
       <p class="ec-switch">
@@ -64,7 +67,12 @@
         <p class="ec-eyebrow" id="ec-studio">Espace famille</p>
         <p class="ec-account" id="ec-account"></p>
       </div>
-      <button type="button" class="ec-link-btn" id="ec-logout">Se déconnecter</button>
+      <div class="ec-top-actions">
+        <div class="ec-langs" role="group" aria-label="Langue" data-t-label="language">
+          <button type="button" data-lang="fr" lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button><button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
+        </div>
+        <button type="button" class="ec-link-btn" id="ec-logout" data-t="logout">Se déconnecter</button>
+      </div>
     </header>
 
     <main class="ec-main" id="ec-view"></main>
@@ -72,25 +80,25 @@
     <!-- Panier : barre fixe en bas, détail dans un panneau -->
     <div class="ec-cartbar" id="ec-cartbar" hidden>
       <span id="ec-cartbar-text"></span>
-      <button type="button" class="ec-btn ec-btn-small" id="ec-cartbar-open">Voir le panier</button>
+      <button type="button" class="ec-btn ec-btn-small" id="ec-cartbar-open" data-t="viewCart">Voir le panier</button>
     </div>
   </div>
 
   <!-- ============ Choix d'un article / panier ============ -->
   <div class="ec-sheet" id="ec-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ec-sheet-title">
     <div class="ec-sheet-card">
-      <button type="button" class="ec-sheet-close" id="ec-sheet-close" aria-label="Fermer">&times;</button>
+      <button type="button" class="ec-sheet-close" id="ec-sheet-close" aria-label="Fermer" data-t-label="close">&times;</button>
       <div id="ec-sheet-body"></div>
     </div>
   </div>
 
   <!-- ============ Photo en grand ============ -->
-  <div class="ec-lightbox" id="ec-lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo en grand">
-    <button type="button" class="ec-lightbox-close" id="ec-lightbox-close" aria-label="Fermer">&times;</button>
-    <button type="button" class="ec-lightbox-nav ec-prev" id="ec-prev" aria-label="Photo précédente">&#8249;</button>
+  <div class="ec-lightbox" id="ec-lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo en grand" data-t-label="bigPhoto">
+    <button type="button" class="ec-lightbox-close" id="ec-lightbox-close" aria-label="Fermer" data-t-label="close">&times;</button>
+    <button type="button" class="ec-lightbox-nav ec-prev" id="ec-prev" aria-label="Photo précédente" data-t-label="prev">&#8249;</button>
     <canvas id="ec-lightbox-canvas"></canvas>
-    <button type="button" class="ec-lightbox-nav ec-next" id="ec-next" aria-label="Photo suivante">&#8250;</button>
-    <button type="button" class="ec-btn ec-btn-small ec-lightbox-order" id="ec-lightbox-order" hidden>Commander cette photo</button>
+    <button type="button" class="ec-lightbox-nav ec-next" id="ec-next" aria-label="Photo suivante" data-t-label="next">&#8250;</button>
+    <button type="button" class="ec-btn ec-btn-small ec-lightbox-order" id="ec-lightbox-order" data-t="orderPhoto" hidden>Commander cette photo</button>
   </div>
 
   <script src="ecole.js"></script>

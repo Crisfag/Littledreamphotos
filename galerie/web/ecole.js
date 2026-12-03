@@ -12,6 +12,135 @@
   var API = String(CONFIG.api || "").replace(/\/+$/, "");
   var STORE_KEY = "holypixx-famille";
 
+  /* ---------- Langue : français, anglais, néerlandais ----------
+     Choisie automatiquement (lien d'un e-mail « ?lang= », choix mémorisé,
+     puis langue du navigateur ; français par défaut), puis par le sélecteur
+     FR / EN / NL. Envoyée au serveur avec la connexion, la commande et
+     chaque changement : les e-mails de la famille suivent. Les noms et
+     descriptions des articles saisis par le photographe restent tels quels. */
+
+  var LANG_KEY = "holypixx-famille-langue";
+  var LANGS = ["fr", "en", "nl"];
+  var lang = (function () {
+    var fromUrl = new URLSearchParams(location.search).get("lang");
+    if (LANGS.indexOf(fromUrl) !== -1) {
+      storeLang(fromUrl);
+      return fromUrl;
+    }
+    var stored = "";
+    try { stored = localStorage.getItem(LANG_KEY) || ""; } catch (err) { /* stockage indisponible */ }
+    if (LANGS.indexOf(stored) !== -1) return stored;
+    var browser = String(navigator.language || "fr").slice(0, 2).toLowerCase();
+    return LANGS.indexOf(browser) !== -1 ? browser : "fr";
+  })();
+
+  function storeLang(value) {
+    try { localStorage.setItem(LANG_KEY, value); } catch (err) { /* choix valable pour cette visite */ }
+  }
+
+  // L("Bonjour", "Hello", "Hallo") : le texte de la langue en cours.
+  function L(fr, en, nl) {
+    return lang === "en" ? en : lang === "nl" ? nl : fr;
+  }
+
+  function locale() {
+    return L("fr-BE", "en-GB", "nl-BE");
+  }
+
+  function plural(count, fr, frMany, en, enMany, nl, nlMany) {
+    return count + " " + L(count > 1 ? frMany : fr, count === 1 ? en : enMany, count === 1 ? nl : nlMany);
+  }
+
+  // Textes fixes de la page (attributs data-t, data-t-html, data-t-label).
+  var STATIC = {
+    area: ["Espace famille", "Family area", "Gezinsruimte"],
+    loginTitle: ["Les photos de vos enfants", "Your children's photos", "De foto's van je kinderen"],
+    email: ["Adresse e-mail", "Email address", "E-mailadres"],
+    codeLabel: ["Code d'accès <em>(sur la fiche)</em>", "Access code <em>(on the card)</em>", "Toegangscode <em>(op de ouderfiche)</em>"],
+    seePhotos: ["Voir les photos", "See the photos", "Foto's bekijken"],
+    linkEmail: ["Adresse e-mail de votre espace", "Email address of your family area", "E-mailadres van je gezinsruimte"],
+    getLink: ["Recevoir un lien de connexion", "Get a sign-in link", "Een inloglink ontvangen"],
+    logout: ["Se déconnecter", "Sign out", "Afmelden"],
+    viewCart: ["Voir le panier", "View basket", "Winkelmandje bekijken"],
+    close: ["Fermer", "Close", "Sluiten"],
+    bigPhoto: ["Photo en grand", "Full-size photo", "Foto in het groot"],
+    prev: ["Photo précédente", "Previous photo", "Vorige foto"],
+    next: ["Photo suivante", "Next photo", "Volgende foto"],
+    orderPhoto: ["Commander cette photo", "Order this photo", "Deze foto bestellen"],
+    language: ["Langue", "Language", "Taal"],
+  };
+
+  function staticText(key) {
+    var v = STATIC[key];
+    return v ? L(v[0], v[1], v[2]) : key;
+  }
+
+  // Messages d'erreur du serveur (en français) dans la langue de la page.
+  var SERVER = {
+    "Adresse e-mail invalide": ["Invalid email address", "Ongeldig e-mailadres"],
+    "Trop d'essais de code. Réessayez dans un quart d'heure.": ["Too many code attempts. Please try again in a quarter of an hour.", "Te veel pogingen. Probeer het over een kwartier opnieuw."],
+    "Ce code d'accès est inconnu. Vérifiez-le sur la fiche remise par l'établissement.": ["This access code is unknown. Please check it on the card you received from the school.", "Deze toegangscode is onbekend. Controleer hem op de ouderfiche van de school."],
+    "Ces photos ne sont plus en ligne. Contactez votre photographe.": ["These photos are no longer online. Please contact your photographer.", "Deze foto's staan niet meer online. Neem contact op met je fotograaf."],
+    "Lien invalide": ["Invalid link", "Ongeldige link"],
+    "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.": ["This link has expired or has already been used. Please ask for a new one.", "Deze link is verlopen of al gebruikt. Vraag een nieuwe aan."],
+    "Session expirée : entrez à nouveau votre e-mail et votre code.": ["Session expired: please enter your email and code again.", "Sessie verlopen: vul opnieuw je e-mailadres en code in."],
+    "Lien de désinscription invalide": ["Invalid unsubscribe link", "Ongeldige link om je af te melden"],
+    "Langue inconnue": ["Unknown language", "Onbekende taal"],
+    "Votre panier est vide": ["Your basket is empty", "Je winkelmandje is leeg"],
+    "Un article du panier n'est plus disponible : videz le panier et recommencez.": ["An item in your basket is no longer available: please empty the basket and start again.", "Een artikel in je winkelmandje is niet meer beschikbaar: maak je winkelmandje leeg en begin opnieuw."],
+    "Une commande ne peut porter que sur un même établissement et une même année : passez une commande par établissement.": ["An order can only cover one school and one year: please place one order per school.", "Een bestelling kan maar over één school en één jaar gaan: plaats één bestelling per school."],
+    "Aucune photo pour ce pack.": ["No photos for this pack.", "Geen foto's voor dit pakket."],
+    "Panier trop grand : passez deux commandes.": ["Basket too large: please place two orders.", "Winkelmandje te groot: plaats twee bestellingen."],
+    "La photo choisie ne correspond pas à cet article.": ["The chosen photo doesn't match this item.", "De gekozen foto past niet bij dit artikel."],
+    "Les commandes sont closes pour cet établissement.": ["Orders are closed for this school.", "De bestellingen voor deze school zijn afgesloten."],
+    "Le paiement en ligne n'est pas encore ouvert par votre photographe.": ["Your photographer hasn't opened online payment yet.", "Je fotograaf heeft online betalen nog niet geopend."],
+    "Le paiement en ligne n'est pas encore configuré.": ["Online payment isn't set up yet.", "Online betalen is nog niet ingesteld."],
+    "Le paiement n'a pas pu démarrer. Réessayez dans un instant.": ["The payment couldn't start. Please try again in a moment.", "De betaling kon niet starten. Probeer het zo meteen opnieuw."],
+    "Commande introuvable": ["Order not found", "Bestelling niet gevonden"],
+    "Fichier introuvable": ["File not found", "Bestand niet gevonden"],
+    "Photo introuvable": ["Photo not found", "Foto niet gevonden"],
+    "Route inconnue": ["Page not found", "Pagina niet gevonden"],
+    "Erreur interne": ["Something went wrong on our side. Please try again in a moment.", "Er ging bij ons iets mis. Probeer het zo meteen opnieuw."],
+    "Service mal configuré": ["The service is temporarily unavailable.", "De dienst is tijdelijk niet beschikbaar."],
+  };
+  var GROUP_WORDS = { classe: ["class", "klas"], section: ["group", "groep"], "équipe": ["team", "team"] };
+
+  function serverText(message) {
+    var text = String(message || "");
+    if (lang === "fr" || !text) return text;
+    var i = lang === "en" ? 0 : 1;
+    if (SERVER[text]) return SERVER[text][i];
+    var m = /^Les photos de (classe|section|équipe) (.+) ne sont pas encore en ligne\. Réessayez dans quelques jours\.$/.exec(text);
+    if (m) {
+      var word = GROUP_WORDS[m[1]][i];
+      return L("", "The photos of " + word + " " + m[2] + " aren't online yet. Please try again in a few days.",
+        "De foto's van " + word + " " + m[2] + " staan nog niet online. Probeer het over een paar dagen opnieuw.");
+    }
+    m = /^(\d+) enfants au maximum par espace famille\.$/.exec(text);
+    if (m) return L("", "At most " + m[1] + " children per family area.", "Maximaal " + m[1] + " kinderen per gezinsruimte.");
+    m = /^Erreur (\d+)$/.exec(text);
+    if (m) return L("", "Error " + m[1], "Fout " + m[1]);
+    return text;
+  }
+
+  // Vocabulaire de l'établissement (école, crèche, club) dans la langue de
+  // la page ; en français, celui que renvoie le serveur.
+  var KIND_WORDS = {
+    ecole: { group: ["Class", "Klas"], groupPhoto: ["Class photo", "Klasfoto"], place: ["the school", "de school"], whole: ["the whole class", "de hele klas"] },
+    creche: { group: ["Group", "Groep"], groupPhoto: ["Group photo", "Groepsfoto"], place: ["the nursery", "de kinderopvang"], whole: ["the whole group", "de hele groep"] },
+    club: { group: ["Team", "Team"], groupPhoto: ["Team photo", "Teamfoto"], place: ["the club", "de club"], whole: ["the whole team", "het hele team"] },
+  };
+
+  function vocab(child, key) {
+    if (lang === "fr") {
+      if (key === "place") return "l'établissement";
+      if (key === "whole") return child.vocabulary.group === "Équipe" ? "l'équipe" : "la " + child.vocabulary.group.toLowerCase();
+      return child.vocabulary[key];
+    }
+    var words = KIND_WORDS[child.school && child.school.kind] || KIND_WORDS.ecole;
+    return words[key][lang === "en" ? 0 : 1];
+  }
+
   var el = {
     login: document.getElementById("ec-login"),
     app: document.getElementById("ec-app"),
@@ -51,18 +180,31 @@
     return div.innerHTML.replace(/"/g, "&quot;");
   }
 
+  // Affiche un message ; `text` peut être une fonction, relue à chaque
+  // changement de langue (le message reste affiché, traduit).
   function show(node, text) {
-    node.textContent = text || "";
-    node.hidden = !text;
+    node._message = typeof text === "function" ? text : null;
+    var value = typeof text === "function" ? text() : text;
+    node.textContent = value || "";
+    node.hidden = !value;
+  }
+
+  // Message d'une erreur, dans la langue en cours (même après un changement).
+  function errorText(err) {
+    return function () {
+      if (err && err.serverMessage) return serverText(err.serverMessage);
+      if (err instanceof TypeError) return L("Connexion impossible : vérifiez votre accès à internet et réessayez.", "Can't connect: please check your internet connection and try again.", "Geen verbinding: controleer je internetverbinding en probeer opnieuw.");
+      return err && err.message ? err.message : "";
+    };
   }
 
   function formatDate(ts) {
     if (!ts) return "";
-    return new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" });
+    return new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" });
   }
 
   function euros(cents) {
-    return ((cents || 0) / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" });
+    return ((cents || 0) / 100).toLocaleString(locale(), { style: "currency", currency: "EUR" });
   }
 
   function formatCode(value) {
@@ -103,11 +245,20 @@
     var data = await response.json().catch(function () { return {}; });
     if (response.status === 401 && state.token) {
       clearSession();
-      showLogin("Votre session a expiré : entrez à nouveau votre e-mail et votre code.");
-      throw new Error(data.error || "Session expirée");
+      showLogin(function () {
+        return L("Votre session a expiré : entrez à nouveau votre e-mail et votre code.", "Your session has expired: please enter your email and code again.", "Je sessie is verlopen: vul opnieuw je e-mailadres en code in.");
+      });
+      throw serverError(data.error || "Session expirée : entrez à nouveau votre e-mail et votre code.");
     }
-    if (!response.ok) throw new Error(data.error || "Erreur " + response.status);
+    if (!response.ok) throw serverError(data.error || "Erreur " + response.status);
     return data;
+  }
+
+  // Erreur renvoyée par le serveur (en français), traduite à l'affichage.
+  function serverError(message) {
+    var err = new Error(serverText(message));
+    err.serverMessage = message;
+    return err;
   }
 
   /* ---------- Tuiles protégées ---------- */
@@ -171,7 +322,7 @@
   }
 
   function thumbHtml(photo, index, list) {
-    return '<button type="button" class="ec-thumb" data-list="' + list + '" data-index="' + index + '" aria-label="Voir la photo en grand">' +
+    return '<button type="button" class="ec-thumb" data-list="' + list + '" data-index="' + index + '" aria-label="' + esc(L("Voir la photo en grand", "View the photo full size", "Foto in het groot bekijken")) + '">' +
       '<canvas style="aspect-ratio:' + photo.width + "/" + photo.height + '" data-photo="' + esc(JSON.stringify(photo)) + '"></canvas></button>';
   }
 
@@ -186,12 +337,59 @@
   function setMode(link) {
     el.accessForm.hidden = link;
     el.linkForm.hidden = !link;
-    el.switchBtn.textContent = link ? "J'ai ma fiche : entrer le code d'accès" : "Déjà venu sans votre fiche ? Recevoir un lien par e-mail";
-    el.lede.textContent = link
-      ? "Entrez l'adresse e-mail de votre espace : vous recevrez un lien de connexion, valable une demi-heure."
-      : "Entrez votre adresse e-mail et le code d'accès imprimé sur la fiche remise par l'établissement.";
+    paintMode();
     (link ? el.linkEmail : el.email).focus();
   }
+
+  function paintMode() {
+    var link = el.accessForm.hidden;
+    el.switchBtn.textContent = link
+      ? L("J'ai ma fiche : entrer le code d'accès", "I have my card: enter the access code", "Ik heb mijn ouderfiche: toegangscode invullen")
+      : L("Déjà venu sans votre fiche ? Recevoir un lien par e-mail", "Been here before without your card? Get a link by email", "Al eens geweest, maar je ouderfiche niet bij de hand? Ontvang een link per e-mail");
+    el.lede.textContent = link
+      ? L("Entrez l'adresse e-mail de votre espace : vous recevrez un lien de connexion, valable une demi-heure.",
+        "Enter the email address of your family area: you'll receive a sign-in link, valid for half an hour.",
+        "Vul het e-mailadres van je gezinsruimte in: je krijgt een inloglink die een halfuur geldig is.")
+      : L("Entrez votre adresse e-mail et le code d'accès imprimé sur la fiche remise par l'établissement.",
+        "Enter your email address and the access code printed on the card you received from the school.",
+        "Vul je e-mailadres in en de toegangscode die op de ouderfiche van de school staat.");
+  }
+
+  /* ---------- Sélecteur de langue ---------- */
+
+  // Textes fixes de la page, boutons de langue, puis l'écran en cours.
+  function paintLanguage() {
+    document.documentElement.lang = lang;
+    document.title = L("Espace famille — photos scolaires", "Family area — school photos", "Gezinsruimte — schoolfoto's");
+    document.querySelectorAll("[data-t]").forEach(function (node) { node.textContent = staticText(node.getAttribute("data-t")); });
+    document.querySelectorAll("[data-t-html]").forEach(function (node) { node.innerHTML = staticText(node.getAttribute("data-t-html")); });
+    document.querySelectorAll("[data-t-label]").forEach(function (node) { node.setAttribute("aria-label", staticText(node.getAttribute("data-t-label"))); });
+    el.code.placeholder = "K7P4 29QX";
+    document.querySelectorAll(".ec-langs [data-lang]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang") === lang));
+    });
+    paintMode();
+    // Messages déjà affichés : retraduits.
+    document.querySelectorAll(".ec-error, .ec-ok").forEach(function (node) {
+      if (node._message && !node.hidden) show(node, node._message);
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    var btn = event.target.closest(".ec-langs [data-lang]");
+    if (!btn || btn.getAttribute("data-lang") === lang) return;
+    lang = btn.getAttribute("data-lang");
+    storeLang(lang);
+    paintLanguage();
+    if (state.data && !el.app.hidden) {
+      // Panneau ouvert (article, panier) : refermé, l'écran se redessine.
+      if (!el.sheet.hidden) closeSheet();
+      paintStudio();
+      render();
+      updateCartBar();
+      if (state.token) api("POST", "/language", { lang: lang }).catch(function () { /* au mieux */ });
+    }
+  });
 
   el.switchBtn.addEventListener("click", function () { setMode(el.linkForm.hidden); });
   el.code.addEventListener("input", function () {
@@ -200,19 +398,27 @@
     if (at) el.code.setSelectionRange(el.code.value.length, el.code.value.length);
   });
 
+  function invalidEmail() {
+    return L("Entrez une adresse e-mail valide.", "Please enter a valid email address.", "Vul een geldig e-mailadres in.");
+  }
+
+  function shortCode() {
+    return L("Le code d'accès compte 8 caractères.", "The access code has 8 characters.", "De toegangscode telt 8 tekens.");
+  }
+
   el.accessForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     show(el.accessError, "");
-    if (!el.email.value.trim() || !el.email.checkValidity()) return show(el.accessError, "Entrez une adresse e-mail valide.");
-    if (el.code.value.replace(/\s/g, "").length < 8) return show(el.accessError, "Le code d'accès compte 8 caractères.");
+    if (!el.email.value.trim() || !el.email.checkValidity()) return show(el.accessError, invalidEmail);
+    if (el.code.value.replace(/\s/g, "").length < 8) return show(el.accessError, shortCode);
     el.accessSubmit.disabled = true;
     try {
-      var data = await api("POST", "/access", { email: el.email.value.trim(), code: el.code.value });
+      var data = await api("POST", "/access", { email: el.email.value.trim(), code: el.code.value, lang: lang });
       saveSession(data.token, data.expiresIn);
       history.replaceState(null, "", location.pathname);
       enter(data, data.childId);
     } catch (err) {
-      show(el.accessError, err.message);
+      show(el.accessError, errorText(err));
     } finally {
       el.accessSubmit.disabled = false;
     }
@@ -222,13 +428,17 @@
     event.preventDefault();
     show(el.linkError, "");
     show(el.linkOk, "");
-    if (!el.linkEmail.value.trim() || !el.linkEmail.checkValidity()) return show(el.linkError, "Entrez une adresse e-mail valide.");
+    if (!el.linkEmail.value.trim() || !el.linkEmail.checkValidity()) return show(el.linkError, invalidEmail);
     el.linkSubmit.disabled = true;
     try {
-      await api("POST", "/login-link", { email: el.linkEmail.value.trim() });
-      show(el.linkOk, "Si cette adresse a un espace famille, un lien de connexion vient de lui être envoyé. Pensez à regarder dans les indésirables.");
+      await api("POST", "/login-link", { email: el.linkEmail.value.trim(), lang: lang });
+      show(el.linkOk, function () {
+        return L("Si cette adresse a un espace famille, un lien de connexion vient de lui être envoyé. Pensez à regarder dans les indésirables.",
+          "If this address has a family area, a sign-in link has just been sent to it. Remember to check your spam folder.",
+          "Als dit adres een gezinsruimte heeft, is er net een inloglink naartoe gestuurd. Kijk ook even in je spammap.");
+      });
     } catch (err) {
-      show(el.linkError, err.message);
+      show(el.linkError, errorText(err));
     } finally {
       el.linkSubmit.disabled = false;
     }
@@ -247,7 +457,7 @@
   /* ---------- Espace famille ---------- */
 
   function childName(child) {
-    return child.firstName || "Votre enfant";
+    return child.firstName || L("Votre enfant", "Your child", "Je kind");
   }
 
   function enter(data, childId) {
@@ -256,21 +466,34 @@
     el.login.hidden = true;
     el.app.hidden = false;
     el.account.textContent = data.email;
-    var studios = data.children.map(function (c) { return c.studioName; }).filter(Boolean);
-    el.studio.textContent = studios.length && studios.every(function (s) { return s === studios[0]; }) ? studios[0] : "Espace famille";
+    paintStudio();
     pruneCart();
     render();
+  }
+
+  function paintStudio() {
+    var data = state.data;
+    var studios = data ? data.children.map(function (c) { return c.studioName; }).filter(Boolean) : [];
+    el.studio.textContent = studios.length && studios.every(function (s) { return s === studios[0]; }) ? studios[0] : staticText("area");
   }
 
   function deadlineBanner(child) {
     var y = child.year;
     var nowSec = Date.now() / 1000;
-    if (y.status === "closed") return '<p class="ec-banner ec-banner-muted">Les commandes sont closes pour ' + esc(child.school.name) + ".</p>";
+    if (y.status === "closed") {
+      return '<p class="ec-banner ec-banner-muted">' + L("Les commandes sont closes pour " + esc(child.school.name) + ".",
+        "Orders are closed for " + esc(child.school.name) + ".", "De bestellingen voor " + esc(child.school.name) + " zijn afgesloten.") + "</p>";
+    }
     if (y.orderDeadline && y.orderDeadline > nowSec) {
-      return '<p class="ec-banner">Commande groupée, livrée gratuitement à l\'établissement, jusqu\'au <strong>' + esc(formatDate(y.orderDeadline)) + "</strong>.</p>";
+      var day = "<strong>" + esc(formatDate(y.orderDeadline)) + "</strong>";
+      return '<p class="ec-banner">' + L("Commande groupée, livrée gratuitement à l'établissement, jusqu'au " + day + ".",
+        "Group order, delivered free of charge to " + esc(vocab(child, "place")) + ", until " + day + ".",
+        "Groepsbestelling, gratis geleverd bij " + esc(vocab(child, "place")) + ", tot " + day + ".") + "</p>";
     }
     if (y.lateDeadline && y.lateDeadline > nowSec) {
-      return '<p class="ec-banner">Commande avec livraison à domicile jusqu\'au <strong>' + esc(formatDate(y.lateDeadline)) + "</strong>.</p>";
+      var late = "<strong>" + esc(formatDate(y.lateDeadline)) + "</strong>";
+      return '<p class="ec-banner">' + L("Commande avec livraison à domicile jusqu'au " + late + ".",
+        "Orders with home delivery until " + late + ".", "Bestellen met levering aan huis tot " + late + ".") + "</p>";
     }
     return "";
   }
@@ -278,8 +501,9 @@
   function render() {
     var data = state.data;
     if (!data.children.length) {
-      el.view.innerHTML = '<section class="ec-empty"><h2>Aucun enfant pour l\'instant</h2>' +
-        "<p>Ajoutez un enfant avec le code imprimé sur sa fiche.</p>" + addChildFormHtml() + "</section>";
+      el.view.innerHTML = '<section class="ec-empty"><h2>' + L("Aucun enfant pour l'instant", "No children yet", "Nog geen kinderen") + "</h2>" +
+        "<p>" + L("Ajoutez un enfant avec le code imprimé sur sa fiche.", "Add a child with the code printed on their card.", "Voeg een kind toe met de code op de ouderfiche.") + "</p>" +
+        addChildFormHtml() + "</section>";
       wireAddChild();
       return;
     }
@@ -287,7 +511,7 @@
     state.childId = child.id;
 
     var tabs = data.children.length > 1
-      ? '<nav class="ec-kids" aria-label="Vos enfants">' + data.children.map(function (c) {
+      ? '<nav class="ec-kids" aria-label="' + esc(L("Vos enfants", "Your children", "Je kinderen")) + '">' + data.children.map(function (c) {
           return '<button type="button" class="ec-kid' + (c.id === child.id ? " ec-kid-on" : "") + '" data-child="' + esc(c.id) + '" aria-pressed="' + (c.id === child.id) + '">' +
             '<span class="ec-kid-name">' + esc(childName(c)) + "</span>" +
             '<span class="ec-kid-sub">' + esc(c.group.name + " · " + c.year.label) + "</span></button>";
@@ -296,25 +520,26 @@
 
     var body;
     if (!child.viewable) {
-      body = '<p class="ec-banner ec-banner-muted">Les photos de cette année ne sont plus en ligne.</p>';
+      body = '<p class="ec-banner ec-banner-muted">' + L("Les photos de cette année ne sont plus en ligne.", "This year's photos are no longer online.", "De foto's van dit jaar staan niet meer online.") + "</p>";
     } else {
       body =
         deadlineBanner(child) +
-        '<section class="ec-section"><div class="ec-section-head"><h3>Photos de ' + esc(childName(child)) + "</h3>" +
-        '<span class="ec-count">' + child.photos.length + " photo" + (child.photos.length > 1 ? "s" : "") + "</span></div>" +
+        '<section class="ec-section"><div class="ec-section-head"><h3>' + L("Photos de ", "Photos of ", "Foto's van ") + esc(childName(child)) + "</h3>" +
+        '<span class="ec-count">' + photoCount(child.photos.length) + "</span></div>" +
         (child.photos.length
           ? '<div class="ec-grid">' + child.photos.map(function (p, i) { return thumbHtml(p, i, "photos"); }).join("") + "</div>"
-          : '<p class="ec-hint">Les photos arrivent bientôt.</p>') +
+          : '<p class="ec-hint">' + L("Les photos arrivent bientôt.", "The photos are coming soon.", "De foto's komen binnenkort.") + "</p>") +
         "</section>" +
         (child.groupPhotos.length
-          ? '<section class="ec-section"><div class="ec-section-head"><h3>' + esc(child.vocabulary.groupPhoto) + "</h3></div>" +
+          ? '<section class="ec-section"><div class="ec-section-head"><h3>' + esc(vocab(child, "groupPhoto")) + "</h3></div>" +
             '<div class="ec-grid ec-grid-wide">' + child.groupPhotos.map(function (p, i) { return thumbHtml(p, i, "groupPhotos"); }).join("") + "</div></section>"
           : "") +
         orderSectionHtml(child);
     }
 
+    var noticeText = state.notice && (typeof state.notice.text === "function" ? state.notice.text() : state.notice.text);
     var notice = state.notice
-      ? '<p class="ec-notice' + (state.notice.ok ? " ec-notice-ok" : "") + '" role="status">' + esc(state.notice.text) + "</p>"
+      ? '<p class="ec-notice' + (state.notice.ok ? " ec-notice-ok" : "") + '" role="status">' + esc(noticeText) + "</p>"
       : "";
 
     el.view.innerHTML =
@@ -322,15 +547,18 @@
       tabs +
       '<header class="ec-child-head"><p class="ec-eyebrow">' + esc(child.school.name) + "</p>" +
       "<h1>" + esc(childName(child)) + "</h1>" +
-      '<p class="ec-sub">' + esc(child.vocabulary.group + " " + child.group.name + (child.group.leader ? " · " + child.group.leader : "") + " · " + child.year.label) + "</p></header>" +
+      '<p class="ec-sub">' + esc(vocab(child, "group") + " " + child.group.name + (child.group.leader ? " · " + child.group.leader : "") + " · " + child.year.label) + "</p></header>" +
       body +
       ordersSectionHtml() +
-      '<section class="ec-section ec-family"><h3>Un autre enfant ?</h3>' +
-      "<p class=\"ec-hint\">Frère, sœur, autre école : ajoutez-le avec le code de sa fiche pour tout retrouver ici, et commander en une fois.</p>" +
+      '<section class="ec-section ec-family"><h3>' + L("Un autre enfant ?", "Another child?", "Nog een kind?") + "</h3>" +
+      '<p class="ec-hint">' + L("Frère, sœur, autre école : ajoutez-le avec le code de sa fiche pour tout retrouver ici, et commander en une fois.",
+        "Brother, sister, another school: add them with the code on their card to find everything here and order in one go.",
+        "Broer, zus, andere school: voeg ze toe met de code op hun ouderfiche om alles hier terug te vinden en in één keer te bestellen.") + "</p>" +
       addChildFormHtml() +
-      '<p class="ec-hint ec-remove"><button type="button" class="ec-link-btn" id="ec-remove">Retirer ' + esc(childName(child)) + " de cet espace</button></p>" +
+      '<p class="ec-hint ec-remove"><button type="button" class="ec-link-btn" id="ec-remove">' +
+      esc(L("Retirer " + childName(child) + " de cet espace", "Remove " + childName(child) + " from this family area", childName(child) + " uit deze gezinsruimte verwijderen")) + "</button></p>" +
       '<label class="ec-reminders"><input type="checkbox" id="ec-reminders"' + (data.remindersOn ? " checked" : "") + " /> " +
-      "Recevoir un rappel par e-mail avant la date limite de commande</label>" +
+      L("Recevoir un rappel par e-mail avant la date limite de commande", "Get an email reminder before the order deadline", "Een herinnering per e-mail krijgen vóór de uiterste besteldatum") + "</label>" +
       "</section>";
 
     el.view.querySelectorAll("[data-child]").forEach(function (btn) {
@@ -376,7 +604,9 @@
     if (remove) remove.addEventListener("click", async function () {
       if (remove.getAttribute("data-confirm") !== "1") {
         remove.setAttribute("data-confirm", "1");
-        remove.textContent = "Confirmer : retirer " + childName(child) + " (son code reste valable)";
+        remove.textContent = L("Confirmer : retirer " + childName(child) + " (son code reste valable)",
+          "Confirm: remove " + childName(child) + " (the code stays valid)",
+          "Bevestigen: " + childName(child) + " verwijderen (de code blijft geldig)");
         return;
       }
       try {
@@ -391,8 +621,10 @@
 
   function addChildFormHtml() {
     return '<form class="ec-add" id="ec-add-form" novalidate>' +
-      '<input type="text" id="ec-add-code" class="ec-code-input" maxlength="12" placeholder="Code d\'accès" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code d\'accès de l\'enfant à ajouter" />' +
-      '<button type="submit" class="ec-btn ec-btn-small">Ajouter</button>' +
+      '<input type="text" id="ec-add-code" class="ec-code-input" maxlength="12" placeholder="' + esc(L("Code d'accès", "Access code", "Toegangscode")) +
+      '" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="' +
+      esc(L("Code d'accès de l'enfant à ajouter", "Access code of the child to add", "Toegangscode van het kind dat je wilt toevoegen")) + '" />' +
+      '<button type="submit" class="ec-btn ec-btn-small">' + L("Ajouter", "Add", "Toevoegen") + "</button>" +
       '<p class="ec-error" id="ec-add-error" role="alert" hidden></p></form>';
   }
 
@@ -405,12 +637,12 @@
       event.preventDefault();
       var error = document.getElementById("ec-add-error");
       show(error, "");
-      if (input.value.replace(/\s/g, "").length < 8) return show(error, "Le code d'accès compte 8 caractères.");
+      if (input.value.replace(/\s/g, "").length < 8) return show(error, shortCode);
       try {
         var data = await api("POST", "/children", { code: input.value });
         enter(data, data.childId);
       } catch (err) {
-        show(error, err.message);
+        show(error, errorText(err));
       }
     });
   }
@@ -478,17 +710,28 @@
       return;
     }
     var t = cartTotals(lines);
-    el.cartbarText.innerHTML = "<strong>" + t.count + " article" + (t.count > 1 ? "s" : "") + "</strong> · " + esc(euros(t.items));
+    el.cartbarText.innerHTML = "<strong>" + plural(t.count, "article", "articles", "item", "items", "artikel", "artikelen") + "</strong> · " + esc(euros(t.items));
     el.cartbar.hidden = false;
+  }
+
+  function photoCount(count) {
+    return plural(count, "photo", "photos", "photo", "photos", "foto", "foto's");
   }
 
   function deliveryText(shop, child) {
     if (shop.delivery === "home") {
-      return "Livraison à domicile" + (shop.homeShippingCents ? " : " + euros(shop.homeShippingCents) + " par commande" : ", offerte") +
-        (child.year.lateDeadline ? ", jusqu'au " + formatDate(child.year.lateDeadline) : "") + ".";
+      var cost = shop.homeShippingCents;
+      var until = child.year.lateDeadline ? formatDate(child.year.lateDeadline) : "";
+      return L(
+        "Livraison à domicile" + (cost ? " : " + euros(cost) + " par commande" : ", offerte") + (until ? ", jusqu'au " + until : "") + ".",
+        "Home delivery" + (cost ? ": " + euros(cost) + " per order" : ", free of charge") + (until ? ", until " + until : "") + ".",
+        "Levering aan huis" + (cost ? ": " + euros(cost) + " per bestelling" : ", gratis") + (until ? ", tot " + until : "") + ".");
     }
-    return "Livraison gratuite à l'établissement, avec les photos de toute " + (child.vocabulary.group === "Équipe" ? "l'équipe" : "la " + child.vocabulary.group.toLowerCase()) +
-      (child.year.orderDeadline ? " : commandez avant le " + formatDate(child.year.orderDeadline) : "") + ".";
+    var before = child.year.orderDeadline ? formatDate(child.year.orderDeadline) : "";
+    return L(
+      "Livraison gratuite à l'établissement, avec les photos de toute " + vocab(child, "whole") + (before ? " : commandez avant le " + before : "") + ".",
+      "Free delivery to " + vocab(child, "place") + ", together with the photos of " + vocab(child, "whole") + (before ? ": order by " + before : "") + ".",
+      "Gratis levering bij " + vocab(child, "place") + ", samen met de foto's van " + vocab(child, "whole") + (before ? ": bestel uiterlijk op " + before : "") + ".");
   }
 
   function orderSectionHtml(child) {
@@ -498,24 +741,26 @@
       return p.scope === "group" ? child.groupPhotos.length : child.photos.length;
     });
     if (!products.length) {
-      return '<section class="ec-section ec-order"><h3>Commander</h3><p class="ec-hint">La boutique ouvre très bientôt dans cet espace.</p></section>';
+      return '<section class="ec-section ec-order"><h3>' + L("Commander", "Order", "Bestellen") + '</h3><p class="ec-hint">' +
+        L("La boutique ouvre très bientôt dans cet espace.", "The shop opens here very soon.", "De winkel gaat hier heel binnenkort open.") + "</p></section>";
     }
     return (
-      '<section class="ec-section ec-order" id="ec-order"><div class="ec-section-head"><h3>Commander pour ' + esc(childName(child)) + "</h3></div>" +
-      '<p class="ec-hint">' + esc(deliveryText(shop, child)) + " Un seul panier pour tous vos enfants.</p>" +
+      '<section class="ec-section ec-order" id="ec-order"><div class="ec-section-head"><h3>' + L("Commander pour ", "Order for ", "Bestellen voor ") + esc(childName(child)) + "</h3></div>" +
+      '<p class="ec-hint">' + esc(deliveryText(shop, child)) + L(" Un seul panier pour tous vos enfants.", " One basket for all your children.", " Eén winkelmandje voor al je kinderen.") + "</p>" +
       '<div class="ec-products">' + products.map(function (p) {
         return (
           '<article class="ec-product' + (p.preview ? " ec-product-visual" : "") + '">' +
           (p.layout && mockupPhotoFor(child, p)
-            ? '<canvas class="ec-product-img ec-mockup" data-mockup="' + esc(p.id) + '" style="aspect-ratio:' + p.layout.ratio + '" role="img" aria-label="Aperçu : ' + esc(p.name) + " avec la photo de " + esc(childName(child)) + '"></canvas>'
-            : p.preview ? '<img class="ec-product-img" src="' + esc(previewUrl(p.preview)) + '" alt="Composition : ' + esc(p.name) + '" loading="lazy" />' : "") +
-          '<p class="ec-product-kind">' + esc(p.scope === "group" ? child.vocabulary.groupPhoto : p.scope === "all" ? "Pack · " + packCount(child) : "Portrait") + "</p>" +
+            ? '<canvas class="ec-product-img ec-mockup" data-mockup="' + esc(p.id) + '" style="aspect-ratio:' + p.layout.ratio + '" role="img" aria-label="' +
+              esc(L("Aperçu : " + p.name + " avec la photo de " + childName(child), "Preview: " + p.name + " with the photo of " + childName(child), "Voorbeeld: " + p.name + " met de foto van " + childName(child))) + '"></canvas>'
+            : p.preview ? '<img class="ec-product-img" src="' + esc(previewUrl(p.preview)) + '" alt="' + esc(L("Composition : ", "Layout: ", "Opmaak: ") + p.name) + '" loading="lazy" />' : "") +
+          '<p class="ec-product-kind">' + esc(p.scope === "group" ? vocab(child, "groupPhoto") : p.scope === "all" ? "Pack · " + packCount(child) : L("Portrait", "Portrait", "Portret")) + "</p>" +
           "<h4>" + esc(p.name) + "</h4>" +
           (p.description ? '<p class="ec-product-desc">' + esc(p.description) + "</p>" : "") +
           '<div class="ec-product-foot"><span class="ec-price">' + esc(euros(p.priceCents)) + "</span>" +
           (p.scope === "all"
-            ? '<button type="button" class="ec-btn ec-btn-small ec-btn-ghost" data-pack="' + esc(p.id) + '" aria-label="Ajouter au panier : ' + esc(p.name) + '">Ajouter</button></div>'
-            : '<button type="button" class="ec-btn ec-btn-small ec-btn-ghost" data-pick="' + esc(p.id) + '" aria-label="Choisir ' + esc(p.name) + '">Choisir</button></div>') +
+            ? '<button type="button" class="ec-btn ec-btn-small ec-btn-ghost" data-pack="' + esc(p.id) + '" aria-label="' + esc(L("Ajouter au panier : ", "Add to basket: ", "In winkelmandje: ") + p.name) + '">' + L("Ajouter", "Add", "Toevoegen") + "</button></div>"
+            : '<button type="button" class="ec-btn ec-btn-small ec-btn-ghost" data-pick="' + esc(p.id) + '" aria-label="' + esc(L("Choisir ", "Choose ", "Kies ") + p.name) + '">' + L("Choisir", "Choose", "Kiezen") + "</button></div>") +
           "</article>"
         );
       }).join("") + "</div></section>"
@@ -523,25 +768,25 @@
   }
 
   function packCount(child) {
-    return child.photos.length + " photo" + (child.photos.length > 1 ? "s" : "");
+    return photoCount(child.photos.length);
   }
 
   function ordersSectionHtml() {
     var orders = (state.data && state.data.orders) || [];
     if (!orders.length) return "";
     return (
-      '<section class="ec-section ec-orders"><h3>Vos commandes</h3><ul class="ec-order-list">' +
+      '<section class="ec-section ec-orders"><h3>' + L("Vos commandes", "Your orders", "Je bestellingen") + '</h3><ul class="ec-order-list">' +
       orders.map(function (o) {
         return (
           "<li><div class=\"ec-order-head\"><strong>" + esc(formatDate(o.paidAt)) + "</strong><span>" + esc(euros(o.amountCents)) + " · " +
-          (o.delivery === "home" ? "livraison à domicile" : "livrée à l'établissement") + "</span></div>" +
+          (o.delivery === "home" ? L("livraison à domicile", "home delivery", "levering aan huis") : L("livrée à l'établissement", "delivered to the school", "geleverd op school")) + "</span></div>" +
           '<ul class="ec-order-lines">' + o.lines.map(function (l) {
             var child = childById(l.childId);
             var files = l.pack ? l.lineIds : [l.id];
-            return "<li><span>" + l.quantity + " × " + esc(l.name) + (l.pack ? " (" + l.pack + " photos)" : "") + (child ? " · " + esc(childName(child)) : "") + "</span>" +
+            return "<li><span>" + l.quantity + " × " + esc(l.name) + (l.pack ? " (" + photoCount(l.pack) + ")" : "") + (child ? " · " + esc(childName(child)) : "") + "</span>" +
               (l.kind === "numerique"
                 ? '<span class="ec-downloads">' + files.map(function (id, i) {
-                    return '<button type="button" class="ec-link-btn" data-download="' + esc(id) + '">' + (l.pack ? "Photo " + (i + 1) : "Télécharger") + "</button>";
+                    return '<button type="button" class="ec-link-btn" data-download="' + esc(id) + '">' + (l.pack ? L("Photo ", "Photo ", "Foto ") + (i + 1) : L("Télécharger", "Download", "Downloaden")) + "</button>";
                   }).join("") + "</span>"
                 : "") + "</li>";
           }).join("") + "</ul></li>"
@@ -554,13 +799,13 @@
   async function downloadFile(btn) {
     btn.disabled = true;
     var label = btn.textContent;
-    btn.textContent = "Téléchargement…";
+    btn.textContent = L("Téléchargement…", "Downloading…", "Downloaden…");
     try {
       var response = await fetch(API + "/api/family/download/" + encodeURIComponent(btn.getAttribute("data-download")), {
         headers: { authorization: "Bearer " + state.token },
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Le fichier n'est pas disponible pour le moment.");
+      if (!response.ok) throw new Error(L("Le fichier n'est pas disponible pour le moment.", "The file isn't available right now.", "Het bestand is momenteel niet beschikbaar."));
       var blob = await response.blob();
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
@@ -751,6 +996,15 @@
     return '<canvas style="aspect-ratio:' + photo.width + "/" + photo.height + '" data-photo="' + esc(JSON.stringify(photo)) + '"></canvas>';
   }
 
+  // Boutons − / + d'une quantité (choix d'un article, ligne du panier).
+  function qtyHtml(tag, cls, attr, value, outputId) {
+    return "<" + tag + ' class="' + cls + '" role="group" aria-label="' + esc(L("Quantité", "Quantity", "Aantal")) + '">' +
+      '<button type="button" ' + attr + '="-1" aria-label="' + esc(L("Un de moins", "One fewer", "Eén minder")) + '">−</button>' +
+      "<output" + (outputId ? ' id="' + outputId + '"' : "") + ">" + value + "</output>" +
+      '<button type="button" ' + attr + '="1" aria-label="' + esc(L("Un de plus", "One more", "Eén meer")) + '">+</button>' +
+      "</" + tag + ">";
+  }
+
   function openPicker(child, opts) {
     var shop = shopOf(child);
     if (!shop || !shop.delivery) return;
@@ -767,16 +1021,15 @@
 
     openSheet(
       '<p class="ec-eyebrow">' + esc(childName(child)) + " · " + esc(child.group.name) + "</p>" +
-      '<h2 id="ec-sheet-title">Ajouter au panier</h2>' +
-      '<div class="ec-pick"><p class="ec-pick-label" id="ec-pick-article">Article</p><div id="ec-pick-select"></div>' +
+      '<h2 id="ec-sheet-title">' + L("Ajouter au panier", "Add to basket", "In winkelmandje") + "</h2>" +
+      '<div class="ec-pick"><p class="ec-pick-label" id="ec-pick-article">' + L("Article", "Item", "Artikel") + '</p><div id="ec-pick-select"></div>' +
       '<figure class="ec-pick-visual" id="ec-pick-visual" hidden><canvas class="ec-mockup" role="img"></canvas><img alt="" />' +
       "<figcaption></figcaption></figure></div>" +
-      '<fieldset class="ec-pick"><legend>' + (photos.length > 1 ? "Photo choisie" : "Photo") + '</legend><div class="ec-pick-photos' + (scope === "group" ? " ec-pick-wide" : "") + '">' +
+      '<fieldset class="ec-pick"><legend>' + (photos.length > 1 ? L("Photo choisie", "Chosen photo", "Gekozen foto") : L("Photo", "Photo", "Foto")) + '</legend><div class="ec-pick-photos' + (scope === "group" ? " ec-pick-wide" : "") + '">' +
       photos.map(function (p) {
-        return '<button type="button" class="ec-pick-photo" data-photo-id="' + esc(p.id) + '" aria-pressed="' + (p.id === sel.photoId) + '" aria-label="Choisir cette photo">' + miniPhotoHtml(p) + "</button>";
+        return '<button type="button" class="ec-pick-photo" data-photo-id="' + esc(p.id) + '" aria-pressed="' + (p.id === sel.photoId) + '" aria-label="' + esc(L("Choisir cette photo", "Choose this photo", "Deze foto kiezen")) + '">' + miniPhotoHtml(p) + "</button>";
       }).join("") + "</div></fieldset>" +
-      '<div class="ec-pick-foot">' +
-      '<div class="ec-qty" role="group" aria-label="Quantité"><button type="button" data-qty="-1" aria-label="Un de moins">−</button><output id="ec-qty">1</output><button type="button" data-qty="1" aria-label="Un de plus">+</button></div>' +
+      '<div class="ec-pick-foot">' + qtyHtml("div", "ec-qty", "data-qty", "1", "ec-qty") +
       '<button type="button" class="ec-btn ec-btn-small" id="ec-pick-add"></button></div>' +
       '<p class="ec-error" id="ec-pick-error" role="alert" hidden></p>'
     );
@@ -786,7 +1039,7 @@
     function refresh() {
       var product = products.find(function (p) { return p.id === sel.productId; });
       document.getElementById("ec-qty").textContent = String(sel.quantity);
-      addBtn.textContent = "Ajouter · " + euros(product.priceCents * sel.quantity);
+      addBtn.textContent = L("Ajouter · ", "Add · ", "Toevoegen · ") + euros(product.priceCents * sel.quantity);
       var photo = photos.find(function (p) { return p.id === sel.photoId; });
       var mockup = visual.querySelector("canvas");
       var img = visual.querySelector("img");
@@ -795,13 +1048,16 @@
       img.hidden = Boolean(product.layout) || !product.preview;
       if (product.layout) {
         mockup.style.aspectRatio = String(product.layout.ratio);
-        mockup.setAttribute("aria-label", "Aperçu : " + product.name + " avec la photo choisie");
+        mockup.setAttribute("aria-label", L("Aperçu : " + product.name + " avec la photo choisie", "Preview: " + product.name + " with the chosen photo", "Voorbeeld: " + product.name + " met de gekozen foto"));
         renderMockup(mockup, product.layout, photo, 640);
-        visual.querySelector("figcaption").textContent = "Aperçu avec la photo choisie. Le filigrane n'apparaît pas sur les tirages.";
+        visual.querySelector("figcaption").textContent = L("Aperçu avec la photo choisie. Le filigrane n'apparaît pas sur les tirages.",
+          "Preview with the chosen photo. The watermark doesn't appear on the prints.",
+          "Voorbeeld met de gekozen foto. Het watermerk staat niet op de afdrukken.");
       } else if (product.preview) {
         img.src = previewUrl(product.preview);
-        img.alt = "Composition de la planche : " + product.name;
-        visual.querySelector("figcaption").textContent = "Composition de la planche : chaque case reçoit la photo choisie.";
+        img.alt = L("Composition de la planche : ", "Sheet layout: ", "Opmaak van het vel: ") + product.name;
+        visual.querySelector("figcaption").textContent = L("Composition de la planche : chaque case reçoit la photo choisie.",
+          "Sheet layout: each box gets the chosen photo.", "Opmaak van het vel: elk vak krijgt de gekozen foto.");
       }
     }
     visualSelect(document.getElementById("ec-pick-select"), {
@@ -809,7 +1065,7 @@
         return { value: p.id, label: p.name, sub: p.description, price: euros(p.priceCents), img: previewUrl(p.preview) };
       }),
       value: sel.productId,
-      ariaLabel: "Article",
+      ariaLabel: L("Article", "Item", "Artikel"),
       onChange: function (value) { sel.productId = value; refresh(); },
     });
     refresh();
@@ -829,8 +1085,7 @@
     addBtn.addEventListener("click", function () {
       var other = cartLines().find(function (l) { return l.child.yearId !== child.yearId; });
       if (other) {
-        return show(document.getElementById("ec-pick-error"),
-          "Votre panier contient déjà des photos de " + other.child.school.name + " : réglez-le d'abord, puis passez une seconde commande.");
+        return show(document.getElementById("ec-pick-error"), otherSchoolText(other.child.school.name));
       }
       var same = state.cart.find(function (i) { return i.childId === child.id && i.productId === sel.productId && i.photoId === sel.photoId; });
       if (same) same.quantity = Math.min(MAX_QTY, same.quantity + sel.quantity);
@@ -845,10 +1100,16 @@
 
   // Pack « toutes les photos de l'enfant » : rien à choisir, il part droit au
   // panier (une seule fois par enfant).
+  function otherSchoolText(school) {
+    return L("Votre panier contient déjà des photos de " + school + " : réglez-le d'abord, puis passez une seconde commande.",
+      "Your basket already contains photos from " + school + ": please pay for it first, then place a second order.",
+      "Je winkelmandje bevat al foto's van " + school + ": reken dat eerst af en plaats daarna een tweede bestelling.");
+  }
+
   function addPack(child, productId) {
     var other = cartLines().find(function (l) { return l.child.yearId !== child.yearId; });
     if (other) {
-      return window.alert("Votre panier contient déjà des photos de " + other.child.school.name + " : réglez-le d'abord, puis passez une seconde commande.");
+      return window.alert(otherSchoolText(other.child.school.name));
     }
     if (!state.cart.some(function (i) { return i.childId === child.id && i.productId === productId; })) {
       state.cart.push({ childId: child.id, productId: productId, photoId: "*", quantity: 1 });
@@ -873,28 +1134,33 @@
     });
 
     openSheet(
-      '<h2 id="ec-sheet-title">Votre panier</h2>' +
+      '<h2 id="ec-sheet-title">' + L("Votre panier", "Your basket", "Je winkelmandje") + "</h2>" +
       byChild.map(function (b) {
         return '<div class="ec-cart-child"><p class="ec-eyebrow">' + esc(childName(b.child)) + " · " + esc(b.child.group.name) + "</p>" +
           '<ul class="ec-cart-lines">' + b.lines.map(function (entry) {
             var l = entry.line;
             return '<li data-index="' + entry.index + '">' +
               '<span class="ec-cart-thumb">' + miniPhotoHtml(l.photo) + "</span>" +
-              '<span class="ec-cart-name"><strong>' + esc(l.product.name) + "</strong>" + (l.product.scope === "all" ? "<small>Toutes les photos (" + l.child.photos.length + ")</small>" : "") +
+              '<span class="ec-cart-name"><strong>' + esc(l.product.name) + "</strong>" +
+              (l.product.scope === "all" ? "<small>" + L("Toutes les photos (", "All the photos (", "Alle foto's (") + l.child.photos.length + ")</small>" : "") +
               (l.product.description ? "<small>" + esc(l.product.description) + "</small>" : "") +
-              '<button type="button" class="ec-link-btn ec-cart-remove" data-remove>Retirer</button></span>' +
-              '<span class="ec-qty ec-qty-small" role="group" aria-label="Quantité"><button type="button" data-step="-1" aria-label="Un de moins">−</button><output>' + l.item.quantity + '</output><button type="button" data-step="1" aria-label="Un de plus">+</button></span>' +
+              '<button type="button" class="ec-link-btn ec-cart-remove" data-remove>' + L("Retirer", "Remove", "Verwijderen") + "</button></span>" +
+              qtyHtml("span", "ec-qty ec-qty-small", "data-step", l.item.quantity) +
               '<span class="ec-price">' + esc(euros(l.product.priceCents * l.item.quantity)) + "</span></li>";
           }).join("") + "</ul></div>";
       }).join("") +
       '<dl class="ec-cart-totals">' +
-      "<div><dt>Articles</dt><dd>" + esc(euros(t.items)) + "</dd></div>" +
-      "<div><dt>" + (t.shop.delivery === "home" ? "Livraison à domicile" : "Livraison à l'établissement") + "</dt><dd>" + (t.shipping ? esc(euros(t.shipping)) : "Offerte") + "</dd></div>" +
-      '<div class="ec-cart-total"><dt>Total</dt><dd>' + esc(euros(t.total)) + "</dd></div></dl>" +
-      '<p class="ec-hint">' + esc(deliveryText(t.shop, lines[0].child)) + (t.shop.delivery === "home" ? " L'adresse vous sera demandée au paiement." : "") + "</p>" +
-      '<button type="button" class="ec-btn" id="ec-pay">Payer ' + esc(euros(t.total)) + " en ligne</button>" +
+      "<div><dt>" + L("Articles", "Items", "Artikelen") + "</dt><dd>" + esc(euros(t.items)) + "</dd></div>" +
+      "<div><dt>" + (t.shop.delivery === "home" ? L("Livraison à domicile", "Home delivery", "Levering aan huis") : L("Livraison à l'établissement", "Delivery to " + vocab(lines[0].child, "place"), "Levering bij " + vocab(lines[0].child, "place"))) +
+      "</dt><dd>" + (t.shipping ? esc(euros(t.shipping)) : L("Offerte", "Free", "Gratis")) + "</dd></div>" +
+      '<div class="ec-cart-total"><dt>' + L("Total", "Total", "Totaal") + "</dt><dd>" + esc(euros(t.total)) + "</dd></div></dl>" +
+      '<p class="ec-hint">' + esc(deliveryText(t.shop, lines[0].child)) +
+      (t.shop.delivery === "home" ? L(" L'adresse vous sera demandée au paiement.", " You'll be asked for the address at checkout.", " Je adres wordt gevraagd bij het betalen.") : "") + "</p>" +
+      '<button type="button" class="ec-btn" id="ec-pay">' + esc(L("Payer " + euros(t.total) + " en ligne", "Pay " + euros(t.total) + " online", euros(t.total) + " online betalen")) + "</button>" +
       '<p class="ec-error" id="ec-pay-error" role="alert" hidden></p>' +
-      '<p class="ec-hint ec-secure">Paiement sécurisé par Stripe (carte, Bancontact…). Confirmation envoyée à ' + esc(state.data.email) + ".</p>"
+      '<p class="ec-hint ec-secure">' + esc(L("Paiement sécurisé par Stripe (carte, Bancontact…). Confirmation envoyée à ",
+        "Secure payment by Stripe (card, Bancontact…). Confirmation sent to ",
+        "Veilig betalen via Stripe (kaart, Bancontact…). Bevestiging naar ") + state.data.email + ".") + "</p>"
     );
 
     el.sheetBody.querySelectorAll(".ec-cart-lines li").forEach(function (li) {
@@ -919,10 +1185,10 @@
       btn.disabled = true;
       show(document.getElementById("ec-pay-error"), "");
       try {
-        var result = await api("POST", "/checkout", { items: state.cart });
+        var result = await api("POST", "/checkout", { items: state.cart, lang: lang });
         location.href = result.url;
       } catch (err) {
-        show(document.getElementById("ec-pay-error"), err.message);
+        show(document.getElementById("ec-pay-error"), errorText(err));
         btn.disabled = false;
       }
     });
@@ -932,7 +1198,7 @@
   async function afterPayment(params) {
     var outcome = params.get("commande");
     if (outcome === "annulee") {
-      state.notice = { ok: false, text: "Paiement annulé : votre panier est conservé." };
+      state.notice = { ok: false, text: function () { return L("Paiement annulé : votre panier est conservé.", "Payment cancelled: your basket has been kept.", "Betaling geannuleerd: je winkelmandje is bewaard."); } };
       return;
     }
     if (outcome !== "merci") return;
@@ -943,8 +1209,8 @@
     state.cart = [];
     saveCart();
     state.notice = paid
-      ? { ok: true, text: "Merci ! Votre commande est confirmée : un récapitulatif vient de partir par e-mail." }
-      : { ok: true, text: "Merci ! Votre paiement est en cours de confirmation : votre commande apparaîtra ici dans un instant." };
+      ? { ok: true, text: function () { return L("Merci ! Votre commande est confirmée : un récapitulatif vient de partir par e-mail.", "Thank you! Your order is confirmed: a summary is on its way by email.", "Bedankt! Je bestelling is bevestigd: er is net een overzicht per e-mail verstuurd."); } }
+      : { ok: true, text: function () { return L("Merci ! Votre paiement est en cours de confirmation : votre commande apparaîtra ici dans un instant.", "Thank you! Your payment is being confirmed: your order will appear here in a moment.", "Bedankt! Je betaling wordt bevestigd: je bestelling verschijnt hier zo meteen."); } };
   }
 
   /* ---------- Photo en grand ---------- */
@@ -1012,6 +1278,8 @@
     var params = new URLSearchParams(location.search);
     var linkToken = params.get("l");
     var code = params.get("c");
+    paintLanguage();
+    if (params.get("lang")) history.replaceState(null, "", location.pathname + location.search.replace(/([?&])lang=[^&]*&?/, "$1").replace(/[?&]$/, ""));
     // Lien « Ne plus recevoir de rappels » d'un e-mail : sans connexion.
     var stop = params.get("stop");
     if (stop) {
@@ -1019,21 +1287,25 @@
       var notice = document.getElementById("ec-login-notice");
       try {
         await api("POST", "/unsubscribe", { token: stop });
-        var stopped = "C'est noté : vous ne recevrez plus de rappels de commande. Vous pouvez les réactiver dans votre espace famille.";
+        var stopped = function () {
+          return L("C'est noté : vous ne recevrez plus de rappels de commande. Vous pouvez les réactiver dans votre espace famille.",
+            "Done: you won't receive any more order reminders. You can turn them back on in your family area.",
+            "Genoteerd: je krijgt geen bestelherinneringen meer. Je kunt ze opnieuw aanzetten in je gezinsruimte.");
+        };
         show(notice, stopped);
         state.notice = { ok: true, text: stopped };
       } catch (err) {
-        show(notice, err.message);
+        show(notice, errorText(err));
       }
     }
     if (linkToken) {
       history.replaceState(null, "", location.pathname);
       try {
-        var data = await api("POST", "/login-link/verify", { token: linkToken });
+        var data = await api("POST", "/login-link/verify", { token: linkToken, lang: lang });
         saveSession(data.token, data.expiresIn);
         return enter(data);
       } catch (err) {
-        showLogin(err.message);
+        showLogin(errorText(err));
         return;
       }
     }

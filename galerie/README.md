@@ -725,8 +725,53 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
     bord compte les rappels envoyés. Les familles qui n'ont pas encore
     ouvert leur espace ne sont pas connues : la fiche papier reste le
     premier rappel.
-  - *À venir* : premier envoi réel chez BePhoto (compte de test), part de
-    l'établissement, ventes scolaires dans le tableau des ventes.
+  - *Part de l'établissement* (`worker/src/schoolshare.js`) : par année,
+    aucune, un pourcentage des ventes (au plus 50 %) ou un montant par
+    article vendu (au plus 50 €), repris sur l'année suivante. Calcul sur
+    les commandes payées, hors frais de port (un pack compte pour un
+    article) ; relevé PDF à remettre à l'établissement, en français,
+    anglais ou néerlandais (`GET …/years/:id/share/statement?lang=`, relayé
+    par `/local/…`) ; versement noté (date et montant). Mise en service :
+    `npx wrangler d1 execute galerie-protegee --remote
+    --file=migrations/2026-12-part-etablissement.sql`, puis `npm run deploy`.
+  - *Marge scolaire* (onglet Ventes, `worker/src/sales.js`) : par
+    établissement et au total, ventes des familles moins frais de paiement,
+    part de l'établissement et coût du labo connu (total annoncé par
+    BePhoto pour les lots partis par l'API ; un lot parti à la main est
+    signalé, son coût est à déduire).
+  - *À venir* : premier envoi réel chez BePhoto (compte de test).
+- **Salle de presse** (`worker/src/press.js`, `worker/src/pressfile.js`,
+  écran « Salle de presse », page publique `web/presse.html`, formule Pro) :
+  événement, destinataires avec lien personnel et licence acceptée en ligne,
+  validation photo par photo, embargo, crédit, légende, licence et refus de
+  l'IA écrits dans chaque JPEG téléchargé (à l'unité ou en ZIP),
+  accréditations, journal des téléchargements.
+  - *Envoi en direct* : pendant l'événement, la photographe choisit le
+    dossier où arrivent ses photos (appareil en Wi-Fi ou en prise de vue
+    connectée, export Photo Mechanic ou Lightroom) ; Chrome et Edge sur
+    ordinateur le relisent toutes les 4 s (`showDirectoryPicker`, deux
+    niveaux de sous-dossiers) et chaque nouveau JPEG complet (même taille à
+    deux passages, plus modifié depuis 2 s) entre dans la file d'envoi
+    habituelle. Les fichiers déjà envoyés sont retenus par salle dans le
+    navigateur : rouvrir le dossier ne renvoie rien. Ailleurs (téléphone,
+    autres navigateurs), dépôt classique depuis la pellicule. Pas de FTP :
+    Render n'accepte que le HTTP ; il faudrait un serveur TCP à part.
+  - *Légende par défaut* (`press_events.default_caption`) pour les photos
+    arrivées sans légende IPTC : `{date}`, `{lieu}`, `{ville}`, `{evenement}`,
+    `{credit}` remplacés, séparateurs des champs vides retirés.
+  - *Alertes « nouvelles photos »* (`press_events.live_alert_minutes` : 0,
+    15, 30 ou 60) : déclencheur `*/15 * * * *` (`runPressAlerts`), un e-mail
+    au plus par intervalle à chaque média, sponsor ou partenaire invité, dans
+    sa langue, s'il y a des photos qu'il peut voir et qu'il n'avait pas
+    encore (arrivées ou validées depuis son invitation ou sa dernière
+    alerte, `press_recipients.alerted_at`).
+  - *Salle des médias en direct* : pastille « En direct » (une photo arrivée
+    depuis moins de 45 min), relecture toutes les 30 s quand la page est
+    visible, nouvelles photos signalées puis affichées d'un clic, marquées
+    « Nouveau », les plus récentes en premier côté médias.
+  Mise en service : `npx wrangler d1 execute galerie-protegee --remote
+  --file=migrations/2026-12-presse-direct.sql`, puis `npm run deploy` (le
+  déclencheur planifié est ajouté par `wrangler.toml`).
 - **Campagnes de vente des tirages** (`worker/src/campaigns.js`, formules
   Pro et Studio : ailleurs, aucune remise appliquée ni relance envoyée ;
   une promotion déjà lancée peut toujours être arrêtée) :
@@ -1180,12 +1225,33 @@ main (vendu au studio, offert) : valable de suite, sans frais, envoyé par
 e-mail si une adresse est donnée. Achats jamais payés effacés après deux
 jours.
 
+**Bon ouvert, séance réservée avec le bon.** L'acheteur et le bénéficiaire
+ont leur fiche client dès la vente (le bon y figure, avec son suivi). La
+page du bon compte les ouvertures (`first_opened_at`, `open_count`) ;
+l'aperçu du photographe (`?apercu=1`) et le lien de l'e-mail de l'acheteur
+(`?de=acheteur`) ne comptent pas. À la première ouverture d'un bon encore
+à utiliser, le photographe reçoit un e-mail dans sa langue, et le Planning
+affiche « Bon cadeau ouvert : séance à réserver » (aussi « bientôt
+expiré » un mois avant la fin d'un bon jamais réservé). La page du bon
+propose « Réserver ma séance » : la page de réservation (ou la section du
+mini-site) avec `?cadeau=CODE` (`?bon=` sert au retour d'un achat). Seule
+la séance du bon est proposée, son forfait est imposé, nom et e-mail sont
+préremplis, et la séance est confirmée sans acompte (`bookings.gift_card_id`,
+`gift_cards.booking_id`, un seul lien actif par bon). Le photographe peut
+aussi noter la date convenue (« Réserver une date » dans Bons cadeaux,
+`POST /api/admin/giftcards/:id/book`) : un créneau privé est ouvert à
+cette heure puis réservé, et le client reçoit sa confirmation. Ensuite tout
+suit comme une réservation (agenda, rappel la veille, galerie à créer) ;
+une séance annulée libère le bon, et la passe quotidienne marque le bon
+« Utilisé » une fois la séance passée.
+
 **Mise en service sur une base existante** :
 
 ```bash
 cd worker
 npm install
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-10-bons-cadeaux.sql
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-reservation.sql
 npm run deploy
 ```
 
@@ -2336,15 +2402,20 @@ node tests/offlinepay.test.mjs        # suppléments réglés en espèces ou par
 node tests/settlesupplement.test.mjs  # Facturation : suppléments en attente de règlement, « Réglé par virement » / « Réglé en espèces » hors galerie, autonome (admin-server.mjs lancé)
 node tests/introtexts.test.mjs        # textes d'accompagnement enregistrés : case, menu déroulant, retrait, autonome (admin-server.mjs lancé)
 node tests/clientpicker.test.mjs       # « Choisir dans mes fiches clients » (facture, devis, galerie, planning) et créneau réservé pour un client (admin-server.mjs lancé)
+node tests/clients-i18n.test.mjs       # Clients et Devis & contrats en anglais et en néerlandais : aucun reste de français, erreurs du serveur traduites, téléphone (admin-server.mjs lancé)
 node tests/privateslot.test.mjs        # créneau privé : lien secret, envoi au client, réservation par le lien, lien à usage unique (admin-server.mjs lancé)
 node tests/bookingpage.test.mjs        # page de réservation seule : ouverture, lien, QR, bouton, agenda intégré, lien privé, fermeture (admin-server.mjs lancé)
 node tests/agenda.test.mjs             # agenda : période et jours de la semaine, deux séances, agenda mensuel, chevauchement, journée retirée (admin-server.mjs lancé)
+node tests/booking-i18n.test.mjs       # Réservations et Bons cadeaux en anglais et en néerlandais : libellés, aucun reste de français, erreur du serveur traduite (admin-server.mjs lancé)
 node tests/feedback.test.mjs           # suggestions (envoi, réponse de la propriétaire, pastilles) et installation sur l'écran d'accueil (admin-server.mjs lancé)
 node tests/options.test.mjs           # options payantes : catalogue, cases à cocher dans la galerie, virement, relance, « Marquer comme reçu », autonome (admin-server.mjs lancé)
 node tests/giftcards.test.mjs         # bons cadeaux : vente sur le mini-site, page du bon, suivi et bon à la main, autonome (admin-server.mjs lancé)
+node tests/giftbooking.test.mjs       # bon ouvert (Bons cadeaux, Planning), réservation en ligne avec le bon, « Réserver une date », EN/NL, téléphone (admin-server.mjs lancé)
 node tests/schoolpack.test.mjs        # pack « toutes les photos », ordre de la gamme, liste de prénoms collée, autonome
 node tests/schoolreminders.test.mjs   # rappels de commande aux familles, autonome (npm run dev:local -- --test-scheduled)
 node tests/schoollab.test.mjs         # lots, planches et envoi à un faux BePhoto, autonome (BEPHOTO_API_BASE et BEPHOTO_PREVIEW_BASE=http://127.0.0.1:8791 dans worker/.dev.vars)
+node tests/schoolshare.test.mjs       # part de l'établissement : réglage, calcul, relevé PDF, versement, autonome
+node tests/pressedirect.test.mjs      # salle de presse en direct : dossier surveillé, légende par défaut, alertes, salle des médias (Worker en --test-scheduled, site sur le port 8000)
 node tests/music.test.mjs             # musique côté client (bibliothèque, lien Spotify), autonome
 node tests/delivery.test.mjs          # livraison des photos définitives côté client, autonome
 node tests/capturenotice.test.mjs     # fenêtre « Vous venez de faire une capture d'écran » côté client, autonome

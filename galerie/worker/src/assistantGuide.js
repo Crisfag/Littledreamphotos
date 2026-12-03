@@ -117,6 +117,7 @@ Pour les photographes d'événements, de concerts, de festivals et de presse : l
 5. Avant le premier téléchargement, chaque destinataire accepte sa licence en ligne (nom + case) : le texte exact est gardé avec la date et une empreinte. Les fichiers HD téléchargés contiennent le crédit, la légende, la licence, le nom du licencié et le refus de l'IA (métadonnées IPTC/XMP), seuls ou en ZIP.
 6. Partie Licences : trois modèles (usage éditorial, communication, publicité) à adapter (usages, territoire, durée, prix indicatif, clause libre en FR/EN/NL) ; modifier crée une nouvelle version. « Lire le texte » montre ce que liront les destinataires. Liste des licences signées avec leur texte.
 7. Partie Journal : chaque téléchargement (qui, quoi, quand, sous quelle licence), export CSV.
+8. Envoi en direct (partie Photos) : pendant l'événement, « Surveiller un dossier » (Chrome ou Edge sur ordinateur) : choisir le dossier où arrivent les photos (appareil en Wi-Fi, prise de vue connectée, export Photo Mechanic ou Lightroom) ; chaque nouveau JPEG part tout seul tant que l'onglet reste ouvert ; « Pause », « Arrêter ». Sur téléphone, déposer les photos depuis la pellicule. Pas de FTP pour l'instant. Dans Réglages, « Pendant l'événement » : alertes aux médias (un e-mail au plus toutes les 15 min, 30 min ou 1 h quand de nouvelles photos arrivent) et légende par défaut pour les photos sans légende ({date}, {lieu}, {ville}, {evenement}, {credit}). Côté médias, la salle affiche « En direct » et signale les nouvelles photos sans recharger.
 Une photo « usage éditorial seulement » ou « mineur » ne se télécharge pas avec une licence de communication ou de publicité. Les modèles de licence sont un point de départ, pas un conseil juridique.
 
 # Clients [[clients]]
@@ -137,7 +138,7 @@ Un mini-site vitrine : présentation, photos, prestations, formulaire de contact
 
 # Bons cadeaux [[bons-cadeaux]]
 
-Vendre des bons cadeaux (une séance ou un montant) en ligne sur le mini-site, ou en créer à la main ; le bénéficiaire reçoit son bon en PDF avec un code. À la séance, marquer le bon comme utilisé.
+Vendre des bons cadeaux (une séance ou un montant) en ligne sur le mini-site, ou en créer à la main ; le bénéficiaire reçoit son bon en PDF avec un code. Acheteur et bénéficiaire ont leur fiche client. Quand la personne qui a reçu le bon l'ouvre (QR code, lien), la ligne du bon affiche « Ouvert le … », un e-mail prévient le photographe et le Planning propose la tâche « Bon cadeau ouvert : séance à réserver ». Elle peut réserver sa date en ligne depuis la page du bon (« Réserver ma séance » : la séance du bon, sans acompte) ; sinon, le photographe note la date convenue avec « Réserver une date » sur la ligne du bon (ou depuis la tâche du Planning) : la séance s'ajoute aux réservations et le client reçoit sa confirmation. Le bon est marqué « Utilisé » tout seul après la séance ; si la séance est annulée, le bon redevient utilisable.
 
 # Ventes et Statistiques
 
@@ -145,7 +146,7 @@ Ventes [[ventes]] : chiffre d'affaires par mois, marges, ventes par type. Statis
 
 # Langue
 
-Chaque galerie a sa langue (français, anglais ou néerlandais) : le client voit galerie, e-mails, boutique, paiement et factures dans cette langue. L'espace photographe a sa propre langue (Paramètres, ou le sélecteur FR · EN · NL de l'écran de connexion). En néerlandais, les onglets Clients, Réservations, Contrats, Ventes, Portfolio, Bons cadeaux et Scolaire sont encore en français : un bandeau permet de s'inscrire à la newsletter pour être prévenu·e des nouvelles traductions.
+Chaque galerie a sa langue (français, anglais ou néerlandais) : le client voit galerie, e-mails, boutique, paiement et factures dans cette langue. L'espace photographe a sa propre langue (Paramètres, ou le sélecteur FR · EN · NL de l'écran de connexion). Tous les onglets existent en français, anglais et néerlandais. Les e-mails envoyés aux clients des réservations, contrats, factures libres et bons cadeaux restent pour l'instant en français.
 
 # Photo scolaire (Écoles & clubs)
 

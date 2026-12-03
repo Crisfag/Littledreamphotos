@@ -76,6 +76,11 @@
     photo: ["Photo", "Photo", "Foto"],
     empty: ["Aucune photo ici pour l'instant.", "No photos here yet.", "Hier nog geen foto's."],
     photos: ["photos", "photos", "foto's"],
+    live: ["En direct", "Live", "Live"],
+    newOne: ["nouvelle photo", "new photo", "nieuwe foto"],
+    newMany: ["nouvelles photos", "new photos", "nieuwe foto's"],
+    showNew: ["Afficher", "Show", "Tonen"],
+    fresh: ["Nouveau", "New", "Nieuw"],
     footer: ["Photographies protégées par le droit d'auteur. Toute utilisation est soumise à la licence acceptée ; chaque fichier contient le crédit et la licence. Fouille de textes et de données et entraînement d'IA réservés (art. 4, § 3, directive (UE) 2019/790).", "Photographs protected by copyright. Any use is subject to the accepted licence; each file contains the credit and the licence. Text and data mining and AI training reserved (Art. 4(3), Directive (EU) 2019/790).", "Foto's beschermd door auteursrecht. Elk gebruik valt onder de aanvaarde licentie; elk bestand bevat de vermelding en de licentie. Tekst- en datamining en AI-training voorbehouden (art. 4, lid 3, Richtlijn (EU) 2019/790)."],
     accrTitle: ["Demande d'accréditation", "Accreditation request", "Accreditatieaanvraag"],
     accrIntro: ["Journalistes et médias : demandez l'accès aux photos officielles. Le studio vous enverra un lien personnel après vérification.", "Journalists and media: request access to the official photos. The studio will send you a personal link after checking.", "Journalisten en media: vraag toegang tot de officiële foto's. De studio stuurt je na controle een persoonlijke link."],
@@ -285,7 +290,11 @@
 
   /* ---------- Salle de presse d'un destinataire ---------- */
 
-  var room = { data: null, tab: "", showLicence: false, lb: -1, timer: null };
+  var room = { data: null, tab: "", showLicence: false, lb: -1, timer: null, poll: null, incoming: null, fresh: {} };
+  // Pendant un événement, la salle se met à jour seule : toutes les 30 s
+  // (page visible), les nouvelles photos sont signalées ; un clic les affiche
+  // (rien ne bouge pendant qu'on lit une légende ou qu'on signe la licence).
+  var POLL_MS = Number(CONFIG.pollMs) || 30000;
 
   async function loadRoom() {
     try {
@@ -297,15 +306,73 @@
         data = await call("GET", "/me?lang=" + lang);
       }
       room.data = data;
+      room.incoming = null;
       if (!room.tab) room.tab = data.canValidate && data.counts.pending ? "pending" : "all";
       paintRoom();
+      startPolling();
     } catch (err) {
       stateCard(t("errorTitle"), err.message);
     }
   }
 
+  function startPolling() {
+    if (room.poll) return;
+    room.poll = setInterval(pollRoom, POLL_MS);
+  }
+
+  async function pollRoom() {
+    if (document.hidden || !room.data || room.data.state === "closed") return;
+    var data;
+    try {
+      data = await call("GET", "/me?lang=" + lang);
+    } catch (err) { return; }
+    var d = room.data;
+    // Salle pas encore ouverte (ou qui vient de l'être) : rien à perdre, on redessine.
+    if (!d.open || !data.open || data.state !== d.state) {
+      room.data = data;
+      room.incoming = null;
+      if (room.lb < 0) paintRoom();
+      return;
+    }
+    var known = {};
+    d.photos.forEach(function (p) { known[p.id] = 1; });
+    var added = data.photos.filter(function (p) { return !known[p.id]; });
+    if (!added.length) {
+      if (data.event.live !== d.event.live) { d.event.live = data.event.live; paintLiveChip(); }
+      return;
+    }
+    room.incoming = { data: data, ids: added.map(function (p) { return p.id; }) };
+    paintIncoming();
+  }
+
+  function paintIncoming() {
+    var box = $("pr-incoming");
+    if (!box) return;
+    var n = room.incoming ? room.incoming.ids.length : 0;
+    box.hidden = !n;
+    if (!n) return;
+    box.innerHTML = '<span><b>' + n + "</b> " + esc(n > 1 ? t("newMany") : t("newOne")) + '</span><button type="button" class="pr-btn pr-btn-primary pr-btn-small" id="pr-show-new">' + esc(t("showNew")) + "</button>";
+    $("pr-show-new").addEventListener("click", function () {
+      room.incoming.ids.forEach(function (id) { room.fresh[id] = 1; });
+      room.data = room.incoming.data;
+      room.incoming = null;
+      paintRoom();
+      var first = document.querySelector(".pr-card.is-fresh");
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  function paintLiveChip() {
+    var chip = $("pr-live");
+    if (chip) chip.hidden = !(room.data && room.data.event.live);
+  }
+
   function visiblePhotos() {
     var d = room.data;
+    // En direct, côté médias : les plus récentes d'abord.
+    if (!d.canValidate && d.event.live) {
+      return d.photos.slice().sort(function (a, b) { return (b.releasedAt || 0) - (a.releasedAt || 0); });
+    }
     if (!d.canValidate || room.tab === "all") return d.photos;
     return d.photos.filter(function (p) { return p.status === room.tab; });
   }
@@ -313,7 +380,8 @@
   function heroHtml(d) {
     var ev = d.event;
     var meta = [ev.eventDateLabel, ev.venue, ev.city].filter(Boolean).join(" · ");
-    return '<section class="pr-hero"><div class="pr-eyebrow"><span class="pr-chip pr-chip-accent">' + esc(t("role_" + d.recipient.role)) + "</span>" +
+    return '<section class="pr-hero"><div class="pr-eyebrow"><span class="pr-chip pr-chip-live" id="pr-live"' + (ev.live ? "" : " hidden") + '><i aria-hidden="true"></i>' + esc(t("live")) + "</span>" +
+      '<span class="pr-chip pr-chip-accent">' + esc(t("role_" + d.recipient.role)) + "</span>" +
       (d.recipient.organisation ? '<span class="pr-chip">' + esc(d.recipient.organisation) + "</span>" : "") + "</div>" +
       "<h1>" + esc(ev.title) + "</h1>" + (meta ? '<p class="pr-meta">' + esc(meta) + (ev.organiser ? " · " + esc(ev.organiser) : "") + "</p>" : "") + "</section>";
   }
@@ -355,7 +423,7 @@
       ? '<span class="pr-decide"><button type="button" class="pr-btn pr-btn-small" data-decide="approved" data-id="' + esc(p.id) + '" aria-pressed="' + (p.status === "approved") + '">✓ ' + esc(t("approve")) + "</button>" +
         '<button type="button" class="pr-btn pr-btn-small" data-decide="rejected" data-id="' + esc(p.id) + '" aria-pressed="' + (p.status === "rejected") + '">✕ ' + esc(t("reject")) + "</button></span>"
       : "";
-    return '<article class="pr-card is-' + esc(p.status) + '"><button type="button" class="pr-thumb" data-open="' + i + '" style="aspect-ratio:' + ratio + '" data-thumb="' + esc(p.id) + '" aria-label="' + esc(t("photo") + " " + (i + 1)) + '"></button>' + status +
+    return '<article class="pr-card is-' + esc(p.status) + (room.fresh[p.id] ? " is-fresh" : "") + '">' + (room.fresh[p.id] ? '<span class="pr-fresh">' + esc(t("fresh")) + "</span>" : "") + '<button type="button" class="pr-thumb" data-open="' + i + '" style="aspect-ratio:' + ratio + '" data-thumb="' + esc(p.id) + '" aria-label="' + esc(t("photo") + " " + (i + 1)) + '"></button>' + status +
       '<div class="pr-card-body">' + (p.headline ? '<p class="pr-card-title">' + esc(p.headline) + "</p>" : "") + (p.caption ? '<p class="pr-card-caption">' + esc(p.caption) + "</p>" : "") +
       '<div class="pr-card-foot">' + decide + action + (p.block === "" && p.hdSize ? '<span class="pr-size">' + esc(mb(p.hdSize)) + "</span>" : "") + "</div></div></article>";
   }
@@ -380,6 +448,7 @@
           (d.canValidate && d.counts.pending ? '<button type="button" class="pr-btn pr-btn-small" id="pr-approve-all">✓ ' + esc(t("approveAll")) + " (" + d.counts.pending + ")</button>" : "") +
           (downloadable.length ? '<button type="button" class="pr-btn pr-btn-primary pr-btn-small" id="pr-zip">' + esc(t("downloadAll")) + " · " + downloadable.length + "</button>" : "") +
           '</div></div><div id="pr-parts"></div>' +
+          '<div class="pr-incoming" id="pr-incoming" role="status" hidden></div>' +
           (list.length ? '<div class="pr-grid">' + list.map(cardHtml).join("") + "</div>" : '<p class="pr-state">' + esc(t("empty")) + "</p>")
         : waitHtml(d));
     bindRoom();
@@ -438,6 +507,7 @@
     if (zip) zip.addEventListener("click", function () { downloadZip(zip); });
     if (room.timer) { clearInterval(room.timer); room.timer = null; }
     if (!d.open && d.event.embargoed && d.event.embargoAt) startCountdown(d.event.embargoAt);
+    paintIncoming();
   }
 
   function startCountdown(at) {

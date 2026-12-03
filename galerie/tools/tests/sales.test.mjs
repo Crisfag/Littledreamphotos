@@ -139,6 +139,43 @@ check("sur téléphone, le graphique tient dans la largeur",
       }));
 if (SCREENSHOT) await page.screenshot({ path: SCREENSHOT.replace(/\.png$/, "-mobile.png"), fullPage: true });
 
+/* ---------- Anglais et néerlandais ---------- */
+
+const FRENCH = {
+  en: /\b(votre|vos|les|des|avec|pour|une|sont|sur|Ventes|Tirages|Suppléments|paiements?|Mois|janv|févr|déc)\b|[àâéèêçùô«»]/,
+  nl: /\b(votre|vos|les|des|avec|pour|une|sont|sur|Ventes|Tirages|Suppléments|paiements?|Mois|janv|févr|déc)\b|[àâçù«»]/,
+};
+const SALES_LABELS = {
+  en: { title: "Sales", stats: ["Revenue", "Average order €84.63", "Estimated margin on prints", "2 of 3 galleries created in the period"], legend: "Extra photos", table: ["Month", "Extras", "Prints", "Payments"], ranks: ["Best-selling products", "2 copies"] },
+  nl: { title: "Verkopen", stats: ["Omzet", "Gemiddelde bestelling € 84,63", "Geschatte marge op afdrukken", "2 van 3 galerijen aangemaakt in deze periode"], legend: "Extra foto's", table: ["Maand", "Extra's", "Afdrukken", "Betalingen"], ranks: ["Best verkochte formaten", "2 ex."] },
+};
+await page.setViewportSize({ width: 1200, height: 1000 });
+for (const lang of ["en", "nl"]) {
+  const t = SALES_LABELS[lang];
+  await client.request("POST", "/api/admin/account/language", { language: lang });
+  await page.goto(`${BASE}/#/ventes`, { waitUntil: "domcontentloaded" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".ad-chart-svg", { timeout: 10000 });
+  const flatText = async (sel) => (await page.innerText(sel)).replace(/[  ]/g, " ");
+  const viewText = (await flatText("#ad-view")).replace(/Séance Dupont/g, "");
+  const found = viewText.split("\n").filter((line) => FRENCH[lang].test(line)).slice(0, 6);
+  const months = await page.$$eval(".ad-chart-col text.ad-chart-tick:not(.ad-chart-year)", (nodes) => nodes.map((n) => n.textContent));
+  await page.locator(".ad-chart-col").filter({ has: page.locator("path") }).first().hover();
+  await page.waitForSelector("#ad-sales-tip:not([hidden])", { timeout: 3000 });
+  const tip = await flatText("#ad-sales-tip");
+  await page.click('[data-sales-mode="table"]');
+  const table = await flatText(".ad-sales-table thead");
+  const ranks = await flatText(".ad-sales-ranks");
+  const stats = await flatText(".ad-stats");
+  check(`en ${lang === "en" ? "anglais" : "néerlandais"} : indicateurs, légende, mois, survol, tableau et classements traduits, sans reste de français`,
+        (await page.textContent("h2")).includes(t.title) && t.stats.every((s) => stats.includes(s)) && (await page.textContent(".ad-legend")).includes(t.legend) &&
+        months.length === 12 && !months.some((m) => /janv|févr|déc/.test(m)) && t.table.every((s) => table.includes(s)) && t.ranks.every((s) => ranks.includes(s)) &&
+        /Total|Totaal/.test(tip) && found.length === 0,
+        JSON.stringify({ found, months, stats, tip }));
+  await page.click('[data-sales-mode="chart"]');
+}
+await client.request("POST", "/api/admin/account/language", { language: "fr" });
+
 /* ---------- Photographe scolaire : commandes des familles ---------- */
 
 const schoolAccount = await createTestAccount(API, "ventes-ecole");
@@ -154,7 +191,8 @@ const schoolLine = (id, order, name, price, qty) =>
   `VALUES ('${id}_${stamp}', '${order}_${stamp}', 'chd_x', 'grp_x', 'prd_x', 'pho_x', 'pack', '${name}', ${price}, ${qty});`;
 await d1(
   `INSERT INTO schools (id, photographer_id, kind, name, created_at) VALUES ('${sch}', '${schoolPhotographerId}', 'ecole', 'École des Tilleuls', ${now});` +
-  `INSERT INTO school_years (id, school_id, label, status, created_at) VALUES ('${scy}', '${sch}', '2026-2027', 'open', ${now});` +
+  `INSERT INTO school_years (id, school_id, label, status, share_mode, share_value, created_at) VALUES ('${scy}', '${sch}', '2026-2027', 'open', 'percent', 1000, ${now});` +
+  `INSERT INTO school_lab_batches (id, year_id, number, delivery, status, lab, lab_total, created_at, sent_at) VALUES ('slb_v_${stamp}', '${scy}', 1, 'school', 'sent', 'bephoto', '{"totalCents":800}', ${now}, ${daysAgo(1)});` +
   schoolOrder("sco1", 3200, 144, daysAgo(3)) +
   schoolOrder("sco2", 1800, 81, daysAgo(2)) +
   schoolOrder("sco3", 5000, 0, now, "pending") +
@@ -170,6 +208,9 @@ check("classements scolaires : l'établissement et ses articles",
       schoolSales.topSchools[0]?.name === "École des Tilleuls" && schoolSales.topSchools[0].yearLabel === "2026-2027" && schoolSales.topSchools[0].orders === 2 &&
       schoolSales.topSchoolProducts.map((p) => `${p.label}:${p.copies}`).join("|") === "Photo de classe 20 × 30:3|Pochette Classique:1",
       schoolSales.topSchoolProducts.map((p) => `${p.label}:${p.copies}:${p.revenueCents}`).join("|"));
+check("marge scolaire : ventes moins frais, part de l'école (10 %) et coût du labo BePhoto",
+      schoolSales.schoolMargin?.shareCents === 500 && schoolSales.schoolMargin.labCents === 800 && schoolSales.schoolMargin.marginCents === 3475 &&
+      schoolSales.topSchools[0].marginCents === 3475, JSON.stringify(schoolSales.schoolMargin));
 check("le photographe sans établissement ne voit pas la série scolaire", sales.hasSchools === false && sales.totals.schoolCents === 0);
 
 const schoolPage = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
@@ -187,6 +228,9 @@ const schoolRanks = await schoolPage.textContent(".ad-sales-ranks");
 check("onglet Ventes : série « Photos scolaires » dans la légende, montant scolaire dans les indicateurs",
       (await schoolPage.locator(".ad-legend li").count()) === 3 && (await schoolPage.textContent(".ad-legend")).includes("Photos scolaires") &&
       schoolStats.includes("50,00") && schoolStats.includes("50 € scolaire") && !schoolStats.includes("0 € tirages"), schoolStats.replace(/\s+/g, " "));
+check("onglet Ventes : carte « Marge scolaire » et détail par établissement",
+      schoolStats.includes("Marge scolaire") && schoolStats.includes("34,75") && schoolRanks.includes("part école 5,00") && schoolRanks.includes("labo 8,00"),
+      schoolRanks.replace(/\s+/g, " ").slice(0, 300));
 check("onglet Ventes : établissements et articles scolaires classés, lien vers l'année",
       schoolRanks.includes("École des Tilleuls") && schoolRanks.includes("Pochette Classique") &&
       (await schoolPage.getAttribute(".ad-rank a[href^='#/scolaire/']", "href")) === `#/scolaire/${sch}/${scy}`);

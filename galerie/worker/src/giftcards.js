@@ -24,11 +24,12 @@ import QRCodeCore from "qrcode/lib/core/qrcode.js";
 import { json, fail } from "./http.js";
 import { randomBytes, b64url, hashIp } from "./auth.js";
 import { hasFeature, featureRefusal } from "./subscription.js";
-import { publishedPortfolioByHandle, cleanLine, cleanText, displayName, portfolioUrls } from "./portfolio.js";
-import { parseTiers, localToEpoch, serveOfferImage, BOOKING_TIME_ZONE } from "./booking.js";
+import { publishedPortfolioByHandle, cleanLine, cleanText, displayName, portfolioUrls, bookingEntryUrl } from "./portfolio.js";
+import { parseTiers, localToEpoch, serveOfferImage, BOOKING_TIME_ZONE, createManualBooking, openPrivateSlotAt } from "./booking.js";
 import { createCheckoutSession, retrieveCheckoutSession } from "./stripe.js";
 import { paymentFeeCents } from "./fees.js";
-import { sendGiftCardToBuyer, sendGiftCardToRecipient, sendGiftCardSoldNotice } from "./notify.js";
+import { sendGiftCardToBuyer, sendGiftCardToRecipient, sendGiftCardSoldNotice, sendGiftCardOpened } from "./notify.js";
+import { ensureClientRecord } from "./clients.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -144,6 +145,13 @@ export function giftPageUrls(env, photographer, code) {
     : (env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "");
   const base = `${origin}/bon-cadeau`;
   return { page: `${base}?c=${encodeURIComponent(code)}`, typed: base.replace(/^https?:\/\//, "") };
+}
+
+// Ajoute ?clé=valeur à une adresse, avant son ancre (#reserver).
+export function withParam(url, key, value) {
+  if (!url) return "";
+  const [base, hash] = String(url).split("#");
+  return `${base}${base.includes("?") ? "&" : "?"}${encodeURIComponent(key)}=${encodeURIComponent(value)}${hash !== undefined ? `#${hash}` : ""}`;
 }
 
 /* ---------- QR code ---------- */
@@ -350,7 +358,13 @@ async function voucherOut(env, card) {
     const p = portfolioUrls(env, photographer, portfolio.handle);
     bookingUrl = p.studio || p.site;
   }
+  // Réserver en ligne avec le bon : page de réservation (ou section du
+  // mini-site) avec ?cadeau=… (?bon= sert au retour d'un achat) ; seulement si le studio prend des réservations.
+  const entry = hasFeature(env, photographer, "booking") ? bookingEntryUrl(env, photographer, portfolio) : "";
+  const booked = await bookingOfCard(env, card);
   return {
+    bookWithCardUrl: entry && giftStatus(card) === "valid" && !booked ? withParam(entry, "cadeau", card.code) : "",
+    booked: booked ? { startsAt: booked.starts_at, offerTitle: booked.offer_title } : null,
     studioName: displayName(photographer),
     studioEmail: photographer.email || "",
     studioPhone: portfolio?.phone || "",
@@ -401,7 +415,14 @@ export async function handleGiftPublic(request, env, path, { studioId = "" } = {
     await env.DB.prepare("INSERT INTO auth_log (email_hash, event, ip_hash, ts) VALUES ('', 'gift_code_failed', ?, ?)").bind(ipHash, now()).run();
     return fail(404, "Ce code ne correspond à aucun bon cadeau. Vérifiez-le sur votre bon.");
   }
-  if (parts.length === 3) return json({ voucher: await voucherOut(env, card) }, { headers: { "cache-control": "private, no-store" } });
+  if (parts.length === 3) {
+    // Ouverture par la personne qui a reçu le bon (QR code, lien du PDF) :
+    // comptée, et la première prévient le photographe. Pas l'aperçu du
+    // photographe (?apercu=1) ni le lien de l'acheteur (?de=acheteur).
+    const params = new URL(request.url).searchParams;
+    if (params.get("apercu") !== "1" && params.get("de") !== "acheteur") await recordOpening(env, card);
+    return json({ voucher: await voucherOut(env, card) }, { headers: { "cache-control": "private, no-store" } });
+  }
   if (parts[3] === "pdf" && parts.length === 4) return pdfResponse(env, card);
   if (parts[3] === "image" && parts.length === 4) {
     if (!card.image_id) return fail(404, "Image introuvable");
@@ -421,6 +442,107 @@ async function pdfResponse(env, card) {
       "cache-control": "private, no-store",
     },
   });
+}
+
+/* ---------- Bon ouvert, bon utilisé pour réserver ---------- */
+
+async function recordOpening(env, card) {
+  const ts = now();
+  const first = await env.DB.prepare(
+    "UPDATE gift_cards SET first_opened_at = ?, last_opened_at = ?, open_count = open_count + 1 WHERE id = ? AND first_opened_at IS NULL"
+  ).bind(ts, ts, card.id).run();
+  if (!first.meta?.changes) {
+    await env.DB.prepare("UPDATE gift_cards SET last_opened_at = ?, open_count = open_count + 1 WHERE id = ?").bind(ts, card.id).run();
+    return;
+  }
+  // Première ouverture d'un bon encore à utiliser : le photographe est prévenu.
+  if (giftStatus(card, ts) !== "valid" || card.booking_id) return;
+  try {
+    const photographer = await photographerById(env, card.photographer_id);
+    if (!photographer?.email) return;
+    const portfolio = await portfolioOf(env, card.photographer_id);
+    await sendGiftCardOpened(env, {
+      to: photographer.email, lang: photographer.ui_language,
+      code: formatGiftCode(card.code), amount: formatEuros(card.amount_cents), offerTitle: card.offer_title,
+      toName: card.to_name, fromName: card.from_name, validUntil: formatGiftDate(card.valid_until),
+      canBookOnline: Boolean(hasFeature(env, photographer, "booking") && bookingEntryUrl(env, photographer, portfolio)),
+      adminUrl: env.ADMIN_URL ? `${String(env.ADMIN_URL).replace(/\/$/, "")}/#/bons-cadeaux` : "",
+    });
+  } catch (err) {
+    console.error("Bon cadeau ouvert : e-mail au photographe impossible :", err);
+  }
+}
+
+// Séance active (confirmée ou en cours de réservation) réservée avec ce bon.
+export async function bookingOfCard(env, card) {
+  if (!card?.booking_id) return null;
+  return env.DB.prepare("SELECT id, starts_at, offer_title, status FROM bookings WHERE id = ? AND status IN ('pending', 'confirmed')")
+    .bind(card.booking_id).first();
+}
+
+// Un bon qu'on peut utiliser pour réserver chez ce photographe, ou l'erreur
+// à montrer (code inconnu, déjà utilisé, expiré, séance déjà réservée).
+export async function giftForBooking(env, photographerId, code) {
+  const normalized = normalizeGiftCode(code);
+  const card = normalized.length === 8
+    ? await env.DB.prepare("SELECT * FROM gift_cards WHERE code = ? AND photographer_id = ? AND status != 'pending'").bind(normalized, photographerId).first()
+    : null;
+  if (!card) return { error: "Ce bon cadeau est introuvable chez ce studio. Vérifiez le code." };
+  const status = giftStatus(card);
+  if (status === "redeemed") return { error: "Ce bon cadeau a déjà été utilisé." };
+  if (status === "cancelled") return { error: "Ce bon cadeau a été annulé." };
+  if (status === "expired") return { error: `Ce bon cadeau a expiré le ${formatGiftDate(card.valid_until)}.` };
+  const booked = await bookingOfCard(env, card);
+  if (booked) {
+    return { error: `Une séance est déjà réservée avec ce bon (${formatGiftDate(booked.starts_at)}). Pour la déplacer, contactez le studio.` };
+  }
+  return { card };
+}
+
+// Ce que la page de réservation montre du bon.
+export function giftForBookingOut(card) {
+  return {
+    code: formatGiftCode(card.code), amountCents: card.amount_cents, offerId: card.offer_id || "", offerTitle: card.offer_title || "",
+    tierLabel: card.tier_label || "", tierPhotos: card.tier_photos ?? null, toName: card.to_name || "", fromName: card.from_name || "",
+    recipientEmail: card.recipient_email || "", validUntil: card.valid_until,
+  };
+}
+
+// Ligne « bon cadeau » des e-mails de réservation.
+export function giftNoteFor(card) {
+  if (!card) return "";
+  return `${formatGiftCode(card.code)} (${formatEuros(card.amount_cents)})${card.from_name ? `, offert par ${card.from_name}` : ""}`;
+}
+
+// Relie le bon à la séance, une seule fois : renvoie faux si une autre
+// réservation vient de l'utiliser.
+export async function linkGiftToBooking(env, card, bookingId, holderEmail) {
+  const ts = now();
+  const holder = String(holderEmail || "").toLowerCase();
+  const result = await env.DB.prepare(
+    `UPDATE gift_cards SET booking_id = ?, booked_at = ?, holder_email = ?
+      WHERE id = ? AND status = 'paid' AND valid_until >= ?
+        AND (booking_id = '' OR booking_id NOT IN (SELECT id FROM bookings WHERE status IN ('pending', 'confirmed') AND id != ?))`
+  ).bind(bookingId, ts, holder && holder !== String(card.recipient_email || "").toLowerCase() ? holder : "", card.id, ts, bookingId).run();
+  return Boolean(result.meta?.changes);
+}
+
+// Séance annulée : le bon redevient utilisable.
+export async function releaseGiftForBooking(env, booking) {
+  if (!booking?.gift_card_id) return;
+  await env.DB.prepare("UPDATE gift_cards SET booking_id = '', booked_at = NULL WHERE id = ? AND booking_id = ?")
+    .bind(booking.gift_card_id, booking.id).run();
+}
+
+// Passe quotidienne : un bon dont la séance est passée est marqué utilisé.
+export async function redeemGiftCardsAfterSessions(env, at = now()) {
+  const result = await env.DB.prepare(
+    `UPDATE gift_cards SET status = 'redeemed', redeemed_at = ?,
+            redeemed_note = 'Séance du ' || (SELECT strftime('%d/%m/%Y', b.starts_at, 'unixepoch') FROM bookings b WHERE b.id = gift_cards.booking_id)
+      WHERE status = 'paid' AND booking_id != ''
+        AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = gift_cards.booking_id AND b.status = 'confirmed' AND b.starts_at + b.duration_min * 60 < ?)`
+  ).bind(at, at).run();
+  return result.meta?.changes || 0;
 }
 
 /* ---------- Achat depuis le mini-site : /api/giftcard/:handle[/…] ---------- */
@@ -643,9 +765,18 @@ async function deliverCard(env, id, { notifyPhotographer = false } = {}) {
     buyerEmail: card.buyer_email,
     adminUrl: env.ADMIN_URL ? `${String(env.ADMIN_URL).replace(/\/$/, "")}/#/bons-cadeaux` : "",
   };
-  if (card.buyer_email) await sendGiftCardToBuyer(env, { ...params, to: card.buyer_email, replyTo: photographer.email, attachment });
+  await linkClientRecords(env, card);
+  // Le lien de l'acheteur ne compte pas comme une ouverture par le bénéficiaire.
+  if (card.buyer_email) await sendGiftCardToBuyer(env, { ...params, pageUrl: withParam(params.pageUrl, "de", "acheteur"), to: card.buyer_email, replyTo: photographer.email, attachment });
   if (card.recipient_email) await sendGiftCardToRecipient(env, { ...params, to: card.recipient_email, replyTo: photographer.email, attachment });
   if (notifyPhotographer) await sendGiftCardSoldNotice(env, { ...params, to: photographer.email, replyTo: card.buyer_email });
+}
+
+// Acheteur et bénéficiaire ont leur fiche client (le bon y apparaît).
+async function linkClientRecords(env, card) {
+  if (!card) return;
+  if (card.buyer_email) await ensureClientRecord(env, card.photographer_id, { email: card.buyer_email, name: card.from_name });
+  if (card.recipient_email) await ensureClientRecord(env, card.photographer_id, { email: card.recipient_email, name: card.to_name });
 }
 
 // Achats jamais payés : effacés après deux jours (passe quotidienne).
@@ -679,14 +810,26 @@ function cardAdminOut(env, photographer, c) {
     redeemedNote: c.redeemed_note || "",
     cancelledAt: c.cancelled_at,
     createdAt: c.created_at,
-    pageUrl: giftPageUrls(env, photographer, c.code).page,
+    // Aperçu du photographe : ne compte pas comme une ouverture du bon.
+    pageUrl: withParam(giftPageUrls(env, photographer, c.code).page, "apercu", "1"),
+    offerId: c.offer_id || "",
+    holderEmail: c.holder_email || "",
+    firstOpenedAt: c.first_opened_at ?? null,
+    lastOpenedAt: c.last_opened_at ?? null,
+    openCount: c.open_count || 0,
+    // Séance réservée avec le bon (encore active).
+    booking: c.booking_starts_at ? {
+      id: c.booking_id, startsAt: c.booking_starts_at, offerTitle: c.booking_offer_title, clientName: c.booking_client_name,
+    } : null,
   };
 }
 
 async function giftsForAdmin(env, photographer) {
   const settings = await settingsOf(env, photographer.id);
   const { results } = await env.DB.prepare(
-    "SELECT * FROM gift_cards WHERE photographer_id = ? AND status != 'pending' ORDER BY created_at DESC LIMIT 500"
+    `SELECT g.*, b.starts_at AS booking_starts_at, b.offer_title AS booking_offer_title, b.client_name AS booking_client_name
+       FROM gift_cards g LEFT JOIN bookings b ON b.id = g.booking_id AND g.booking_id != '' AND b.status IN ('pending', 'confirmed')
+      WHERE g.photographer_id = ? AND g.status != 'pending' ORDER BY g.created_at DESC LIMIT 500`
   ).bind(photographer.id).all();
   const cards = (results || []).map((c) => cardAdminOut(env, photographer, c));
   const portfolio = await portfolioOf(env, photographer.id);
@@ -757,6 +900,7 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
       status: "paid", source: "manual", buyerEmail: email, terms: settings.terms, validUntil: validUntil(ts, months), paidAt: ts,
     });
     if (email) await deliverCard(env, cardId);
+    else await linkClientRecords(env, await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(cardId).first());
     return json({ ...(await giftsForAdmin(env, photographer)), createdId: cardId }, { status: 201 });
   }
 
@@ -780,6 +924,31 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
       if (card.status === "cancelled") return fail(409, "Ce bon est déjà annulé");
       await env.DB.prepare("UPDATE gift_cards SET status = 'cancelled', cancelled_at = ? WHERE id = ?").bind(ts, id).run();
       return json(await giftsForAdmin(env, photographer));
+    }
+    // « Le client a réservé telle date » : la séance est créée (créneau
+    // privé à cette date, ou créneau déjà ouvert), reliée au bon, et le
+    // client reçoit sa confirmation comme s'il avait réservé en ligne.
+    if (parts[1] === "book") {
+      const usable = await giftForBooking(env, photographer.id, card.code);
+      if (usable.error) return fail(409, usable.error);
+      const offerId = card.offer_id || String(body.offerId || "");
+      let slotId = String(body.slotId || "");
+      if (!slotId) {
+        if (!offerId) return fail(400, "Choisissez la séance réservée");
+        const opened = await openPrivateSlotAt(env, photographer, offerId, body.date, body.time);
+        if (opened.error) return opened.error;
+        slotId = opened.slotId;
+      }
+      const result = await createManualBooking(env, photographer, slotId, {
+        name: body.name ?? card.to_name,
+        email: body.email ?? (card.holder_email || card.recipient_email),
+        phone: body.phone,
+        message: body.message,
+        tier: body.tier,
+        notify: body.notify,
+      }, { gift: usable.card });
+      if (result.error) return result.error;
+      return json({ ...(await giftsForAdmin(env, photographer)), booked: result.id });
     }
     if (parts[1] === "resend") {
       if (!card.buyer_email && !card.recipient_email) return fail(400, "Aucune adresse e-mail sur ce bon");

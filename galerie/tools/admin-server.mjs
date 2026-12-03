@@ -862,6 +862,25 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // GET /local/school/years/:id/share/statement?lang= — relevé PDF de la
+  // part de l'établissement, relayé tel quel.
+  if (parts[0] === "school" && parts[1] === "years" && parts[3] === "share" && parts[4] === "statement" && parts.length === 5 && req.method === "GET") {
+    try {
+      const asked = new URLSearchParams(url.search || "").get("lang");
+      const lang = ["fr", "en", "nl"].includes(asked) ? asked : "fr";
+      const upstream = await client.rawGet(`/api/admin/school/years/${encodeURIComponent(parts[2])}/share/statement?lang=${lang}`);
+      if (!upstream.ok) return json(res, upstream.status, { error: "Relevé indisponible" });
+      res.writeHead(200, {
+        "content-type": "application/pdf",
+        "content-disposition": upstream.headers.get("content-disposition") || "attachment",
+        "cache-control": "no-store",
+      });
+      return res.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch (err) {
+      return json(res, 502, { error: "Worker injoignable" });
+    }
+  }
+
   // /local/school/… — module photo de groupe (établissements, années,
   // groupes) : simple relais JSON vers /api/admin/school/….
   if (parts[0] === "school" && ["GET", "POST", "DELETE"].includes(req.method)) {

@@ -39,6 +39,13 @@ const MAX_HD_BYTES = 120e6;
 const ZIP_PART_BYTES = 3.5e9; // un ZIP classique s'arrête à 4 Go
 const LINK_TTL = 15 * 60;
 const RECIPIENT_TTL = 400 * 24 * 3600;
+// Alertes « nouvelles photos » aux médias pendant l'événement (minutes entre deux).
+export const LIVE_ALERT_CHOICES = [0, 15, 30, 60];
+// Déclencheur planifié des alertes (wrangler.toml, [triggers]) : toute la journée,
+// les concerts et festivals finissent tard.
+export const PRESS_ALERTS_CRON = "*/15 * * * *";
+// Un événement est « en direct » tant qu'une photo est arrivée depuis moins de 45 min.
+const LIVE_WINDOW = 45 * 60;
 
 const now = () => Math.floor(Date.now() / 1000);
 const newId = (prefix) => `${prefix}_${b64url(randomBytes(9))}`;
@@ -285,8 +292,32 @@ function eventOut(ev, lang = "fr") {
     approvalRequired: Boolean(ev.approval_required), embargoAt: ev.embargo_at || null,
     accreditationOpen: Boolean(ev.accreditation_open), aiReservation: Boolean(ev.ai_reservation),
     reviewOpenedAt: ev.review_opened_at || null, publishedAt: ev.published_at || null, closedAt: ev.closed_at || null,
+    liveAlertMinutes: ev.live_alert_minutes || 0, defaultCaption: ev.default_caption || "",
     state: eventState(ev),
   };
+}
+
+// Moment où une photo devient visible des médias : son arrivée (ou sa
+// validation quand elle est demandée), pas avant la publication ni la fin de
+// l'embargo.
+function releasedAt(ev, p) {
+  const own = ev.approval_required ? p.decided_at || 0 : p.created_at || 0;
+  return Math.max(own, ev.published_at || 0, ev.embargo_at || 0);
+}
+
+// Légende par défaut d'un événement : {date}, {lieu}, {ville}, {evenement}
+// et {credit} remplacés (pour les photos arrivées sans légende IPTC).
+export function fillCaption(ev, template, studio = "") {
+  const lang = lang3(ev.language);
+  return String(template || "")
+    .replace(/\{date\}/gi, eventDateLabel(ev.event_date, lang) || "")
+    .replace(/\{lieu\}/gi, ev.venue || "")
+    .replace(/\{ville\}/gi, (ev.city || "").toUpperCase())
+    .replace(/\{(?:evenement|événement)\}/gi, ev.title || "")
+    .replace(/\{credit\}/gi, ev.credit_line || studio)
+    // Champ vide : son séparateur part avec lui (« Gala, . » → « Gala. »).
+    .replace(/\s*[,;—–]\s*(?=[,;.—–]|$)/g, "").replace(/^\s*[,;.—–]\s*/, "")
+    .replace(/\s+([,.])/g, "$1").replace(/ {2,}/g, " ").trim().slice(0, 2000);
 }
 
 function creditOf(ev, studio) {
@@ -386,6 +417,65 @@ async function inviteAll(env, photographer, ev, roles) {
   return sent;
 }
 
+/* ---------- Alertes « nouvelles photos » pendant l'événement ---------- */
+
+const ALERT = {
+  subject: (ev, n, lang) => T(lang,
+    `${n} nouvelle${n > 1 ? "s" : ""} photo${n > 1 ? "s" : ""} : ${ev.title}`,
+    `${n} new photo${n > 1 ? "s" : ""}: ${ev.title}`,
+    `${n} nieuwe foto${n > 1 ? "'s" : ""}: ${ev.title}`),
+  body: (ev, n, lang, studio) => T(lang,
+    `Bonjour,\n\n${n} nouvelle${n > 1 ? "s" : ""} photo${n > 1 ? "s" : ""} de « ${ev.title} » ${n > 1 ? "viennent" : "vient"} d'arriver dans votre salle de presse, en haute définition, avec légendes et crédits.\n\nCrédit obligatoire : ${ev.credit_line || studio}.\n\n${studio}`,
+    `Hello,\n\n${n} new photo${n > 1 ? "s have" : " has"} just arrived in your press room for "${ev.title}", in high resolution, with captions and credits.\n\nMandatory credit: ${ev.credit_line || studio}.\n\n${studio}`,
+    `Hallo,\n\nEr ${n > 1 ? "zijn" : "is"} net ${n} nieuwe foto${n > 1 ? "'s" : ""} van "${ev.title}" in je perskamer aangekomen, in hoge resolutie, met bijschriften en vermeldingen.\n\nVerplichte vermelding: ${ev.credit_line || studio}.\n\n${studio}`),
+  cta: (lang) => T(lang, "Voir les nouvelles photos", "See the new photos", "Bekijk de nieuwe foto's"),
+};
+const ALERTS_PER_RUN = 300;
+
+// Passe planifiée : pour chaque salle publiée dont les alertes sont actives,
+// chaque média, sponsor ou partenaire invité reçoit au plus un e-mail par
+// intervalle choisi, s'il y a des photos qu'il peut voir et qu'il n'avait
+// pas encore (arrivées ou validées depuis son invitation ou sa dernière alerte).
+export async function runPressAlerts(env, at = now()) {
+  const { results: events } = await env.DB.prepare(
+    `SELECT g.id, g.slug, g.title, g.language, g.photographer_id, g.watermark_text, e.*
+       FROM galleries g JOIN press_events e ON e.gallery_id = g.id
+      WHERE g.kind = 'press' AND e.live_alert_minutes > 0 AND e.published_at IS NOT NULL AND e.closed_at IS NULL
+        AND (e.embargo_at IS NULL OR e.embargo_at <= ?)`
+  ).bind(at).all();
+  let sent = 0;
+  for (const ev of events || []) {
+    if (sent >= ALERTS_PER_RUN) break;
+    const { results: recipients } = await env.DB.prepare(
+      `SELECT * FROM press_recipients WHERE gallery_id = ? AND status = 'active' AND revoked_at IS NULL AND invited_at IS NOT NULL
+          AND email != '' AND role IN ('press', 'sponsor', 'partner')`
+    ).bind(ev.gallery_id).all();
+    if (!recipients?.length) continue;
+    const photos = await eventPhotos(env, ev.gallery_id);
+    const photographer = await env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(ev.photographer_id).first();
+    if (!photographer || !hasFeature(env, photographer, "press")) continue;
+    const studio = studioLabel(photographer);
+    for (const r of recipients) {
+      if (sent >= ALERTS_PER_RUN) break;
+      if (r.alerted_at && at - r.alerted_at < ev.live_alert_minutes * 60 - 60) continue;
+      const since = Math.max(r.alerted_at || 0, r.invited_at || 0);
+      const fresh = (visibleFor(ev, r, photos, at) || []).filter((p) => releasedAt(ev, p) > since);
+      if (!fresh.length) continue;
+      const lang = lang3(r.lang);
+      const res = await sendStudioMail(env, photographer, {
+        to: r.email, kind: "press:alert", refId: r.id, lang, marketing: false,
+        subject: ALERT.subject(ev, fresh.length, lang), body: ALERT.body(ev, fresh.length, lang, studio),
+        ctaLabel: ALERT.cta(lang), ctaUrl: await recipientLink(env, r),
+      });
+      if (res.sent || !env.RESEND_API_KEY) {
+        await env.DB.prepare("UPDATE press_recipients SET alerted_at = ? WHERE id = ?").bind(at, r.id).run();
+        sent++;
+      }
+    }
+  }
+  return { sent };
+}
+
 /* ---------- Routes photographe ---------- */
 
 function slugify(title) {
@@ -411,6 +501,9 @@ function parseEventFields(body, current = {}) {
     embargo_at: embargo,
     accreditation_open: pickBool(body.accreditationOpen, Boolean(current.accreditation_open)) ? 1 : 0,
     ai_reservation: pickBool(body.aiReservation, current.ai_reservation ?? true) ? 1 : 0,
+    live_alert_minutes: body.liveAlertMinutes === undefined ? current.live_alert_minutes || 0
+      : LIVE_ALERT_CHOICES.includes(Number(body.liveAlertMinutes)) ? Number(body.liveAlertMinutes) : current.live_alert_minutes || 0,
+    default_caption: body.defaultCaption === undefined ? current.default_caption || "" : str(body.defaultCaption, 2000),
   };
 }
 
@@ -440,10 +533,10 @@ async function createEvent(request, env, photographer) {
   ).bind(id, photographer.id, slug, title, fields.organiser || "", hash, salt, `${studio}  ·  ${T(language, "APERÇU PRESSE", "PRESS PREVIEW", "PERSPREVIEW")}`, language, t).run();
   await env.DB.prepare(
     `INSERT INTO press_events (gallery_id, photographer_id, event_date, venue, city, organiser, description, credit_line, approval_required,
-                               embargo_at, accreditation_open, ai_reservation, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                               embargo_at, accreditation_open, ai_reservation, live_alert_minutes, default_caption, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, photographer.id, fields.event_date, fields.venue, fields.city, fields.organiser, fields.description, fields.credit_line || studio,
-    fields.approval_required, fields.embargo_at, fields.accreditation_open, fields.ai_reservation, t, t).run();
+    fields.approval_required, fields.embargo_at, fields.accreditation_open, fields.ai_reservation, fields.live_alert_minutes, fields.default_caption, t, t).run();
   return json({ ok: true, slug }, { status: 201 });
 }
 
@@ -513,9 +606,9 @@ async function updateEvent(request, env, photographer, ev) {
   await env.DB.prepare("UPDATE galleries SET title = ?, language = ?, client_name = ? WHERE id = ?").bind(title, language, f.organiser, ev.gallery_id).run();
   await env.DB.prepare(
     `UPDATE press_events SET event_date = ?, venue = ?, city = ?, organiser = ?, description = ?, credit_line = ?, approval_required = ?,
-            embargo_at = ?, accreditation_open = ?, ai_reservation = ?, updated_at = ? WHERE gallery_id = ?`
+            embargo_at = ?, accreditation_open = ?, ai_reservation = ?, live_alert_minutes = ?, default_caption = ?, updated_at = ? WHERE gallery_id = ?`
   ).bind(f.event_date, f.venue, f.city, f.organiser, f.description, f.credit_line || studioLabel(photographer), f.approval_required,
-    f.embargo_at, f.accreditation_open, f.ai_reservation, now(), ev.gallery_id).run();
+    f.embargo_at, f.accreditation_open, f.ai_reservation, f.live_alert_minutes, f.default_caption, now(), ev.gallery_id).run();
   return json({ ok: true });
 }
 
@@ -617,7 +710,7 @@ async function putHd(request, env, photographer, ev, photoId) {
 
 // POST /api/admin/press/:slug/photos/:id/meta : légendes lues dans le fichier
 // et carte de son en-tête (relevées par l'outil d'administration).
-async function putMeta(request, env, ev, photoId) {
+async function putMeta(request, env, ev, photoId, photographer) {
   if (!(await ensurePressPhoto(env, ev, photoId))) return fail(404, "Photo introuvable");
   const body = await request.json().catch(() => ({}));
   const current = await env.DB.prepare("SELECT * FROM press_photos WHERE photo_id = ?").bind(photoId).first();
@@ -632,7 +725,9 @@ async function putMeta(request, env, ev, photoId) {
   await env.DB.prepare(
     `UPDATE press_photos SET headline = ?, caption = ?, byline = ?, keywords = ?, head_end = ?, tail_crc = ?, insert_at = ?, strip = ?, updated_at = ? WHERE photo_id = ?`
   ).bind(
-    fill("headline", body.headline, 300), fill("caption", body.caption, 2000), fill("byline", body.byline, 200),
+    fill("headline", body.headline, 300),
+    current.caption || str(body.caption, 2000) || (ev.default_caption ? fillCaption(ev, ev.default_caption, studioLabel(photographer)) : ""),
+    fill("byline", body.byline, 200),
     current.keywords || (Array.isArray(body.keywords) ? body.keywords.join(", ") : str(body.keywords, 1000)).slice(0, 1000),
     okLayout ? headEnd : 0, okLayout ? tailCrc : (Number(body.fullCrc) >>> 0), okLayout ? insertAt : 0, okLayout ? JSON.stringify(strip) : "[]", now(), photoId
   ).run();
@@ -807,7 +902,7 @@ export async function handlePressAdmin(request, env, photographer, parts, { eras
     const photoId = parts[2] ? decodeURIComponent(parts[2]) : "";
     if (!photoId && method === "POST") return updatePhotos(request, env, ev, null);
     if (photoId && parts[3] === "hd" && method === "PUT") return putHd(request, env, photographer, ev, photoId);
-    if (photoId && parts[3] === "meta" && method === "POST") return putMeta(request, env, ev, photoId);
+    if (photoId && parts[3] === "meta" && method === "POST") return putMeta(request, env, ev, photoId, photographer);
     if (photoId && !parts[3] && method === "POST") return updatePhotos(request, env, ev, [photoId]);
     return fail(404, "Route inconnue");
   }
@@ -872,6 +967,7 @@ function publicPhoto(ev, tpl, p, canValidate) {
     id: p.id, width: p.width, height: p.height, cols: p.cols, rows: p.rows, preview_width: p.preview_width, preview_height: p.preview_height,
     headline: p.headline || "", caption: p.caption || "", byline: p.byline || "", keywords: p.keywords || "", people: p.people,
     status: p.status, ...(canValidate ? { note: p.note || "" } : {}), hdName: p.hd_name || "", hdSize: p.hd_size || 0, block,
+    releasedAt: releasedAt(ev, p),
   };
 }
 
@@ -895,7 +991,12 @@ async function me(request, env) {
   return json({
     recipient: { id: r.id, role: r.role, name: r.name, organisation: r.organisation, email: r.email, lang: r.lang },
     studio: { name: studio, email: photographer.email },
-    event: { ...eventOut(ev, lang), embargoed: embargoed(ev, r), credit: creditOf(ev, studio) },
+    event: {
+      ...eventOut(ev, lang), embargoed: embargoed(ev, r), credit: creditOf(ev, studio),
+      // En direct : une photo visible est arrivée il y a moins de 45 min.
+      lastPhotoAt: visible && visible.length ? Math.max(...visible.map((p) => releasedAt(ev, p))) : null,
+      live: Boolean(visible && visible.length && !ev.closed_at && now() - Math.max(...visible.map((p) => releasedAt(ev, p))) < LIVE_WINDOW),
+    },
     state, open: Boolean(visible), canValidate,
     licence: {
       kind: tpl.kind, name: tpl.name, version: tpl.version, text, sha256: await sha256Hex(text),

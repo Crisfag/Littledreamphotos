@@ -5,7 +5,7 @@
 // viewer.js / authPhotographer.js, toujours appelé via ctx.waitUntil, jamais
 // attendu par la réponse HTTP).
 
-import { photographerMailLanguage } from "./i18n.js";
+import { photographerMailLanguage, languageOf, localeOf, pick } from "./i18n.js";
 
 const REASON_LABELS = {
   "impr-ecran": "la touche Impr. écran",
@@ -186,25 +186,41 @@ export function buildPasswordResetEmail({ studioName, resetUrl, ts, lang }) {
 }
 
 // Fonction pure : facile à tester unitairement, sans accès réseau.
-// Lien de connexion à l'espace famille du module scolaire (ecole.html).
-export function buildFamilyLoginLinkEmail({ loginUrl, ts }) {
-  const subject = "Votre lien pour retrouver les photos de vos enfants";
+// Lien de connexion à l'espace famille du module scolaire (ecole.html), dans
+// la langue de la page d'où la famille l'a demandé (fr, en ou nl).
+export function buildFamilyLoginLinkEmail({ loginUrl, ts, lang }) {
+  const l = languageOf(lang);
+  const when = l === "fr" ? formatWhen(ts) : new Date(ts * 1000).toLocaleString(localeOf(l), { dateStyle: "long", timeStyle: "short" });
+  const subject = pick(l, "Votre lien pour retrouver les photos de vos enfants", "Your link to your children's photos", "Je link naar de foto's van je kinderen");
+  const validity = pick(l,
+    "Ce lien n'est valable qu'une demi-heure et ne fonctionne qu'une seule fois.",
+    "This link is valid for half an hour and works only once.",
+    "Deze link is een halfuur geldig en werkt maar één keer.");
   const bodyHtml = [
-    eyebrow("Espace famille"),
-    heading("Retrouver vos photos"),
-    paragraph(`Vous avez demandé à vous connecter à votre espace famille le ${escapeHtml(formatWhen(ts))}.`),
-    emailButton(loginUrl, "Ouvrir mon espace famille"),
+    eyebrow(pick(l, "Espace famille", "Family area", "Gezinsruimte")),
+    heading(pick(l, "Retrouver vos photos", "Find your photos", "Je foto's terugvinden")),
+    paragraph(pick(l,
+      `Vous avez demandé à vous connecter à votre espace famille le ${escapeHtml(when)}.`,
+      `You asked to sign in to your family area on ${escapeHtml(when)}.`,
+      `Je hebt op ${escapeHtml(when)} gevraagd om in te loggen op je gezinsruimte.`)),
+    emailButton(loginUrl, pick(l, "Ouvrir mon espace famille", "Open my family area", "Mijn gezinsruimte openen")),
     `<div style="height:20px;"></div>`,
     paragraph(
-      "Ce lien n'est valable qu'une demi-heure et ne fonctionne qu'une seule fois. Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.",
+      validity + " " + pick(l,
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.",
+        "If you didn't ask for it, simply ignore this email.",
+        "Heb je dit niet zelf gevraagd? Dan kun je deze e-mail gewoon negeren."),
       { small: true }
     ),
   ].join("\n");
-  const html = emailShell({ preheader: "Votre lien de connexion à l'espace famille", bodyHtml });
+  const preheader = pick(l, "Votre lien de connexion à l'espace famille", "Your sign-in link to the family area", "Je link om in te loggen op je gezinsruimte");
+  const html = emailShell({ preheader, bodyHtml, lang: l });
   const text =
-    `Vous avez demandé à vous connecter à votre espace famille le ${formatWhen(ts)}. ` +
-    `Ouvrez-le ici : ${loginUrl} ` +
-    "Ce lien n'est valable qu'une demi-heure et ne fonctionne qu'une seule fois.";
+    pick(l,
+      `Vous avez demandé à vous connecter à votre espace famille le ${when}. Ouvrez-le ici : ${loginUrl} `,
+      `You asked to sign in to your family area on ${when}. Open it here: ${loginUrl} `,
+      `Je hebt op ${when} gevraagd om in te loggen op je gezinsruimte. Open ze hier: ${loginUrl} `) +
+    validity;
   return { subject, html, text };
 }
 
@@ -938,77 +954,132 @@ export function buildPrintOrderConfirmationEmail({ studioName, galleryTitle, rec
   return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
 }
 
+// Montants et dates des e-mails aux familles, dans leur langue.
+function moneyIn(cents, lang) {
+  return pick(lang, formatEuros(cents), formatEurosEn(cents), formatEurosNl(cents));
+}
+function dayIn(ts, lang) {
+  return pick(lang, formatDay(ts), formatDayEn(ts), formatDayNl(ts));
+}
+
 // Aux parents : commande de photos scolaires payée. Livraison groupée à
-// l'établissement (distribuée aux enfants) ou à domicile.
-export function buildSchoolOrderConfirmationEmail({ studioName, schoolName, delivery, lines, shippingCents, totalCents, familyUrl, hasDigital }) {
-  const subject = `Votre commande de photos est confirmée — ${schoolName}`;
-  const rows = lines.map((l) => ({ copies: l.quantity, label: `${l.name} — ${l.childName}`, lineCents: l.priceCents * l.quantity }));
+// l'établissement (distribuée aux enfants) ou à domicile. `lang` : la langue
+// choisie par la famille dans son espace (fr, en ou nl).
+export function buildSchoolOrderConfirmationEmail({ studioName, schoolName, delivery, lines, shippingCents, totalCents, familyUrl, hasDigital, lang }) {
+  const l = languageOf(lang);
+  const money = (cents) => moneyIn(cents, l);
+  const subject = pick(l, `Votre commande de photos est confirmée — ${schoolName}`, `Your photo order is confirmed — ${schoolName}`, `Je fotobestelling is bevestigd — ${schoolName}`);
+  const rows = lines.map((r) => ({ copies: r.quantity, label: `${r.name} — ${r.childName}`, lineCents: r.priceCents * r.quantity }));
   const tableHtml = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:6px 0 16px;font-family:${SANS};font-size:14px;color:${CHARCOAL};">` +
-    rows.map((r) => `<tr><td style="padding:4px 0;">${r.copies} × ${escapeHtml(r.label)}</td><td style="padding:4px 0;text-align:right;white-space:nowrap;">${formatEuros(r.lineCents)}</td></tr>`).join("") +
+    rows.map((r) => `<tr><td style="padding:4px 0;">${r.copies} × ${escapeHtml(r.label)}</td><td style="padding:4px 0;text-align:right;white-space:nowrap;">${money(r.lineCents)}</td></tr>`).join("") +
     `</table>`;
   const where = delivery === "home"
-    ? "Vos photos sont imprimées puis envoyées à l'adresse indiquée lors du paiement."
-    : `Vos photos sont imprimées avec celles de toute l'école puis remises à vos enfants par « ${escapeHtml(schoolName)} ».`;
+    ? pick(l,
+      "Vos photos sont imprimées puis envoyées à l'adresse indiquée lors du paiement.",
+      "Your photos will be printed, then sent to the address you gave at checkout.",
+      "Je foto's worden afgedrukt en daarna verstuurd naar het adres dat je bij de betaling hebt opgegeven.")
+    : pick(l,
+      `Vos photos sont imprimées avec celles de toute l'école puis remises à vos enfants par « ${escapeHtml(schoolName)} ».`,
+      `Your photos will be printed with the rest of the school's, then handed to your children by “${escapeHtml(schoolName)}”.`,
+      `Je foto's worden samen met die van de hele school afgedrukt en daarna via “${escapeHtml(schoolName)}” aan je kinderen gegeven.`);
+  const shippingLabel = pick(l, "Livraison à domicile : ", "Home delivery: ", "Levering aan huis: ");
+  const totalLabel = pick(l, "Total réglé : ", "Total paid: ", "Totaal betaald: ");
   const bodyHtml =
-    eyebrow(studioName || "Photos scolaires") +
-    heading("Merci pour votre commande !") +
-    paragraph(`Votre paiement est bien reçu. ${where}`) +
+    eyebrow(studioName || pick(l, "Photos scolaires", "School photos", "Schoolfoto's")) +
+    heading(pick(l, "Merci pour votre commande !", "Thank you for your order!", "Bedankt voor je bestelling!")) +
+    paragraph(`${pick(l, "Votre paiement est bien reçu.", "We've received your payment.", "We hebben je betaling goed ontvangen.")} ${where}`) +
     tableHtml +
-    paragraph(`${shippingCents ? `Livraison à domicile : ${formatEuros(shippingCents)}<br />` : ""}<strong>Total réglé : ${formatEuros(totalCents)}</strong>`) +
-    (hasDigital ? paragraph("Vos fichiers numériques sont déjà à télécharger dans votre espace famille.") + emailButton(familyUrl, "Ouvrir mon espace famille") : "");
+    paragraph(`${shippingCents ? `${shippingLabel}${money(shippingCents)}<br />` : ""}<strong>${totalLabel}${money(totalCents)}</strong>`) +
+    (hasDigital
+      ? paragraph(pick(l,
+        "Vos fichiers numériques sont déjà à télécharger dans votre espace famille.",
+        "Your digital files are ready to download in your family area.",
+        "Je digitale bestanden staan al klaar om te downloaden in je gezinsruimte.")) +
+        emailButton(familyUrl, pick(l, "Ouvrir mon espace famille", "Open my family area", "Mijn gezinsruimte openen"))
+      : "");
   const text = [
-    `Votre commande de photos (${schoolName}) est confirmée.`,
+    pick(l, `Votre commande de photos (${schoolName}) est confirmée.`, `Your photo order (${schoolName}) is confirmed.`, `Je fotobestelling (${schoolName}) is bevestigd.`),
     "",
-    ...rows.map((r) => `- ${r.copies} × ${r.label} : ${formatEuros(r.lineCents)}`),
-    ...(shippingCents ? [`Livraison à domicile : ${formatEuros(shippingCents)}`] : []),
-    `Total réglé : ${formatEuros(totalCents)}`,
+    ...rows.map((r) => `- ${r.copies} × ${r.label}${pick(l, " : ", ": ", ": ")}${money(r.lineCents)}`),
+    ...(shippingCents ? [`${shippingLabel}${money(shippingCents)}`] : []),
+    `${totalLabel}${money(totalCents)}`,
     "",
-    delivery === "home" ? "Vos photos seront envoyées à l'adresse indiquée lors du paiement." : "Vos photos seront remises à vos enfants par l'établissement.",
-    ...(hasDigital ? [`Vos fichiers numériques : ${familyUrl}`] : []),
+    delivery === "home"
+      ? pick(l, "Vos photos seront envoyées à l'adresse indiquée lors du paiement.", "Your photos will be sent to the address you gave at checkout.", "Je foto's worden verstuurd naar het adres dat je bij de betaling hebt opgegeven.")
+      : pick(l, "Vos photos seront remises à vos enfants par l'établissement.", "Your photos will be handed to your children by the school.", "Je foto's worden via de school aan je kinderen gegeven."),
+    ...(hasDigital ? [`${pick(l, "Vos fichiers numériques : ", "Your digital files: ", "Je digitale bestanden: ")}${familyUrl}`] : []),
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang: l }), text };
 }
 
 // Rappel de commande à une famille (module scolaire) : 7 et 2 jours avant
 // la date de commande groupée (« j7 », « j2 »), 2 jours avant la fin de la
 // commande à domicile (« late2 »). Toujours avec le lien pour ne plus en
-// recevoir.
-function childrenLabel(names, count) {
+// recevoir. Dans la langue choisie par la famille (`lang` : fr, en ou nl).
+function childrenLabel(names, count, lang) {
   if (names.length === 1 && count === 1) return names[0];
-  if (names.length && names.length === count) return names.slice(0, -1).join(", ") + " et " + names[names.length - 1];
-  return count > 1 ? "vos enfants" : "votre enfant";
+  if (names.length && names.length === count) return names.slice(0, -1).join(", ") + pick(lang, " et ", " and ", " en ") + names[names.length - 1];
+  return count > 1 ? pick(lang, "vos enfants", "your children", "je kinderen") : pick(lang, "votre enfant", "your child", "je kind");
 }
 
-export function buildSchoolReminderEmail({ kind, studioName, schoolName, childNames = [], childrenCount = 1, deadline, familyUrl, stopUrl }) {
-  const who = childrenLabel(childNames, childrenCount);
-  const day = formatDay(deadline);
+export function buildSchoolReminderEmail({ kind, studioName, schoolName, childNames = [], childrenCount = 1, deadline, familyUrl, stopUrl, lang }) {
+  const l = languageOf(lang);
+  const who = childrenLabel(childNames, childrenCount, l);
+  const day = dayIn(deadline, l);
   const subject = kind === "late2"
-    ? `Encore deux jours pour commander les photos de ${who}`
+    ? pick(l, `Encore deux jours pour commander les photos de ${who}`, `Two more days to order the photos of ${who}`, `Nog twee dagen om de foto's van ${who} te bestellen`)
     : kind === "j2"
-      ? `Dernier rappel : commande des photos de ${who} jusqu'au ${day}`
-      : `Les photos de ${who} vous attendent — commande jusqu'au ${day}`;
+      ? pick(l, `Dernier rappel : commande des photos de ${who} jusqu'au ${day}`, `Last reminder: order the photos of ${who} by ${day}`, `Laatste herinnering: de foto's van ${who} bestellen kan tot ${day}`)
+      : pick(l, `Les photos de ${who} vous attendent — commande jusqu'au ${day}`, `The photos of ${who} are waiting for you — order by ${day}`, `De foto's van ${who} wachten op je — bestellen kan tot ${day}`);
+  const w = escapeHtml(who);
+  const s = escapeHtml(schoolName);
+  const d = escapeHtml(day);
   const lead = kind === "late2"
-    ? `La commande groupée de « <strong>${escapeHtml(schoolName)}</strong> » est terminée, mais vous pouvez encore commander les photos de ${escapeHtml(who)} jusqu'au <strong>${escapeHtml(day)}</strong>, avec livraison à domicile.`
-    : `Les photos de ${escapeHtml(who)} (« <strong>${escapeHtml(schoolName)}</strong> ») sont dans votre espace famille. Commandez avant le <strong>${escapeHtml(day)}</strong> : elles seront livrées à l'établissement, sans frais de port.`;
+    ? pick(l,
+      `La commande groupée de « <strong>${s}</strong> » est terminée, mais vous pouvez encore commander les photos de ${w} jusqu'au <strong>${d}</strong>, avec livraison à domicile.`,
+      `The group order for “<strong>${s}</strong>” has ended, but you can still order the photos of ${w} until <strong>${d}</strong>, with home delivery.`,
+      `De groepsbestelling van “<strong>${s}</strong>” is afgelopen, maar je kunt de foto's van ${w} nog bestellen tot <strong>${d}</strong>, met levering aan huis.`)
+    : pick(l,
+      `Les photos de ${w} (« <strong>${s}</strong> ») sont dans votre espace famille. Commandez avant le <strong>${d}</strong> : elles seront livrées à l'établissement, sans frais de port.`,
+      `The photos of ${w} (“<strong>${s}</strong>”) are in your family area. Order by <strong>${d}</strong>: they'll be delivered to the school, with no shipping costs.`,
+      `De foto's van ${w} (“<strong>${s}</strong>”) staan in je gezinsruimte. Bestel uiterlijk op <strong>${d}</strong>: ze worden dan zonder verzendkosten op school geleverd.`);
+  const studio = studioName ? escapeHtml(studioName) : "";
   const bodyHtml =
-    eyebrow(studioName || "Photos scolaires") +
-    heading(kind === "j2" ? "C'est bientôt la fin de la commande" : kind === "late2" ? "Dernière chance" : "Vos photos vous attendent") +
+    eyebrow(studioName || pick(l, "Photos scolaires", "School photos", "Schoolfoto's")) +
+    heading(kind === "j2"
+      ? pick(l, "C'est bientôt la fin de la commande", "Ordering closes soon", "De bestelling sluit binnenkort")
+      : kind === "late2"
+        ? pick(l, "Dernière chance", "Last chance", "Laatste kans")
+        : pick(l, "Vos photos vous attendent", "Your photos are waiting for you", "Je foto's wachten op je")) +
     paragraph(lead) +
-    emailButton(familyUrl, "Voir les photos et commander") +
+    emailButton(familyUrl, pick(l, "Voir les photos et commander", "See the photos and order", "Foto's bekijken en bestellen")) +
     `<div style="height:20px;"></div>` +
-    paragraph(`Une question ? Répondez simplement à cet e-mail${studioName ? ` : il arrive chez ${escapeHtml(studioName)}` : ""}.`, { small: true }) +
-    paragraph(`Vous recevez ce rappel parce que vous avez ouvert un espace famille. <a href="${escapeHtml(stopUrl)}" style="color:${MUTED};">Ne plus recevoir de rappels</a>.`, { small: true });
+    paragraph(pick(l,
+      `Une question ? Répondez simplement à cet e-mail${studio ? ` : il arrive chez ${studio}` : ""}.`,
+      `A question? Simply reply to this email${studio ? `: it goes straight to ${studio}` : ""}.`,
+      `Een vraag? Antwoord gewoon op deze e-mail${studio ? `: je bericht komt rechtstreeks bij ${studio} terecht` : ""}.`), { small: true }) +
+    paragraph(pick(l,
+      "Vous recevez ce rappel parce que vous avez ouvert un espace famille.",
+      "You're receiving this reminder because you opened a family area.",
+      "Je krijgt deze herinnering omdat je een gezinsruimte hebt geopend.") +
+      ` <a href="${escapeHtml(stopUrl)}" style="color:${MUTED};">${pick(l, "Ne plus recevoir de rappels", "Stop receiving reminders", "Geen herinneringen meer ontvangen")}</a>.`, { small: true });
   const text = [
     kind === "late2"
-      ? `La commande groupée (${schoolName}) est terminée, mais vous pouvez encore commander les photos de ${who} jusqu'au ${day}, avec livraison à domicile.`
-      : `Les photos de ${who} (${schoolName}) sont dans votre espace famille. Commandez avant le ${day} : livraison à l'établissement, sans frais de port.`,
+      ? pick(l,
+        `La commande groupée (${schoolName}) est terminée, mais vous pouvez encore commander les photos de ${who} jusqu'au ${day}, avec livraison à domicile.`,
+        `The group order (${schoolName}) has ended, but you can still order the photos of ${who} until ${day}, with home delivery.`,
+        `De groepsbestelling (${schoolName}) is afgelopen, maar je kunt de foto's van ${who} nog bestellen tot ${day}, met levering aan huis.`)
+      : pick(l,
+        `Les photos de ${who} (${schoolName}) sont dans votre espace famille. Commandez avant le ${day} : livraison à l'établissement, sans frais de port.`,
+        `The photos of ${who} (${schoolName}) are in your family area. Order by ${day}: delivery to the school, with no shipping costs.`,
+        `De foto's van ${who} (${schoolName}) staan in je gezinsruimte. Bestel uiterlijk op ${day}: levering op school, zonder verzendkosten.`),
     "",
-    `Voir les photos et commander : ${familyUrl}`,
+    pick(l, `Voir les photos et commander : ${familyUrl}`, `See the photos and order: ${familyUrl}`, `Foto's bekijken en bestellen: ${familyUrl}`),
     "",
-    "Une question ? Répondez simplement à cet e-mail.",
-    `Ne plus recevoir de rappels : ${stopUrl}`,
+    pick(l, "Une question ? Répondez simplement à cet e-mail.", "A question? Simply reply to this email.", "Een vraag? Antwoord gewoon op deze e-mail."),
+    pick(l, `Ne plus recevoir de rappels : ${stopUrl}`, `Stop receiving reminders: ${stopUrl}`, `Geen herinneringen meer ontvangen: ${stopUrl}`),
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang: l }), text };
 }
 
 // Au photographe : nouvelle commande payée, et ce qu'il en est côté labo.
@@ -1233,31 +1304,33 @@ function bookingTierLabel({ photos, tierLabel }) {
   return `${photos} photo${photos > 1 ? "s" : ""} retouchée${photos > 1 ? "s" : ""}${tierLabel ? ` (${tierLabel})` : ""}`;
 }
 
-function bookingDetailsHtml({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel }) {
+function bookingDetailsHtml({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote }) {
   const rest = priceCents > depositCents ? priceCents - depositCents : 0;
   const tier = bookingTierLabel({ photos, tierLabel });
   return [
+    giftNote ? `<strong>Bon cadeau :</strong> ${escapeHtml(giftNote)}` : "",
     `<strong>Séance :</strong> ${escapeHtml(offerTitle)} (${escapeHtml(durationLabel(durationMin))})`,
     tier ? `<strong>Formule :</strong> ${escapeHtml(tier)}, ${escapeHtml(formatEuros(priceCents))}` : "",
     `<strong>Quand :</strong> ${escapeHtml(when)}`,
     location ? `<strong>Où :</strong> ${escapeHtml(location)}` : "",
     depositCents ? `<strong>Acompte réglé :</strong> ${escapeHtml(formatEuros(depositCents))}` : "",
     rest && depositCents ? `<strong>Reste à régler :</strong> ${escapeHtml(formatEuros(rest))}` : "",
-    priceCents && !depositCents ? `<strong>Prix :</strong> ${escapeHtml(formatEuros(priceCents))}` : "",
+    priceCents && !depositCents && !giftNote ? `<strong>Prix :</strong> ${escapeHtml(formatEuros(priceCents))}` : "",
   ].filter(Boolean).join("<br>");
 }
 
-function bookingDetailsText({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel }) {
+function bookingDetailsText({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote }) {
   const rest = priceCents > depositCents ? priceCents - depositCents : 0;
   const tier = bookingTierLabel({ photos, tierLabel });
   return [
+    giftNote ? `Bon cadeau : ${giftNote}` : "",
     `Séance : ${offerTitle} (${durationLabel(durationMin)})`,
     tier ? `Formule : ${tier}, ${formatEuros(priceCents)}` : "",
     `Quand : ${when}`,
     location ? `Où : ${location}` : "",
     depositCents ? `Acompte réglé : ${formatEuros(depositCents)}` : "",
     rest && depositCents ? `Reste à régler : ${formatEuros(rest)}` : "",
-    priceCents && !depositCents ? `Prix : ${formatEuros(priceCents)}` : "",
+    priceCents && !depositCents && !giftNote ? `Prix : ${formatEuros(priceCents)}` : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -1379,6 +1452,43 @@ export function buildGiftCardSoldEmail(p) {
     p.adminUrl ? `\nVos bons cadeaux : ${p.adminUrl}` : "",
   ].join("\n");
   return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+}
+
+// Bon cadeau ouvert pour la première fois par la personne qui l'a reçu :
+// le photographe peut l'inviter à réserver, ou noter la date convenue.
+export function buildGiftCardOpenedEmail(p) {
+  const lang = p.lang === "en" || p.lang === "nl" ? p.lang : "fr";
+  const who = p.toName || pick(lang, "la personne qui l'a reçu", "the recipient", "de ontvanger");
+  const subject = pick(lang, `Bon cadeau ouvert : ${who}`, `Gift card opened: ${who}`, `Cadeaubon geopend: ${who}`);
+  const lines = [
+    `<strong>${escapeHtml(pick(lang, "Bon", "Card", "Bon"))} :</strong> ${escapeHtml(p.code)} · ${escapeHtml(p.amount)}`,
+    p.offerTitle ? `<strong>${escapeHtml(pick(lang, "Séance", "Session", "Shoot"))} :</strong> ${escapeHtml(p.offerTitle)}` : "",
+    p.toName ? `<strong>${escapeHtml(pick(lang, "Pour", "For", "Voor"))} :</strong> ${escapeHtml(p.toName)}` : "",
+    p.fromName ? `<strong>${escapeHtml(pick(lang, "De la part de", "From", "Van"))} :</strong> ${escapeHtml(p.fromName)}` : "",
+    `<strong>${escapeHtml(pick(lang, "Valable jusqu'au", "Valid until", "Geldig tot"))} :</strong> ${escapeHtml(p.validUntil)}`,
+  ].filter(Boolean).join("<br>");
+  const next = p.canBookOnline
+    ? pick(lang, "Sa page propose de réserver une date en ligne, avec le bon. Si vous convenez de la date autrement (téléphone, message), notez-la dans Bons cadeaux : la suite se fait toute seule.",
+      "Their page offers to book a date online with the card. If you agree on the date another way (phone, message), record it under Gift cards: everything else follows.",
+      "Op de pagina kan een datum online geboekt worden met de bon. Spreek je de datum anders af (telefoon, bericht), noteer hem dan bij Cadeaubonnen: de rest volgt vanzelf.")
+    : pick(lang, "Quand vous aurez convenu de la date, notez-la dans Bons cadeaux : confirmation, rappel la veille et fiche client suivent seuls.",
+      "Once you have agreed on the date, record it under Gift cards: confirmation, day-before reminder and client record follow on their own.",
+      "Zodra jullie de datum hebben afgesproken, noteer je hem bij Cadeaubonnen: bevestiging, herinnering de dag ervoor en klantenfiche volgen vanzelf.");
+  const bodyHtml =
+    eyebrow(pick(lang, "Bon cadeau", "Gift card", "Cadeaubon")) +
+    heading(pick(lang, `${escapeHtml(who)} vient d'ouvrir son bon cadeau`, `${escapeHtml(who)} has just opened their gift card`, `${escapeHtml(who)} heeft net de cadeaubon geopend`)) +
+    paragraph(lines) +
+    paragraph(escapeHtml(next)) +
+    (p.adminUrl ? emailButton(p.adminUrl, pick(lang, "Voir le bon cadeau", "See the gift card", "Bekijk de cadeaubon")) : "");
+  const text = [
+    pick(lang, `${who} vient d'ouvrir son bon cadeau.`, `${who} has just opened their gift card.`, `${who} heeft net de cadeaubon geopend.`),
+    "",
+    `${p.code} · ${p.amount}${p.offerTitle ? ` · ${p.offerTitle}` : ""}`,
+    "",
+    next,
+    p.adminUrl ? `\n${p.adminUrl}` : "",
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildBookingConfirmationEmail(params) {
@@ -2156,6 +2266,10 @@ export async function sendGiftCardToBuyer(env, params) {
 
 export async function sendGiftCardToRecipient(env, params) {
   await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildGiftCardRecipientEmail(params), ...withAttachment(params) });
+}
+
+export async function sendGiftCardOpened(env, params) {
+  await sendEmail(env, { to: params.to, ...buildGiftCardOpenedEmail(params) });
 }
 
 export async function sendGiftCardSoldNotice(env, params) {

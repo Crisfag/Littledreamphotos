@@ -405,8 +405,9 @@
     return message;
   }
 
-  // Sections pas encore traduites : un bandeau le dit, en anglais.
-  var UNTRANSLATED_TABS = { clients: 1, mailing: 1, booking: 1, giftcards: 1, contracts: 1, sales: 1, portfolio: 1, school: 1, owner: 1 };
+  // Sections pas encore traduites : un bandeau le dit, en anglais. Il ne
+  // reste que l'onglet Admin, réservé à la fondatrice.
+  var UNTRANSLATED_TABS = { owner: 1 };
 
   // En néerlandais, les sections encore en français portent un bandeau
   // d'inscription à la newsletter (POST /local/newsletter → newsletter.js).
@@ -757,13 +758,15 @@
   function confirmAction(text, onConfirm) {
     document.getElementById("ad-confirm-text").textContent = text;
     openModal("ad-confirm-modal");
+    // Une seule action en attente : celle de la dernière demande. Fermer la
+    // fenêtre (Échap, Annuler, clic sur le fond) puis confirmer autre chose ne
+    // déclenche jamais l'action abandonnée.
     var okBtn = document.getElementById("ad-confirm-ok");
-    var handler = function () {
+    okBtn.onclick = function () {
+      okBtn.onclick = null;
       closeModal("ad-confirm-modal");
-      okBtn.removeEventListener("click", handler);
       onConfirm();
     };
-    okBtn.addEventListener("click", handler);
   }
 
   // Échap ferme la fenêtre ouverte, comme un clic sur le fond.
@@ -872,15 +875,20 @@
   async function renderList(skipHash) {
     if (!skipHash && location.hash) history.pushState(null, "", location.pathname);
     setActiveTab("galleries");
+    var startHash = location.hash;
     el.view.innerHTML = '<p class="ad-loading">' + L("Chargement des galeries…", "Loading galleries…") + "</p>";
     var data;
     try {
       data = await api("GET", "/galleries");
     } catch (err) {
+      if (location.hash !== startHash) return;
       el.view.innerHTML =
         '<div class="ad-error-panel"><h2>' + L("Impossible de joindre le Worker", "Can't reach the server") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
+    // Un autre écran a été ouvert pendant le chargement (lien, onglet) : la
+    // liste ne doit pas le recouvrir.
+    if (location.hash !== startHash) return;
     state.galleries = data.galleries;
 
     // Purement informatif : un échec ici ne doit jamais empêcher de voir ou
@@ -892,6 +900,7 @@
     } catch (err) {
       stats = null;
     }
+    if (location.hash !== startHash) return;
     var statsBar = stats ? statsHtml(stats) : "";
 
     var header =
@@ -2248,37 +2257,85 @@
     return data.urls.studio && data.published ? data.urls.studio : data.urls.site;
   }
 
+  // Messages des modules serveur appelés par cet écran (portfolio.js,
+  // studio.js pour l'adresse, admin-server.mjs pour l'envoi des photos).
+  Object.assign(SERVER_EN, {
+    "Adresse de site invalide": "Invalid website address",
+    "Adresse du portfolio : au moins 3 caractères": "Portfolio address: at least 3 characters",
+    "Adresse du portfolio : ce nom est réservé": "Portfolio address: this name is reserved",
+    "Adresse du portfolio : lettres minuscules, chiffres et tirets seulement (30 caractères maximum, sans tiret au début ni à la fin)": "Portfolio address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)",
+    "Ajoutez au moins une photo avant de publier votre portfolio": "Add at least one photo before publishing your portfolio",
+    "Cette adresse est déjà prise par un autre studio": "This address is already taken by another studio",
+    "Choisissez l'adresse de votre portfolio": "Choose your portfolio address",
+    "Compte Instagram invalide (ex. @votre.studio)": "Invalid Instagram account (e.g. @your.studio)",
+    "8 prestations au plus": "8 services at most",
+    "40 photos au plus dans le portfolio": "40 photos at most in the portfolio",
+    "Format d'image inattendu": "Unexpected image format",
+    "Formulaire illisible": "Unreadable form",
+    "Image trop lourde": "Image too large",
+    "Image vide": "Empty image",
+    "L'ordre envoyé ne correspond pas aux photos du portfolio": "The order sent does not match the portfolio photos",
+    "Le portfolio n'a pas pu être mis à jour": "The portfolio could not be updated",
+    "Message introuvable": "Message not found",
+    "Numéro de téléphone invalide": "Invalid phone number",
+    "Portfolio introuvable": "Portfolio not found",
+    "Route inconnue": "Unknown route",
+  });
+  Object.assign(NL, {
+    "Invalid website address": "Ongeldig website-adres",
+    "Portfolio address: at least 3 characters": "Adres van het portfolio: minstens 3 tekens",
+    "Portfolio address: this name is reserved": "Adres van het portfolio: deze naam is gereserveerd",
+    "Portfolio address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)": "Adres van het portfolio: alleen kleine letters, cijfers en koppeltekens (maximaal 30 tekens, geen koppelteken aan het begin of einde)",
+    "Add at least one photo before publishing your portfolio": "Voeg minstens één foto toe voordat je je portfolio publiceert",
+    "This address is already taken by another studio": "Dit adres is al in gebruik bij een andere studio",
+    "Choose your portfolio address": "Kies het adres van je portfolio",
+    "Invalid Instagram account (e.g. @your.studio)": "Ongeldig Instagram-account (bv. @jouw.studio)",
+    "8 services at most": "Maximaal 8 diensten",
+    "40 photos at most in the portfolio": "Maximaal 40 foto's in het portfolio",
+    "Unexpected image format": "Onverwacht afbeeldingsformaat",
+    "Unreadable form": "Onleesbaar formulier",
+    "Image too large": "Afbeelding te groot",
+    "Empty image": "Lege afbeelding",
+    "The order sent does not match the portfolio photos": "De volgorde komt niet overeen met de foto's van het portfolio",
+    "The portfolio could not be updated": "Het portfolio kon niet worden bijgewerkt",
+    "Message not found": "Bericht niet gevonden",
+    "Invalid phone number": "Ongeldig telefoonnummer",
+    "Portfolio not found": "Portfolio niet gevonden",
+    "Unknown route": "Onbekende route",
+  });
+
   function portfolioPhotoTile(photo, index, count) {
+    var n = index + 1;
     return '<li class="ad-pf-photo" data-id="' + esc(photo.id) + '">' +
-      '<img src="/local/portfolio/photos/' + encodeURIComponent(photo.id) + '" alt="Photo ' + (index + 1) + '" loading="lazy" />' +
-      (index === 0 ? '<span class="ad-pf-cover">Couverture</span>' : "") +
+      '<img src="/local/portfolio/photos/' + encodeURIComponent(photo.id) + '" alt="' + L("Photo ", "Photo ", "Foto ") + n + '" loading="lazy" />' +
+      (index === 0 ? '<span class="ad-pf-cover">' + L("Couverture", "Cover", "Omslag") + "</span>" : "") +
       '<div class="ad-pf-actions">' +
-      '<button type="button" class="ad-btn ad-btn-small" data-move="-1" aria-label="Avancer la photo ' + (index + 1) + '"' + (index === 0 ? " disabled" : "") + ">←</button>" +
-      '<button type="button" class="ad-btn ad-btn-small" data-move="1" aria-label="Reculer la photo ' + (index + 1) + '"' + (index === count - 1 ? " disabled" : "") + ">→</button>" +
-      '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-remove aria-label="Retirer la photo ' + (index + 1) + '">Retirer</button>' +
+      '<button type="button" class="ad-btn ad-btn-small" data-move="-1" aria-label="' + L("Avancer la photo " + n, "Move photo " + n + " forward", "Foto " + n + " naar voren") + '"' + (index === 0 ? " disabled" : "") + ">←</button>" +
+      '<button type="button" class="ad-btn ad-btn-small" data-move="1" aria-label="' + L("Reculer la photo " + n, "Move photo " + n + " back", "Foto " + n + " naar achteren") + '"' + (index === count - 1 ? " disabled" : "") + ">→</button>" +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-remove aria-label="' + L("Retirer la photo " + n, "Remove photo " + n, "Foto " + n + " verwijderen") + '">' + L("Retirer", "Remove", "Verwijderen") + "</button>" +
       "</div></li>";
   }
 
   function portfolioMessageHtml(m) {
-    var when = new Date(m.createdAt * 1000).toLocaleString("fr-BE", { dateStyle: "medium", timeStyle: "short" });
+    var when = new Date(m.createdAt * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
     return '<li class="ad-pf-message" data-id="' + esc(m.id) + '">' +
-      '<div class="ad-pf-message-head"><strong>' + esc(m.name) + "</strong>" + (m.unread ? ' <span class="ad-badge">Nouveau</span>' : "") +
+      '<div class="ad-pf-message-head"><strong>' + esc(m.name) + "</strong>" + (m.unread ? ' <span class="ad-badge">' + L("Nouveau", "New", "Nieuw") + "</span>" : "") +
       '<span class="ad-hint">' + esc(when) + "</span></div>" +
       '<p class="ad-pf-message-meta"><a href="mailto:' + esc(m.email) + '">' + esc(m.email) + "</a>" +
-      (m.phone ? " · " + esc(m.phone) : "") + (m.eventDate ? " · date souhaitée : " + esc(m.eventDate) : "") + "</p>" +
+      (m.phone ? " · " + esc(m.phone) : "") + (m.eventDate ? L(" · date souhaitée : ", " · preferred date: ", " · gewenste datum: ") + esc(m.eventDate) : "") + "</p>" +
       '<p class="ad-pf-message-body">' + esc(m.message) + "</p>" +
-      '<button type="button" class="ad-btn ad-btn-small" data-delete-message>Supprimer</button></li>';
+      '<button type="button" class="ad-btn ad-btn-small" data-delete-message>' + L("Supprimer", "Delete", "Verwijderen") + "</button></li>";
   }
 
   async function renderPortfolio(skipHash) {
     if (!skipHash && location.hash !== "#/portfolio") history.pushState(null, "", "#/portfolio");
     setActiveTab("portfolio");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/portfolio");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Portfolio indisponible</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Portfolio indisponible", "Portfolio unavailable", "Portfolio niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/portfolio") return;
@@ -2289,52 +2346,63 @@
     var url = portfolioPublicUrl(data);
     var photos = data.photos;
     var status = data.published
-      ? '<p class="ad-banner">Votre portfolio est en ligne : <a href="' + esc(url) + '" target="_blank" rel="noopener" id="ad-pf-link">' + esc(url.replace(/^https?:\/\//, "")) + "</a></p>"
-      : '<p class="ad-banner ad-banner-muted">' + (data.exists ? "Votre portfolio n'est pas publié : personne ne peut le voir." : "Présentez votre travail sur une page à vous : vos plus belles photos, quelques mots, et un formulaire pour vous contacter.") + "</p>";
+      ? '<p class="ad-banner">' + L("Votre portfolio est en ligne : ", "Your portfolio is online: ", "Je portfolio staat online: ") + '<a href="' + esc(url) + '" target="_blank" rel="noopener" id="ad-pf-link">' + esc(url.replace(/^https?:\/\//, "")) + "</a></p>"
+      : '<p class="ad-banner ad-banner-muted">' + (data.exists
+        ? L("Votre portfolio n'est pas publié : personne ne peut le voir.", "Your portfolio is not published: nobody can see it.", "Je portfolio is niet gepubliceerd: niemand kan het zien.")
+        : L("Présentez votre travail sur une page à vous : vos plus belles photos, quelques mots, et un formulaire pour vous contacter.",
+          "Show your work on a page of your own: your best photos, a few words, and a form to get in touch with you.",
+          "Toon je werk op een eigen pagina: je mooiste foto's, een paar woorden en een formulier om contact met je op te nemen.")) + "</p>";
     var unread = data.messages.filter(function (m) { return m.unread; }).length;
 
     el.view.innerHTML =
       '<header class="ad-detail-header"><div><h2>Portfolio</h2>' +
-      '<p class="ad-hint">Votre mini-site public, inclus dans toutes les formules' +
-      (data.urls.studio ? " — avec la formule Pro, il s'affiche aussi à l'adresse de votre studio." : ".") + "</p>" +
+      '<p class="ad-hint">' + L("Votre mini-site public, inclus dans toutes les formules", "Your public mini-site, included in every plan", "Je openbare minisite, inbegrepen in elke formule") +
+      (data.urls.studio
+        ? L(" — avec la formule Pro, il s'affiche aussi à l'adresse de votre studio.", " — with the Pro plan, it also shows at your studio address.", " — met de formule Pro verschijnt hij ook op het adres van je studio.")
+        : ".") + "</p>" +
       "</div></header>" + status +
 
-      '<section><div class="ad-section-header"><h3>Photos <span class="ad-hint" id="ad-pf-count">' + photos.length + " / " + data.maxPhotos + "</span></h3>" +
-      '<label class="ad-btn ad-btn-primary ad-pf-upload"' + (photos.length >= data.maxPhotos ? " hidden" : "") + ">Ajouter des photos" +
+      '<section><div class="ad-section-header"><h3>' + L("Photos", "Photos", "Foto's") + ' <span class="ad-hint" id="ad-pf-count">' + photos.length + " / " + data.maxPhotos + "</span></h3>" +
+      '<label class="ad-btn ad-btn-primary ad-pf-upload"' + (photos.length >= data.maxPhotos ? " hidden" : "") + ">" + L("Ajouter des photos", "Add photos", "Foto's toevoegen") +
       '<input type="file" id="ad-pf-files" accept="image/jpeg,image/png,image/webp" multiple hidden /></label></div>' +
-      '<p class="ad-hint">La première photo sert de couverture. Elles sont réduites à 2000 px et débarrassées de leurs données EXIF (appareil, lieu) avant d\'être publiées.</p>' +
+      '<p class="ad-hint">' + L("La première photo sert de couverture. Elles sont réduites à 2000 px et débarrassées de leurs données EXIF (appareil, lieu) avant d'être publiées.",
+        "The first photo is the cover. Photos are resized to 2000 px and stripped of their EXIF data (camera, location) before being published.",
+        "De eerste foto is de omslag. De foto's worden verkleind tot 2000 px en ontdaan van hun EXIF-gegevens (camera, locatie) voordat ze gepubliceerd worden.") + "</p>" +
       '<p class="ad-hint" id="ad-pf-progress" hidden></p>' +
       (photos.length ? '<ol class="ad-pf-photos" id="ad-pf-photos">' + photos.map(function (p, i) { return portfolioPhotoTile(p, i, photos.length); }).join("") + "</ol>"
-        : '<p class="ad-hint">Aucune photo pour l\'instant : ajoutez entre 10 et 30 images qui vous ressemblent.</p>') +
+        : '<p class="ad-hint">' + L("Aucune photo pour l'instant : ajoutez entre 10 et 30 images qui vous ressemblent.", "No photos yet: add 10 to 30 images that show who you are.", "Nog geen foto's: voeg 10 tot 30 beelden toe die bij je passen.") + "</p>") +
       "</section>" +
 
-      '<section><div class="ad-section-header"><h3>Présentation</h3></div>' +
+      '<section><div class="ad-section-header"><h3>' + L("Présentation", "About you", "Voorstelling") + "</h3></div>" +
       '<form id="ad-pf-form">' +
-      '<label class="ad-field"><span>Adresse du portfolio</span>' +
+      '<label class="ad-field"><span>' + L("Adresse du portfolio", "Portfolio address", "Adres van het portfolio") + "</span>" +
       '<span class="ad-pf-handle"><span class="ad-pf-handle-prefix">www.holypixx.com/portfolio.html?s=</span>' +
       '<input type="text" name="handle" value="' + esc(data.handle) + '" required maxlength="30" autocapitalize="off" spellcheck="false" /></span></label>' +
-      '<label class="ad-field"><span>Accroche <em>(une phrase, sous votre nom)</em></span>' +
-      '<input type="text" name="headline" value="' + esc(data.headline) + '" maxlength="120" placeholder="Photographe de mariage et de famille, en lumière naturelle" /></label>' +
+      '<label class="ad-field"><span>' + L("Accroche <em>(une phrase, sous votre nom)</em>", "Tagline <em>(one sentence, under your name)</em>", "Slogan <em>(één zin, onder je naam)</em>") + "</span>" +
+      '<input type="text" name="headline" value="' + esc(data.headline) + '" maxlength="120" placeholder="' + esc(L("Photographe de mariage et de famille, en lumière naturelle", "Wedding and family photographer, in natural light", "Huwelijks- en gezinsfotograaf, in natuurlijk licht")) + '" /></label>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Ville ou région</span><input type="text" name="city" value="' + esc(data.city) + '" maxlength="80" placeholder="Liège" /></label>' +
-      '<label class="ad-field"><span>Téléphone <em>(facultatif, affiché)</em></span><input type="tel" name="phone" value="' + esc(data.phone) + '" maxlength="30" /></label>' +
+      '<label class="ad-field"><span>' + L("Ville ou région", "Town or region", "Stad of regio") + '</span><input type="text" name="city" value="' + esc(data.city) + '" maxlength="80" placeholder="' + esc(L("Liège", "Brussels", "Gent")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif, affiché)</em>", "Phone <em>(optional, shown)</em>", "Telefoon <em>(optioneel, zichtbaar)</em>") + '</span><input type="tel" name="phone" value="' + esc(data.phone) + '" maxlength="30" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>À propos</span><textarea name="bio" rows="6" maxlength="2000" placeholder="Qui vous êtes, votre façon de travailler…">' + esc(data.bio) + "</textarea></label>" +
-      '<label class="ad-field"><span>Prestations <em>(une par ligne, 8 au plus)</em></span><textarea name="services" rows="4" placeholder="Mariages&#10;Séances famille&#10;Portraits">' + esc(data.services.join("\n")) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("À propos", "About", "Over mij") + '</span><textarea name="bio" rows="6" maxlength="2000" placeholder="' + esc(L("Qui vous êtes, votre façon de travailler…", "Who you are, how you work…", "Wie je bent, hoe je werkt…")) + '">' + esc(data.bio) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Prestations <em>(une par ligne, 8 au plus)</em>", "Services <em>(one per line, 8 at most)</em>", "Diensten <em>(één per regel, maximaal 8)</em>") + '</span><textarea name="services" rows="4" placeholder="' +
+      L("Mariages&#10;Séances famille&#10;Portraits", "Weddings&#10;Family sessions&#10;Portraits", "Huwelijken&#10;Gezinsshoots&#10;Portretten") + '">' + esc(data.services.join("\n")) + "</textarea></label>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Instagram <em>(facultatif)</em></span><input type="text" name="instagram" value="' + esc(data.instagram ? "@" + data.instagram : "") + '" placeholder="@votre.studio" /></label>' +
-      '<label class="ad-field"><span>Site web <em>(facultatif)</em></span><input type="text" inputmode="url" autocapitalize="off" spellcheck="false" name="website" value="' + esc(data.website) + '" placeholder="votre-site.be" /></label>' +
+      '<label class="ad-field"><span>' + L("Instagram <em>(facultatif)</em>", "Instagram <em>(optional)</em>", "Instagram <em>(optioneel)</em>") + '</span><input type="text" name="instagram" value="' + esc(data.instagram ? "@" + data.instagram : "") + '" placeholder="' + esc(L("@votre.studio", "@your.studio", "@jouw.studio")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Site web <em>(facultatif)</em>", "Website <em>(optional)</em>", "Website <em>(optioneel)</em>") + '</span><input type="text" inputmode="url" autocapitalize="off" spellcheck="false" name="website" value="' + esc(data.website) + '" placeholder="' + esc(L("votre-site.be", "your-site.com", "jouw-site.be")) + '" /></label>' +
       "</div>" +
-      '<label class="ad-check"><input type="checkbox" name="contactEnabled"' + (data.contactEnabled ? " checked" : "") + " /> Formulaire de contact (les messages arrivent par e-mail et ci-dessous)</label>" +
-      '<label class="ad-check"><input type="checkbox" name="published"' + (data.published ? " checked" : "") + " /> Publier le portfolio</label>" +
+      '<label class="ad-check"><input type="checkbox" name="contactEnabled"' + (data.contactEnabled ? " checked" : "") + " /> " +
+      L("Formulaire de contact (les messages arrivent par e-mail et ci-dessous)", "Contact form (messages arrive by email and below)", "Contactformulier (berichten komen per e-mail en hieronder binnen)") + "</label>" +
+      '<label class="ad-check"><input type="checkbox" name="published"' + (data.published ? " checked" : "") + " /> " + L("Publier le portfolio", "Publish the portfolio", "Portfolio publiceren") + "</label>" +
       '<p class="ad-error" id="ad-pf-error" hidden></p>' +
-      '<div class="ad-pf-buttons"><button type="submit" class="ad-btn ad-btn-primary" id="ad-pf-save">Enregistrer</button>' +
-      (data.urls.site ? '<a class="ad-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Voir la page</a>' : "") + "</div>" +
+      '<div class="ad-pf-buttons"><button type="submit" class="ad-btn ad-btn-primary" id="ad-pf-save">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+      (data.urls.site ? '<a class="ad-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + L("Voir la page", "View the page", "Pagina bekijken") + "</a>" : "") + "</div>" +
       "</form></section>" +
 
-      '<section><div class="ad-section-header"><h3>Messages reçus' + (unread ? ' <span class="ad-badge">' + unread + " nouveau" + (unread > 1 ? "x" : "") + "</span>" : "") + "</h3></div>" +
+      '<section><div class="ad-section-header"><h3>' + L("Messages reçus", "Messages received", "Ontvangen berichten") +
+      (unread ? ' <span class="ad-badge">' + L(unread + " nouveau" + (unread > 1 ? "x" : ""), unread + " new", unread + " nieuw") + "</span>" : "") + "</h3></div>" +
       (data.messages.length ? '<ul class="ad-pf-messages">' + data.messages.map(portfolioMessageHtml).join("") + "</ul>"
-        : '<p class="ad-hint">Aucun message pour l\'instant. Ils sont conservés un an.</p>') +
+        : '<p class="ad-hint">' + L("Aucun message pour l'instant. Ils sont conservés un an.", "No messages yet. They are kept for a year.", "Nog geen berichten. Ze worden een jaar bewaard.") + "</p>") +
       "</section>";
 
     wirePortfolio(data);
@@ -2363,7 +2431,7 @@
         });
         if (location.hash !== "#/portfolio") return;
         drawPortfolio(saved);
-        toast(saved.published ? "Portfolio enregistré et en ligne" : "Portfolio enregistré");
+        toast(saved.published ? L("Portfolio enregistré et en ligne", "Portfolio saved and online", "Portfolio opgeslagen en online") : L("Portfolio enregistré", "Portfolio saved", "Portfolio opgeslagen"));
       } catch (err) {
         error.textContent = err.message;
         error.hidden = false;
@@ -2380,13 +2448,16 @@
         var progress = document.getElementById("ad-pf-progress");
         var failures = [];
         if (files.length > room) {
-          failures.push((files.length - room) + " photo" + (files.length - room > 1 ? "s" : "") + " au-delà de la limite de " + data.maxPhotos);
+          var over = files.length - room;
+          failures.push(L(over + " photo" + (over > 1 ? "s" : "") + " au-delà de la limite de " + data.maxPhotos,
+            over + " photo" + (over > 1 ? "s" : "") + " over the limit of " + data.maxPhotos,
+            over + " foto" + (over > 1 ? "'s" : "") + " boven de limiet van " + data.maxPhotos));
           files = files.slice(0, room);
         }
         for (var i = 0; i < files.length; i++) {
           if (!document.body.contains(progress)) return;
           progress.hidden = false;
-          progress.textContent = "Envoi de la photo " + (i + 1) + " sur " + files.length + "…";
+          progress.textContent = L("Envoi de la photo " + (i + 1) + " sur " + files.length + "…", "Uploading photo " + (i + 1) + " of " + files.length + "…", "Foto " + (i + 1) + " van " + files.length + " uploaden…");
           var body = new FormData();
           body.append("file", files[i]);
           try {
@@ -2394,16 +2465,16 @@
             if (response.status === 401) { showLogin(); return; }
             if (!response.ok) {
               var detail = await response.json().catch(function () { return {}; });
-              failures.push(files[i].name + " : " + (detail.error || "refusée"));
+              failures.push(files[i].name + L(" : ", ": ", ": ") + (serverText(detail.error) || L("refusée", "refused", "geweigerd")));
             }
           } catch (err) {
-            failures.push(files[i].name + " : envoi interrompu");
+            failures.push(files[i].name + L(" : envoi interrompu", ": upload interrupted", ": upload onderbroken"));
           }
         }
         if (location.hash !== "#/portfolio") return;
         await renderPortfolio(true);
         if (failures.length) toast(failures.join(" · "), true);
-        else toast(files.length > 1 ? files.length + " photos ajoutées" : "Photo ajoutée");
+        else toast(files.length > 1 ? L(files.length + " photos ajoutées", files.length + " photos added", files.length + " foto's toegevoegd") : L("Photo ajoutée", "Photo added", "Foto toegevoegd"));
       });
     }
 
@@ -2428,11 +2499,13 @@
             var moved = document.querySelector('.ad-pf-photo[data-id="' + id + '"] [data-move="' + move.getAttribute("data-move") + '"]');
             if (moved && !moved.disabled) moved.focus();
           } else if (event.target.closest("[data-remove]")) {
-            if (!confirm("Retirer cette photo du portfolio ?")) return;
+            if (!confirm(L("Retirer cette photo du portfolio ?", "Remove this photo from the portfolio?", "Deze foto uit het portfolio verwijderen?"))) return;
             var result = await api("DELETE", "/portfolio/photos/" + encodeURIComponent(id));
             if (location.hash !== "#/portfolio") return;
             await renderPortfolio(true);
-            toast(result.unpublished ? "Photo retirée — le portfolio, vide, a été dépublié" : "Photo retirée");
+            toast(result.unpublished
+              ? L("Photo retirée — le portfolio, vide, a été dépublié", "Photo removed — the portfolio is empty, so it has been unpublished", "Foto verwijderd — het portfolio is leeg en is dus niet meer gepubliceerd")
+              : L("Photo retirée", "Photo removed", "Foto verwijderd"));
           }
         } catch (err) {
           toast(err.message, true);
@@ -2443,11 +2516,11 @@
     el.view.querySelectorAll("[data-delete-message]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
         var item = btn.closest(".ad-pf-message");
-        if (!confirm("Supprimer définitivement ce message ?")) return;
+        if (!confirm(L("Supprimer définitivement ce message ?", "Delete this message for good?", "Dit bericht definitief verwijderen?"))) return;
         try {
           await api("DELETE", "/portfolio/messages/" + encodeURIComponent(item.getAttribute("data-id")));
           item.remove();
-          toast("Message supprimé");
+          toast(L("Message supprimé", "Message deleted", "Bericht verwijderd"));
         } catch (err) {
           toast(err.message, true);
         }
@@ -2463,26 +2536,54 @@
   // restent dans les couleurs du texte, et une vue tableau donne les mêmes
   // chiffres sans graphique.
 
+  // Libellés en français, anglais, néerlandais (head : en-tête de la vue tableau).
   var SALES_SERIES = [
-    { key: "supplementCents", label: "Suppléments photos", color: "#1f7fa8" },
-    { key: "printCents", label: "Tirages", color: "#d0603a" },
-    { key: "schoolCents", label: "Photos scolaires", color: "#7d58c0", school: true },
+    { key: "supplementCents", label: ["Suppléments photos", "Extra photos", "Extra foto's"], head: ["Suppléments", "Extras", "Extra's"], color: "#1f7fa8" },
+    { key: "printCents", label: ["Tirages", "Prints", "Afdrukken"], head: ["Tirages", "Prints", "Afdrukken"], color: "#d0603a" },
+    { key: "schoolCents", label: ["Photos scolaires", "School photos", "Schoolfoto's"], head: ["Scolaire", "School", "School"], color: "#7d58c0", school: true },
     // Couleurs vérifiées avec les trois premières (daltonisme : légende et
     // vue tableau en appui). Séries montrées seulement si elles ont vendu.
-    { key: "sessionCents", label: "Séances et factures", color: "#2e8b57", optional: true },
-    { key: "giftCents", label: "Bons cadeaux", color: "#b58900", optional: true },
+    { key: "sessionCents", label: ["Séances et factures", "Sessions and invoices", "Shoots en facturen"], head: ["Séances", "Sessions", "Shoots"], color: "#2e8b57", optional: true },
+    { key: "giftCents", label: ["Bons cadeaux", "Gift vouchers", "Cadeaubonnen"], head: ["Bons cadeaux", "Gift vouchers", "Cadeaubonnen"], color: "#b58900", optional: true },
   ];
   var salesData = null;
   var salesMode = "chart";
 
   // Séries affichées : la série scolaire dès qu'un établissement existe (ou
-  // qu'une vente scolaire tombe dans la période).
+  // qu'une vente scolaire tombe dans la période). Libellés dans la langue en
+  // cours, calculés à chaque rendu.
   function salesSeries() {
     var school = salesData && (salesData.hasSchools || salesData.totals.schoolCents > 0);
     return SALES_SERIES.filter(function (s) {
       if (s.optional) return Boolean(salesData && salesData.totals[s.key] > 0);
       return !s.school || school;
+    }).map(function (s) {
+      return Object.assign({}, s, { label: L(s.label[0], s.label[1], s.label[2]), head: L(s.head[0], s.head[1], s.head[2]) });
     });
+  }
+
+  // Mois : le serveur les nomme en français (« janv. 2026 », sales.js) ;
+  // en anglais et en néerlandais, ils sont renommés d'après leur clé (2026-01).
+  var SALES_MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var SALES_MONTHS_NL = ["jan.", "feb.", "mrt.", "apr.", "mei", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+  function salesMonthLabel(m) {
+    var match = /^(\d{4})-(\d{2})$/.exec(m.key || "");
+    if (LANG === "fr" || !match) return m.label;
+    return (LANG === "nl" ? SALES_MONTHS_NL : SALES_MONTHS_EN)[Number(match[2]) - 1] + " " + match[1];
+  }
+
+  // Noms de repli donnés par le serveur (sales.js) quand l'original n'existe plus.
+  var SALES_FALLBACKS = {
+    "Produit": ["Product", "Product"], "Article": ["Item", "Artikel"],
+    "Galerie supprimée": ["Deleted gallery", "Verwijderde galerij"], "Établissement supprimé": ["Deleted school", "Verwijderde school"],
+  };
+  function salesName(name) {
+    var t = SALES_FALLBACKS[name];
+    return t ? L(name, t[0], t[1]) : name;
+  }
+
+  function salesPaymentsText(n) {
+    return n + L(" paiement" + (n > 1 ? "s" : ""), " payment" + (n !== 1 ? "s" : ""), n !== 1 ? " betalingen" : " betaling");
   }
 
   function monthTotal(m) {
@@ -2490,11 +2591,12 @@
   }
 
   function formatEurosShort(cents) {
-    return Math.round((cents || 0) / 100).toLocaleString("fr-BE") + " €";
+    var amount = Math.round((cents || 0) / 100).toLocaleString(locale());
+    return LANG === "en" ? "€" + amount : LANG === "nl" ? "€ " + amount : amount + " €";
   }
 
   function percentText(ratio) {
-    return Math.round((ratio || 0) * 100) + " %";
+    return Math.round((ratio || 0) * 100) + L(" %", "%", "%");
   }
 
   // Graduation « ronde » (1, 2, 5 × 10ⁿ euros) pour l'axe vertical.
@@ -2547,14 +2649,14 @@
           : '<rect x="' + x + '" y="' + yTop + '" width="' + barW + '" height="' + h + '" fill="' + s.color + '"/>';
         base += m[s.key];
       });
-      var parts = m.label.split(" ");
+      var parts = salesMonthLabel(m).split(" ");
       var label = narrow ? parts[0].charAt(0).toUpperCase() : parts[0];
-      var showYear = i === 0 || parts[0] === "janv.";
+      var showYear = i === 0 || parts[0] === "janv." || /-01$/.test(m.key || "");
       var peakLabel = i === peak && maxTotal > 0
         ? '<text class="ad-chart-value" x="' + cx + '" y="' + (y(maxTotal) - 8) + '" text-anchor="middle">' + esc(formatEurosShort(maxTotal)) + "</text>"
         : "";
       return '<g class="ad-chart-col" data-index="' + i + '" tabindex="0" role="img" aria-label="' +
-        esc(m.label + " : " + formatEuros(totals[i]) + " (" + m.orders + " paiement" + (m.orders > 1 ? "s" : "") + ")") + '">' +
+        esc(salesMonthLabel(m) + L(" : ", ": ", ": ") + formatEuros(totals[i]) + " (" + salesPaymentsText(m.orders) + ")") + '">' +
         '<rect class="ad-chart-hit" x="' + (padLeft + slot * i) + '" y="' + padTop + '" width="' + slot + '" height="' + plotH + '"/>' +
         shapes + peakLabel +
         '<text class="ad-chart-tick" x="' + cx + '" y="' + (height - 12) + '" text-anchor="middle">' + esc(label) + "</text>" +
@@ -2570,14 +2672,13 @@
   function salesTableHtml(months) {
     var series = salesSeries();
     var rows = months.slice().reverse().map(function (m) {
-      return "<tr><th scope=\"row\">" + esc(m.label) + "</th>" +
+      return "<tr><th scope=\"row\">" + esc(salesMonthLabel(m)) + "</th>" +
         series.map(function (s) { return "<td>" + esc(formatEuros(m[s.key])) + "</td>"; }).join("") +
         "<td><strong>" + esc(formatEuros(monthTotal(m))) + "</strong></td><td>" + m.orders + "</td></tr>";
     }).join("");
-    var heads = { supplementCents: "Suppléments", printCents: "Tirages", schoolCents: "Scolaire", sessionCents: "Séances", giftCents: "Bons cadeaux" };
-    return '<div class="ad-table-wrap"><table class="ad-table ad-sales-table"><thead><tr><th>Mois</th>' +
-      series.map(function (s) { return "<th>" + heads[s.key] + "</th>"; }).join("") +
-      "<th>Total</th><th>Paiements</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+    return '<div class="ad-table-wrap"><table class="ad-table ad-sales-table"><thead><tr><th>' + L("Mois", "Month", "Maand") + "</th>" +
+      series.map(function (s) { return "<th>" + esc(s.head) + "</th>"; }).join("") +
+      "<th>" + L("Total", "Total", "Totaal") + "</th><th>" + L("Paiements", "Payments", "Betalingen") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
 
   function drawSalesChart() {
@@ -2592,12 +2693,12 @@
     var tip = document.getElementById("ad-sales-tip");
     function show(col) {
       var m = salesData.months[Number(col.getAttribute("data-index"))];
-      tip.innerHTML = "<strong>" + esc(m.label) + "</strong>" +
+      tip.innerHTML = "<strong>" + esc(salesMonthLabel(m)) + "</strong>" +
         salesSeries().map(function (s) {
           return '<span class="ad-chart-tip-row"><i style="background:' + s.color + '"></i>' + esc(s.label) + "<b>" + esc(formatEuros(m[s.key])) + "</b></span>";
         }).join("") +
-        '<span class="ad-chart-tip-row ad-chart-tip-total">Total<b>' + esc(formatEuros(monthTotal(m))) + "</b></span>" +
-        '<span class="ad-chart-tip-row ad-chart-tip-muted">' + m.orders + " paiement" + (m.orders > 1 ? "s" : "") + "</span>";
+        '<span class="ad-chart-tip-row ad-chart-tip-total">' + L("Total", "Total", "Totaal") + "<b>" + esc(formatEuros(monthTotal(m))) + "</b></span>" +
+        '<span class="ad-chart-tip-row ad-chart-tip-muted">' + salesPaymentsText(m.orders) + "</span>";
       tip.hidden = false;
       // À côté de la colonne (à droite, sinon à gauche) pour ne jamais
       // masquer la colonne survolée ni ses voisines immédiates.
@@ -2633,6 +2734,19 @@
   function salesStatHtml(label, value, note) {
     return '<div class="ad-stat"><p class="ad-stat-value">' + esc(value) + '</p><p class="ad-stat-label">' + esc(label) + "</p>" +
       (note ? '<p class="ad-stat-sub">' + esc(note) + "</p>" : "") + "</div>";
+  }
+
+  // Marge scolaire : ce qui reste après frais de paiement, part des
+  // établissements et coût du labo (connu pour les lots partis par l'API).
+  function schoolMarginNote(m) {
+    var parts = [L("après frais ", "after fees ", "na kosten ") + formatEuros(m.feeCents)];
+    if (m.shareCents) parts.push(L("part des établissements ", "school shares ", "aandeel scholen ") + formatEuros(m.shareCents));
+    if (m.labCents) parts.push(L("labo ", "lab ", "labo ") + formatEuros(m.labCents));
+    var note = parts.join(" · ");
+    if (m.yearsWithLabCost < m.years) {
+      note += L(". Coût du labo inconnu pour les lots envoyés à la main : déduisez-le.", ". Lab cost unknown for batches sent by hand: deduct it.", ". Labokosten onbekend voor handmatig verstuurde zendingen: trek ze zelf af.");
+    }
+    return note;
   }
 
   function salesRankHtml(title, rows, empty, cells) {
@@ -2835,12 +2949,12 @@
   async function renderSales(skipHash) {
     if (!skipHash && location.hash !== "#/ventes") history.pushState(null, "", "#/ventes");
     setActiveTab("sales");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/sales");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Ventes indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Ventes indisponibles", "Sales unavailable", "Verkopen niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/ventes") return;
@@ -2849,53 +2963,76 @@
     var withSchool = salesSeries().some(function (x) { return x.school; });
     var margin = data.printMargin;
     var marginNote = margin.lineRevenueCents
-      ? (margin.coverage < 0.999 ? "Sur " + percentText(margin.coverage) + " des tirages (coût connu), " : "") + "frais de paiement déduits, hors port"
-      : "Aucun tirage vendu";
+      ? (margin.coverage < 0.999 ? L("Sur " + percentText(margin.coverage) + " des tirages (coût connu), ", "On " + percentText(margin.coverage) + " of prints (known cost), ",
+        "Op " + percentText(margin.coverage) + " van de afdrukken (bekende kostprijs), ") : "") +
+        L("frais de paiement déduits, hors port", "after payment fees, excluding shipping", "na betaalkosten, zonder verzendkosten")
+      : L("Aucun tirage vendu", "No prints sold", "Geen afdrukken verkocht");
+    var galleriesCount = data.conversion.galleries;
 
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Ventes</h2>' +
-      '<p class="ad-hint">Les 12 derniers mois, paiements encaissés (suppléments photos, commandes de tirages' + (withSchool ? ", commandes scolaires des familles" : "") +
-        ", acomptes de séance, factures et bons cadeaux), montants TTC.</p>" +
+      '<header class="ad-detail-header"><div><h2>' + L("Ventes", "Sales", "Verkopen") + "</h2>" +
+      '<p class="ad-hint">' + L("Les 12 derniers mois, paiements encaissés (suppléments photos, commandes de tirages" + (withSchool ? ", commandes scolaires des familles" : "") +
+        ", acomptes de séance, factures et bons cadeaux), montants TTC.",
+        "The last 12 months, payments received (extra photos, print orders" + (withSchool ? ", school orders from families" : "") +
+        ", session deposits, invoices and gift vouchers), amounts including VAT.",
+        "De voorbije 12 maanden, ontvangen betalingen (extra foto's, bestellingen van afdrukken" + (withSchool ? ", schoolbestellingen van gezinnen" : "") +
+        ", voorschotten voor shoots, facturen en cadeaubonnen), bedragen incl. btw.") + "</p>" +
       "</div></header>" +
       '<div class="ad-stats">' +
-      salesStatHtml("Chiffre d'affaires", formatEuros(t.revenueCents),
+      salesStatHtml(L("Chiffre d'affaires", "Revenue", "Omzet"), formatEuros(t.revenueCents),
         // Seules les catégories qui ont vendu ; « 0 € tirages » n'apprend rien.
-        [[t.supplementCents, " suppléments"], [t.printCents, " tirages"], [t.schoolCents, " scolaire"], [t.sessionCents, " séances"], [t.giftCents, " bons cadeaux"]]
+        [[t.supplementCents, L(" suppléments", " extras", " extra's")], [t.printCents, L(" tirages", " prints", " afdrukken")], [t.schoolCents, L(" scolaire", " school", " school")],
+          [t.sessionCents, L(" séances", " sessions", " shoots")], [t.giftCents, L(" bons cadeaux", " gift vouchers", " cadeaubonnen")]]
           .filter(function (part) { return part[0] > 0; })
           .map(function (part) { return formatEurosShort(part[0]) + part[1]; })
-          .concat(t.feeCents ? [formatEuros(t.netCents) + " reçus après frais de paiement"] : [])
+          .concat(t.feeCents ? [formatEuros(t.netCents) + L(" reçus après frais de paiement", " received after payment fees", " ontvangen na betaalkosten")] : [])
           .join(" · ")) +
-      salesStatHtml("Paiements", String(t.orders), t.orders ? "Panier moyen " + formatEuros(t.averageOrderCents) : "") +
-      salesStatHtml("Marge estimée sur les tirages", margin.lineRevenueCents ? formatEuros(margin.marginCents) : "—", marginNote) +
-      salesStatHtml("Galeries qui vendent", data.conversion.galleries ? percentText(data.conversion.rate) : "—",
-        data.conversion.withSales + " sur " + data.conversion.galleries + " galerie" + (data.conversion.galleries > 1 ? "s" : "") + " créée" + (data.conversion.galleries > 1 ? "s" : "") + " sur la période") +
+      salesStatHtml(L("Paiements", "Payments", "Betalingen"), String(t.orders), t.orders ? L("Panier moyen ", "Average order ", "Gemiddelde bestelling ") + formatEuros(t.averageOrderCents) : "") +
+      salesStatHtml(L("Marge estimée sur les tirages", "Estimated margin on prints", "Geschatte marge op afdrukken"), margin.lineRevenueCents ? formatEuros(margin.marginCents) : "—", marginNote) +
+      (withSchool && data.schoolMargin && data.schoolMargin.years ? salesStatHtml(L("Marge scolaire", "School margin", "Schoolmarge"), formatEuros(data.schoolMargin.marginCents), schoolMarginNote(data.schoolMargin)) : "") +
+      salesStatHtml(L("Galeries qui vendent", "Galleries that sell", "Galerijen die verkopen"), galleriesCount ? percentText(data.conversion.rate) : "—",
+        L(data.conversion.withSales + " sur " + galleriesCount + " galerie" + (galleriesCount > 1 ? "s" : "") + " créée" + (galleriesCount > 1 ? "s" : "") + " sur la période",
+          data.conversion.withSales + " of " + galleriesCount + " galler" + (galleriesCount === 1 ? "y" : "ies") + " created in the period",
+          data.conversion.withSales + " van " + galleriesCount + (galleriesCount === 1 ? " galerij" : " galerijen") + " aangemaakt in deze periode")) +
       "</div>" +
-      '<section><div class="ad-section-header"><h3>Chiffre d\'affaires par mois</h3>' +
-      '<div class="ad-seg" role="group" aria-label="Affichage">' +
-      '<button type="button" class="ad-seg-btn" data-sales-mode="chart">Graphique</button>' +
-      '<button type="button" class="ad-seg-btn" data-sales-mode="table">Tableau</button></div></div>' +
+      '<section><div class="ad-section-header"><h3>' + L("Chiffre d'affaires par mois", "Revenue by month", "Omzet per maand") + "</h3>" +
+      '<div class="ad-seg" role="group" aria-label="' + L("Affichage", "View", "Weergave") + '">' +
+      '<button type="button" class="ad-seg-btn" data-sales-mode="chart">' + L("Graphique", "Chart", "Grafiek") + "</button>" +
+      '<button type="button" class="ad-seg-btn" data-sales-mode="table">' + L("Tableau", "Table", "Tabel") + "</button></div></div>" +
       '<ul class="ad-legend">' + salesSeries().slice().reverse().map(function (s) {
         return '<li><i style="background:' + s.color + '"></i>' + esc(s.label) + "</li>";
       }).join("") + "</ul>" +
-      (t.revenueCents ? "" : '<p class="ad-hint">Pas encore de vente sur cette période : les montants apparaîtront ici dès le premier paiement.</p>') +
+      (t.revenueCents ? "" : '<p class="ad-hint">' + L("Pas encore de vente sur cette période : les montants apparaîtront ici dès le premier paiement.",
+        "No sales in this period yet: amounts will show here from the first payment.", "Nog geen verkopen in deze periode: de bedragen verschijnen hier vanaf de eerste betaling.") + "</p>") +
       '<div class="ad-chart" id="ad-sales-chart"></div></section>' +
       '<div class="ad-sales-ranks">' +
-      salesRankHtml("Formats les plus vendus", data.topProducts, "Aucun tirage vendu sur la période.", function (p) {
-        return "<li><span>" + esc(p.label) + '</span><span class="ad-rank-meta">' + p.copies + " ex. · " + esc(formatEuros(p.revenueCents)) + "</span></li>";
-      }) +
-      salesRankHtml("Galeries qui rapportent le plus", data.topGalleries, "Aucune vente sur la période.", function (g) {
-        var name = g.slug ? '<a href="#/g/' + encodeURIComponent(g.slug) + '">' + esc(g.title) + "</a>" : esc(g.title);
-        return "<li><span>" + name + '</span><span class="ad-rank-meta">' + g.orders + " paiement" + (g.orders > 1 ? "s" : "") + " · " + esc(formatEuros(g.revenueCents)) + "</span></li>";
-      }) +
+      salesRankHtml(L("Formats les plus vendus", "Best-selling products", "Best verkochte formaten"), data.topProducts,
+        L("Aucun tirage vendu sur la période.", "No prints sold in this period.", "Geen afdrukken verkocht in deze periode."), function (p) {
+          return "<li><span>" + esc(salesName(p.label)) + '</span><span class="ad-rank-meta">' + p.copies + L(" ex.", p.copies > 1 ? " copies" : " copy", " ex.") + " · " + esc(formatEuros(p.revenueCents)) + "</span></li>";
+        }) +
+      salesRankHtml(L("Galeries qui rapportent le plus", "Top-earning galleries", "Galerijen die het meest opbrengen"), data.topGalleries,
+        L("Aucune vente sur la période.", "No sales in this period.", "Geen verkopen in deze periode."), function (g) {
+          var name = g.slug ? '<a href="#/g/' + encodeURIComponent(g.slug) + '">' + esc(g.title) + "</a>" : esc(salesName(g.title));
+          return "<li><span>" + name + '</span><span class="ad-rank-meta">' + salesPaymentsText(g.orders) + " · " + esc(formatEuros(g.revenueCents)) + "</span></li>";
+        }) +
       (withSchool
-        ? salesRankHtml("Établissements qui rapportent le plus", data.topSchools || [], "Aucune commande scolaire sur la période.", function (x) {
-            var name = '<a href="#/scolaire/' + encodeURIComponent(x.schoolId) + "/" + encodeURIComponent(x.yearId) + '">' + esc(x.name) + "</a>" +
+        ? salesRankHtml(L("Établissements qui rapportent le plus", "Top-earning schools", "Scholen die het meest opbrengen"), data.topSchools || [],
+          L("Aucune commande scolaire sur la période.", "No school orders in this period.", "Geen schoolbestellingen in deze periode."), function (x) {
+            var name = '<a href="#/scolaire/' + encodeURIComponent(x.schoolId) + "/" + encodeURIComponent(x.yearId) + '">' + esc(salesName(x.name)) + "</a>" +
               (x.yearLabel ? ' <span class="ad-rank-meta">' + esc(x.yearLabel) + "</span>" : "");
-            return "<li><span>" + name + '</span><span class="ad-rank-meta">' + x.orders + " commande" + (x.orders > 1 ? "s" : "") + " · " + esc(formatEuros(x.revenueCents)) + "</span></li>";
+            var detail = [];
+            if (x.shareCents) detail.push(L("part école ", "school share ", "aandeel school ") + formatEuros(x.shareCents));
+            if (x.labCents !== null && x.labCents !== undefined) detail.push(L("labo ", "lab ", "labo ") + formatEuros(x.labCents));
+            detail.push(L("marge ", "margin ", "marge ") + formatEuros(x.marginCents) + (x.labCents === null || x.labCents === undefined ? L(" hors labo", " before lab", " zonder labo") : ""));
+            return "<li><span>" + name + '</span><span class="ad-rank-meta">' + x.orders +
+              L(" commande" + (x.orders > 1 ? "s" : ""), " order" + (x.orders !== 1 ? "s" : ""), x.orders !== 1 ? " bestellingen" : " bestelling") +
+              " · " + esc(formatEuros(x.revenueCents)) +
+              '<br /><span class="ad-rank-sub">' + esc(detail.join(" · ")) + "</span></span></li>";
           }) +
-          salesRankHtml("Articles scolaires les plus vendus", data.topSchoolProducts || [], "Aucun article scolaire vendu sur la période.", function (p) {
-            return "<li><span>" + esc(p.label) + '</span><span class="ad-rank-meta">' + p.copies + " ex. · " + esc(formatEuros(p.revenueCents)) + "</span></li>";
-          })
+          salesRankHtml(L("Articles scolaires les plus vendus", "Best-selling school items", "Best verkochte schoolartikelen"), data.topSchoolProducts || [],
+            L("Aucun article scolaire vendu sur la période.", "No school items sold in this period.", "Geen schoolartikelen verkocht in deze periode."), function (p) {
+              return "<li><span>" + esc(salesName(p.label)) + '</span><span class="ad-rank-meta">' + p.copies + L(" ex.", p.copies > 1 ? " copies" : " copy", " ex.") + " · " + esc(formatEuros(p.revenueCents)) + "</span></li>";
+            })
         : "") +
       "</div>";
 
@@ -6929,7 +7066,7 @@
 
   // Fermer ou recharger la page couperait les envois : le navigateur demande.
   window.addEventListener("beforeunload", function (event) {
-    var busy = uploads.jobs.some(function (job) { return job.items.some(uploadPending); });
+    var busy = uploads.jobs.some(function (job) { return job.items.some(uploadPending); }) || Boolean(pressLive.handle);
     if (!busy) return;
     event.preventDefault();
     event.returnValue = "";
@@ -7155,15 +7292,216 @@
 
   /* ---------- Écoles, crèches et clubs (module photo de groupe) ---------- */
 
-  var YEAR_STATUS = {
-    draft: { text: "En préparation", cls: "ad-acc-status-muted" },
-    open: { text: "En vente", cls: "ad-acc-status-ok" },
-    closed: { text: "Ventes closes", cls: "ad-acc-status-warn" },
-    archived: { text: "Archivée", cls: "ad-acc-status-muted" },
-  };
+  // Messages des modules scolaires du serveur (school.js, schoolshop.js,
+  // schoollab.js, schoolshare.js, schoolreminders.js, bephoto.js).
+  Object.assign(SERVER_EN, {
+    "Type d'établissement inconnu": "Unknown type of school, nursery or club",
+    "Nom de l'établissement requis": "Enter a name for the school, nursery or club",
+    "E-mail de contact invalide": "Invalid contact email",
+    "Établissement introuvable": "School, nursery or club not found",
+    "Année invalide (format 2026-2027)": "Invalid year (format 2026-2027)",
+    "Année à reprendre introuvable": "Year to copy from not found",
+    "Année introuvable": "Year not found",
+    "Statut inconnu": "Unknown status",
+    "Date invalide": "Invalid date",
+    "La commande à domicile doit se terminer après la commande groupée": "Home ordering must end after the group order",
+    "Nom du groupe requis": "Group name required",
+    "Groupe introuvable": "Group not found",
+    "Aucune photo dans ce groupe": "No photos in this group",
+    "Aucune photo choisie": "No photos selected",
+    "Enfant introuvable": "Child not found",
+    "Collez au moins un prénom": "Paste at least one first name",
+    "Aucun enfant dans ce groupe : importez et rangez d'abord les photos.": "No children in this group: import and sort the photos first.",
+    "Enfant de destination invalide": "Invalid child to merge into",
+    "Route inconnue": "Unknown request",
+    "Type de produit inconnu": "Unknown product type",
+    "Un pack « toutes les photos » se compose de fichiers numériques ou de tirages, pas de pochettes.": "An “all photos” pack is made of digital files or prints, not folders.",
+    "Nom du produit requis": "Product name required",
+    "Prix invalide (entre 0,50 € et 1 000 €)": "Invalid price (between €0.50 and €1,000)",
+    "La gamme de cette année n'est pas vide": "This year's range is not empty",
+    "Produit introuvable": "Product not found",
+    "Ordre invalide": "Invalid sort order",
+    "Lot introuvable": "Batch not found",
+    "Clé d'API invalide": "Invalid API key",
+    "BePhoto refuse cette clé d'API.": "BePhoto rejects this API key.",
+    "Indiquez votre clé d'API BePhoto, ou l'e-mail et le mot de passe du compte.": "Enter your BePhoto API key, or the account's email and password.",
+    "Mot de passe requis": "Password required",
+    "BePhoto refuse cet e-mail ou ce mot de passe.": "BePhoto rejects this email or password.",
+    "Connectez d'abord votre compte BePhoto.": "Connect your BePhoto account first.",
+    "BePhoto refuse la connexion : vérifiez votre compte BePhoto.": "BePhoto refuses the connection: check your BePhoto account.",
+    "Le catalogue BePhoto ne répond pas : seules les planches sont proposées.": "The BePhoto catalogue is not responding: only the photo sheets are offered.",
+    "Visuel inconnu": "Unknown preview",
+    "Visuel indisponible": "Preview unavailable",
+    "Un fichier numérique ne s'imprime pas": "A digital file is not printed",
+    "Aucun envoi à domicile en attente.": "No home deliveries waiting.",
+    "Aucun article en attente pour l'établissement.": "No items waiting for the school.",
+    "Ce lot est déjà parti ou en cours d'envoi.": "This batch has already gone or is being sent.",
+    "Un lot parti (ou en cours d'envoi) ne s'annule plus.": "A batch that has gone (or is being sent) can no longer be cancelled.",
+    "Une photo commandée n'existe plus : retirez-la du lot avant l'envoi.": "An ordered photo no longer exists: remove it from the batch before sending.",
+    "Adresse de l'établissement incomplète : indiquez « rue et numéro, code postal localité » sur sa fiche, ou choisissez une autre livraison.": "Incomplete school address: enter “street and number, postcode town” in its details, or choose another delivery.",
+    "Commande BePhoto introuvable pour cette étape": "BePhoto order not found for this step",
+    "Enveloppe BePhoto introuvable pour cette étape": "BePhoto envelope not found for this step",
+    "Cet envoi a été préparé par une ancienne version : contactez le support.": "This send was prepared by an older version: contact support.",
+    "Ce lot est en cours d'envoi depuis une autre fenêtre.": "This batch is being sent from another window.",
+    "Ce lot vient d'être envoyé depuis une autre fenêtre.": "This batch has just been sent from another window.",
+    "Ce lot n'attend pas de confirmation.": "This batch is not awaiting confirmation.",
+    "Ce lot vient d'être confirmé depuis une autre fenêtre.": "This batch has just been confirmed from another window.",
+    "Ce lot est déjà parti chez BePhoto.": "This batch has already gone to BePhoto.",
+    "Lien expiré": "Link expired",
+    "Composition invalide": "Invalid lab composition",
+    "Produit BePhoto invalide": "Invalid BePhoto product",
+    "Papier inconnu (1 brillant, 2 lustré)": "Unknown paper (1 glossy, 2 lustre)",
+    "Quantité invalide (1 à 50)": "Invalid quantity (1 to 50)",
+    "BePhoto ne répond pas": "BePhoto is not responding",
+    "Connexion à BePhoto refusée": "Connection to BePhoto refused",
+    "BePhoto n'a pas renvoyé de jeton": "BePhoto did not return a token",
+    "BePhoto n'a pas renvoyé de commande": "BePhoto did not return an order",
+    "Mode de livraison inconnu": "Unknown delivery method",
+    "Mode de calcul inconnu": "Unknown calculation method",
+    "Pourcentage invalide": "Invalid percentage",
+    "Montant invalide": "Invalid amount",
+    "50 % au plus": "50% at most",
+    "50 € par article au plus": "€50 per item at most",
+    "Lien de désinscription invalide": "Invalid unsubscribe link",
+  });
+  Object.assign(NL, {
+    "Unknown type of school, nursery or club": "Onbekend type school, kinderopvang of club",
+    "Enter a name for the school, nursery or club": "Geef de school, kinderopvang of club een naam",
+    "Invalid contact email": "Ongeldig e-mailadres van de contactpersoon",
+    "School, nursery or club not found": "School, kinderopvang of club niet gevonden",
+    "Invalid year (format 2026-2027)": "Ongeldig jaar (formaat 2026-2027)",
+    "Year to copy from not found": "Jaar om over te nemen niet gevonden",
+    "Year not found": "Jaar niet gevonden",
+    "Unknown status": "Onbekende status",
+    "Invalid date": "Ongeldige datum",
+    "Home ordering must end after the group order": "Bestellen met levering thuis moet eindigen na de groepsbestelling",
+    "Group name required": "Naam van de groep verplicht",
+    "Group not found": "Groep niet gevonden",
+    "No photos in this group": "Geen foto's in deze groep",
+    "No photos selected": "Geen foto's gekozen",
+    "Child not found": "Kind niet gevonden",
+    "Paste at least one first name": "Plak minstens één voornaam",
+    "No children in this group: import and sort the photos first.": "Geen kinderen in deze groep: importeer en sorteer eerst de foto's.",
+    "Invalid child to merge into": "Ongeldig kind om mee samen te voegen",
+    "Unknown request": "Onbekende aanvraag",
+    "Unknown product type": "Onbekend producttype",
+    "An “all photos” pack is made of digital files or prints, not folders.": "Een pakket ‘alle foto's’ bestaat uit digitale bestanden of afdrukken, niet uit fotomapjes.",
+    "Product name required": "Productnaam verplicht",
+    "Invalid price (between €0.50 and €1,000)": "Ongeldige prijs (tussen € 0,50 en € 1.000)",
+    "This year's range is not empty": "Het aanbod van dit jaar is niet leeg",
+    "Product not found": "Product niet gevonden",
+    "Invalid sort order": "Ongeldige volgorde",
+    "Batch not found": "Zending niet gevonden",
+    "Invalid API key": "Ongeldige API-sleutel",
+    "BePhoto rejects this API key.": "BePhoto weigert deze API-sleutel.",
+    "Enter your BePhoto API key, or the account's email and password.": "Vul je BePhoto-API-sleutel in, of het e-mailadres en wachtwoord van het account.",
+    "Password required": "Wachtwoord verplicht",
+    "BePhoto rejects this email or password.": "BePhoto weigert dit e-mailadres of wachtwoord.",
+    "Connect your BePhoto account first.": "Koppel eerst je BePhoto-account.",
+    "BePhoto refuses the connection: check your BePhoto account.": "BePhoto weigert de verbinding: controleer je BePhoto-account.",
+    "The BePhoto catalogue is not responding: only the photo sheets are offered.": "De BePhoto-catalogus reageert niet: alleen de fotovellen worden voorgesteld.",
+    "Unknown preview": "Onbekende afbeelding",
+    "Preview unavailable": "Afbeelding niet beschikbaar",
+    "A digital file is not printed": "Een digitaal bestand wordt niet afgedrukt",
+    "No home deliveries waiting.": "Geen leveringen thuis in afwachting.",
+    "No items waiting for the school.": "Geen artikelen in afwachting voor de school.",
+    "This batch has already gone or is being sent.": "Deze zending is al vertrokken of wordt nu verstuurd.",
+    "A batch that has gone (or is being sent) can no longer be cancelled.": "Een vertrokken zending (of een die nu verstuurd wordt) kun je niet meer annuleren.",
+    "An ordered photo no longer exists: remove it from the batch before sending.": "Een bestelde foto bestaat niet meer: haal ze uit de zending voor je verstuurt.",
+    "Incomplete school address: enter “street and number, postcode town” in its details, or choose another delivery.": "Onvolledig adres van de school: vul ‘straat en nummer, postcode gemeente’ in bij de gegevens, of kies een andere levering.",
+    "BePhoto order not found for this step": "BePhoto-bestelling niet gevonden voor deze stap",
+    "BePhoto envelope not found for this step": "BePhoto-envelop niet gevonden voor deze stap",
+    "This send was prepared by an older version: contact support.": "Deze verzending is voorbereid met een oudere versie: neem contact op met de support.",
+    "This batch is being sent from another window.": "Deze zending wordt vanuit een ander venster verstuurd.",
+    "This batch has just been sent from another window.": "Deze zending is net vanuit een ander venster verstuurd.",
+    "This batch is not awaiting confirmation.": "Deze zending wacht niet op bevestiging.",
+    "This batch has just been confirmed from another window.": "Deze zending is net vanuit een ander venster bevestigd.",
+    "This batch has already gone to BePhoto.": "Deze zending is al naar BePhoto vertrokken.",
+    "Link expired": "Link verlopen",
+    "Invalid lab composition": "Ongeldige samenstelling voor het labo",
+    "Invalid BePhoto product": "Ongeldig BePhoto-product",
+    "Unknown paper (1 glossy, 2 lustre)": "Onbekend papier (1 glanzend, 2 zijdeglans)",
+    "Invalid quantity (1 to 50)": "Ongeldig aantal (1 tot 50)",
+    "BePhoto is not responding": "BePhoto reageert niet",
+    "Connection to BePhoto refused": "Verbinding met BePhoto geweigerd",
+    "BePhoto did not return a token": "BePhoto gaf geen token terug",
+    "BePhoto did not return an order": "BePhoto gaf geen bestelling terug",
+    "Unknown delivery method": "Onbekende leveringswijze",
+    "Unknown calculation method": "Onbekende berekeningswijze",
+    "Invalid percentage": "Ongeldig percentage",
+    "Invalid amount": "Ongeldig bedrag",
+    "50% at most": "Maximaal 50%",
+    "€50 per item at most": "Maximaal € 50 per artikel",
+    "Invalid unsubscribe link": "Ongeldige uitschrijflink",
+  });
+  // Messages composés (avec un nom, un nombre) : anglais puis néerlandais,
+  // au même rang dans les deux listes.
+  [
+    [/^L'année (\S+) existe déjà pour cet établissement$/,
+      function (m) { return "The year " + m[1] + " already exists here"; },
+      function (m) { return "Het jaar " + m[1] + " bestaat hier al"; }],
+    [/^(\d+) groupes au maximum par année$/,
+      function (m) { return m[1] + " groups maximum per year"; },
+      function (m) { return "Maximaal " + m[1] + " groepen per jaar"; }],
+    [/^(\d+) produits au maximum par année$/,
+      function (m) { return m[1] + " products maximum per year"; },
+      function (m) { return "Maximaal " + m[1] + " producten per jaar"; }],
+    [/^(\d+) éléments au maximum par produit$/,
+      function (m) { return m[1] + " items maximum per product"; },
+      function (m) { return "Maximaal " + m[1] + " elementen per product"; }],
+    [/^Indiquez d'abord ce que le labo imprime pour : (.+) \(Gamme et prix → Labo\)\.$/,
+      function (m) { return "First say what the lab prints for: " + m[1] + " (Range and prices → Lab)."; },
+      function (m) { return "Geef eerst aan wat het labo afdrukt voor: " + m[1] + " (Aanbod en prijzen → Labo)."; }],
+    [/^Adresse de livraison incomplète pour : (.+)\. Envoyez ce lot avec son fichier de production\.$/,
+      function (m) { return "Incomplete delivery address for: " + m[1] + ". Send this batch using its production file."; },
+      function (m) { return "Onvolledig leveradres voor: " + m[1] + ". Verstuur deze zending met het productiebestand."; }],
+    [/^Fichier d'impression introuvable \((.+)\)$/,
+      function (m) { return "Print file not found (" + m[1] + ")"; },
+      function (m) { return "Afdrukbestand niet gevonden (" + m[1] + ")"; }],
+    [/^BePhoto a refusé la demande \((.*)\)$/,
+      function (m) { return "BePhoto refused the request (" + m[1] + ")"; },
+      function (m) { return "BePhoto heeft de aanvraag geweigerd (" + m[1] + ")"; }],
+  ].forEach(function (p) {
+    SERVER_EN_PATTERNS.push([p[0], p[1]]);
+    SERVER_NL_PATTERNS.push(p[2]);
+  });
+
+  // Libellés des types d'établissement envoyés par le serveur en français
+  // (SCHOOL_KINDS de school.js), dans la langue en cours.
+  function SCHOOL_KIND_TEXTS() {
+    if (LANG === "en") {
+      return {
+        ecole: { label: "School", period: "School year", group: "Class", groups: "Classes", leader: "Teacher", groupPhoto: "Class photo" },
+        creche: { label: "Nursery", period: "Year", group: "Room", groups: "Rooms", leader: "Nursery practitioner", groupPhoto: "Group photo" },
+        club: { label: "Sports club", period: "Season", group: "Team", groups: "Teams", leader: "Coach", groupPhoto: "Team photo" },
+      };
+    }
+    if (LANG === "nl") {
+      return {
+        ecole: { label: "School", period: "Schooljaar", group: "Klas", groups: "Klassen", leader: "Leerkracht", groupPhoto: "Klasfoto", art: "de" },
+        creche: { label: "Kinderopvang", period: "Jaar", group: "Groep", groups: "Groepen", leader: "Begeleider", groupPhoto: "Groepsfoto", art: "de" },
+        club: { label: "Sportclub", period: "Seizoen", group: "Team", groups: "Teams", leader: "Trainer", groupPhoto: "Teamfoto", art: "het" },
+      };
+    }
+    return {};
+  }
+
+  function schoolKindText(key, kind) {
+    var t = SCHOOL_KIND_TEXTS()[key];
+    return t && kind ? Object.assign({}, kind, t) : kind;
+  }
+
+  function YEAR_STATUS() {
+    return {
+      draft: { text: L("En préparation", "In preparation", "In voorbereiding"), cls: "ad-acc-status-muted" },
+      open: { text: L("En vente", "On sale", "In verkoop"), cls: "ad-acc-status-ok" },
+      closed: { text: L("Ventes closes", "Sales closed", "Verkoop gesloten"), cls: "ad-acc-status-warn" },
+      archived: { text: L("Archivée", "Archived", "Gearchiveerd"), cls: "ad-acc-status-muted" },
+    };
+  }
 
   function schoolKindOf(data, kind) {
-    return data.kinds[kind] || data.kinds.ecole;
+    return data.kinds[kind] ? schoolKindText(kind, data.kinds[kind]) : schoolKindText("ecole", data.kinds.ecole);
   }
 
   // Date (epoch) → valeur d'un champ <input type="date"> (heure belge ≈ UTC).
@@ -7185,7 +7523,7 @@
     var yearId = match && match[2] ? decodeURIComponent(match[2]) : "";
     if (!skipHash && location.hash.indexOf("#/scolaire") !== 0) history.pushState(null, "", "#/scolaire");
     setActiveTab("school");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/school");
@@ -7193,6 +7531,7 @@
       toast(err.message, true);
       return renderList();
     }
+    if (location.hash.indexOf("#/scolaire") !== 0) return;
     if (!data.access.allowed) return renderSchoolTeaser(data);
     var school = schoolId && data.schools.find(function (s) { return s.id === schoolId; });
     if (school) return renderSchoolDetail(data, school, yearId);
@@ -7201,16 +7540,26 @@
 
   function renderSchoolTeaser(data) {
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Écoles, crèches et clubs</h2>' +
-      '<p class="ad-hint">Vendez vos photos de groupe : établissements, classes ou équipes, fiches parents avec QR, espace famille et commande groupée.</p></div></header>' +
+      '<header class="ad-detail-header"><div><h2>' + L("Écoles, crèches et clubs", "Schools, nurseries and clubs", "Scholen, kinderopvang en clubs") + "</h2>" +
+      '<p class="ad-hint">' + L("Vendez vos photos de groupe : établissements, classes ou équipes, fiches parents avec QR, espace famille et commande groupée.",
+        "Sell your group photos: schools, classes or teams, parent cards with a QR code, a family space and group ordering.",
+        "Verkoop je groepsfoto's: scholen, klassen of teams, oudersfiches met QR-code, een gezinsruimte en een groepsbestelling.") + "</p></div></header>" +
       '<section class="ad-sc-teaser">' +
-      "<p>Le module " + (data.access.launched ? "est" : "sera") + " inclus dans ces formules :</p>" +
-      "<ul><li><strong>Scolaire</strong> : sans abonnement, 5 % sur les ventes scolaires, frais bancaires compris.</li>" +
-      "<li><strong>Essentiel et Pro</strong> : votre abonnement, plus 5 % sur les ventes scolaires.</li>" +
-      "<li><strong>Studio</strong> : 490 € par an, tout Pro plus le scolaire, sans commission.</li></ul>" +
+      "<p>" + (data.access.launched
+        ? L("Le module est inclus dans ces formules :", "The module is included in these plans:", "De module zit in deze formules:")
+        : L("Le module sera inclus dans ces formules :", "The module will be included in these plans:", "De module komt in deze formules:")) + "</p>" +
+      "<ul><li>" + L("<strong>Scolaire</strong> : sans abonnement, 5 % sur les ventes scolaires, frais bancaires compris.",
+        "<strong>School</strong>: no subscription, 5% on school sales, bank fees included.",
+        "<strong>School</strong>: zonder abonnement, 5% op de schoolverkoop, bankkosten inbegrepen.") + "</li>" +
+      "<li>" + L("<strong>Essentiel et Pro</strong> : votre abonnement, plus 5 % sur les ventes scolaires.",
+        "<strong>Essentials and Pro</strong>: your subscription, plus 5% on school sales.",
+        "<strong>Essentieel en Pro</strong>: je abonnement, plus 5% op de schoolverkoop.") + "</li>" +
+      "<li>" + L("<strong>Studio</strong> : 490 € par an, tout Pro plus le scolaire, sans commission.",
+        "<strong>Studio</strong>: €490 a year, everything in Pro plus schools, with no commission.",
+        "<strong>Studio</strong>: € 490 per jaar, alles van Pro plus scholen, zonder commissie.") + "</li></ul>" +
       (data.access.launched
-        ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-to-plans">Voir les formules</button>'
-        : '<p class="ad-hint">Bientôt disponible.</p>') +
+        ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-to-plans">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button>"
+        : '<p class="ad-hint">' + L("Bientôt disponible.", "Coming soon.", "Binnenkort beschikbaar.") + "</p>") +
       "</section>";
     var btn = document.getElementById("ad-sc-to-plans");
     if (btn) btn.addEventListener("click", function () { renderSubscription(); });
@@ -7220,21 +7569,21 @@
     var s = school || { kind: "ecole", name: "", address: "", contactName: "", contactEmail: "", contactPhone: "" };
     return (
       '<form class="ad-sc-form" id="ad-sc-form">' +
-      '<div class="ad-seg" role="radiogroup" aria-label="Type d\'établissement">' +
+      '<div class="ad-seg" role="radiogroup" aria-label="' + esc(L("Type d'établissement", "Type of organisation", "Soort instelling")) + '">' +
       Object.keys(data.kinds).map(function (k) {
-        return '<button type="button" class="ad-seg-btn" data-kind="' + k + '" aria-pressed="' + (s.kind === k) + '">' + esc(data.kinds[k].label) + "</button>";
+        return '<button type="button" class="ad-seg-btn" data-kind="' + k + '" aria-pressed="' + (s.kind === k) + '">' + esc(schoolKindText(k, data.kinds[k]).label) + "</button>";
       }).join("") +
       "</div>" +
       '<input type="hidden" name="kind" value="' + esc(s.kind) + '" />' +
-      '<label class="ad-field"><span>Nom</span><input type="text" name="name" required maxlength="120" value="' + esc(s.name) + '" placeholder="École communale de Rotheux" /></label>' +
-      '<label class="ad-field"><span>Adresse <em>(livraison des commandes groupées)</em></span><input type="text" name="address" maxlength="240" value="' + esc(s.address) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input type="text" name="name" required maxlength="120" value="' + esc(s.name) + '" placeholder="' + esc(L("École communale de Rotheux", "Riverside Primary School", "Basisschool De Linde")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Adresse <em>(livraison des commandes groupées)</em>", "Address <em>(delivery of group orders)</em>", "Adres <em>(levering van de groepsbestellingen)</em>") + '</span><input type="text" name="address" maxlength="240" value="' + esc(s.address) + '" /></label>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Contact <em>(direction, responsable)</em></span><input type="text" name="contactName" maxlength="120" value="' + esc(s.contactName) + '" /></label>' +
-      '<label class="ad-field"><span>Téléphone</span><input type="tel" name="contactPhone" maxlength="40" value="' + esc(s.contactPhone) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Contact <em>(direction, responsable)</em>", "Contact <em>(head, person in charge)</em>", "Contactpersoon <em>(directie, verantwoordelijke)</em>") + '</span><input type="text" name="contactName" maxlength="120" value="' + esc(s.contactName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="contactPhone" maxlength="40" value="' + esc(s.contactPhone) + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>E-mail du contact</span><input type="email" name="contactEmail" maxlength="200" value="' + esc(s.contactEmail) + '" /></label>' +
-      '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (school ? "Enregistrer" : "Ajouter l'établissement") + "</button>" +
-      (school ? "" : '<button type="button" class="ad-btn" id="ad-sc-cancel">Annuler</button>') + "</div>" +
+      '<label class="ad-field"><span>' + L("E-mail du contact", "Contact email", "E-mailadres van de contactpersoon") + '</span><input type="email" name="contactEmail" maxlength="200" value="' + esc(s.contactEmail) + '" /></label>' +
+      '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (school ? L("Enregistrer", "Save", "Opslaan") : L("Ajouter l'établissement", "Add", "Toevoegen")) + "</button>" +
+      (school ? "" : '<button type="button" class="ad-btn" id="ad-sc-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>") + "</div>" +
       "</form>"
     );
   }
@@ -7271,21 +7620,39 @@
     // Classe, section, équipe : toutes féminines, « son » devant une voyelle.
     var groupName = kind.group.toLowerCase();
     var vowel = /^[aeéèêiîouy]/.test(groupName);
+    var groupsName = esc(kind.groups.toLowerCase());
+    var place = esc(kind.label.toLowerCase());
+    var g = esc(groupName);
     return (
-      '<section class="ad-sc-coupons"><div class="ad-section-header"><h3>Fiches parents' + (group ? "" : " · toutes les " + esc(kind.groups.toLowerCase())) + "</h3></div>" +
-      '<p class="ad-hint">Une fiche par enfant : son portrait, ' + (group ? (vowel ? "l'" : "la ") : (vowel ? "son " : "sa ")) + esc(groupName) +
-      ", la date limite, un code d'accès personnel et un QR code qui ouvre l'espace famille. À distribuer par l'établissement.</p>" +
+      '<section class="ad-sc-coupons"><div class="ad-section-header"><h3>' + L("Fiches parents", "Parent cards", "Oudersfiches") +
+      (group ? "" : L(" · toutes les " + groupsName, " · all " + groupsName, " · alle " + groupsName)) + "</h3></div>" +
+      '<p class="ad-hint">' + L(
+        "Une fiche par enfant : son portrait, " + (group ? (vowel ? "l'" : "la ") : (vowel ? "son " : "sa ")) + g +
+          ", la date limite, un code d'accès personnel et un QR code qui ouvre l'espace famille. À distribuer par l'établissement.",
+        "One card per child: their portrait, " + (group ? "the " : "their ") + g +
+          ", the deadline, a personal access code and a QR code that opens the family space. Handed out by the " + place + ".",
+        "Eén fiche per kind: het portret, " + (kind.art || "de") + " " + g +
+          ", de uiterste datum, een persoonlijke toegangscode en een QR-code die de gezinsruimte opent. De " + place + " deelt ze uit.") + "</p>" +
       // Sans enfant, le serveur refuse les fiches : un lien de téléchargement
       // n'afficherait qu'un échec muet dans le navigateur.
       (childCount
         ? '<div class="ad-sc-actions">' +
-          '<a class="ad-btn ad-btn-primary" href="' + base + 'format=pdf" download>PDF à imprimer (A4, 4 par feuille)</a>' +
-          '<a class="ad-btn" href="' + base + 'format=lab" download>Images 10×15 pour le labo (ZIP)</a></div>'
-        : '<p class="ad-hint ad-acc-warn">Les fiches seront prêtes dès que les photos d\'au moins une ' + esc(kind.group.toLowerCase()) +
-          " auront été importées et regroupées par enfant.</p>") +
-      '<p class="ad-hint">Le PDF regroupe les fiches ' + (group ? "" : esc(kind.group.toLowerCase()) + " par " + esc(kind.group.toLowerCase()) + ", ") +
-      "chacune précédée d'une feuille-paquet (liste des enfants à cocher à la distribution) ; les images 10×15 se tirent comme des photos, rangées par dossier.</p>" +
-      (year.orderDeadline ? "" : '<p class="ad-hint ad-acc-warn">Aucune date de commande groupée n\'est fixée : elle n\'apparaîtra pas sur les fiches.</p>') +
+          '<a class="ad-btn ad-btn-primary" href="' + base + 'format=pdf" download>' + L("PDF à imprimer (A4, 4 par feuille)", "PDF to print (A4, 4 per sheet)", "Pdf om af te drukken (A4, 4 per blad)") + "</a>" +
+          '<a class="ad-btn" href="' + base + 'format=lab" download>' + L("Images 10×15 pour le labo (ZIP)", "10×15 images for the lab (ZIP)", "Afbeeldingen 10×15 voor het labo (zip)") + "</a></div>"
+        : '<p class="ad-hint ad-acc-warn">' + L(
+          "Les fiches seront prêtes dès que les photos d'au moins une " + g + " auront été importées et regroupées par enfant.",
+          "The cards will be ready once the photos of at least one " + g + " have been imported and grouped by child.",
+          "De fiches zijn klaar zodra de foto's van minstens één " + g + " geïmporteerd en per kind gegroepeerd zijn.") + "</p>") +
+      '<p class="ad-hint">' + L(
+        "Le PDF regroupe les fiches " + (group ? "" : g + " par " + g + ", ") +
+          "chacune précédée d'une feuille-paquet (liste des enfants à cocher à la distribution) ; les images 10×15 se tirent comme des photos, rangées par dossier.",
+        "In the PDF, the cards come " + (group ? "after" : g + " by " + g + ", each bundle preceded by") +
+          " a cover sheet (a list of children to tick off when handing them out); the 10×15 images print like photos, sorted into folders.",
+        "In de pdf staan de fiches " + (group ? "na" : "per " + g + ", telkens na") +
+          " een voorblad (lijst van de kinderen om af te vinken bij het uitdelen); de afbeeldingen 10×15 druk je af als foto's, per map gesorteerd.") + "</p>" +
+      (year.orderDeadline ? "" : '<p class="ad-hint ad-acc-warn">' + L("Aucune date de commande groupée n'est fixée : elle n'apparaîtra pas sur les fiches.",
+        "No group order date is set: it won't appear on the cards.",
+        "Er is geen datum voor de groepsbestelling ingesteld: die staat dus niet op de fiches.") + "</p>") +
       "</section>"
     );
   }
@@ -7294,25 +7661,27 @@
     var cards = data.schools.map(function (s) {
       var kind = schoolKindOf(data, s.kind);
       var year = currentYearOf(s);
-      var status = year && YEAR_STATUS[year.status];
+      var status = year && YEAR_STATUS()[year.status];
       return (
         '<div class="ad-card" tabindex="0" role="link" data-school="' + esc(s.id) + '">' +
         '<p class="ad-sc-kind">' + esc(kind.label) + "</p>" +
         "<h3>" + esc(s.name) + "</h3>" +
         '<p class="ad-card-sub">' + (s.address ? esc(s.address) : "&nbsp;") + "</p>" +
-        '<div class="ad-card-meta"><span>' + (year ? esc(year.label) + " · " + year.groups.length + " " + esc(year.groups.length > 1 ? kind.groups.toLowerCase() : kind.group.toLowerCase()) : "Aucune année") + "</span>" +
+        '<div class="ad-card-meta"><span>' + (year ? esc(year.label) + " · " + year.groups.length + " " + esc(year.groups.length === 1 || (LANG === "fr" && year.groups.length < 2) ? kind.group.toLowerCase() : kind.groups.toLowerCase()) : L("Aucune année", "No year yet", "Nog geen jaar")) + "</span>" +
         (status ? '<span class="ad-acc-status ' + status.cls + '">' + status.text + "</span>" : "") + "</div>" +
         "</div>"
       );
     });
     el.view.innerHTML =
-      '<div class="ad-section-header"><h2>Écoles, crèches et clubs</h2>' +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-new">+ Nouvel établissement</button></div>' +
+      '<div class="ad-section-header"><h2>' + L("Écoles, crèches et clubs", "Schools, nurseries and clubs", "Scholen, kinderopvang en clubs") + "</h2>" +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-new">' + L("+ Nouvel établissement", "+ New school or club", "+ Nieuwe school of club") + "</button></div>" +
       '<div id="ad-sc-new-panel" hidden></div>' +
       (data.schools.length
         ? '<div class="ad-grid">' + cards.join("") + "</div>"
-        : '<div class="ad-empty"><h2>Aucun établissement pour le moment</h2>' +
-          "<p>Ajoutez une école, une crèche ou un club : vous y créerez ensuite ses classes, sections ou équipes pour l'année.</p></div>");
+        : '<div class="ad-empty"><h2>' + L("Aucun établissement pour le moment", "No schools, nurseries or clubs yet", "Nog geen scholen, kinderopvang of clubs") + "</h2>" +
+          "<p>" + L("Ajoutez une école, une crèche ou un club : vous y créerez ensuite ses classes, sections ou équipes pour l'année.",
+            "Add a school, a nursery or a club: you'll then create its classes, rooms or teams for the year.",
+            "Voeg een school, kinderopvang of club toe: daarna maak je er de klassen, groepen of teams voor het jaar aan.") + "</p></div>");
 
     el.view.querySelectorAll("[data-school]").forEach(function (card) {
       function open() {
@@ -7325,12 +7694,12 @@
     document.getElementById("ad-sc-new").addEventListener("click", function () {
       var panel = document.getElementById("ad-sc-new-panel");
       panel.hidden = false;
-      panel.innerHTML = '<section><h3>Nouvel établissement</h3>' + schoolFormHtml(data, null) + "</section>";
+      panel.innerHTML = "<section><h3>" + L("Nouvel établissement", "New school, nursery or club", "Nieuwe school, kinderopvang of club") + "</h3>" + schoolFormHtml(data, null) + "</section>";
       panel.querySelector('[name="name"]').focus();
       document.getElementById("ad-sc-cancel").addEventListener("click", function () { panel.hidden = true; panel.innerHTML = ""; });
       wireSchoolForm(async function (fields) {
         var created = await api("POST", "/school/schools", fields);
-        toast("Établissement ajouté.");
+        toast(L("Établissement ajouté.", "Added.", "Toegevoegd."));
         history.pushState(null, "", "#/scolaire/" + encodeURIComponent(created.id));
         renderSchool(true);
       });
@@ -7350,59 +7719,77 @@
         ? '<ul class="ad-sc-groups">' + year.groups.map(function (g) {
             return (
               '<li data-group="' + esc(g.id) + '">' +
-              '<input type="text" class="ad-sc-in" data-field="name" maxlength="60" value="' + esc(g.name) + '" aria-label="Nom" />' +
+              '<input type="text" class="ad-sc-in" data-field="name" maxlength="60" value="' + esc(g.name) + '" aria-label="' + L("Nom", "Name", "Naam") + '" />' +
               '<input type="text" class="ad-sc-in ad-sc-in-muted" data-field="leader" maxlength="80" value="' + esc(g.leader) + '" placeholder="' + esc(kind.leader) + '" aria-label="' + esc(kind.leader) + '" />' +
               '<button type="button" class="ad-btn ad-sc-open" data-open-group>' +
-              (g.photoCount ? g.childrenCount + " enfant" + (g.childrenCount > 1 ? "s" : "") + " · " + g.photoCount + " photo" + (g.photoCount > 1 ? "s" : "") : "Importer les photos") +
+              (g.photoCount
+                ? L(g.childrenCount + " enfant" + (g.childrenCount > 1 ? "s" : "") + " · " + g.photoCount + " photo" + (g.photoCount > 1 ? "s" : ""),
+                    g.childrenCount + (g.childrenCount === 1 ? " child" : " children") + " · " + g.photoCount + " photo" + (g.photoCount === 1 ? "" : "s"),
+                    g.childrenCount + (g.childrenCount === 1 ? " kind" : " kinderen") + " · " + g.photoCount + " foto" + (g.photoCount === 1 ? "" : "'s"))
+                : L("Importer les photos", "Import the photos", "Foto's importeren")) +
               "</button>" +
-              '<button type="button" class="ad-link-btn ad-sc-del" data-del-group aria-label="Supprimer ' + esc(g.name) + '">Supprimer</button>' +
+              '<button type="button" class="ad-link-btn ad-sc-del" data-del-group aria-label="' + L("Supprimer ", "Delete ", "Verwijder ") + esc(g.name) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
               "</li>"
             );
           }).join("") + "</ul>"
-        : '<p class="ad-hint">Aucun groupe pour cette année. Ajoutez-les ci-dessous, un par ligne.</p>';
+        : '<p class="ad-hint">' + L("Aucun groupe pour cette année. Ajoutez-les ci-dessous, un par ligne.",
+            "No groups for this year yet. Add them below, one per line.",
+            "Nog geen groepen voor dit jaar. Voeg ze hieronder toe, één per regel.") + "</p>";
     }
+    var groupsLower = esc(kind.groups.toLowerCase());
+    var statuses = YEAR_STATUS();
 
     el.view.innerHTML =
-      '<p class="ad-sc-back"><button type="button" class="ad-link-btn" id="ad-sc-back">← Tous les établissements</button></p>' +
+      '<p class="ad-sc-back"><button type="button" class="ad-link-btn" id="ad-sc-back">' + L("← Tous les établissements", "← All schools and clubs", "← Alle scholen en clubs") + "</button></p>" +
       '<header class="ad-detail-header"><div><p class="ad-sc-kind">' + esc(kind.label) + "</p><h2>" + esc(school.name) + "</h2>" +
-      '<p class="ad-hint">' + esc([school.address, school.contactName, school.contactEmail, school.contactPhone].filter(Boolean).join(" · ") || "Coordonnées à compléter") + "</p></div>" +
-      '<button type="button" class="ad-btn" id="ad-sc-edit">Modifier</button></header>' +
+      '<p class="ad-hint">' + esc([school.address, school.contactName, school.contactEmail, school.contactPhone].filter(Boolean).join(" · ") || L("Coordonnées à compléter", "Contact details to fill in", "Contactgegevens nog in te vullen")) + "</p></div>" +
+      '<button type="button" class="ad-btn" id="ad-sc-edit">' + L("Modifier", "Edit", "Bewerken") + "</button></header>" +
       '<div id="ad-sc-edit-panel" hidden></div>' +
 
       '<section><div class="ad-section-header"><h3>' + esc(kind.period) + "</h3>" +
       '<div class="ad-sc-years"><div class="ad-seg" id="ad-sc-years" role="group" aria-label="' + esc(kind.period) + '">' + yearsNav + "</div>" +
-      '<button type="button" class="ad-btn" id="ad-sc-new-year">+ ' + (school.years.length ? "Année suivante" : "Nouvelle année") + "</button></div></div>" +
+      '<button type="button" class="ad-btn" id="ad-sc-new-year">+ ' + (school.years.length ? L("Année suivante", "Next year", "Volgend jaar") : L("Nouvelle année", "New year", "Nieuw jaar")) + "</button></div></div>" +
       (year
         ? '<div class="ad-field-row ad-sc-year-fields">' +
-          '<label class="ad-field"><span>Statut</span><select id="ad-sc-status">' +
-          Object.keys(YEAR_STATUS).map(function (k) { return '<option value="' + k + '"' + (year.status === k ? " selected" : "") + ">" + YEAR_STATUS[k].text + "</option>"; }).join("") +
+          '<label class="ad-field"><span>' + L("Statut", "Status", "Status") + '</span><select id="ad-sc-status">' +
+          Object.keys(statuses).map(function (k) { return '<option value="' + k + '"' + (year.status === k ? " selected" : "") + ">" + statuses[k].text + "</option>"; }).join("") +
           "</select></label>" +
-          '<label class="ad-field"><span>Commande groupée jusqu\'au <em>(livrée à l\'établissement)</em></span><input type="date" id="ad-sc-deadline" value="' + dateInputValue(year.orderDeadline) + '" /></label>' +
-          '<label class="ad-field"><span>Commande à domicile jusqu\'au <em>(facultatif)</em></span><input type="date" id="ad-sc-late" value="' + dateInputValue(year.lateDeadline) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Commande groupée jusqu'au <em>(livrée à l'établissement)</em>", "Group order until <em>(delivered to the " + esc(kind.label.toLowerCase()) + ")</em>", "Groepsbestelling tot <em>(geleverd aan de " + esc(kind.label.toLowerCase()) + ")</em>") +
+          '</span><input type="date" id="ad-sc-deadline" value="' + dateInputValue(year.orderDeadline) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Commande à domicile jusqu'au <em>(facultatif)</em>", "Home ordering until <em>(optional)</em>", "Bestellen met levering thuis tot <em>(optioneel)</em>") +
+          '</span><input type="date" id="ad-sc-late" value="' + dateInputValue(year.lateDeadline) + '" /></label>' +
           "</div>" +
           '<label class="ad-sc-toggle ad-sc-reminders"><input type="checkbox" id="ad-sc-reminders"' + (year.familyReminders ? " checked" : "") + " /> " +
-          "Rappeler par e-mail les familles qui n\'ont pas encore commandé (7 et 2 jours avant la date limite)</label>"
-        : '<p class="ad-hint">Créez l\'année en cours pour y ajouter les ' + esc(kind.groups.toLowerCase()) + ".</p>") +
+          L("Rappeler par e-mail les familles qui n'ont pas encore commandé (7 et 2 jours avant la date limite)",
+            "Email a reminder to families who haven't ordered yet (7 and 2 days before the deadline)",
+            "Gezinnen die nog niet besteld hebben een herinnering mailen (7 en 2 dagen voor de uiterste datum)") + "</label>"
+        : '<p class="ad-hint">' + L("Créez l'année en cours pour y ajouter les " + groupsLower + ".",
+            "Create the current year to add the " + groupsLower + " to it.",
+            "Maak het huidige jaar aan om er de " + groupsLower + " aan toe te voegen.") + "</p>") +
       "</section>" +
 
       (year
         ? '<section><div class="ad-section-header"><h3>' + esc(kind.groups) + " · " + esc(year.label) + " (" + year.groups.length + ")</h3></div>" +
           groupsHtml +
           '<form id="ad-sc-add-groups" class="ad-sc-add">' +
-          '<label class="ad-field"><span>Ajouter des ' + esc(kind.groups.toLowerCase()) + ' <em>(une par ligne)</em></span>' +
-          '<textarea name="names" rows="3" placeholder="' + esc(school.kind === "club" ? "U7\nU9\nU11" : school.kind === "creche" ? "Bébés\nMoyens\nGrands" : "M1\nM2\nP1") + '"></textarea></label>' +
-          '<button type="submit" class="ad-btn ad-btn-primary">Ajouter</button></form>' +
-          '<p class="ad-hint ad-sc-next">Ouvrez chaque ' + esc(kind.group.toLowerCase()) + " pour importer ses photos : Holypixx les regroupe par enfant d'après l'heure de prise de vue.</p>" +
+          '<label class="ad-field"><span>' + L("Ajouter des " + groupsLower + " <em>(une par ligne)</em>", "Add " + groupsLower + " <em>(one per line)</em>", groupsLower.charAt(0).toUpperCase() + groupsLower.slice(1) + " toevoegen <em>(één per regel)</em>") + "</span>" +
+          '<textarea name="names" rows="3" placeholder="' + esc(school.kind === "club" ? "U7\nU9\nU11" : school.kind === "creche" ? L("Bébés\nMoyens\nGrands", "Babies\nToddlers\nPreschool", "Baby's\nPeuters\nKleuters") : L("M1\nM2\nP1", "Reception\nYear 1\nYear 2", "K1\nK2\nL1")) + '"></textarea></label>' +
+          '<button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter", "Add", "Toevoegen") + "</button></form>" +
+          '<p class="ad-hint ad-sc-next">' + L("Ouvrez chaque " + esc(kind.group.toLowerCase()) + " pour importer ses photos : Holypixx les regroupe par enfant d'après l'heure de prise de vue.",
+            "Open each " + esc(kind.group.toLowerCase()) + " to import its photos: Holypixx groups them by child using the time each one was taken.",
+            "Open elke " + esc(kind.group.toLowerCase()) + " om de foto's te importeren: Holypixx groepeert ze per kind op basis van het tijdstip van de opname.") + "</p>" +
           "</section>" +
           couponsSectionHtml(year, null, kind, year.groups.reduce(function (n, g) { return n + (g.childrenCount || 0); }, 0)) +
-          '<div id="ad-sc-shop"><p class="ad-loading">Chargement de la boutique…</p></div>'
+          '<div id="ad-sc-shop"><p class="ad-loading">' + L("Chargement de la boutique…", "Loading the shop…", "Winkel laden…") + "</p></div>"
         : "") +
 
-      '<section class="ad-sc-danger"><div class="ad-section-header"><h3>Supprimer</h3></div>' +
-      '<p class="ad-hint">Supprime l\'établissement avec toutes ses années et ses ' + esc(kind.groups.toLowerCase()) + ".</p>" +
-      '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete">Supprimer l\'établissement</button>' +
-      '<span id="ad-sc-delete-confirm" hidden><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete-yes">Oui, supprimer définitivement</button> ' +
-      '<button type="button" class="ad-btn" id="ad-sc-delete-no">Annuler</button></span></div></section>';
+      '<section class="ad-sc-danger"><div class="ad-section-header"><h3>' + L("Supprimer", "Delete", "Verwijderen") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Supprime l'établissement avec toutes ses années et ses " + groupsLower + ".",
+        "Deletes the " + esc(kind.label.toLowerCase()) + " with all its years and " + groupsLower + ".",
+        "Verwijdert de " + esc(kind.label.toLowerCase()) + " met alle jaren en " + groupsLower + ".") + "</p>" +
+      '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete">' + L("Supprimer l'établissement", "Delete the " + esc(kind.label.toLowerCase()), "Verwijder de " + esc(kind.label.toLowerCase())) + "</button>" +
+      '<span id="ad-sc-delete-confirm" hidden><button type="button" class="ad-btn ad-btn-danger" id="ad-sc-delete-yes">' + L("Oui, supprimer définitivement", "Yes, delete permanently", "Ja, definitief verwijderen") + "</button> " +
+      '<button type="button" class="ad-btn" id="ad-sc-delete-no">' + L("Annuler", "Cancel", "Annuleren") + "</button></span></div></section>";
 
     function reload(newYearId) {
       history.replaceState(null, "", "#/scolaire/" + encodeURIComponent(school.id) + (newYearId ? "/" + encodeURIComponent(newYearId) : ""));
@@ -7420,7 +7807,7 @@
       panel.innerHTML = "<section>" + schoolFormHtml(data, school) + "</section>";
       wireSchoolForm(async function (fields) {
         await api("POST", "/school/schools/" + encodeURIComponent(school.id), fields);
-        toast("Établissement enregistré.");
+        toast(L("Établissement enregistré.", "Saved.", "Opgeslagen."));
         reload(year && year.id);
       });
     });
@@ -7433,7 +7820,9 @@
       this.disabled = true;
       try {
         var created = await api("POST", "/school/schools/" + encodeURIComponent(school.id) + "/years", {});
-        toast("Année " + created.label + " créée" + (school.years.length ? ", avec les " + kind.groups.toLowerCase() + " de l'an dernier." : "."));
+        toast(L("Année " + created.label + " créée" + (school.years.length ? ", avec les " + kind.groups.toLowerCase() + " de l'an dernier." : "."),
+          "Year " + created.label + " created" + (school.years.length ? ", with last year's " + kind.groups.toLowerCase() + "." : "."),
+          "Jaar " + created.label + " aangemaakt" + (school.years.length ? ", met de " + kind.groups.toLowerCase() + " van vorig jaar." : ".")));
         reload(created.id);
       } catch (err) {
         toast(err.message, true);
@@ -7445,7 +7834,7 @@
       async function saveYear(patch) {
         try {
           await api("POST", "/school/years/" + encodeURIComponent(year.id), patch);
-          toast("Enregistré.");
+          toast(L("Enregistré.", "Saved.", "Opgeslagen."));
         } catch (err) {
           toast(err.message, true);
         }
@@ -7463,7 +7852,7 @@
             patch[input.getAttribute("data-field")] = input.value;
             try {
               await api("POST", "/school/groups/" + encodeURIComponent(id), patch);
-              toast("Enregistré.");
+              toast(L("Enregistré.", "Saved.", "Opgeslagen."));
             } catch (err) {
               toast(err.message, true);
             }
@@ -7489,7 +7878,9 @@
         if (!names.length) return;
         try {
           await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/groups", { names: names });
-          toast(names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() + " ajoutées" : kind.group.toLowerCase() + " ajoutée") + ".");
+          toast(L(names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() + " ajoutées" : kind.group.toLowerCase() + " ajoutée") + ".",
+            names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() : kind.group.toLowerCase()) + " added.",
+            names.length + " " + (names.length > 1 ? kind.groups.toLowerCase() : kind.group.toLowerCase()) + " toegevoegd."));
           reload(year.id);
         } catch (err) {
           toast(err.message, true);
@@ -7508,7 +7899,7 @@
     document.getElementById("ad-sc-delete-yes").addEventListener("click", async function () {
       try {
         await api("DELETE", "/school/schools/" + encodeURIComponent(school.id));
-        toast("Établissement supprimé.");
+        toast(L("Établissement supprimé.", "Deleted.", "Verwijderd."));
         history.pushState(null, "", "#/scolaire");
         renderSchool(true);
       } catch (err) {
@@ -7519,7 +7910,29 @@
 
   /* ---------- Boutique d'une année : gamme, prix, commandes ---------- */
 
-  var SCHOOL_SCOPES = { portrait: "Portrait de l'enfant", group: "Photo de groupe", all: "Toutes les photos de l'enfant (pack)" };
+  function SCHOOL_SCOPES() {
+    return {
+      portrait: L("Portrait de l'enfant", "Portrait of the child", "Portret van het kind"),
+      group: L("Photo de groupe", "Group photo", "Groepsfoto"),
+      all: L("Toutes les photos de l'enfant (pack)", "All the child's photos (pack)", "Alle foto's van het kind (pakket)"),
+    };
+  }
+
+  // Types de produits envoyés par le serveur en français (PRODUCT_KINDS de
+  // schoolshop.js).
+  function schoolProductKindText(key, fr) {
+    var t = {
+      pochette: L("Pochette", "Print folder", "Fotomapje"),
+      tirage: L("Tirage", "Print", "Afdruk"),
+      numerique: L("Fichier numérique", "Digital file", "Digitaal bestand"),
+    }[key];
+    return LANG === "fr" || !t ? fr || key : t;
+  }
+
+  // Prix saisi : virgule décimale en français et en néerlandais.
+  function schoolPriceInput(cents) {
+    return eurosInput(cents).replace(".", LANG === "en" ? "." : ",");
+  }
 
   async function loadSchoolShop(year, kind) {
     var host = document.getElementById("ad-sc-shop");
@@ -7540,25 +7953,28 @@
     return (
       '<li data-product="' + esc(p.id) + '"' + (p.active ? "" : ' class="ad-sc-off"') + ">" +
       '<div class="ad-sc-prod-main">' +
-      '<input type="text" class="ad-sc-in" data-pfield="name" maxlength="80" value="' + esc(p.name) + '" aria-label="Nom du produit" />' +
-      '<input type="text" class="ad-sc-in ad-sc-in-muted" data-pfield="description" maxlength="240" value="' + esc(p.description) + '" placeholder="Contenu, format…" aria-label="Description" />' +
+      '<input type="text" class="ad-sc-in" data-pfield="name" maxlength="80" value="' + esc(p.name) + '" aria-label="' + L("Nom du produit", "Product name", "Productnaam") + '" />' +
+      '<input type="text" class="ad-sc-in ad-sc-in-muted" data-pfield="description" maxlength="240" value="' + esc(p.description) + '" placeholder="' + L("Contenu, format…", "Contents, size…", "Inhoud, formaat…") + '" aria-label="' + L("Description", "Description", "Beschrijving") + '" />' +
       "</div>" +
-      '<span class="ad-sc-tag">' + esc(shop.kinds[p.kind] || p.kind) + " · " + esc(p.scope === "group" ? "groupe" : p.scope === "all" ? "pack toutes les photos" : "portrait") + "</span>" +
-      '<label class="ad-sc-price"><input type="text" inputmode="decimal" class="ad-sc-in" data-pfield="price" value="' + eurosInput(p.priceCents).replace(".", ",") + '" aria-label="Prix en euros" /> €</label>' +
-      '<label class="ad-sc-toggle"><input type="checkbox" data-pfield="active"' + (p.active ? " checked" : "") + " /> En vente</label>" +
-      '<span class="ad-sc-move" role="group" aria-label="Ordre d\'affichage"><button type="button" class="ad-link-btn" data-move="-1" aria-label="Monter ' + esc(p.name) + '">↑</button>' +
-      '<button type="button" class="ad-link-btn" data-move="1" aria-label="Descendre ' + esc(p.name) + '">↓</button></span>' +
-      '<button type="button" class="ad-link-btn ad-sc-del" data-del-product aria-label="Supprimer ' + esc(p.name) + '">Supprimer</button>' +
-      '<div class="ad-sc-prod-lab">' + (p.preview ? '<img class="ad-sc-prod-thumb" src="' + esc(labPreviewUrl(p.preview)) + '" alt="Visuel de la planche" loading="lazy" />' : "") + (p.kind === "numerique"
-        ? '<span class="ad-hint">Labo : rien à imprimer (téléchargé par la famille)</span>'
-        : '<span class="' + (p.labItems.length ? "ad-hint" : "ad-hint ad-acc-warn") + '">Labo : ' + esc(labItemsSummary(p.labItems)) + "</span> " +
-          '<button type="button" class="ad-link-btn" data-lab-product>' + (p.labItems.length ? "Modifier" : "Indiquer") + "</button>") +
+      '<span class="ad-sc-tag">' + esc(schoolProductKindText(p.kind, shop.kinds[p.kind])) + " · " +
+      esc(p.scope === "group" ? L("groupe", "group", "groep") : p.scope === "all" ? L("pack toutes les photos", "all-photos pack", "pakket alle foto's") : L("portrait", "portrait", "portret")) + "</span>" +
+      '<label class="ad-sc-price"><input type="text" inputmode="decimal" class="ad-sc-in" data-pfield="price" value="' + schoolPriceInput(p.priceCents) + '" aria-label="' + L("Prix en euros", "Price in euros", "Prijs in euro") + '" /> €</label>' +
+      '<label class="ad-sc-toggle"><input type="checkbox" data-pfield="active"' + (p.active ? " checked" : "") + " /> " + L("En vente", "On sale", "Te koop") + "</label>" +
+      '<span class="ad-sc-move" role="group" aria-label="' + esc(L("Ordre d'affichage", "Display order", "Volgorde")) + '"><button type="button" class="ad-link-btn" data-move="-1" aria-label="' + L("Monter ", "Move up ", "Omhoog: ") + esc(p.name) + '">↑</button>' +
+      '<button type="button" class="ad-link-btn" data-move="1" aria-label="' + L("Descendre ", "Move down ", "Omlaag: ") + esc(p.name) + '">↓</button></span>' +
+      '<button type="button" class="ad-link-btn ad-sc-del" data-del-product aria-label="' + L("Supprimer ", "Delete ", "Verwijder ") + esc(p.name) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
+      '<div class="ad-sc-prod-lab">' + (p.preview ? '<img class="ad-sc-prod-thumb" src="' + esc(labPreviewUrl(p.preview)) + '" alt="' + L("Visuel de la planche", "Photo sheet preview", "Voorbeeld van het fotovel") + '" loading="lazy" />' : "") + (p.kind === "numerique"
+        ? '<span class="ad-hint">' + L("Labo : rien à imprimer (téléchargé par la famille)", "Lab: nothing to print (downloaded by the family)", "Labo: niets af te drukken (het gezin downloadt het)") + "</span>"
+        : '<span class="' + (p.labItems.length ? "ad-hint" : "ad-hint ad-acc-warn") + '">' + L("Labo : ", "Lab: ", "Labo: ") + esc(labItemsSummary(p.labItems)) + "</span> " +
+          '<button type="button" class="ad-link-btn" data-lab-product>' + (p.labItems.length ? L("Modifier", "Edit", "Bewerken") : L("Indiquer", "Set", "Instellen")) + "</button>") +
       '<div class="ad-sc-lab-editor" hidden></div></div>' +
       "</li>"
     );
   }
 
-  var PAPER_NAMES = { 1: "brillant", 2: "lustré" };
+  function PAPER_NAMES() {
+    return { 1: L("brillant", "glossy", "glanzend"), 2: L("lustré", "lustre", "zijdeglans") };
+  }
   var schoolLabCatalogue = null;
 
   function labPreviewUrl(path) {
@@ -7566,10 +7982,35 @@
   }
 
   function labItemsSummary(items) {
-    if (!items || !items.length) return "à indiquer (ce que BePhoto imprime pour un exemplaire)";
+    if (!items || !items.length) return L("à indiquer (ce que BePhoto imprime pour un exemplaire)", "to be set (what BePhoto prints for one copy)", "nog in te stellen (wat BePhoto afdrukt voor één exemplaar)");
     return items.map(function (i) {
-      return i.quantity + "× " + (i.label || "produit " + i.idproduct) + " " + (PAPER_NAMES[i.idpaper] || "");
+      return i.quantity + "× " + (i.label ? labItemText(i.label) : L("produit ", "product ", "product ") + i.idproduct) + " " + (PAPER_NAMES()[i.idpaper] || "");
     }).join(" + ");
+  }
+
+  // Nom enregistré d'un élément (« Planche 13×18 n°1033 ») dans la langue
+  // en cours ; le nom d'un produit BePhoto reste tel quel.
+  function labItemText(label) {
+    var m = /^Planche (\S+) n°(\d+)$/.exec(label || "");
+    if (!m || LANG === "fr") return label;
+    return L("", "Photo sheet " + m[1] + " no. " + m[2], "Fotovel " + m[1] + " nr. " + m[2]);
+  }
+
+  // Description d'une planche de la grille BePhoto (bephoto.js, en
+  // français) : « 4 photos 5×7 (dont 1 noir et blanc) + 6 photos d'identité ».
+  function plancheText(label) {
+    if (LANG === "fr" || !label) return label;
+    var en = LANG === "en";
+    return label
+      .replace(/^Planche (\S+) à l'italienne/, en ? "Landscape photo sheet $1" : "Liggend fotovel $1")
+      .replace(/photos d'identité/g, en ? "passport photos" : "pasfoto's")
+      .replace(/\bphotos\b/g, en ? "photos" : "foto's")
+      .replace(/\bphoto\b/g, en ? "photo" : "foto")
+      .replace(/\(dont /g, en ? "(incl. " : "(waarvan ")
+      .replace(/noir et blanc/g, en ? "black and white" : "zwart-wit")
+      .replace(/sépia/g, en ? "sepia" : "sepia")
+      .replace(/\(sans visuel\)/g, en ? "(no preview)" : "(zonder afbeelding)")
+      .replace(/(\d),(\d)/g, en ? "$1.$2" : "$1,$2");
   }
 
   // Nom court d'un élément de composition (résumé, nom de fichier au labo).
@@ -7603,7 +8044,7 @@
   }
 
   function eurosRange(r) {
-    return r.min === r.max ? formatEuros(r.min) : formatEuros(r.min) + " à " + formatEuros(r.max);
+    return r.min === r.max ? formatEuros(r.min) : formatEuros(r.min) + L(" à ", " to ", " tot ") + formatEuros(r.max);
   }
 
   // Menu déroulant illustré : un bouton qui montre le choix (vignette, nom,
@@ -7681,7 +8122,7 @@
     var box = li.querySelector(".ad-sc-lab-editor");
     if (!box.hidden) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = '<p class="ad-loading">Catalogue BePhoto…</p>';
+    box.innerHTML = '<p class="ad-loading">' + L("Catalogue BePhoto…", "BePhoto catalogue…", "BePhoto-catalogus…") + "</p>";
     if (!schoolLabCatalogue) {
       try {
         schoolLabCatalogue = await api("GET", "/school/lab/catalogue");
@@ -7692,41 +8133,47 @@
     }
     var cat = schoolLabCatalogue;
     var options = cat.planches.map(function (c) {
-      return { value: c.idproduct, label: c.name, sub: "Sur " + c.sheet + " · n° " + c.idproduct + " · " + eurosRange({ min: c.minCents, max: c.maxCents }), img: labPreviewUrl(c.preview), group: "Planches composées par le labo" };
+      return { value: c.idproduct, label: plancheText(c.name), sub: L("Sur ", "On ", "Op ") + c.sheet + L(" · n° ", " · no. ", " · nr. ") + c.idproduct + " · " + eurosRange({ min: c.minCents, max: c.maxCents }), img: labPreviewUrl(c.preview),
+        group: L("Planches composées par le labo", "Photo sheets laid out by the lab", "Fotovellen opgemaakt door het labo") };
     }).concat(cat.others.map(function (c) {
       var prices = c.prices.map(function (pr) { return pr.cents; });
-      return { value: c.idproduct, label: c.name, sub: "n° " + c.idproduct + (c.dimensions ? " · " + c.dimensions + " mm" : "") + (prices.length ? " · " + eurosRange({ min: Math.min.apply(null, prices), max: Math.max.apply(null, prices) }) : ""), img: "", group: c.montage ? "Montages de votre compte BePhoto" : "Tirages et autres produits BePhoto", montage: Boolean(c.montage) };
+      return { value: c.idproduct, label: c.name, sub: L("n° ", "no. ", "nr. ") + c.idproduct + (c.dimensions ? " · " + c.dimensions + " mm" : "") + (prices.length ? " · " + eurosRange({ min: Math.min.apply(null, prices), max: Math.max.apply(null, prices) }) : ""), img: "",
+        group: c.montage ? L("Montages de votre compte BePhoto", "Layouts from your BePhoto account", "Opmaken uit je BePhoto-account") : L("Tirages et autres produits BePhoto", "Prints and other BePhoto products", "Afdrukken en andere BePhoto-producten"), montage: Boolean(c.montage) };
     }).sort(function (x, y) { return (y.montage ? 1 : 0) - (x.montage ? 1 : 0); }));
     var rows = product.labItems.length ? product.labItems.map(function (i) { return Object.assign({}, i); }) : [{ idproduct: 0, idpaper: 1, quantity: 1 }];
     function draw() {
       var filled = rows.filter(function (r) { return r.idproduct; });
       var cost = filled.length ? labCostRange(filled) : null;
       box.innerHTML =
-        '<p class="ad-hint">Pour <strong>un</strong> exemplaire de « ' + esc(product.name) + " », BePhoto imprime :</p>" +
-        (cat.warning ? '<p class="ad-hint ad-acc-warn">' + esc(cat.warning) + "</p>" : "") +
+        '<p class="ad-hint">' + L("Pour <strong>un</strong> exemplaire de « " + esc(product.name) + " », BePhoto imprime :",
+          "For <strong>one</strong> copy of “" + esc(product.name) + "”, BePhoto prints:",
+          "Voor <strong>één</strong> exemplaar van ‘" + esc(product.name) + "’ drukt BePhoto af:") + "</p>" +
+        (cat.warning ? '<p class="ad-hint ad-acc-warn">' + esc(serverText(cat.warning)) + "</p>" : "") +
         rows.map(function (r, i) {
           var entry = labEntry(r.idproduct);
           var papers = entry && !entry.planche && entry.prices.length ? entry.prices : [{ idpaper: 1 }, { idpaper: 2 }];
           return '<div class="ad-sc-lab-row" data-row="' + i + '">' +
-            '<input type="number" min="1" max="50" value="' + r.quantity + '" data-f="quantity" aria-label="Quantité" />' +
+            '<input type="number" min="1" max="50" value="' + r.quantity + '" data-f="quantity" aria-label="' + L("Quantité", "Quantity", "Aantal") + '" />' +
             '<span aria-hidden="true">×</span>' +
             '<div data-vsel></div>' +
-            '<select data-f="idpaper" aria-label="Papier">' + papers.map(function (pp) {
-              return '<option value="' + pp.idpaper + '"' + (pp.idpaper === r.idpaper ? " selected" : "") + ">" + esc((PAPER_NAMES[pp.idpaper] || "papier " + pp.idpaper) + (pp.cents !== undefined ? " · " + formatEuros(pp.cents) : "")) + "</option>";
+            '<select data-f="idpaper" aria-label="' + L("Papier", "Paper", "Papier") + '">' + papers.map(function (pp) {
+              return '<option value="' + pp.idpaper + '"' + (pp.idpaper === r.idpaper ? " selected" : "") + ">" + esc((PAPER_NAMES()[pp.idpaper] || L("papier ", "paper ", "papier ") + pp.idpaper) + (pp.cents !== undefined ? " · " + formatEuros(pp.cents) : "")) + "</option>";
             }).join("") + "</select>" +
-            '<button type="button" class="ad-link-btn ad-sc-del" data-remove-row aria-label="Retirer">Retirer</button></div>';
+            '<button type="button" class="ad-link-btn ad-sc-del" data-remove-row aria-label="' + L("Retirer", "Remove", "Verwijderen") + '">' + L("Retirer", "Remove", "Verwijderen") + "</button></div>";
         }).join("") +
-        '<div class="ad-sc-actions"><button type="button" class="ad-link-btn" data-add-row>+ Ajouter une planche ou un tirage</button>' +
-        (cost ? '<span class="ad-hint" data-lab-cost>Coût labo ≈ ' + eurosRange(cost) + " · marge ≈ " + eurosRange({ min: product.priceCents - cost.max, max: product.priceCents - cost.min }) +
-          " (selon la taille du lot, avant pochette et livraison)</span>" : "") +
+        '<div class="ad-sc-actions"><button type="button" class="ad-link-btn" data-add-row>' + L("+ Ajouter une planche ou un tirage", "+ Add a photo sheet or a print", "+ Fotovel of afdruk toevoegen") + "</button>" +
+        (cost ? '<span class="ad-hint" data-lab-cost>' + L("Coût labo ≈ ", "Lab cost ≈ ", "Labokosten ≈ ") + eurosRange(cost) + L(" · marge ≈ ", " · margin ≈ ", " · marge ≈ ") + eurosRange({ min: product.priceCents - cost.max, max: product.priceCents - cost.min }) +
+          L(" (selon la taille du lot, avant pochette et livraison)", " (depending on batch size, before folder and delivery)", " (afhankelijk van de grootte van de zending, zonder mapje en levering)") + "</span>" : "") +
         "</div>" +
-        (cat.connected ? "" : '<p class="ad-hint">Sans compte BePhoto connecté, seules les planches de la grille publique sont proposées.</p>') +
-        '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-primary" data-save-lab>Enregistrer</button>' +
-        '<button type="button" class="ad-btn" data-cancel-lab>Annuler</button></div>';
+        (cat.connected ? "" : '<p class="ad-hint">' + L("Sans compte BePhoto connecté, seules les planches de la grille publique sont proposées.",
+          "Without a connected BePhoto account, only the photo sheets from the public price list are offered.",
+          "Zonder gekoppeld BePhoto-account worden alleen de fotovellen uit de openbare prijslijst voorgesteld.") + "</p>") +
+        '<div class="ad-sc-actions"><button type="button" class="ad-btn ad-btn-primary" data-save-lab>' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+        '<button type="button" class="ad-btn" data-cancel-lab>' + L("Annuler", "Cancel", "Annuleren") + "</button></div>";
       box.querySelectorAll(".ad-sc-lab-row").forEach(function (rowEl) {
         var i = Number(rowEl.getAttribute("data-row"));
         visualSelect(rowEl.querySelector("[data-vsel]"), {
-          options: options, value: rows[i].idproduct || null, placeholder: "Choisir une planche ou un tirage…", ariaLabel: "Produit BePhoto",
+          options: options, value: rows[i].idproduct || null, placeholder: L("Choisir une planche ou un tirage…", "Choose a photo sheet or a print…", "Kies een fotovel of afdruk…"), ariaLabel: L("Produit BePhoto", "BePhoto product", "BePhoto-product"),
           onChange: function (value) {
             rows[i].idproduct = value;
             var entry = labEntry(value);
@@ -7752,7 +8199,7 @@
         });
         try {
           await api("POST", "/school/products/" + encodeURIComponent(product.id) + "/lab", { items: items });
-          toast("Composition labo enregistrée.");
+          toast(L("Composition labo enregistrée.", "Lab composition saved.", "Samenstelling voor het labo opgeslagen."));
           onSaved();
         } catch (err) {
           toast(err.message, true);
@@ -7762,35 +8209,144 @@
     draw();
   }
 
+  /* ---------- Part de l'établissement ---------- */
+
+  // Réglage (pourcentage des ventes ou montant par article), calcul sur les
+  // commandes payées hors frais de port, relevé PDF et suivi du versement.
+  async function loadSchoolShare(year, kind) {
+    var host = document.getElementById("ad-sc-share");
+    if (!host) return;
+    var share;
+    try {
+      share = await api("GET", "/school/years/" + encodeURIComponent(year.id) + "/share");
+    } catch (err) {
+      host.innerHTML = '<p class="ad-hint ad-acc-warn">' + esc(err.message) + "</p>";
+      return;
+    }
+    if (!host.isConnected) return;
+    renderSchoolShare(host, year, kind, share);
+  }
+
+  function renderSchoolShare(host, year, kind, share) {
+    var place = L("l'établissement", "the " + kind.label.toLowerCase(), "de " + kind.label.toLowerCase());
+    var valueText = share.mode === "percent"
+      ? String(share.value / 100).replace(".", LANG === "en" ? "." : ",")
+      : share.mode === "per_item" ? (share.value / 100).toFixed(2).replace(".", LANG === "en" ? "." : ",") : "";
+    var ruleText = share.mode === "percent"
+      ? L(valueText + " % des ventes", valueText + "% of sales", valueText + "% van de verkoop")
+      : share.mode === "per_item" ? L(formatEuros(share.value) + " par article vendu", formatEuros(share.value) + " per item sold", formatEuros(share.value) + " per verkocht artikel") : "";
+    var statement = "/local/school/years/" + encodeURIComponent(year.id) + "/share/statement?lang=";
+    var paidLine = !share.mode ? "" : share.paidAt
+      ? '<p class="ad-sc-share-status"><span class="ad-acc-status ad-acc-status-ok">' + esc(L("Versée", "Paid", "Betaald")) + "</span> " +
+        esc(L("le ", "on ", "op ")) + new Date(share.paidAt * 1000).toLocaleDateString(locale()) + " · " + formatEuros(share.paidCents) +
+        (share.paidCents !== share.shareCents ? ' <span class="ad-hint ad-acc-warn">' + esc(L("La part a changé depuis : ", "The share has changed since: ", "Het aandeel is sindsdien gewijzigd: ")) + formatEuros(share.shareCents) + "</span>" : "") +
+        ' <button type="button" class="ad-link-btn" data-share-paid="0">' + esc(L("Retirer la mention", "Undo", "Ongedaan maken")) + "</button></p>"
+      : '<p class="ad-sc-share-status"><span class="ad-acc-status ad-acc-status-trial">' + esc(L("À verser", "To be paid", "Te betalen")) + "</span> " +
+        '<button type="button" class="ad-btn ad-btn-small" data-share-paid="1"' + (share.shareCents ? "" : " disabled") + ">" + esc(L("Marquer comme versée", "Mark as paid", "Markeren als betaald")) + "</button></p>";
+
+    host.innerHTML =
+      '<section class="ad-sc-shop" id="ad-sc-share-sec"><div class="ad-section-header"><h3>' + esc(L("Part de l'établissement", "School share", "Aandeel van de school")) + " · " + esc(year.label) + "</h3></div>" +
+      '<p class="ad-hint">' + esc(L(
+        "Si l'établissement reçoit une part des ventes photo, réglez-la ici. Holypixx la calcule sur les commandes payées, hors frais de port, et prépare le relevé à lui remettre.",
+        "If the school receives a share of photo sales, set it here. Holypixx works it out on paid orders, excluding shipping, and prepares the statement to hand over.",
+        "Krijgt de school een deel van de fotoverkoop? Stel het hier in. Holypixx berekent het op de betaalde bestellingen, zonder verzendkosten, en maakt het overzicht dat je aan de school geeft.")) + "</p>" +
+      '<form class="ad-sc-share-form" id="ad-sc-share-form">' +
+      '<label class="ad-field"><span>' + esc(L("Calcul", "Calculation", "Berekening")) + '</span><select name="mode">' +
+      '<option value=""' + (share.mode ? "" : " selected") + ">" + esc(L("Aucune part", "No share", "Geen aandeel")) + "</option>" +
+      '<option value="percent"' + (share.mode === "percent" ? " selected" : "") + ">" + esc(L("Pourcentage des ventes", "Percentage of sales", "Percentage van de verkoop")) + "</option>" +
+      '<option value="per_item"' + (share.mode === "per_item" ? " selected" : "") + ">" + esc(L("Montant par article vendu", "Amount per item sold", "Bedrag per verkocht artikel")) + "</option>" +
+      "</select></label>" +
+      '<label class="ad-field" data-share-value' + (share.mode ? "" : " hidden") + "><span>" + esc(L("Valeur", "Value", "Waarde")) + '</span><span class="ad-sc-price"><input type="text" inputmode="decimal" name="value" value="' + esc(valueText) + '" /> <em data-share-unit>' + (share.mode === "per_item" ? "€" : "%") + "</em></span></label>" +
+      '<button type="submit" class="ad-btn">' + esc(L("Enregistrer", "Save", "Opslaan")) + "</button></form>" +
+      '<div class="ad-sc-kpis">' +
+      "<div><strong>" + formatEuros(share.salesCents) + "</strong><span>" + esc(L("ventes, hors port", "sales, excl. shipping", "verkoop, zonder verzending")) + "</span></div>" +
+      "<div><strong>" + share.articles + "</strong><span>" + esc(L("articles vendus", share.articles === 1 ? "item sold" : "items sold", share.articles === 1 ? "verkocht artikel" : "verkochte artikelen")) + "</span></div>" +
+      "<div><strong>" + share.families + "</strong><span>" + esc(L("familles", share.families === 1 ? "family" : "families", share.families === 1 ? "gezin" : "gezinnen")) + "</span></div>" +
+      '<div class="ad-sc-share-kpi"><strong>' + (share.mode ? formatEuros(share.shareCents) : "—") + "</strong><span>" + esc(share.mode ? ruleText : L("aucune part prévue", "no share set", "geen aandeel ingesteld")) + "</span></div>" +
+      "</div>" +
+      paidLine +
+      '<p class="ad-sc-share-docs"><span>' + esc(L("Relevé pour ", "Statement for ", "Overzicht voor ")) + esc(place) + L(" (PDF) :", " (PDF):", " (pdf):") + "</span> " +
+      '<a class="ad-link-btn" href="' + statement + 'fr" download>Français</a> · ' +
+      '<a class="ad-link-btn" href="' + statement + 'en" download>English</a> · ' +
+      '<a class="ad-link-btn" href="' + statement + 'nl" download>Nederlands</a></p>' +
+      "</section>";
+
+    var form = document.getElementById("ad-sc-share-form");
+    form.mode.addEventListener("change", function () {
+      host.querySelector("[data-share-value]").hidden = !form.mode.value;
+      host.querySelector("[data-share-unit]").textContent = form.mode.value === "per_item" ? "€" : "%";
+      if (form.mode.value) form.value.focus();
+    });
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        var updated = await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/share", { mode: form.mode.value, value: form.value.value });
+        toast(L("Part de l'établissement enregistrée.", "School share saved.", "Aandeel van de school opgeslagen."));
+        renderSchoolShare(host, year, kind, updated);
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    });
+    host.querySelectorAll("[data-share-paid]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        try {
+          var updated = await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/share/paid", { paid: btn.getAttribute("data-share-paid") === "1" });
+          renderSchoolShare(host, year, kind, updated);
+        } catch (err) {
+          toast(err.message, true);
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
   /* ---------- Envois au labo : lots, compte BePhoto ---------- */
 
-  var BATCH_STATUS = {
-    ready: { text: "Prêt", cls: "ad-acc-status-trial" },
-    sending: { text: "Envoi en cours", cls: "ad-acc-status-warn" },
-    priced: { text: "Prix à confirmer", cls: "ad-acc-status-warn" },
-    sent: { text: "Parti", cls: "ad-acc-status-ok" },
-  };
-  var LAB_SHIPPING = {
-    school: "Livrer à l'établissement",
-    account: "Livrer à l'adresse de mon compte BePhoto",
-    pickup: "Enlèvement chez BePhoto",
-    home: "Une commande par famille, livrée chez elle",
-  };
+  function BATCH_STATUS() {
+    return {
+      ready: { text: L("Prêt", "Ready", "Klaar"), cls: "ad-acc-status-trial" },
+      sending: { text: L("Envoi en cours", "Sending", "Wordt verstuurd"), cls: "ad-acc-status-warn" },
+      priced: { text: L("Prix à confirmer", "Price to confirm", "Prijs te bevestigen"), cls: "ad-acc-status-warn" },
+      sent: { text: L("Parti", "Sent", "Vertrokken"), cls: "ad-acc-status-ok" },
+    };
+  }
+  function LAB_SHIPPING(kind) {
+    var place = kind ? kind.label.toLowerCase() : L("établissement", "school", "school");
+    return {
+      school: L("Livrer à l'établissement", "Deliver to the " + place, "Leveren aan de " + place),
+      account: L("Livrer à l'adresse de mon compte BePhoto", "Deliver to my BePhoto account address", "Leveren op het adres van mijn BePhoto-account"),
+      pickup: L("Enlèvement chez BePhoto", "Collect from BePhoto", "Afhalen bij BePhoto"),
+      home: L("Une commande par famille, livrée chez elle", "One order per family, delivered to their home", "Eén bestelling per gezin, thuis geleverd"),
+    };
+  }
 
   // Montant insécable (le symbole ne passe pas seul à la ligne).
   function labEuros(cents) { return formatEuros(cents).replace(/ /g, "\u00a0"); }
 
+  // « 3 enveloppes », « 1 commande » dans la langue en cours.
+  function labCount(n, word) {
+    var words = {
+      enveloppe: L(["enveloppe", "enveloppes"], ["envelope", "envelopes"], ["envelop", "enveloppen"]),
+      commande: L(["commande", "commandes"], ["order", "orders"], ["bestelling", "bestellingen"]),
+    }[word];
+    return n + " " + (LANG === "fr" ? (n > 1 ? words[1] : words[0]) : (n === 1 ? words[0] : words[1]));
+  }
+
   // Prix annoncé par BePhoto (avant confirmation, puis total facturé).
   function labTotalText(t) {
     if (!t) return "";
-    var plural = function (n, word) { return n + " " + word + (n > 1 ? "s" : ""); };
-    var what = t.envelopes ? plural(t.envelopes, "enveloppe") : t.orders > 1 ? plural(t.orders, "commande") : "";
+    var what = t.envelopes ? labCount(t.envelopes, "enveloppe") : t.orders > 1 ? labCount(t.orders, "commande") : "";
     if (t.totalCents !== null && t.totalCents !== undefined) {
-      return "Total BePhoto : " + labEuros(t.totalCents) + (t.envelopes ? " · " + plural(t.envelopes, "enveloppe") : "");
+      return L("Total BePhoto : ", "BePhoto total: ", "Totaal BePhoto: ") + labEuros(t.totalCents) + (t.envelopes ? " · " + labCount(t.envelopes, "enveloppe") : "");
     }
-    return "Prix BePhoto : tirages " + labEuros(t.productsCents) +
-      (t.feesCents ? " + frais d'enveloppes " + labEuros(t.feesCents) + " (" + plural(t.feeEnvelopeCount, "enveloppe") + " sous le minimum du compte)" : "") +
-      ", hors livraison" + (what ? " · " + what : "");
+    return L("Prix BePhoto : tirages ", "BePhoto price: prints ", "Prijs BePhoto: afdrukken ") + labEuros(t.productsCents) +
+      (t.feesCents ? L(" + frais d'enveloppes ", " + envelope fees ", " + envelopkosten ") + labEuros(t.feesCents) + " (" + labCount(t.feeEnvelopeCount, "enveloppe") +
+        L(" sous le minimum du compte)", " below the account minimum)", " onder het minimum van het account)") : "") +
+      L(", hors livraison", ", excluding delivery", ", zonder levering") + (what ? " · " + what : "");
   }
 
   async function loadSchoolLab(year, kind) {
@@ -7810,81 +8366,102 @@
   function renderSchoolLab(host, year, kind, data) {
     var base = "/local/school/years/" + encodeURIComponent(year.id) + "/production?batch=";
     var connected = data.lab.connected;
+    var shipping = LAB_SHIPPING(kind);
+    var statuses = BATCH_STATUS();
+    var groupWord = esc(kind.group.toLowerCase());
+    var place = esc(kind.label.toLowerCase());
     var pendingCard = function (delivery, title, hint) {
       var p = data.pending[delivery];
       return '<div class="ad-sc-pending">' +
         "<div><strong>" + esc(title) + "</strong><span>" + (p.lines
-          ? p.quantity + " article" + (p.quantity > 1 ? "s" : "") + " · " + p.children + " enfant" + (p.children > 1 ? "s" : "") + " · " + p.orders + " commande" + (p.orders > 1 ? "s" : "")
-          : "Rien en attente") + "</span>" + (hint ? '<span class="ad-hint">' + esc(hint) + "</span>" : "") + "</div>" +
-        '<button type="button" class="ad-btn' + (p.lines ? " ad-btn-primary" : "") + '" data-new-batch="' + delivery + '"' + (p.lines ? "" : " disabled") + ">Préparer un lot</button></div>";
+          ? L(p.quantity + " article" + (p.quantity > 1 ? "s" : "") + " · " + p.children + " enfant" + (p.children > 1 ? "s" : "") + " · " + p.orders + " commande" + (p.orders > 1 ? "s" : ""),
+              p.quantity + (p.quantity === 1 ? " item" : " items") + " · " + p.children + (p.children === 1 ? " child" : " children") + " · " + labCount(p.orders, "commande"),
+              p.quantity + (p.quantity === 1 ? " artikel" : " artikelen") + " · " + p.children + (p.children === 1 ? " kind" : " kinderen") + " · " + labCount(p.orders, "commande"))
+          : L("Rien en attente", "Nothing waiting", "Niets in afwachting")) + "</span>" + (hint ? '<span class="ad-hint">' + esc(hint) + "</span>" : "") + "</div>" +
+        '<button type="button" class="ad-btn' + (p.lines ? " ad-btn-primary" : "") + '" data-new-batch="' + delivery + '"' + (p.lines ? "" : " disabled") + ">" + L("Préparer un lot", "Prepare a batch", "Zending klaarmaken") + "</button></div>";
     };
     var shipSelect = function (b) {
       var choices = (data.schoolAddress ? ["school"] : []).concat(["account", "pickup"]);
-      return '<label class="ad-sc-ship"><span class="ad-visually-hidden">Livraison du lot ' + b.number + '</span><select data-ship="' + esc(b.id) + '">' +
-        choices.map(function (c) { return '<option value="' + c + '">' + esc(LAB_SHIPPING[c]) + "</option>"; }).join("") + "</select></label>";
+      return '<label class="ad-sc-ship"><span class="ad-visually-hidden">' + L("Livraison du lot ", "Delivery of batch ", "Levering van zending ") + b.number + '</span><select data-ship="' + esc(b.id) + '">' +
+        choices.map(function (c) { return '<option value="' + c + '">' + esc(shipping[c]) + "</option>"; }).join("") + "</select></label>";
     };
     var rows = data.batches.map(function (b) {
-      var st = BATCH_STATUS[b.status] || BATCH_STATUS.ready;
-      var labRef = b.labOrders.length > 1 ? b.labOrders.length + " commandes BePhoto" : "BePhoto n° " + esc(b.labOrderId);
+      var st = statuses[b.status] || statuses.ready;
+      var labRef = b.labOrders.length > 1 ? b.labOrders.length + L(" commandes BePhoto", " BePhoto orders", " BePhoto-bestellingen") : L("BePhoto n° ", "BePhoto no. ", "BePhoto nr. ") + esc(b.labOrderId);
       var statusText = b.status === "sent"
-        ? "Parti le " + new Date(b.sentAt * 1000).toLocaleDateString("fr-BE") + (b.lab === "bephoto" ? " · " + labRef : " · à la main") +
+        ? L("Parti le ", "Sent on ", "Vertrokken op ") + new Date(b.sentAt * 1000).toLocaleDateString(locale()) + (b.lab === "bephoto" ? " · " + labRef : L(" · à la main", " · by hand", " · handmatig")) +
           (b.labTotal ? "<br />" + esc(labTotalText(b.labTotal)) : "")
-        : b.status === "sending" ? "Transmission : " + b.progress.sent + " / " + b.progress.total + " étapes"
-        : b.status === "priced" ? esc(labTotalText(b.labTotal)) + (b.shipping && LAB_SHIPPING[b.shipping] ? "<br />" + esc(LAB_SHIPPING[b.shipping]) : "") +
+        : b.status === "sending" ? L("Transmission : ", "Sending: ", "Versturen: ") + b.progress.sent + " / " + b.progress.total + L(" étapes", " steps", " stappen")
+        : b.status === "priced" ? esc(labTotalText(b.labTotal)) + (b.shipping && shipping[b.shipping] ? "<br />" + esc(shipping[b.shipping]) : "") +
           (b.labTotal && b.labTotal.feeEnvelopes && b.labTotal.feeEnvelopes.length
-            ? '<details class="ad-sc-fees"><summary>Enveloppes sous le minimum</summary><ul>' + b.labTotal.feeEnvelopes.map(function (f) {
-                return "<li>" + esc(f.label) + " · " + f.prints + " tirage" + (f.prints > 1 ? "s" : "") + " · " + labEuros(f.feeCents) + "</li>";
+            ? '<details class="ad-sc-fees"><summary>' + L("Enveloppes sous le minimum", "Envelopes below the minimum", "Enveloppen onder het minimum") + "</summary><ul>" + b.labTotal.feeEnvelopes.map(function (f) {
+                return "<li>" + esc(f.label) + " · " + f.prints + L(" tirage" + (f.prints > 1 ? "s" : ""), f.prints === 1 ? " print" : " prints", f.prints === 1 ? " afdruk" : " afdrukken") + " · " + labEuros(f.feeCents) + "</li>";
               }).join("") + "</ul></details>"
             : "")
-        : "Prêt à partir";
-      var actions = '<a class="ad-link-btn" href="' + base + encodeURIComponent(b.id) + '" download>Fichier (ZIP)</a>';
+        : L("Prêt à partir", "Ready to go", "Klaar om te vertrekken");
+      var actions = '<a class="ad-link-btn" href="' + base + encodeURIComponent(b.id) + '" download>' + L("Fichier (ZIP)", "File (ZIP)", "Bestand (zip)") + "</a>";
       if (b.status === "ready") {
         if (connected) {
           actions += (b.delivery === "school" ? " " + shipSelect(b) : "") +
-            ' <button type="button" class="ad-link-btn" data-estimate="' + esc(b.id) + '">Estimer le prix</button>' +
-            ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">Envoyer à BePhoto</button>';
+            ' <button type="button" class="ad-link-btn" data-estimate="' + esc(b.id) + '">' + L("Estimer le prix", "Estimate the price", "Prijs schatten") + "</button>" +
+            ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">' + L("Envoyer à BePhoto", "Send to BePhoto", "Naar BePhoto sturen") + "</button>";
         }
-        actions += ' <button type="button" class="ad-link-btn" data-mark-sent="' + esc(b.id) + '">Marquer comme parti</button>' +
-          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">Annuler</button>';
+        actions += ' <button type="button" class="ad-link-btn" data-mark-sent="' + esc(b.id) + '">' + L("Marquer comme parti", "Mark as sent", "Markeren als vertrokken") + "</button>" +
+          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
       } else if (b.status === "sending") {
-        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">Reprendre l\'envoi</button>';
+        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-send-batch="' + esc(b.id) + '" data-number="' + b.number + '">' + L("Reprendre l'envoi", "Resume sending", "Versturen hervatten") + "</button>";
       } else if (b.status === "priced") {
-        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-confirm-batch="' + esc(b.id) + '" data-number="' + b.number + '">Confirmer la commande</button>' +
-          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">Annuler</button>';
+        actions += ' <button type="button" class="ad-btn ad-btn-primary ad-sc-mini" data-confirm-batch="' + esc(b.id) + '" data-number="' + b.number + '">' + L("Confirmer la commande", "Confirm the order", "Bestelling bevestigen") + "</button>" +
+          ' <button type="button" class="ad-link-btn ad-sc-del" data-cancel-batch="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
       }
-      return "<tr><td><strong>Lot " + b.number + "</strong></td>" +
-        "<td>" + (b.delivery === "home" ? "À domicile" : "École") + "</td>" +
+      return "<tr><td><strong>" + L("Lot ", "Batch ", "Zending ") + b.number + "</strong></td>" +
+        "<td>" + (b.delivery === "home" ? L("À domicile", "Home", "Thuis") : L("École", esc(kind.label), esc(kind.label))) + "</td>" +
         '<td class="ad-num">' + b.quantity + "</td>" +
         '<td class="ad-num">' + b.children + "</td>" +
         '<td><span class="ad-acc-status ' + st.cls + '">' + st.text + '</span> <span class="ad-hint" data-batch-status="' + esc(b.id) + '">' + statusText + "</span>" +
-        (b.error ? '<br /><span class="ad-hint ad-acc-warn">' + esc(b.error) + "</span>" : "") + "</td>" +
+        (b.error ? '<br /><span class="ad-hint ad-acc-warn">' + esc(serverText(b.error)) + "</span>" : "") + "</td>" +
         '<td class="ad-sc-batch-actions">' + actions + "</td></tr>";
     }).join("");
 
     host.innerHTML =
-      '<section class="ad-sc-shop"><div class="ad-section-header"><h3>Envois au labo · ' + esc(year.label) + "</h3></div>" +
-      '<p class="ad-hint">Conseil du labo : regroupez les commandes une ou deux fois pendant la vente (toutes les deux semaines, par exemple) plutôt que de les envoyer une à une. Un article ne part qu\'une fois : il entre dans un seul lot.</p>' +
+      '<section class="ad-sc-shop"><div class="ad-section-header"><h3>' + L("Envois au labo · ", "Sending to the lab · ", "Naar het labo · ") + esc(year.label) + "</h3></div>" +
+      '<p class="ad-hint">' + L("Conseil du labo : regroupez les commandes une ou deux fois pendant la vente (toutes les deux semaines, par exemple) plutôt que de les envoyer une à une. Un article ne part qu'une fois : il entre dans un seul lot.",
+        "The lab's advice: group the orders once or twice during the sale (every two weeks, for example) rather than sending them one by one. An item only goes once: it is part of a single batch.",
+        "Tip van het labo: bundel de bestellingen een of twee keer tijdens de verkoop (bijvoorbeeld om de twee weken) in plaats van ze een voor een te versturen. Een artikel vertrekt maar één keer: het zit in één enkele zending.") + "</p>" +
       '<div class="ad-sc-pendings">' +
-      pendingCard("school", "À livrer à l'établissement", connected ? "Une enveloppe par enfant, triée par classe" : "") +
-      pendingCard("home", "À livrer à domicile", connected ? "Une commande BePhoto par famille, livrée chez elle" : "Adresse des familles dans le fichier du lot") +
+      pendingCard("school", L("À livrer à l'établissement", "To deliver to the " + place, "Te leveren aan de " + place),
+        connected ? L("Une enveloppe par enfant, triée par classe", "One envelope per child, sorted by " + groupWord, "Eén envelop per kind, gesorteerd per " + groupWord) : "") +
+      pendingCard("home", L("À livrer à domicile", "To deliver to homes", "Thuis te leveren"),
+        connected ? L("Une commande BePhoto par famille, livrée chez elle", "One BePhoto order per family, delivered to their home", "Eén BePhoto-bestelling per gezin, thuis geleverd")
+          : L("Adresse des familles dans le fichier du lot", "Families' addresses in the batch file", "Adressen van de gezinnen in het bestand van de zending")) +
       "</div>" +
       (data.unmappedProducts.length
-        ? '<p class="ad-hint ad-acc-warn">Pour envoyer à BePhoto, indiquez ce que le labo imprime pour : ' + esc(data.unmappedProducts.join(", ")) + " (Gamme et prix → Labo).</p>"
+        ? '<p class="ad-hint ad-acc-warn">' + L("Pour envoyer à BePhoto, indiquez ce que le labo imprime pour : ", "To send to BePhoto, say what the lab prints for: ", "Om naar BePhoto te sturen, geef aan wat het labo afdrukt voor: ") +
+          esc(data.unmappedProducts.join(", ")) + L(" (Gamme et prix → Labo).", " (Range and prices → Lab).", " (Aanbod en prijzen → Labo).") + "</p>"
         : "") +
       (data.batches.length
-        ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Lot</th><th>Livraison</th><th class="ad-num">Articles</th><th class="ad-num">Enfants</th><th>Statut</th><th><span class="ad-visually-hidden">Actions</span></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
-        : '<p class="ad-hint">Aucun lot pour l\'instant.</p>') +
+        ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>' + L("Lot", "Batch", "Zending") + "</th><th>" + L("Livraison", "Delivery", "Levering") + '</th><th class="ad-num">' + L("Articles", "Items", "Artikelen") +
+          '</th><th class="ad-num">' + L("Enfants", "Children", "Kinderen") + "</th><th>" + L("Statut", "Status", "Status") + '</th><th><span class="ad-visually-hidden">' + L("Actions", "Actions", "Acties") + "</span></th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+        : '<p class="ad-hint">' + L("Aucun lot pour l'instant.", "No batches yet.", "Nog geen zendingen.") + "</p>") +
       '<div class="ad-sc-labacct">' +
       (connected
-        ? "<p><strong>Compte BePhoto connecté</strong> · " + (data.lab.method === "key" ? "par clé d'API" : esc(data.lab.email)) + ' <button type="button" class="ad-link-btn" id="ad-sc-lab-off">Déconnecter</button></p>' +
-          '<p class="ad-hint">Vos lots partent directement chez BePhoto, qui vous facture l\'impression : pour l\'établissement, une enveloppe par enfant, triée par classe, avec son nom sur l\'étiquette ; à domicile, une commande par famille, livrée à son adresse, avec le nom de l\'enfant au dos des photos. BePhoto annonce son prix avant toute impression : rien ne part sans votre confirmation.</p>' +
-          (data.lab.method === "password" ? '<p class="ad-hint">Conseil : demandez une clé d\'API à BePhoto, puis reconnectez-vous avec elle. Holypixx ne gardera plus votre mot de passe.</p>' : "")
-        : '<form id="ad-sc-lab-form" class="ad-sc-lab-form" data-mode="key"><p><strong>Connecter votre compte BePhoto</strong> <span class="ad-hint">(facultatif)</span></p>' +
-          '<p class="ad-hint">Pour envoyer vos lots directement au labo. BePhoto fournit une clé d\'API sur demande, pour votre compte. Elle est chiffrée et ne s\'affiche plus jamais ; c\'est vous que BePhoto facture.</p>' +
-          '<label class="ad-field" data-lab-mode="key"><span>Clé d\'API BePhoto</span><input type="password" name="apiKey" required autocomplete="off" spellcheck="false" /></label>' +
-          '<label class="ad-field" data-lab-mode="password" hidden><span>E-mail du compte BePhoto</span><input type="email" name="email" autocomplete="off" /></label>' +
-          '<label class="ad-field" data-lab-mode="password" hidden><span>Mot de passe</span><input type="password" name="password" autocomplete="new-password" /></label>' +
-          '<div class="ad-sc-lab-form-actions"><button type="submit" class="ad-btn">Connecter</button> <button type="button" class="ad-link-btn" id="ad-sc-lab-mode">Pas encore de clé ? Utiliser l\'e-mail et le mot de passe</button></div></form>') +
+        ? "<p><strong>" + L("Compte BePhoto connecté", "BePhoto account connected", "BePhoto-account gekoppeld") + "</strong> · " + (data.lab.method === "key" ? L("par clé d'API", "with an API key", "met een API-sleutel") : esc(data.lab.email)) +
+          ' <button type="button" class="ad-link-btn" id="ad-sc-lab-off">' + L("Déconnecter", "Disconnect", "Ontkoppelen") + "</button></p>" +
+          '<p class="ad-hint">' + L("Vos lots partent directement chez BePhoto, qui vous facture l'impression : pour l'établissement, une enveloppe par enfant, triée par classe, avec son nom sur l'étiquette ; à domicile, une commande par famille, livrée à son adresse, avec le nom de l'enfant au dos des photos. BePhoto annonce son prix avant toute impression : rien ne part sans votre confirmation.",
+            "Your batches go straight to BePhoto, which bills you for the printing: for the " + place + ", one envelope per child, sorted by " + groupWord + ", with the child's name on the label; for homes, one order per family, delivered to their address, with the child's name on the back of the photos. BePhoto states its price before printing anything: nothing goes without your confirmation.",
+            "Je zendingen gaan rechtstreeks naar BePhoto, dat jou de afdrukken factureert: voor de " + place + " één envelop per kind, gesorteerd per " + groupWord + ", met de naam op het etiket; thuis één bestelling per gezin, geleverd op hun adres, met de naam van het kind op de achterkant van de foto's. BePhoto geeft de prijs op voor er iets wordt afgedrukt: niets vertrekt zonder jouw bevestiging.") + "</p>" +
+          (data.lab.method === "password" ? '<p class="ad-hint">' + L("Conseil : demandez une clé d'API à BePhoto, puis reconnectez-vous avec elle. Holypixx ne gardera plus votre mot de passe.",
+            "Tip: ask BePhoto for an API key, then reconnect with it. Holypixx will then no longer keep your password.",
+            "Tip: vraag BePhoto om een API-sleutel en koppel opnieuw met die sleutel. Holypixx bewaart je wachtwoord dan niet meer.") + "</p>" : "")
+        : '<form id="ad-sc-lab-form" class="ad-sc-lab-form" data-mode="key"><p><strong>' + L("Connecter votre compte BePhoto", "Connect your BePhoto account", "Koppel je BePhoto-account") + '</strong> <span class="ad-hint">' + L("(facultatif)", "(optional)", "(optioneel)") + "</span></p>" +
+          '<p class="ad-hint">' + L("Pour envoyer vos lots directement au labo. BePhoto fournit une clé d'API sur demande, pour votre compte. Elle est chiffrée et ne s'affiche plus jamais ; c'est vous que BePhoto facture.",
+            "To send your batches straight to the lab. BePhoto provides an API key for your account on request. It is encrypted and never shown again; BePhoto bills you.",
+            "Om je zendingen rechtstreeks naar het labo te sturen. BePhoto geeft op aanvraag een API-sleutel voor je account. Die wordt versleuteld en nooit meer getoond; BePhoto factureert jou.") + "</p>" +
+          '<label class="ad-field" data-lab-mode="key"><span>' + L("Clé d'API BePhoto", "BePhoto API key", "BePhoto-API-sleutel") + '</span><input type="password" name="apiKey" required autocomplete="off" spellcheck="false" /></label>' +
+          '<label class="ad-field" data-lab-mode="password" hidden><span>' + L("E-mail du compte BePhoto", "BePhoto account email", "E-mailadres van het BePhoto-account") + '</span><input type="email" name="email" autocomplete="off" /></label>' +
+          '<label class="ad-field" data-lab-mode="password" hidden><span>' + L("Mot de passe", "Password", "Wachtwoord") + '</span><input type="password" name="password" autocomplete="new-password" /></label>' +
+          '<div class="ad-sc-lab-form-actions"><button type="submit" class="ad-btn">' + L("Connecter", "Connect", "Koppelen") + '</button> <button type="button" class="ad-link-btn" id="ad-sc-lab-mode">' +
+          L("Pas encore de clé ? Utiliser l'e-mail et le mot de passe", "No key yet? Use the email and password", "Nog geen sleutel? Gebruik het e-mailadres en wachtwoord") + "</button></div></form>") +
       "</div></section>";
 
     function refresh() { loadSchoolLab(year, kind); }
@@ -7895,9 +8472,10 @@
       var status = statusEl(id);
       for (var guard = 0; guard < 2000; guard++) {
         var step = await api("POST", "/school/batches/" + encodeURIComponent(id) + "/send", body || {});
-        if (status) status.textContent = step.done ? "Terminé" : step.awaiting ? "Prix reçu" : "Transmission : " + step.sent + " / " + step.total + " étapes";
-        if (step.done) { toast("Lot " + number + " confirmé chez BePhoto : il part en production."); return; }
-        if (step.awaiting) { toast("Lot " + number + " transmis. Vérifiez le prix annoncé par BePhoto, puis confirmez."); return; }
+        if (status) status.textContent = step.done ? L("Terminé", "Done", "Klaar") : step.awaiting ? L("Prix reçu", "Price received", "Prijs ontvangen")
+          : L("Transmission : ", "Sending: ", "Versturen: ") + step.sent + " / " + step.total + L(" étapes", " steps", " stappen");
+        if (step.done) { toast(L("Lot " + number + " confirmé chez BePhoto : il part en production.", "Batch " + number + " confirmed at BePhoto: it is going into production.", "Zending " + number + " bevestigd bij BePhoto: ze gaat in productie.")); return; }
+        if (step.awaiting) { toast(L("Lot " + number + " transmis. Vérifiez le prix annoncé par BePhoto, puis confirmez.", "Batch " + number + " sent. Check the price BePhoto states, then confirm.", "Zending " + number + " doorgestuurd. Controleer de prijs die BePhoto opgeeft en bevestig.")); return; }
       }
     }
 
@@ -7906,7 +8484,7 @@
         btn.disabled = true;
         try {
           var created = await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/batches", { delivery: btn.getAttribute("data-new-batch") });
-          toast("Lot " + created.number + " préparé.");
+          toast(L("Lot " + created.number + " préparé.", "Batch " + created.number + " prepared.", "Zending " + created.number + " klaargemaakt."));
           refresh();
         } catch (err) {
           toast(err.message, true);
@@ -7926,12 +8504,12 @@
       btn.addEventListener("click", async function () {
         if (btn.getAttribute("data-confirm") !== "1") {
           btn.setAttribute("data-confirm", "1");
-          btn.textContent = "Confirmer l'annulation";
+          btn.textContent = L("Confirmer l'annulation", "Confirm cancellation", "Annulering bevestigen");
           return;
         }
         try {
           await api("DELETE", "/school/batches/" + encodeURIComponent(btn.getAttribute("data-cancel-batch")));
-          toast("Lot annulé : ses articles sont de nouveau en attente.");
+          toast(L("Lot annulé : ses articles sont de nouveau en attente.", "Batch cancelled: its items are waiting again.", "Zending geannuleerd: de artikelen staan weer in afwachting."));
           refresh();
         } catch (err) { toast(err.message, true); }
       });
@@ -7945,14 +8523,14 @@
         var id = btn.getAttribute("data-estimate");
         var status = statusEl(id);
         btn.disabled = true;
-        if (status) status.textContent = "Estimation chez BePhoto…";
+        if (status) status.textContent = L("Estimation chez BePhoto…", "Estimating with BePhoto…", "Schatting bij BePhoto…");
         try {
           var e = await api("POST", "/school/batches/" + encodeURIComponent(id) + "/estimate", shippingFor(id));
-          if (status) status.textContent = "Estimation : tirages " + labEuros(e.productsCents) + " + livraison " + labEuros(e.shippingCents) +
-            " = " + labEuros(e.totalCents) + (e.estimated < e.orders ? " (" + e.estimated + " commandes sur " + e.orders + ")" : "") +
-            (e.envelopes ? ", hors frais d'enveloppes éventuels" : "") + ".";
+          if (status) status.textContent = L("Estimation : tirages ", "Estimate: prints ", "Schatting: afdrukken ") + labEuros(e.productsCents) + L(" + livraison ", " + delivery ", " + levering ") + labEuros(e.shippingCents) +
+            " = " + labEuros(e.totalCents) + (e.estimated < e.orders ? " (" + L(e.estimated + " commandes sur " + e.orders, e.estimated + " orders out of " + e.orders, e.estimated + " bestellingen van de " + e.orders) + ")" : "") +
+            (e.envelopes ? L(", hors frais d'enveloppes éventuels", ", excluding any envelope fees", ", zonder eventuele envelopkosten") : "") + ".";
         } catch (err) {
-          if (status) status.textContent = "Prêt à partir";
+          if (status) status.textContent = L("Prêt à partir", "Ready to go", "Klaar om te vertrekken");
           toast(err.message, true);
         }
         btn.disabled = false;
@@ -7975,7 +8553,7 @@
         var id = btn.getAttribute("data-confirm-batch");
         if (btn.getAttribute("data-confirm") !== "1") {
           btn.setAttribute("data-confirm", "1");
-          btn.textContent = "Sûr ? BePhoto imprime et vous facture";
+          btn.textContent = L("Sûr ? BePhoto imprime et vous facture", "Sure? BePhoto prints and bills you", "Zeker? BePhoto drukt af en factureert jou");
           return;
         }
         btn.disabled = true;
@@ -7998,7 +8576,8 @@
         label.hidden = !on;
         label.querySelector("input").required = on;
       });
-      modeBtn.textContent = mode === "key" ? "Pas encore de clé ? Utiliser l'e-mail et le mot de passe" : "J'ai une clé d'API BePhoto";
+      modeBtn.textContent = mode === "key" ? L("Pas encore de clé ? Utiliser l'e-mail et le mot de passe", "No key yet? Use the email and password", "Nog geen sleutel? Gebruik het e-mailadres en wachtwoord")
+        : L("J'ai une clé d'API BePhoto", "I have a BePhoto API key", "Ik heb een BePhoto-API-sleutel");
     });
     if (form) form.addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -8009,7 +8588,7 @@
           ? { apiKey: form.apiKey.value }
           : { email: form.email.value, password: form.password.value });
         schoolLabCatalogue = null;
-        toast("Compte BePhoto connecté.");
+        toast(L("Compte BePhoto connecté.", "BePhoto account connected.", "BePhoto-account gekoppeld."));
         refresh();
       } catch (err) {
         toast(err.message, true);
@@ -8021,7 +8600,7 @@
       try {
         await api("DELETE", "/school/lab");
         schoolLabCatalogue = null;
-        toast("Compte BePhoto déconnecté.");
+        toast(L("Compte BePhoto déconnecté.", "BePhoto account disconnected.", "BePhoto-account ontkoppeld."));
         refresh();
       } catch (err) { toast(err.message, true); }
     });
@@ -8029,23 +8608,32 @@
 
   // Rappels envoyés aux familles pour l'année (schoolreminders.js).
   function remindersLineHtml(shop) {
-    if (!shop.familyReminders) return '<p class="ad-hint" id="ad-sc-reminders-stats">Rappels aux familles désactivés pour cette année.</p>';
+    if (!shop.familyReminders) return '<p class="ad-hint" id="ad-sc-reminders-stats">' + L("Rappels aux familles désactivés pour cette année.", "Reminders to families are off for this year.", "Herinneringen aan gezinnen staan uit voor dit jaar.") + "</p>";
     var r = shop.reminders || {};
-    var parts = [["j7", "à 7 jours"], ["j2", "à 2 jours"], ["late2", "avant la fin des commandes à domicile"]]
+    var parts = [["j7", L("à 7 jours", "7 days before", "7 dagen vooraf")], ["j2", L("à 2 jours", "2 days before", "2 dagen vooraf")],
+      ["late2", L("avant la fin des commandes à domicile", "before home ordering closes", "voor het einde van de thuisbestellingen")]]
       .filter(function (k) { return r[k[0]]; })
-      .map(function (k) { return r[k[0]].families + " famille" + (r[k[0]].families > 1 ? "s" : "") + " " + k[1]; });
+      .map(function (k) {
+        var n = r[k[0]].families;
+        return L(n + " famille" + (n > 1 ? "s" : ""), n + (n === 1 ? " family" : " families"), n + (n === 1 ? " gezin" : " gezinnen")) + " " + k[1];
+      });
     return '<p class="ad-hint" id="ad-sc-reminders-stats">' + (parts.length
-      ? "Rappels envoyés : " + esc(parts.join(", ")) + "."
-      : "Rappels aux familles : le premier part 7 jours avant la date limite, aux familles qui ont ouvert leur espace sans commander.") + "</p>";
+      ? L("Rappels envoyés : ", "Reminders sent: ", "Herinneringen verstuurd: ") + esc(parts.join(", ")) + "."
+      : L("Rappels aux familles : le premier part 7 jours avant la date limite, aux familles qui ont ouvert leur espace sans commander.",
+        "Reminders to families: the first goes out 7 days before the deadline, to families who opened their space without ordering.",
+        "Herinneringen aan gezinnen: de eerste vertrekt 7 dagen voor de uiterste datum, naar gezinnen die hun ruimte openden zonder te bestellen.")) + "</p>";
   }
 
   function renderSchoolShop(host, year, kind, shop) {
     var t = shop.totals;
     var groupWord = kind.group.toLowerCase();
+    var scopes = SCHOOL_SCOPES();
     var productsHtml = shop.products.length
       ? '<ul class="ad-sc-products">' + shop.products.map(function (p) { return schoolProductRowHtml(p, shop); }).join("") + "</ul>"
-      : '<div class="ad-sc-empty-shop"><p>Aucun produit pour cette année. Partez d\'une gamme type (pochettes, tirages, fichier numérique, photo de groupe) et ajustez les prix, ou créez vos produits un à un.</p>' +
-        '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-starter">Créer la gamme de départ</button></div>';
+      : '<div class="ad-sc-empty-shop"><p>' + L("Aucun produit pour cette année. Partez d'une gamme type (pochettes, tirages, fichier numérique, photo de groupe) et ajustez les prix, ou créez vos produits un à un.",
+          "No products for this year yet. Start from a typical range (print folders, prints, digital file, group photo) and adjust the prices, or create your products one by one.",
+          "Nog geen producten voor dit jaar. Vertrek van een standaardaanbod (fotomapjes, afdrukken, digitaal bestand, groepsfoto) en pas de prijzen aan, of maak je producten een voor een aan.") + "</p>" +
+        '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-starter">' + L("Créer la gamme de départ", "Create the starter range", "Standaardaanbod aanmaken") + "</button></div>";
 
     var groupRows = shop.groups.map(function (g) {
       var pct = g.children ? Math.round((g.childrenOrdered / g.children) * 100) : 0;
@@ -8054,62 +8642,74 @@
         '<td><span class="ad-sc-meter" aria-hidden="true"><span style="width:' + pct + '%"></span></span> ' + g.childrenOrdered + " / " + g.children + "</td>" +
         '<td class="ad-num">' + g.orders + "</td>" +
         '<td class="ad-num">' + formatEuros(g.amountCents) + "</td>" +
-        '<td class="ad-num">' + (g.orders ? '<a class="ad-link-btn" href="/local/school/years/' + encodeURIComponent(year.id) + "/production?group=" + encodeURIComponent(g.id) + '" download>Fichier</a>' : "") + "</td></tr>"
+        '<td class="ad-num">' + (g.orders ? '<a class="ad-link-btn" href="/local/school/years/' + encodeURIComponent(year.id) + "/production?group=" + encodeURIComponent(g.id) + '" download>' + L("Fichier", "File", "Bestand") + "</a>" : "") + "</td></tr>"
       );
     }).join("");
 
     var orderRows = shop.orders.map(function (o) {
       return (
-        "<tr><td>" + esc(new Date(o.paidAt * 1000).toLocaleDateString("fr-BE")) + "</td>" +
+        "<tr><td>" + esc(new Date(o.paidAt * 1000).toLocaleDateString(locale())) + "</td>" +
         "<td>" + esc(o.email) + "</td>" +
-        "<td>" + (o.delivery === "home" ? "À domicile" + (o.shippingName ? " · " + esc(o.shippingName) : "") : "École") + "</td>" +
+        "<td>" + (o.delivery === "home" ? L("À domicile", "Home", "Thuis") + (o.shippingName ? " · " + esc(o.shippingName) : "") : L("École", esc(kind.label), esc(kind.label))) + "</td>" +
         '<td class="ad-num">' + o.lines + "</td>" +
         '<td class="ad-num">' + formatEuros(o.amountCents) + "</td></tr>"
       );
     }).join("");
 
     host.innerHTML =
-      '<section class="ad-sc-shop" id="ad-sc-range"><div class="ad-section-header"><h3>Gamme et prix · ' + esc(year.label) + "</h3></div>" +
-      '<p class="ad-hint">Ce que les familles peuvent commander, sur un portrait de leur enfant ou sur la photo de ' + esc(groupWord) + '. Prix TTC, payés en ligne ; les montants arrivent sur votre compte Stripe.</p>' +
+      '<section class="ad-sc-shop" id="ad-sc-range"><div class="ad-section-header"><h3>' + L("Gamme et prix · ", "Range and prices · ", "Aanbod en prijzen · ") + esc(year.label) + "</h3></div>" +
+      '<p class="ad-hint">' + L("Ce que les familles peuvent commander, sur un portrait de leur enfant ou sur la photo de " + esc(groupWord) + ". Prix TTC, payés en ligne ; les montants arrivent sur votre compte Stripe.",
+        "What families can order, on a portrait of their child or on the " + esc(kind.groupPhoto.toLowerCase()) + ". Prices include VAT and are paid online; the money goes to your Stripe account.",
+        "Wat gezinnen kunnen bestellen, op een portret van hun kind of op de " + esc(kind.groupPhoto.toLowerCase()) + ". Prijzen inclusief btw, online betaald; de bedragen komen op je Stripe-account.") + "</p>" +
       productsHtml +
       '<form id="ad-sc-add-product" class="ad-sc-prod-form">' +
-      '<label class="ad-field"><span>Type</span><select name="kind">' +
-      Object.keys(shop.kinds).map(function (k) { return '<option value="' + k + '">' + esc(shop.kinds[k]) + "</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Sur</span><select name="scope">' +
-      Object.keys(SCHOOL_SCOPES).map(function (k) { return '<option value="' + k + '">' + esc(k === "group" ? "Photo de " + groupWord : SCHOOL_SCOPES[k]) + "</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Nom</span><input type="text" name="name" required maxlength="80" placeholder="Pochette Duo" /></label>' +
-      '<label class="ad-field"><span>Contenu <em>(facultatif)</em></span><input type="text" name="description" maxlength="240" placeholder="2 tirages 13×18" /></label>' +
-      '<label class="ad-field"><span>Prix (€)</span><input type="text" name="price" required inputmode="decimal" placeholder="18,00" /></label>' +
-      '<button type="submit" class="ad-btn">+ Ajouter</button></form>' +
-      '<p class="ad-hint">Les familles voient la gamme dans cet ordre (flèches ↑ ↓ pour mettre en avant ce que vous voulez vendre d\'abord). ' +
-      "« Toutes les photos de l'enfant (pack) » : tous ses portraits en fichiers numériques, ou un tirage de chacun, en un clic pour les parents, au prix que vous fixez.</p>" +
-      '<div class="ad-sc-shipping"><label class="ad-field"><span>Frais de port, commande à domicile <em>(après la commande groupée)</em></span>' +
-      '<span class="ad-sc-price"><input type="text" inputmode="decimal" id="ad-sc-shipping" value="' + eurosInput(shop.homeShippingCents).replace(".", ",") + '" /> €</span></label>' +
-      '<p class="ad-hint">Jusqu\'à la date de commande groupée, tout est livré à l\'établissement, sans frais. Ensuite, et jusqu\'à la date de commande à domicile, les familles paient ces frais et donnent leur adresse.</p></div>' +
+      '<label class="ad-field"><span>' + L("Type", "Type", "Soort") + '</span><select name="kind">' +
+      Object.keys(shop.kinds).map(function (k) { return '<option value="' + k + '">' + esc(schoolProductKindText(k, shop.kinds[k])) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Sur", "On", "Op") + '</span><select name="scope">' +
+      Object.keys(scopes).map(function (k) { return '<option value="' + k + '">' + esc(k === "group" ? L("Photo de " + groupWord, kind.groupPhoto, kind.groupPhoto) : scopes[k]) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input type="text" name="name" required maxlength="80" placeholder="' + L("Pochette Duo", "Duo folder", "Duomapje") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Contenu <em>(facultatif)</em>", "Contents <em>(optional)</em>", "Inhoud <em>(optioneel)</em>") + '</span><input type="text" name="description" maxlength="240" placeholder="' + L("2 tirages 13×18", "2 prints 13×18", "2 afdrukken 13×18") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Prix (€)", "Price (€)", "Prijs (€)") + '</span><input type="text" name="price" required inputmode="decimal" placeholder="' + L("18,00", "18.00", "18,00") + '" /></label>' +
+      '<button type="submit" class="ad-btn">' + L("+ Ajouter", "+ Add", "+ Toevoegen") + "</button></form>" +
+      '<p class="ad-hint">' + L("Les familles voient la gamme dans cet ordre (flèches ↑ ↓ pour mettre en avant ce que vous voulez vendre d'abord). " +
+        "« Toutes les photos de l'enfant (pack) » : tous ses portraits en fichiers numériques, ou un tirage de chacun, en un clic pour les parents, au prix que vous fixez.",
+        "Families see the range in this order (use the ↑ ↓ arrows to put first what you most want to sell). " +
+        "“All the child's photos (pack)”: all their portraits as digital files, or one print of each, in one click for the parents, at the price you set.",
+        "Gezinnen zien het aanbod in deze volgorde (met de pijlen ↑ ↓ zet je vooraan wat je het liefst verkoopt). " +
+        "‘Alle foto's van het kind (pakket)’: alle portretten als digitale bestanden, of van elk een afdruk, met één klik voor de ouders, tegen de prijs die jij kiest.") + "</p>" +
+      '<div class="ad-sc-shipping"><label class="ad-field"><span>' + L("Frais de port, commande à domicile <em>(après la commande groupée)</em>", "Shipping cost, home ordering <em>(after the group order)</em>", "Verzendkosten, levering thuis <em>(na de groepsbestelling)</em>") + "</span>" +
+      '<span class="ad-sc-price"><input type="text" inputmode="decimal" id="ad-sc-shipping" value="' + schoolPriceInput(shop.homeShippingCents) + '" /> €</span></label>' +
+      '<p class="ad-hint">' + L("Jusqu'à la date de commande groupée, tout est livré à l'établissement, sans frais. Ensuite, et jusqu'à la date de commande à domicile, les familles paient ces frais et donnent leur adresse.",
+        "Until the group order date, everything is delivered to the " + esc(kind.label.toLowerCase()) + " free of charge. After that, and until the home ordering date, families pay this cost and give their address.",
+        "Tot de datum van de groepsbestelling wordt alles gratis aan de " + esc(kind.label.toLowerCase()) + " geleverd. Daarna, en tot de datum voor levering thuis, betalen gezinnen deze kosten en geven ze hun adres op.") + "</p></div>" +
       "</section>" +
 
-      '<section class="ad-sc-shop" id="ad-sc-orders"><div class="ad-section-header"><h3>Commandes · ' + esc(year.label) + "</h3>" +
-      (t.orders ? '<a class="ad-btn ad-btn-primary" href="/local/school/years/' + encodeURIComponent(year.id) + '/production" download>Fichier de production (ZIP)</a>' : "") + "</div>" +
+      '<section class="ad-sc-shop" id="ad-sc-orders"><div class="ad-section-header"><h3>' + L("Commandes · ", "Orders · ", "Bestellingen · ") + esc(year.label) + "</h3>" +
+      (t.orders ? '<a class="ad-btn ad-btn-primary" href="/local/school/years/' + encodeURIComponent(year.id) + '/production" download>' + L("Fichier de production (ZIP)", "Production file (ZIP)", "Productiebestand (zip)") + "</a>" : "") + "</div>" +
       '<div class="ad-sc-kpis">' +
-      '<div><strong>' + t.orders + "</strong><span>commande" + (t.orders > 1 ? "s" : "") + "</span></div>" +
-      '<div><strong>' + t.families + "</strong><span>famille" + (t.families > 1 ? "s" : "") + "</span></div>" +
-      '<div><strong>' + formatEuros(t.amountCents) + "</strong><span>encaissé</span></div>" +
-      '<div><strong>' + formatEuros(t.amountCents - t.feeCents) + "</strong><span>pour vous, après frais</span></div>" +
+      "<div><strong>" + t.orders + "</strong><span>" + L("commande" + (t.orders > 1 ? "s" : ""), t.orders === 1 ? "order" : "orders", t.orders === 1 ? "bestelling" : "bestellingen") + "</span></div>" +
+      "<div><strong>" + t.families + "</strong><span>" + L("famille" + (t.families > 1 ? "s" : ""), t.families === 1 ? "family" : "families", t.families === 1 ? "gezin" : "gezinnen") + "</span></div>" +
+      "<div><strong>" + formatEuros(t.amountCents) + "</strong><span>" + L("encaissé", "collected", "ontvangen") + "</span></div>" +
+      "<div><strong>" + formatEuros(t.amountCents - t.feeCents) + "</strong><span>" + L("pour vous, après frais", "for you, after fees", "voor jou, na kosten") + "</span></div>" +
       "</div>" +
       (shop.groups.length
-        ? '<div class="ad-table-wrap"><table class="ad-table ad-sc-group-table"><thead><tr><th>' + esc(kind.group) + "</th><th>Enfants ayant commandé</th>" +
-          '<th class="ad-num">Commandes</th><th class="ad-num">Montant</th><th class="ad-num"><span class="ad-visually-hidden">Production</span></th></tr></thead><tbody>' + groupRows + "</tbody></table></div>"
+        ? '<div class="ad-table-wrap"><table class="ad-table ad-sc-group-table"><thead><tr><th>' + esc(kind.group) + "</th><th>" + L("Enfants ayant commandé", "Children who ordered", "Kinderen die bestelden") + "</th>" +
+          '<th class="ad-num">' + L("Commandes", "Orders", "Bestellingen") + '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + '</th><th class="ad-num"><span class="ad-visually-hidden">' + L("Production", "Production", "Productie") + "</span></th></tr></thead><tbody>" + groupRows + "</tbody></table></div>"
         : "") +
       (shop.orders.length
-        ? '<h4 class="ad-sc-subhead">Dernières commandes</h4><div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Date</th><th>E-mail</th><th>Livraison</th>' +
-          '<th class="ad-num">Articles</th><th class="ad-num">Montant</th></tr></thead><tbody>' + orderRows + "</tbody></table></div>"
-        : '<p class="ad-hint">Aucune commande pour l\'instant. Elles apparaîtront ici dès que les familles auront payé.</p>') +
-      '<p class="ad-hint">Le fichier de production range les fichiers d\'impression par ' + esc(groupWord) + " puis par enfant, avec un récapitulatif (CSV) et la liste de distribution.</p>" +
+        ? '<h4 class="ad-sc-subhead">' + L("Dernières commandes", "Latest orders", "Laatste bestellingen") + '</h4><div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("E-mail", "Email", "E-mail") + "</th><th>" + L("Livraison", "Delivery", "Levering") + "</th>" +
+          '<th class="ad-num">' + L("Articles", "Items", "Artikelen") + '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + "</th></tr></thead><tbody>" + orderRows + "</tbody></table></div>"
+        : '<p class="ad-hint">' + L("Aucune commande pour l'instant. Elles apparaîtront ici dès que les familles auront payé.", "No orders yet. They will appear here as soon as families have paid.", "Nog geen bestellingen. Ze verschijnen hier zodra gezinnen betaald hebben.") + "</p>") +
+      '<p class="ad-hint">' + L("Le fichier de production range les fichiers d'impression par " + esc(groupWord) + " puis par enfant, avec un récapitulatif (CSV) et la liste de distribution.",
+        "The production file sorts the print files by " + esc(groupWord) + " then by child, with a summary (CSV) and the distribution list.",
+        "Het productiebestand ordent de afdrukbestanden per " + esc(groupWord) + " en daarna per kind, met een overzicht (CSV) en de verdeellijst.") + "</p>" +
       remindersLineHtml(shop) +
       "</section>" +
+      '<div id="ad-sc-share"></div>' +
       '<div id="ad-sc-lab"></div>';
 
     function refresh() { loadSchoolShop(year, kind); }
+    loadSchoolShare(year, kind);
     loadSchoolLab(year, kind);
 
     var starter = document.getElementById("ad-sc-starter");
@@ -8117,7 +8717,7 @@
       this.disabled = true;
       try {
         await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/starter-products", {});
-        toast("Gamme de départ créée : ajustez les prix à votre convenance.");
+        toast(L("Gamme de départ créée : ajustez les prix à votre convenance.", "Starter range created: adjust the prices as you like.", "Standaardaanbod aangemaakt: pas de prijzen aan zoals je wilt."));
         refresh();
       } catch (err) {
         toast(err.message, true);
@@ -8139,7 +8739,7 @@
           try {
             await api("POST", "/school/products/" + encodeURIComponent(id), patch);
             if (field === "active") li.classList.toggle("ad-sc-off", !input.checked);
-            toast("Enregistré.");
+            toast(L("Enregistré.", "Saved.", "Opgeslagen."));
           } catch (err) {
             toast(err.message, true);
           }
@@ -8177,7 +8777,7 @@
         await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/products", {
           kind: form.kind.value, scope: form.scope.value, name: form.name.value, description: form.description.value, price: form.price.value,
         });
-        toast("Produit ajouté.");
+        toast(L("Produit ajouté.", "Product added.", "Product toegevoegd."));
         refresh();
       } catch (err) {
         toast(err.message, true);
@@ -8187,7 +8787,7 @@
     document.getElementById("ad-sc-shipping").addEventListener("change", async function () {
       try {
         await api("POST", "/school/years/" + encodeURIComponent(year.id) + "/shipping", { price: this.value });
-        toast("Frais de port enregistrés.");
+        toast(L("Frais de port enregistrés.", "Shipping cost saved.", "Verzendkosten opgeslagen."));
       } catch (err) {
         toast(err.message, true);
       }
@@ -8228,7 +8828,7 @@
       history.replaceState(null, "", "#/scolaire");
       return renderSchool(true);
     }
-    var kind = data.kinds[data.school.kind] || data.kinds.ecole;
+    var kind = schoolKindOf(data, data.school.kind);
     var selected = {};
     schoolSelection.ids = schoolSelection.ids.filter(function (id) { return data.photos.some(function (p) { return p.id === id; }); });
     schoolSelection.ids.forEach(function (id) { selected[id] = true; });
@@ -8240,11 +8840,20 @@
     });
     var undatedCount = unsorted.filter(function (p) { return !p.takenAt; }).length;
 
+    function photoCount(n) {
+      return L(n + " photo" + (n > 1 ? "s" : ""), n + (n === 1 ? " photo" : " photos"), n + (n === 1 ? " foto" : " foto's"));
+    }
+    function childCount(n) {
+      return L(n + " enfant" + (n > 1 ? "s" : ""), n + (n === 1 ? " child" : " children"), n + (n === 1 ? " kind" : " kinderen"));
+    }
+    function childrenFound(n) {
+      return L(n + " enfant" + (n > 1 ? "s trouvés." : " trouvé."), n + (n === 1 ? " child found." : " children found."), n + (n === 1 ? " kind gevonden." : " kinderen gevonden."));
+    }
     function thumbs(list) {
       return '<div class="ad-sc-thumbs">' + list.map(function (p) { return schoolThumb(p, selected[p.id]); }).join("") + "</div>";
     }
     function childLabel(c) {
-      return "Enfant " + c.number + (c.firstName ? " · " + c.firstName : "");
+      return L("Enfant ", "Child ", "Kind ") + c.number + (c.firstName ? " · " + c.firstName : "");
     }
 
     var childrenHtml = data.children.map(function (c, i) {
@@ -8252,70 +8861,85 @@
       return (
         '<article class="ad-sc-child" data-child="' + esc(c.id) + '">' +
         '<header><span class="ad-sc-child-num">' + c.number + "</span>" +
-        '<input type="text" class="ad-sc-in" data-child-name maxlength="60" value="' + esc(c.firstName) + '" placeholder="Prénom (facultatif)" aria-label="Prénom de l\'enfant ' + c.number + '" />' +
-        '<span class="ad-hint">' + (byChild[c.id] || []).length + " photo" + ((byChild[c.id] || []).length > 1 ? "s" : "") + "</span>" +
-        (c.code ? '<span class="ad-sc-code" title="Code d\'accès de la famille">' + esc(c.code) + "</span>" : "") +
-        (prev ? '<button type="button" class="ad-link-btn" data-merge="' + esc(prev.id) + '" title="Même enfant : réunir avec ' + esc(childLabel(prev)) + '">Fusionner avec le n° ' + prev.number + "</button>" : "") +
+        '<input type="text" class="ad-sc-in" data-child-name maxlength="60" value="' + esc(c.firstName) + '" placeholder="' + L("Prénom (facultatif)", "First name (optional)", "Voornaam (optioneel)") +
+        '" aria-label="' + esc(L("Prénom de l'enfant ", "First name of child ", "Voornaam van kind ")) + c.number + '" />' +
+        '<span class="ad-hint">' + photoCount((byChild[c.id] || []).length) + "</span>" +
+        (c.code ? '<span class="ad-sc-code" title="' + esc(L("Code d'accès de la famille", "Family access code", "Toegangscode van het gezin")) + '">' + esc(c.code) + "</span>" : "") +
+        (prev ? '<button type="button" class="ad-link-btn" data-merge="' + esc(prev.id) + '" title="' + L("Même enfant : réunir avec ", "Same child: merge with ", "Hetzelfde kind: samenvoegen met ") + esc(childLabel(prev)) + '">' +
+          L("Fusionner avec le n° ", "Merge with no. ", "Samenvoegen met nr. ") + prev.number + "</button>" : "") +
         "</header>" + thumbs(byChild[c.id] || []) + "</article>"
       );
     }).join("");
 
-    var moveOptions = '<option value="">Déplacer vers…</option>' +
-      '<option value="new">Un nouvel enfant</option>' +
+    var moveOptions = '<option value="">' + L("Déplacer vers…", "Move to…", "Verplaatsen naar…") + "</option>" +
+      '<option value="new">' + L("Un nouvel enfant", "A new child", "Een nieuw kind") + "</option>" +
       '<option value="group">' + esc(kind.groupPhoto) + "</option>" +
-      '<option value="unsorted">À trier</option>' +
+      '<option value="unsorted">' + L("À trier", "To sort", "Te sorteren") + "</option>" +
       data.children.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(childLabel(c)) + "</option>"; }).join("");
 
     el.view.innerHTML =
       '<p class="ad-sc-back"><button type="button" class="ad-link-btn" id="ad-sc-back-school">← ' + esc(data.school.name) + " · " + esc(data.year.label) + "</button></p>" +
       '<header class="ad-detail-header"><div><p class="ad-sc-kind">' + esc(kind.group) + "</p><h2>" + esc(data.group.name) + "</h2>" +
-      '<p class="ad-hint">' + esc([data.group.leader, data.photos.length + " photo" + (data.photos.length > 1 ? "s" : ""),
-        data.children.length + " enfant" + (data.children.length > 1 ? "s" : "")].filter(Boolean).join(" · ")) + "</p></div></header>" +
+      '<p class="ad-hint">' + esc([data.group.leader, photoCount(data.photos.length), childCount(data.children.length)].filter(Boolean).join(" · ")) + "</p></div></header>" +
 
       '<section class="ad-dropzone" id="ad-sc-drop">' +
-      "<p><strong>Glissez les photos de " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portraits et " + esc(kind.groupPhoto.toLowerCase()) + "), ou</p>" +
+      "<p>" + L("<strong>Glissez les photos de " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portraits et " + esc(kind.groupPhoto.toLowerCase()) + "), ou",
+        "<strong>Drop the photos of " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portraits and " + esc(kind.groupPhoto.toLowerCase()) + "), or",
+        "<strong>Sleep de foto's van " + esc(kind.group.toLowerCase()) + " " + esc(data.group.name) + "</strong> (portretten en " + esc(kind.groupPhoto.toLowerCase()) + "), of") + "</p>" +
       '<div class="ad-sc-actions" style="justify-content:center">' +
-      '<label class="ad-btn ad-btn-primary">Choisir des photos<input type="file" id="ad-sc-files" accept="image/jpeg,image/*" multiple hidden /></label>' +
-      '<label class="ad-btn">Choisir un dossier<input type="file" id="ad-sc-folder" webkitdirectory multiple hidden /></label></div>' +
-      '<p class="ad-hint ad-sc-drop-hint">Gardez les fichiers d\'origine de l\'appareil : leur heure de prise de vue sert à reconnaître chaque enfant.</p>' +
+      '<label class="ad-btn ad-btn-primary">' + L("Choisir des photos", "Choose photos", "Foto's kiezen") + '<input type="file" id="ad-sc-files" accept="image/jpeg,image/*" multiple hidden /></label>' +
+      '<label class="ad-btn">' + L("Choisir un dossier", "Choose a folder", "Map kiezen") + '<input type="file" id="ad-sc-folder" webkitdirectory multiple hidden /></label></div>' +
+      '<p class="ad-hint ad-sc-drop-hint">' + L("Gardez les fichiers d'origine de l'appareil : leur heure de prise de vue sert à reconnaître chaque enfant.",
+        "Keep the camera's original files: the time each photo was taken is used to recognise each child.",
+        "Bewaar de originele bestanden van de camera: het tijdstip van de opname dient om elk kind te herkennen.") + "</p>" +
       '<div class="ad-sc-progress" id="ad-sc-progress" hidden><div class="ad-sc-progress-bar"><span id="ad-sc-progress-fill"></span></div><p class="ad-hint" id="ad-sc-progress-text"></p></div>' +
       "</section>" +
 
       '<div class="ad-sc-toolbar" id="ad-sc-toolbar"' + (schoolSelection.ids.length ? "" : " hidden") + '>' +
       '<span id="ad-sc-sel-count"></span>' +
-      '<select id="ad-sc-move" aria-label="Déplacer les photos choisies">' + moveOptions + "</select>" +
-      '<button type="button" class="ad-btn ad-btn-danger" id="ad-sc-sel-delete">Supprimer</button>' +
-      '<button type="button" class="ad-link-btn" id="ad-sc-sel-clear">Annuler</button></div>' +
+      '<select id="ad-sc-move" aria-label="' + L("Déplacer les photos choisies", "Move the selected photos", "Gekozen foto's verplaatsen") + '">' + moveOptions + "</select>" +
+      '<button type="button" class="ad-btn ad-btn-danger" id="ad-sc-sel-delete">' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
+      '<button type="button" class="ad-link-btn" id="ad-sc-sel-clear">' + L("Annuler", "Cancel", "Annuleren") + "</button></div>" +
 
       (unsorted.length
-        ? '<section class="ad-sc-unsorted"><div class="ad-section-header"><h3>À trier (' + unsorted.length + ")</h3>" +
-          (unsorted.length > undatedCount ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-arrange">Regrouper par enfant</button>' : "") + "</div>" +
-          (undatedCount ? '<p class="ad-hint">' + undatedCount + " photo" + (undatedCount > 1 ? "s n'ont" : " n'a") + " pas d'heure de prise de vue : choisissez-les puis « Déplacer vers… ».</p>" : "") +
+        ? '<section class="ad-sc-unsorted"><div class="ad-section-header"><h3>' + L("À trier (", "To sort (", "Te sorteren (") + unsorted.length + ")</h3>" +
+          (unsorted.length > undatedCount ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-arrange">' + L("Regrouper par enfant", "Group by child", "Per kind groeperen") + "</button>" : "") + "</div>" +
+          (undatedCount ? '<p class="ad-hint">' + L(undatedCount + " photo" + (undatedCount > 1 ? "s n'ont" : " n'a") + " pas d'heure de prise de vue : choisissez-les puis « Déplacer vers… ».",
+            undatedCount + (undatedCount === 1 ? " photo has no capture time: select it, then" : " photos have no capture time: select them, then") + " “Move to…”.",
+            undatedCount + (undatedCount === 1 ? " foto heeft" : " foto's hebben") + " geen tijdstip van opname: kies ze en gebruik dan ‘Verplaatsen naar…’.") + "</p>" : "") +
           thumbs(unsorted) + "</section>"
         : "") +
 
       '<section><div class="ad-section-header"><h3>' + esc(kind.groupPhoto) + " (" + groupPhotos.length + ")</h3></div>" +
       (groupPhotos.length ? thumbs(groupPhotos)
-        : '<p class="ad-hint">Choisissez la ou les photos de groupe dans la grille, puis « Déplacer vers… » ' + esc(kind.groupPhoto.toLowerCase()) + ". Toutes les familles du groupe la verront.</p>") +
+        : '<p class="ad-hint">' + L("Choisissez la ou les photos de groupe dans la grille, puis « Déplacer vers… » " + esc(kind.groupPhoto.toLowerCase()) + ". Toutes les familles du groupe la verront.",
+          "Select the group photo(s) in the grid, then “Move to…” " + esc(kind.groupPhoto.toLowerCase()) + ". Every family in the group will see it.",
+          "Kies de groepsfoto('s) in het raster en dan ‘Verplaatsen naar…’ " + esc(kind.groupPhoto.toLowerCase()) + ". Alle gezinnen van de groep zien ze.") + "</p>") +
       "</section>" +
 
       (data.children.length ? couponsSectionHtml({ id: data.year.id, orderDeadline: data.year.orderDeadline }, data.group, kind, data.children.length) : "") +
-      '<section><div class="ad-section-header"><h3>Enfants (' + data.children.length + ")</h3></div>" +
+      '<section><div class="ad-section-header"><h3>' + L("Enfants (", "Children (", "Kinderen (") + data.children.length + ")</h3></div>" +
       (data.children.length
-        ? '<p class="ad-hint">Vérifiez d\'un coup d\'œil : chaque carte doit montrer un seul enfant. Cliquez sur des photos pour les choisir et les déplacer ; deux cartes du même enfant se fusionnent.</p>' +
+        ? '<p class="ad-hint">' + L("Vérifiez d'un coup d'œil : chaque carte doit montrer un seul enfant. Cliquez sur des photos pour les choisir et les déplacer ; deux cartes du même enfant se fusionnent.",
+            "Check at a glance: each card should show only one child. Click photos to select and move them; two cards of the same child can be merged.",
+            "Controleer in één oogopslag: elke kaart moet één enkel kind tonen. Klik op foto's om ze te kiezen en te verplaatsen; twee kaarten van hetzelfde kind voeg je samen.") + "</p>" +
           '<div class="ad-sc-children">' + childrenHtml + "</div>" +
-          '<details class="ad-sc-names"><summary>Coller la liste des prénoms</summary>' +
-          '<p class="ad-hint">Un enfant par ligne, dans l\'ordre des numéros (enfant 1, enfant 2…). Copiez la colonne des prénoms de la liste de la ' + esc(kind.group.toLowerCase()) +
-          ', ou de votre tableur : « Léo », « Léo Martin » ou « Léo;Martin ». Une ligne vide garde le prénom déjà saisi.</p>' +
-          '<textarea id="ad-sc-names-text" rows="6" placeholder="Léo&#10;Emma Martin&#10;Jules"></textarea>' +
-          '<button type="button" class="ad-btn" id="ad-sc-names-save">Nommer les enfants</button></details>'
-        : '<p class="ad-hint">Les enfants apparaîtront ici une fois les photos importées et regroupées.</p>') +
+          '<details class="ad-sc-names"><summary>' + L("Coller la liste des prénoms", "Paste the list of first names", "Lijst met voornamen plakken") + "</summary>" +
+          '<p class="ad-hint">' + L("Un enfant par ligne, dans l'ordre des numéros (enfant 1, enfant 2…). Copiez la colonne des prénoms de la liste de la " + esc(kind.group.toLowerCase()) +
+            ", ou de votre tableur : « Léo », « Léo Martin » ou « Léo;Martin ». Une ligne vide garde le prénom déjà saisi.",
+            "One child per line, in number order (child 1, child 2…). Copy the first-name column from the " + esc(kind.group.toLowerCase()) +
+            " list, or from your spreadsheet: “Leo”, “Leo Martin” or “Leo;Martin”. An empty line keeps the first name already entered.",
+            "Eén kind per regel, in de volgorde van de nummers (kind 1, kind 2…). Kopieer de kolom met voornamen uit de lijst van de " + esc(kind.group.toLowerCase()) +
+            ", of uit je rekenblad: ‘Lotte’, ‘Lotte Peeters’ of ‘Lotte;Peeters’. Een lege regel behoudt de voornaam die al ingevuld is.") + "</p>" +
+          '<textarea id="ad-sc-names-text" rows="6" placeholder="' + L("Léo&#10;Emma Martin&#10;Jules", "Leo&#10;Emma Martin&#10;Jack", "Lotte&#10;Emma Peeters&#10;Lucas") + '"></textarea>' +
+          '<button type="button" class="ad-btn" id="ad-sc-names-save">' + L("Nommer les enfants", "Name the children", "Kinderen een naam geven") + "</button></details>"
+        : '<p class="ad-hint">' + L("Les enfants apparaîtront ici une fois les photos importées et regroupées.", "The children will appear here once the photos have been imported and grouped.", "De kinderen verschijnen hier zodra de foto's geïmporteerd en gegroepeerd zijn.") + "</p>") +
       "</section>";
 
     function updateToolbar() {
       var n = schoolSelection.ids.length;
       document.getElementById("ad-sc-toolbar").hidden = n === 0;
-      document.getElementById("ad-sc-sel-count").textContent = n + " photo" + (n > 1 ? "s choisies" : " choisie");
+      document.getElementById("ad-sc-sel-count").textContent = L(n + " photo" + (n > 1 ? "s choisies" : " choisie"), n + (n === 1 ? " photo selected" : " photos selected"), n + (n === 1 ? " foto gekozen" : " foto's gekozen"));
     }
     updateToolbar();
 
@@ -8360,7 +8984,7 @@
         for (var i = 0; i < ids.length; i++) {
           await api("DELETE", "/galleries/" + encodeURIComponent(data.group.gallerySlug) + "/photos/" + encodeURIComponent(ids[i]));
         }
-        toast(ids.length + " photo" + (ids.length > 1 ? "s supprimées." : " supprimée."));
+        toast(L(ids.length + " photo" + (ids.length > 1 ? "s supprimées." : " supprimée."), ids.length + (ids.length === 1 ? " photo deleted." : " photos deleted."), ids.length + (ids.length === 1 ? " foto verwijderd." : " foto's verwijderd.")));
         schoolSelection.ids = [];
         reload();
       } catch (err) {
@@ -8374,7 +8998,9 @@
         namesSave.disabled = true;
         try {
           var result = await api("POST", "/school/groups/" + encodeURIComponent(groupId) + "/names", { text: document.getElementById("ad-sc-names-text").value });
-          toast(result.named + " enfant" + (result.named > 1 ? "s nommés" : " nommé") + (result.extra ? " · " + result.extra + " ligne" + (result.extra > 1 ? "s" : "") + " en trop, ignorée" + (result.extra > 1 ? "s" : "") + " (plus de prénoms que d'enfants)" : "") + ".");
+          toast(L(result.named + " enfant" + (result.named > 1 ? "s nommés" : " nommé") + (result.extra ? " · " + result.extra + " ligne" + (result.extra > 1 ? "s" : "") + " en trop, ignorée" + (result.extra > 1 ? "s" : "") + " (plus de prénoms que d'enfants)" : "") + ".",
+            result.named + (result.named === 1 ? " child named" : " children named") + (result.extra ? " · " + result.extra + (result.extra === 1 ? " extra line ignored" : " extra lines ignored") + " (more first names than children)" : "") + ".",
+            result.named + (result.named === 1 ? " kind benoemd" : " kinderen benoemd") + (result.extra ? " · " + result.extra + (result.extra === 1 ? " regel te veel, genegeerd" : " regels te veel, genegeerd") + " (meer voornamen dan kinderen)" : "") + "."));
           renderSchoolGroup(groupId);
         } catch (err) {
           namesSave.disabled = false;
@@ -8387,7 +9013,7 @@
       this.disabled = true;
       try {
         var result = await api("POST", "/school/groups/" + encodeURIComponent(groupId) + "/arrange", {});
-        toast(result.created + " enfant" + (result.created > 1 ? "s trouvés." : " trouvé."));
+        toast(childrenFound(result.created));
         reload();
       } catch (err) {
         toast(err.message, true);
@@ -8399,7 +9025,7 @@
       card.querySelector("[data-child-name]").addEventListener("change", async function () {
         try {
           await api("POST", "/school/children/" + encodeURIComponent(childId), { firstName: this.value });
-          toast("Prénom enregistré.");
+          toast(L("Prénom enregistré.", "First name saved.", "Voornaam opgeslagen."));
         } catch (err) {
           toast(err.message, true);
         }
@@ -8426,7 +9052,7 @@
       var done = 0, failed = 0, next = 0, base = data.photos.length;
       function show() {
         fill.style.width = Math.round(((done + failed) / files.length) * 100) + "%";
-        label.textContent = (done + failed) + " / " + files.length + " photos traitées" + (failed ? " · " + failed + " en échec" : "");
+        label.textContent = (done + failed) + " / " + files.length + L(" photos traitées", " photos processed", " foto's verwerkt") + (failed ? " · " + failed + L(" en échec", " failed", " mislukt") : "");
       }
       show();
       async function worker() {
@@ -8451,8 +9077,9 @@
       await Promise.all([worker(), worker(), worker()]);
       try {
         var result = await api("POST", "/school/groups/" + encodeURIComponent(groupId) + "/arrange", {});
-        toast(done + " photo" + (done > 1 ? "s importées" : " importée") + ", " + result.created + " enfant" + (result.created > 1 ? "s trouvés." : " trouvé.") +
-          (failed ? " " + failed + " en échec : réessayez-les." : ""), Boolean(failed));
+        toast(L(done + " photo" + (done > 1 ? "s importées" : " importée"), done + (done === 1 ? " photo imported" : " photos imported"), done + (done === 1 ? " foto geïmporteerd" : " foto's geïmporteerd")) +
+          ", " + childrenFound(result.created) +
+          (failed ? " " + failed + L(" en échec : réessayez-les.", " failed: try them again.", " mislukt: probeer ze opnieuw.") : ""), Boolean(failed));
       } catch (err) {
         toast(err.message, true);
       }
@@ -8472,6 +9099,134 @@
 
   /* ---------- Réservations (formules, créneaux, séances réservées) ---------- */
 
+  // Messages des modules serveur appelés par l'onglet Réservations
+  // (booking.js, contracts.js pour le contrat d'une séance, portfolio.js et
+  // studio.js pour l'adresse de la page, admin-server.mjs pour les images).
+  Object.assign(SERVER_EN, {
+    "Tarifs illisibles": "Unreadable prices",
+    "6 tarifs au maximum par formule": "6 prices at most per session type",
+    "Indiquez le nombre de photos de chaque tarif (1 à 999)": "Enter the number of photos for each price (1 to 999)",
+    "Indiquez le prix de chaque tarif (au moins 1 €)": "Enter the amount for each price (at least €1)",
+    "60 images au plus pour vos formules": "60 images at most for your session types",
+    "Choisissez l'adresse de votre page de réservation": "Choose the address of your booking page",
+    "Adresse de la page : au moins 3 caractères": "Page address: at least 3 characters",
+    "Adresse de la page : ce nom est réservé": "Page address: this name is reserved",
+    "Adresse de la page : lettres minuscules, chiffres et tirets seulement (30 caractères maximum, sans tiret au début ni à la fin)": "Page address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)",
+    "Créneau introuvable": "Slot not found",
+    "Ce créneau est déjà réservé": "This slot is already booked",
+    "Ce créneau est déjà passé": "This slot is already in the past",
+    "Adresse e-mail du client invalide": "Invalid client email address",
+    "Ouvrez d'abord votre page de réservation (ou publiez votre mini-site) : c'est là que votre client réserve.": "First open your booking page (or publish your mini-site): that is where your client books.",
+    "Indiquez le nom du client": "Enter the client's name",
+    "Choisissez le tarif": "Choose the price",
+    "Une séance est déjà réservée à cette heure-là.": "A session is already booked at that time.",
+    "Ce créneau vient d'être réservé. Choisissez-en un autre.": "This slot has just been booked. Choose another one.",
+    "Donnez un nom à la formule": "Give the session type a name",
+    "Durée invalide (5 minutes à 12 heures)": "Invalid length (5 minutes to 12 hours)",
+    "Acompte invalide": "Invalid deposit",
+    "L'acompte en ligne est d'au moins 1 €": "The online deposit is at least €1",
+    "L'acompte ne peut pas dépasser le tarif le moins cher": "The deposit cannot be more than the cheapest price",
+    "L'acompte ne peut pas dépasser le prix de la séance": "The deposit cannot be more than the session price",
+    "Image introuvable : envoyez-la à nouveau": "Image not found: upload it again",
+    "Prestation introuvable": "Saved service not found",
+    "Modèle de contrat introuvable": "Contract template not found",
+    "30 formules au maximum": "30 session types at most",
+    "Formule introuvable": "Session type not found",
+    "Des séances à venir sont réservées sur cette formule : annulez-les d'abord, ou désactivez simplement la formule.": "Upcoming sessions are booked on this session type: cancel them first, or simply turn the session type off.",
+    "Choisissez au moins une formule": "Choose at least one session type",
+    "Période invalide, ou aucun jour choisi (92 jours au plus d'un coup)": "Invalid period, or no day chosen (92 days at most at once)",
+    "Choisissez une date": "Choose a date",
+    "Indiquez une heure": "Enter a time",
+    "Les créneaux s'ouvrent au plus un an à l'avance": "Slots can be opened up to one year ahead",
+    "400 créneaux au maximum à la fois : choisissez une période plus courte": "400 slots at most at once: choose a shorter period",
+    "Aucun créneau choisi": "No slot chosen",
+    "Ce créneau est réservé : annulez d'abord la réservation.": "This slot is booked: cancel the booking first.",
+    "Réservation introuvable": "Booking not found",
+    "Cette réservation n'est plus active": "This booking is no longer active",
+    "Aucun contrat envoyé pour cette séance": "No contract sent for this session",
+    "La liste est vide : ajoutez au moins un point (une ligne par point)": "The list is empty: add at least one item (one line per item)",
+    "40 prestations enregistrées au maximum : supprimez-en une pour enregistrer celle-ci": "40 saved services at most: delete one to save this one",
+    "Montant invalide": "Invalid amount",
+    "Cette séance a déjà son contrat": "This session already has its contract",
+    "Contrat introuvable": "Contract not found",
+    "Ce contrat n'attend plus de signature": "This contract is no longer waiting for a signature",
+    "Le client a reçu le contrat il y a moins d'un jour : laissez-lui un peu de temps.": "The client received the contract less than a day ago: give them a little time.",
+    "Les conditions du contrat sont trop courtes": "The contract terms are too short",
+    "L'acompte doit être compris entre 0 et le total": "The deposit must be between 0 and the total",
+    "Date de séance invalide": "Invalid session date",
+    "Heure de séance invalide": "Invalid session time",
+    "Les réservations n'ont pas pu répondre": "Bookings could not respond",
+    "L'image n'a pas pu être enregistrée": "The image could not be saved",
+  });
+  Object.assign(NL, {
+    "Unreadable prices": "Onleesbare tarieven",
+    "6 prices at most per session type": "Maximaal 6 tarieven per soort shoot",
+    "Enter the number of photos for each price (1 to 999)": "Vul voor elk tarief het aantal foto's in (1 tot 999)",
+    "Enter the amount for each price (at least €1)": "Vul voor elk tarief het bedrag in (minstens € 1)",
+    "60 images at most for your session types": "Maximaal 60 afbeeldingen voor je soorten shoots",
+    "Choose the address of your booking page": "Kies het adres van je boekingspagina",
+    "Page address: at least 3 characters": "Adres van de pagina: minstens 3 tekens",
+    "Page address: this name is reserved": "Adres van de pagina: deze naam is gereserveerd",
+    "Page address: lowercase letters, digits and hyphens only (30 characters maximum, no hyphen at the start or end)": "Adres van de pagina: alleen kleine letters, cijfers en koppeltekens (maximaal 30 tekens, geen koppelteken aan het begin of einde)",
+    "Slot not found": "Moment niet gevonden",
+    "This slot is already booked": "Dit moment is al geboekt",
+    "This slot is already in the past": "Dit moment ligt al in het verleden",
+    "Invalid client email address": "Ongeldig e-mailadres van de klant",
+    "First open your booking page (or publish your mini-site): that is where your client books.": "Open eerst je boekingspagina (of publiceer je minisite): daar boekt je klant.",
+    "Enter the client's name": "Vul de naam van de klant in",
+    "Choose the price": "Kies het tarief",
+    "A session is already booked at that time.": "Op dat uur is al een shoot geboekt.",
+    "This slot has just been booked. Choose another one.": "Dit moment is net geboekt. Kies een ander.",
+    "Give the session type a name": "Geef de soort shoot een naam",
+    "Invalid length (5 minutes to 12 hours)": "Ongeldige duur (5 minuten tot 12 uur)",
+    "Invalid deposit": "Ongeldig voorschot",
+    "The online deposit is at least €1": "Het online voorschot bedraagt minstens € 1",
+    "The deposit cannot be more than the cheapest price": "Het voorschot mag niet hoger zijn dan het goedkoopste tarief",
+    "The deposit cannot be more than the session price": "Het voorschot mag niet hoger zijn dan de prijs van de shoot",
+    "Image not found: upload it again": "Afbeelding niet gevonden: upload ze opnieuw",
+    "Saved service not found": "Opgeslagen dienst niet gevonden",
+    "Contract template not found": "Contractsjabloon niet gevonden",
+    "30 session types at most": "Maximaal 30 soorten shoots",
+    "Session type not found": "Soort shoot niet gevonden",
+    "Upcoming sessions are booked on this session type: cancel them first, or simply turn the session type off.": "Er zijn komende shoots geboekt voor deze soort shoot: annuleer ze eerst, of zet de soort shoot gewoon uit.",
+    "Choose at least one session type": "Kies minstens één soort shoot",
+    "Invalid period, or no day chosen (92 days at most at once)": "Ongeldige periode, of geen dag gekozen (maximaal 92 dagen tegelijk)",
+    "Choose a date": "Kies een datum",
+    "Enter a time": "Vul een uur in",
+    "Slots can be opened up to one year ahead": "Momenten kun je tot één jaar vooruit openen",
+    "400 slots at most at once: choose a shorter period": "Maximaal 400 momenten tegelijk: kies een kortere periode",
+    "No slot chosen": "Geen moment gekozen",
+    "This slot is booked: cancel the booking first.": "Dit moment is geboekt: annuleer eerst de boeking.",
+    "Booking not found": "Boeking niet gevonden",
+    "This booking is no longer active": "Deze boeking is niet meer actief",
+    "No contract sent for this session": "Geen contract verstuurd voor deze shoot",
+    "The list is empty: add at least one item (one line per item)": "De lijst is leeg: voeg minstens één punt toe (één regel per punt)",
+    "40 saved services at most: delete one to save this one": "Maximaal 40 opgeslagen diensten: verwijder er een om deze op te slaan",
+    "Invalid amount": "Ongeldig bedrag",
+    "This session already has its contract": "Deze shoot heeft al een contract",
+    "Contract not found": "Contract niet gevonden",
+    "This contract is no longer waiting for a signature": "Dit contract wacht niet meer op een handtekening",
+    "The client received the contract less than a day ago: give them a little time.": "De klant kreeg het contract minder dan een dag geleden: geef wat tijd.",
+    "The contract terms are too short": "De contractvoorwaarden zijn te kort",
+    "The deposit must be between 0 and the total": "Het voorschot moet tussen 0 en het totaal liggen",
+    "Invalid session date": "Ongeldige datum van de shoot",
+    "Invalid session time": "Ongeldig uur van de shoot",
+    "Bookings could not respond": "De boekingen reageerden niet",
+    "The image could not be saved": "De afbeelding kon niet worden opgeslagen",
+  });
+  // Messages composés côté serveur (booking.js) : même ordre dans les deux
+  // tables, comme SERVER_EN_PATTERNS / SERVER_NL_PATTERNS.
+  SERVER_EN_PATTERNS.push(
+    [/^Deux tarifs identiques pour (\d+) photos$/, function (m) { return "Two identical prices for " + m[1] + " photos"; }],
+    [/^Aucune séance « (.+) » ne tient dans cette plage horaire$/, function (m) { return "No “" + m[1] + "” session fits in this time range"; }],
+    [/^Date ou heure invalide \((.*)\)$/, function (m) { return "Invalid date or time (" + m[1] + ")"; }]
+  );
+  SERVER_NL_PATTERNS.push(
+    function (m) { return "Twee identieke tarieven voor " + m[1] + " foto's"; },
+    function (m) { return "Geen enkele shoot “" + m[1] + "” past in dit tijdvak"; },
+    function (m) { return "Ongeldige datum of ongeldig uur (" + m[1] + ")"; }
+  );
+
   var BOOKING_ZONE = "Europe/Brussels";
   var BOOKING_STATUS = {
     confirmed: ["Confirmée", "ad-badge-validated"],
@@ -8479,6 +9234,17 @@
     cancelled: ["Annulée", "ad-badge-expired"],
     conflict: ["Acompte à rembourser", "ad-badge-due"],
   };
+  var BOOKING_STATUS_EN = {
+    confirmed: ["Confirmed", "Bevestigd"],
+    pending: ["Payment in progress", "Betaling bezig"],
+    cancelled: ["Cancelled", "Geannuleerd"],
+    conflict: ["Deposit to refund", "Voorschot terug te betalen"],
+  };
+  function bookingStatusLabel(status) {
+    var fr = BOOKING_STATUS[status] ? BOOKING_STATUS[status][0] : status;
+    var other = BOOKING_STATUS_EN[status];
+    return other ? L(fr, other[0], other[1]) : fr;
+  }
   // formOpen : formulaire de création ouvert ; draft : réglages de départ
   // (prestation enregistrée choisie dans « Type de séance »).
   var bookingState = { data: null, editingOfferId: "", slotMode: "times", formOpen: false, draft: null, flow: null };
@@ -8486,15 +9252,20 @@
   var galleryForBooking = "";
 
   function bookingDay(ts) {
-    return new Date(ts * 1000).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: BOOKING_ZONE });
+    return new Date(ts * 1000).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", timeZone: BOOKING_ZONE });
   }
   function bookingTime(ts) {
-    return new Date(ts * 1000).toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_ZONE }).replace(":", " h ");
+    var time = new Date(ts * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_ZONE });
+    return LANG === "fr" ? time.replace(":", " h ") : time;
   }
   function durationText(minutes) {
     if (minutes < 60) return minutes + " min";
     var m = minutes % 60;
-    return Math.floor(minutes / 60) + " h" + (m ? " " + String(m).padStart(2, "0") : "");
+    return Math.floor(minutes / 60) + L(" h", " h", " u") + (m ? " " + String(m).padStart(2, "0") : "");
+  }
+  // « 3 photos » / « 1 photo » dans la langue en cours.
+  function bookingPhotos(n) {
+    return n + L(" photo" + (n > 1 ? "s" : ""), " photo" + (n > 1 ? "s" : ""), n > 1 ? " foto's" : " foto");
   }
   // « 30 », « 30,5 », « 30.50 € » → centimes ; NaN si illisible.
   function bookingCents(value) {
@@ -8509,7 +9280,7 @@
   // « 5 photos 90 € / 10 photos 120 € » pour une formule à plusieurs tarifs.
   function bookingTiersText(tiers) {
     return (tiers || []).map(function (t) {
-      return (t.label ? t.label + " : " : "") + t.photos + " photo" + (t.photos > 1 ? "s" : "") + " " + formatEuros(t.priceCents);
+      return (t.label ? t.label + L(" : ", ": ", ": ") : "") + bookingPhotos(t.photos) + " " + formatEuros(t.priceCents);
     }).join(" / ");
   }
 
@@ -8518,7 +9289,7 @@
     return [
       durationText(o.durationMin),
       tiered ? bookingTiersText(o.tiers) : (o.priceCents ? formatEuros(o.priceCents) : ""),
-      o.depositCents ? "acompte " + formatEuros(o.depositCents) : "sans acompte",
+      o.depositCents ? L("acompte ", "deposit ", "voorschot ") + formatEuros(o.depositCents) : L("sans acompte", "no deposit", "zonder voorschot"),
       o.location,
     ].filter(Boolean).join(" · ");
   }
@@ -8526,10 +9297,10 @@
   function bookingTierRowHtml(t) {
     t = t || { label: "", photos: "", priceCents: 0 };
     return '<div class="ad-bk-tier">' +
-      '<input data-tier="label" maxlength="40" placeholder="Nom (facultatif)" value="' + esc(t.label || "") + '" aria-label="Nom du tarif (facultatif)" />' +
-      '<label class="ad-bk-tier-num"><input data-tier="photos" inputmode="numeric" maxlength="3" placeholder="10" value="' + esc(t.photos || "") + '" aria-label="Nombre de photos" /><span>photos</span></label>' +
-      '<label class="ad-bk-tier-num"><input data-tier="price" inputmode="decimal" placeholder="120" value="' + esc(bookingEurosInput(t.priceCents)) + '" aria-label="Prix en euros" /><span>€</span></label>' +
-      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-tier-remove aria-label="Retirer ce tarif">×</button>' +
+      '<input data-tier="label" maxlength="40" placeholder="' + L("Nom (facultatif)", "Name (optional)", "Naam (optioneel)") + '" value="' + esc(t.label || "") + '" aria-label="' + L("Nom du tarif (facultatif)", "Price name (optional)", "Naam van het tarief (optioneel)") + '" />' +
+      '<label class="ad-bk-tier-num"><input data-tier="photos" inputmode="numeric" maxlength="3" placeholder="10" value="' + esc(t.photos || "") + '" aria-label="' + L("Nombre de photos", "Number of photos", "Aantal foto's") + '" /><span>' + L("photos", "photos", "foto's") + "</span></label>" +
+      '<label class="ad-bk-tier-num"><input data-tier="price" inputmode="decimal" placeholder="120" value="' + esc(bookingEurosInput(t.priceCents)) + '" aria-label="' + L("Prix en euros", "Price in euros", "Prijs in euro") + '" /><span>€</span></label>' +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-tier-remove aria-label="' + L("Retirer ce tarif", "Remove this price", "Dit tarief verwijderen") + '">×</button>' +
       "</div>";
   }
 
@@ -8540,13 +9311,16 @@
   function offerImageFieldHtml(imageId) {
     return '<div class="ad-bk-image" id="ad-bk-image">' +
       '<input type="hidden" name="imageId" value="' + esc(imageId || "") + '" />' +
-      '<div class="ad-bk-image-preview">' + (imageId ? '<img src="' + esc(bookingImageUrl(imageId)) + '" alt="" />' : '<span>Aucune image</span>') + "</div>" +
+      '<div class="ad-bk-image-preview">' + (imageId ? '<img src="' + esc(bookingImageUrl(imageId)) + '" alt="" />' : "<span>" + L("Aucune image", "No image", "Geen afbeelding") + "</span>") + "</div>" +
       '<div class="ad-bk-image-side">' +
-      '<span class="ad-bk-image-title">Image d\'illustration <em>(facultatif)</em></span>' +
-      '<span class="ad-hint">Elle accompagne la formule sur votre mini-site : le décor, une photo de la séance de l\'an dernier… JPEG, PNG ou WebP.</span>' +
+      '<span class="ad-bk-image-title">' + L("Image d'illustration <em>(facultatif)</em>", "Illustration image <em>(optional)</em>", "Illustratie <em>(optioneel)</em>") + "</span>" +
+      '<span class="ad-hint">' + L("Elle accompagne la formule sur votre mini-site : le décor, une photo de la séance de l'an dernier… JPEG, PNG ou WebP.",
+        "It goes with the session type on your mini-site: the set, a photo from last year's session… JPEG, PNG or WebP.",
+        "Ze staat bij de soort shoot op je minisite: het decor, een foto van de shoot van vorig jaar… JPEG, PNG of WebP.") + "</span>" +
       '<div class="ad-bk-image-actions">' +
-      '<label class="ad-btn ad-btn-small ad-bk-image-pick"><input type="file" accept="image/jpeg,image/png,image/webp" id="ad-bk-image-file" />' + (imageId ? "Changer l\'image" : "Choisir une image") + "</label>" +
-      (imageId ? '<button type="button" class="ad-link-btn" id="ad-bk-image-remove">Retirer</button>' : "") +
+      '<label class="ad-btn ad-btn-small ad-bk-image-pick"><input type="file" accept="image/jpeg,image/png,image/webp" id="ad-bk-image-file" />' +
+      (imageId ? L("Changer l'image", "Change the image", "Afbeelding wijzigen") : L("Choisir une image", "Choose an image", "Afbeelding kiezen")) + "</label>" +
+      (imageId ? '<button type="button" class="ad-link-btn" id="ad-bk-image-remove">' + L("Retirer", "Remove", "Verwijderen") + "</button>" : "") +
       "</div></div></div>";
   }
 
@@ -8567,46 +9341,54 @@
     return '<form id="ad-bk-offer-form" class="ad-bk-offer-form" novalidate>' +
       offerImageFieldHtml(o.imageId) +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Nom de la formule</span><input name="title" maxlength="80" required placeholder="ex. Mini-séance de Noël" value="' + esc(o.title) + '" /></label>' +
-      '<label class="ad-field"><span>Durée <em>(minutes)</em></span><input name="durationMin" type="number" min="5" max="720" step="5" required value="' + esc(o.durationMin) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Nom de la formule", "Session type name", "Naam van de shoot") + '</span><input name="title" maxlength="80" required placeholder="' + L("ex. Mini-séance de Noël", "e.g. Christmas mini session", "bv. Kerstminishoot") + '" value="' + esc(o.title) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Durée <em>(minutes)</em>", "Length <em>(minutes)</em>", "Duur <em>(minuten)</em>") + '</span><input name="durationMin" type="number" min="5" max="720" step="5" required value="' + esc(o.durationMin) + '" /></label>' +
       "</div>" +
       '<div class="ad-bk-pricing">' +
-      '<div class="ad-seg" role="group" aria-label="Tarif">' +
-      '<button type="button" class="ad-seg-btn" data-bk-pricing="single" aria-pressed="' + !tiered + '">Prix unique</button>' +
-      '<button type="button" class="ad-seg-btn" data-bk-pricing="tiers" aria-pressed="' + tiered + '">Plusieurs tarifs selon le nombre de photos</button>' +
+      '<div class="ad-seg" role="group" aria-label="' + L("Tarif", "Price", "Tarief") + '">' +
+      '<button type="button" class="ad-seg-btn" data-bk-pricing="single" aria-pressed="' + !tiered + '">' + L("Prix unique", "Single price", "Eén prijs") + "</button>" +
+      '<button type="button" class="ad-seg-btn" data-bk-pricing="tiers" aria-pressed="' + tiered + '">' + L("Plusieurs tarifs selon le nombre de photos", "Several prices by number of photos", "Meerdere tarieven volgens het aantal foto's") + "</button>" +
       "</div>" +
       '<div class="ad-field-row" data-bk-pricing-panel="single"' + (tiered ? " hidden" : "") + ">" +
-      '<label class="ad-field"><span>Prix de la séance <em>(€, facultatif)</em></span><input name="price" inputmode="decimal" placeholder="ex. 90" value="' + esc(tiered ? "" : bookingEurosInput(o.priceCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Prix de la séance <em>(€, facultatif)</em>", "Session price <em>(€, optional)</em>", "Prijs van de shoot <em>(€, optioneel)</em>") + '</span><input name="price" inputmode="decimal" placeholder="' + L("ex. 90", "e.g. 90", "bv. 90") + '" value="' + esc(tiered ? "" : bookingEurosInput(o.priceCents)) + '" /></label>' +
       "</div>" +
       '<div class="ad-bk-tiers-box" data-bk-pricing-panel="tiers"' + (tiered ? "" : " hidden") + ">" +
       '<div class="ad-bk-tiers" id="ad-bk-tiers">' + tierRows.map(bookingTierRowHtml).join("") + "</div>" +
-      '<button type="button" class="ad-link-btn" id="ad-bk-tier-add">+ Ajouter un tarif</button>' +
-      '<p class="ad-hint">Vos clients choisissent leur tarif en réservant, par exemple 5, 10 ou 15 photos. L\'acompte ci-dessous vaut pour tous les tarifs.</p>' +
+      '<button type="button" class="ad-link-btn" id="ad-bk-tier-add">' + L("+ Ajouter un tarif", "+ Add a price", "+ Tarief toevoegen") + "</button>" +
+      '<p class="ad-hint">' + L("Vos clients choisissent leur tarif en réservant, par exemple 5, 10 ou 15 photos. L'acompte ci-dessous vaut pour tous les tarifs.",
+        "Your clients choose their price when booking, for example 5, 10 or 15 photos. The deposit below applies to every price.",
+        "Je klanten kiezen hun tarief bij het boeken, bijvoorbeeld 5, 10 of 15 foto's. Het voorschot hieronder geldt voor alle tarieven.") + "</p>" +
       "</div>" +
-      '<label class="ad-field"><span>Acompte payé en ligne <em>(€, 0 = sans acompte)</em></span><input name="deposit" inputmode="decimal" placeholder="ex. 30" value="' + esc(bookingEurosInput(o.depositCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Acompte payé en ligne <em>(€, 0 = sans acompte)</em>", "Deposit paid online <em>(€, 0 = no deposit)</em>", "Online betaald voorschot <em>(€, 0 = geen voorschot)</em>") + '</span><input name="deposit" inputmode="decimal" placeholder="' + L("ex. 30", "e.g. 30", "bv. 30") + '" value="' + esc(bookingEurosInput(o.depositCents)) + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Lieu <em>(facultatif)</em></span><input name="location" maxlength="160" placeholder="ex. Studio, rue de la Station 12, Liège" value="' + esc(o.location) + '" /></label>' +
-      '<label class="ad-field"><span>Description <em>(facultatif, visible par vos clients)</em></span><textarea name="description" rows="3" maxlength="1000" placeholder="L\'ambiance de la séance, le décor, pour qui elle est pensée…">' + esc(o.description) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Lieu <em>(facultatif)</em>", "Location <em>(optional)</em>", "Locatie <em>(optioneel)</em>") + '</span><input name="location" maxlength="160" placeholder="' + esc(L("ex. Studio, rue de la Station 12, Liège", "e.g. Studio, 12 Station Road, Brighton", "bv. Studio, Stationsstraat 12, Gent")) + '" value="' + esc(o.location) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Description <em>(facultatif, visible par vos clients)</em>", "Description <em>(optional, seen by your clients)</em>", "Beschrijving <em>(optioneel, zichtbaar voor je klanten)</em>") + '</span><textarea name="description" rows="3" maxlength="1000" placeholder="' +
+      esc(L("L'ambiance de la séance, le décor, pour qui elle est pensée…", "The mood of the session, the set, who it is designed for…", "De sfeer van de shoot, het decor, voor wie hij bedoeld is…")) + '">' + esc(o.description) + "</textarea></label>" +
       '<div class="ad-field-row ad-bk-notes">' +
-      '<label class="ad-field"><span>Compris dans votre forfait <em>(une ligne par élément)</em></span><textarea name="included" rows="4" maxlength="1000" placeholder="10 photos retouchées&#10;Galerie privée en ligne&#10;Accessoires et tenues bébé fournis">' + esc(o.included || "") + "</textarea></label>" +
-      '<label class="ad-field"><span>Conseil vestimentaire <em>(facultatif)</em></span><textarea name="dressCode" rows="4" maxlength="1000" placeholder="Tons doux et unis, sans logo ni grosse inscription. Prévoyez une tenue de rechange pour les plus petits.">' + esc(o.dressCode || "") + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Compris dans votre forfait <em>(une ligne par élément)</em>", "Included in your package <em>(one line per item)</em>", "Inbegrepen in je pakket <em>(één regel per item)</em>") + '</span><textarea name="included" rows="4" maxlength="1000" placeholder="' +
+      L("10 photos retouchées&#10;Galerie privée en ligne&#10;Accessoires et tenues bébé fournis", "10 edited photos&#10;Private online gallery&#10;Props and baby outfits provided", "10 bewerkte foto's&#10;Privé online galerij&#10;Accessoires en babykleertjes voorzien") + '">' + esc(o.included || "") + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Conseil vestimentaire <em>(facultatif)</em>", "What to wear <em>(optional)</em>", "Kledingadvies <em>(optioneel)</em>") + '</span><textarea name="dressCode" rows="4" maxlength="1000" placeholder="' +
+      esc(L("Tons doux et unis, sans logo ni grosse inscription. Prévoyez une tenue de rechange pour les plus petits.", "Soft, plain colours, no logos or big lettering. Bring a change of clothes for little ones.", "Zachte, effen kleuren, zonder logo of grote opdruk. Neem reservekleren mee voor de kleintjes.")) + '">' + esc(o.dressCode || "") + "</textarea></label>" +
       "</div>" +
       // Liste récapitulative : envoyée en un clic depuis la réservation,
       // quelques jours avant la séance (suivi de la séance).
-      '<label class="ad-field"><span>Liste récapitulative avant la séance <em>(une ligne par point, envoyée depuis la réservation)</em></span>' +
-      '<textarea name="prep" rows="5" maxlength="3000" placeholder="2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid et coussins fournis&#10;Un doudou ou un objet qui compte pour vous&#10;Arrivez 10 minutes avant, bébé nourri et au chaud">' + esc(o.prep || "") + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Liste récapitulative avant la séance <em>(une ligne par point, envoyée depuis la réservation)</em>", "Prep list before the session <em>(one line per item, sent from the booking)</em>", "Voorbereidingslijst voor de shoot <em>(één regel per punt, verstuurd vanuit de boeking)</em>") + "</span>" +
+      '<textarea name="prep" rows="5" maxlength="3000" placeholder="' +
+      L("2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid et coussins fournis&#10;Un doudou ou un objet qui compte pour vous&#10;Arrivez 10 minutes avant, bébé nourri et au chaud",
+        "2 or 3 outfits in soft colours, no logos&#10;Mood: natural light, blanket and cushions provided&#10;A cuddly toy or something that matters to you&#10;Arrive 10 minutes early, baby fed and warm",
+        "2 of 3 outfits in zachte kleuren, zonder logo&#10;Sfeer: natuurlijk licht, plaid en kussens voorzien&#10;Een knuffel of iets dat veel voor je betekent&#10;Kom 10 minuten vroeger, baby gevoed en warm") + '">' + esc(o.prep || "") + "</textarea></label>" +
       // Modèle de contrat proposé à l'envoi depuis une réservation.
       (bookingState.data && bookingState.data.contractsEnabled
-        ? '<label class="ad-field"><span>Contrat proposé <em>(envoyé depuis la réservation)</em></span><select name="contractTemplateId">' +
-          contractTemplateOptions(bookingState.data.contractTemplates, o.contractTemplateId || "", "Conditions par défaut") + "</select>" +
-          ((bookingState.data.contractTemplates || []).length ? "" : '<span class="ad-hint">Créez vos modèles (grossesse, mariage…) dans l\'onglet Devis et contrats.</span>') + "</label>"
+        ? '<label class="ad-field"><span>' + L("Contrat proposé <em>(envoyé depuis la réservation)</em>", "Contract to send <em>(sent from the booking)</em>", "Voorgesteld contract <em>(verstuurd vanuit de boeking)</em>") + '</span><select name="contractTemplateId">' +
+          contractTemplateOptions(bookingState.data.contractTemplates, o.contractTemplateId || "", L("Conditions par défaut", "Default terms", "Standaardvoorwaarden")) + "</select>" +
+          ((bookingState.data.contractTemplates || []).length ? "" : '<span class="ad-hint">' + L("Créez vos modèles (grossesse, mariage…) dans l'onglet Devis et contrats.", "Create your templates (maternity, wedding…) in the Quotes and contracts tab.", "Maak je sjablonen (zwangerschap, huwelijk…) aan in het tabblad Offertes en contracten.") + "</span>") + "</label>"
         : "") +
       '<label class="ad-check ad-bk-save"><input type="checkbox" name="saveTemplate"' + (save ? " checked" : "") + " />" +
-      "<span><strong>Sauvegarder le réglage de cette prestation</strong>" +
-      '<span class="ad-hint">Vous la retrouverez dans « Type de séance » pour la remettre en ligne sans tout reparamétrer.</span></span></label>' +
+      "<span><strong>" + L("Sauvegarder le réglage de cette prestation", "Save this service's settings", "De instellingen van deze dienst bewaren") + "</strong>" +
+      '<span class="ad-hint">' + L("Vous la retrouverez dans « Type de séance » pour la remettre en ligne sans tout reparamétrer.", "You'll find it under “Saved service” to put it back online without setting everything up again.", "Je vindt ze terug bij “Opgeslagen dienst” om ze weer online te zetten zonder alles opnieuw in te stellen.") + "</span></span></label>" +
       '<div class="ad-sc-actions">' +
-      '<button type="submit" class="ad-btn ad-btn-primary">' + (editing ? "Enregistrer la formule" : "Ajouter la formule") + "</button>" +
-      ((editing || bookingState.data && bookingState.data.offers.length) ? '<button type="button" class="ad-btn" id="ad-bk-offer-cancel">Annuler</button>' : "") +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + (editing ? L("Enregistrer la formule", "Save the session type", "Soort shoot opslaan") : L("Ajouter la formule", "Add the session type", "Soort shoot toevoegen")) + "</button>" +
+      ((editing || bookingState.data && bookingState.data.offers.length) ? '<button type="button" class="ad-btn" id="ad-bk-offer-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</div></form>";
   }
 
@@ -8614,7 +9396,7 @@
     var tiered = t.tiers && t.tiers.length;
     return [
       durationText(t.durationMin),
-      tiered ? "à partir de " + formatEuros(t.tiers[0].priceCents) : (t.priceCents ? formatEuros(t.priceCents) : ""),
+      tiered ? L("à partir de ", "from ", "vanaf ") + formatEuros(t.tiers[0].priceCents) : (t.priceCents ? formatEuros(t.priceCents) : ""),
     ].filter(Boolean).join(" · ");
   }
 
@@ -8622,21 +9404,23 @@
   function offerStarterHtml(data) {
     var templates = data.templates || [];
     return '<div class="ad-bk-starter">' +
-      '<label class="ad-field"><span>Type de séance</span><select id="ad-bk-template">' +
-      '<option value="">' + (templates.length ? "Choisir une prestation enregistrée…" : "Aucune prestation enregistrée pour l\'instant") + "</option>" +
+      '<label class="ad-field"><span>' + L("Type de séance", "Saved service", "Opgeslagen dienst") + '</span><select id="ad-bk-template">' +
+      '<option value="">' + (templates.length
+        ? L("Choisir une prestation enregistrée…", "Choose a saved service…", "Kies een opgeslagen dienst…")
+        : L("Aucune prestation enregistrée pour l'instant", "No saved service yet", "Nog geen opgeslagen dienst")) + "</option>" +
       templates.map(function (t) {
         return '<option value="' + esc(t.id) + '">' + esc(t.title) + " · " + esc(templateMetaText(t)) + "</option>";
       }).join("") + "</select></label>" +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-bk-new">Créer une nouvelle prestation</button>' +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-bk-new">' + L("Créer une nouvelle prestation", "Create a new service", "Nieuwe dienst aanmaken") + "</button>" +
       "</div>" +
       (templates.length
-        ? '<details class="ad-advanced ad-bk-templates"><summary>Prestations enregistrées (' + templates.length + ")</summary><ul>" +
+        ? '<details class="ad-advanced ad-bk-templates"><summary>' + L("Prestations enregistrées (", "Saved services (", "Opgeslagen diensten (") + templates.length + ")</summary><ul>" +
           templates.map(function (t) {
             return '<li>' + (t.imageId ? '<img src="' + esc(bookingImageUrl(t.imageId)) + '" alt="" loading="lazy" />' : '<span class="ad-bk-thumb-empty" aria-hidden="true"></span>') +
               '<span><strong>' + esc(t.title) + '</strong><span class="ad-hint">' + esc(templateMetaText(t)) + "</span></span>" +
-              '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-template-delete="' + esc(t.id) + '">Supprimer</button></li>';
+              '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-template-delete="' + esc(t.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button></li>";
           }).join("") + "</ul></details>"
-        : '<p class="ad-hint">Cochez « Sauvegarder le réglage de cette prestation » en la créant : elle s\'ajoutera à cette liste.</p>');
+        : '<p class="ad-hint">' + L("Cochez « Sauvegarder le réglage de cette prestation » en la créant : elle s'ajoutera à cette liste.", "Tick “Save this service's settings” when you create it: it will be added to this list.", "Vink “De instellingen van deze dienst bewaren” aan wanneer je ze aanmaakt: ze komt dan in deze lijst.") + "</p>");
   }
 
   function offersSectionHtml(data) {
@@ -8646,24 +9430,30 @@
         (o.imageId ? '<img class="ad-bk-thumb" src="' + esc(bookingImageUrl(o.imageId)) + '" alt="" loading="lazy" />' : '<span class="ad-bk-thumb ad-bk-thumb-empty" aria-hidden="true"></span>') +
         '<div class="ad-bk-offer-main"><strong>' + esc(o.title) + "</strong>" +
         '<span class="ad-hint">' + esc(offerMetaText(o)) + "</span>" +
-        '<span class="ad-hint">' + slotsLeft + " créneau" + (slotsLeft > 1 ? "x" : "") + " libre" + (slotsLeft > 1 ? "s" : "") +
-        (o.depositCents && !data.stripeReady ? " · en attente du paiement en ligne" : "") + "</span></div>" +
-        '<label class="ad-sc-toggle"><input type="checkbox" data-bk-active ' + (o.active ? "checked" : "") + " /> Proposée</label>" +
-        '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-bk-open-slots>Ouvrir des créneaux</button>' +
-        '<button type="button" class="ad-btn ad-btn-small" data-bk-edit>Modifier</button>' +
-        '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-delete>Supprimer</button>' +
+        '<span class="ad-hint">' + L(slotsLeft + " créneau" + (slotsLeft > 1 ? "x" : "") + " libre" + (slotsLeft > 1 ? "s" : ""),
+          slotsLeft + " free slot" + (slotsLeft > 1 ? "s" : ""),
+          slotsLeft + (slotsLeft > 1 ? " vrije momenten" : " vrij moment")) +
+        (o.depositCents && !data.stripeReady ? L(" · en attente du paiement en ligne", " · waiting for online payment", " · wacht op online betalen") : "") + "</span></div>" +
+        '<label class="ad-sc-toggle"><input type="checkbox" data-bk-active ' + (o.active ? "checked" : "") + " /> " + L("Proposée", "Offered", "Aangeboden") + "</label>" +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-bk-open-slots>' + L("Ouvrir des créneaux", "Open slots", "Momenten openen") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-small" data-bk-edit>' + L("Modifier", "Edit", "Bewerken") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-bk-delete>' + L("Supprimer", "Delete", "Verwijderen") + "</button>" +
         "</li>";
     }).join("");
     var editing = bookingState.editingOfferId && data.offers.filter(function (o) { return o.id === bookingState.editingOfferId; })[0];
     var draft = bookingState.draft;
     var creating = bookingState.formOpen || !data.offers.length;
-    return '<section id="ad-bk-offers"><div class="ad-section-header"><h3>Formules de séance</h3></div>' +
-      (rows ? '<ul class="ad-bk-offers">' + rows + "</ul>" : '<p class="ad-hint">Une formule décrit ce que vos clients réservent : séance famille d\'1 h, mini-séance de Noël de 20 min… Commencez par en créer une.</p>') +
+    return '<section id="ad-bk-offers"><div class="ad-section-header"><h3>' + L("Formules de séance", "Session types", "Soorten shoots") + "</h3></div>" +
+      (rows ? '<ul class="ad-bk-offers">' + rows + "</ul>" : '<p class="ad-hint">' + L("Une formule décrit ce que vos clients réservent : séance famille d'1 h, mini-séance de Noël de 20 min… Commencez par en créer une.",
+        "A session type describes what your clients book: a 1-hour family session, a 20-minute Christmas mini session… Start by creating one.",
+        "Een soort shoot beschrijft wat je klanten boeken: een gezinsshoot van 1 uur, een kerstminishoot van 20 min… Begin met er een aan te maken.") + "</p>") +
       (editing
-        ? '<h4 class="ad-sc-subhead">Modifier « ' + esc(editing.title) + " »</h4>" + offerFormHtml(editing)
+        ? '<h4 class="ad-sc-subhead">' + L("Modifier « " + esc(editing.title) + " »", "Edit “" + esc(editing.title) + "”", "“" + esc(editing.title) + "” bewerken") + "</h4>" + offerFormHtml(editing)
         : offerStarterHtml(data) +
           (creating
-            ? '<h4 class="ad-sc-subhead">' + (draft ? "Nouvelle formule à partir de « " + esc(draft.title) + " »" : "Nouvelle prestation") + "</h4>" +
+            ? '<h4 class="ad-sc-subhead">' + (draft
+              ? L("Nouvelle formule à partir de « " + esc(draft.title) + " »", "New session type based on “" + esc(draft.title) + "”", "Nieuwe soort shoot op basis van “" + esc(draft.title) + "”")
+              : L("Nouvelle prestation", "New service", "Nieuwe dienst")) + "</h4>" +
               offerFormHtml(draft ? {
                 title: draft.title, durationMin: draft.durationMin, priceCents: draft.priceCents, depositCents: draft.depositCents,
                 tiers: draft.tiers, location: draft.location, description: draft.description, included: draft.included,
@@ -8676,6 +9466,16 @@
   /* ---------- Créneaux : ouvrir une date ou une période, plusieurs séances ---------- */
 
   var WEEKDAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+  var WEEKDAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  var WEEKDAYS_NL = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+  function weekdayLabels() { return LANG === "en" ? WEEKDAYS_EN : LANG === "nl" ? WEEKDAYS_NL : WEEKDAYS; }
+  // « 3 créneaux » / « 1 créneau » (avec un adjectif accordé au besoin).
+  function slotCount(n, frAdj, enAdj, nlAdjOne, nlAdjMany) {
+    var many = n > 1;
+    return L(n + " créneau" + (many ? "x" : "") + (frAdj ? " " + frAdj + (many ? "s" : "") : ""),
+      n + (enAdj ? " " + enAdj : "") + " slot" + (many ? "s" : ""),
+      n + (many ? (nlAdjMany ? " " + nlAdjMany : "") + " momenten" : (nlAdjOne ? " " + nlAdjOne : "") + " moment"));
+  }
   var MAX_RANGE_DAYS = 92;
 
   // Mêmes règles que le Worker (booking.js, datesBetween).
@@ -8731,52 +9531,61 @@
     var chosen = (bookingState.slotOffers || []).filter(function (id) { return offersById[id]; });
     if (!chosen.length) chosen = [data.offers[0].id];
     var fieldsTimes = '<div class="ad-bk-slot-fields" data-bk-fields="times"' + (series ? " hidden" : "") + ">" +
-      '<label class="ad-field ad-bk-times"><span>Heure(s) <em>(séparées par des virgules)</em></span><input name="times" placeholder="ex. 10:00, 14:30" /></label></div>';
+      '<label class="ad-field ad-bk-times"><span>' + L("Heure(s) <em>(séparées par des virgules)</em>", "Time(s) <em>(separated by commas)</em>", "Uur/uren <em>(gescheiden door komma's)</em>") + '</span><input name="times" placeholder="' + L("ex. 10:00, 14:30", "e.g. 10:00, 14:30", "bv. 10:00, 14:30") + '" /></label></div>';
     var fieldsSeries = '<div class="ad-bk-slot-fields" data-bk-fields="series"' + (series ? "" : " hidden") + ">" +
-      '<label class="ad-field"><span>De</span><input type="time" name="from" value="10:00" /></label>' +
-      '<label class="ad-field"><span>À</span><input type="time" name="to" value="16:00" /></label>' +
-      '<label class="ad-field"><span>Toutes les <em>(min)</em></span><input type="number" name="every" min="5" max="720" step="5" placeholder="durée" /></label></div>';
-    return '<section id="ad-bk-slots"><div class="ad-section-header"><h3>Créneaux</h3></div>' +
-      '<p class="ad-hint">Vos clients voient vos créneaux dans un agenda : ils cliquent sur une date et choisissent l\'heure. Ouvrez une date, ou toute une période d\'un coup (par exemple tous les samedis de décembre à 10 h et 14 h). Heure de Bruxelles.</p>' +
+      '<label class="ad-field"><span>' + L("De", "From", "Van") + '</span><input type="time" name="from" value="10:00" /></label>' +
+      '<label class="ad-field"><span>' + L("À", "To", "Tot") + '</span><input type="time" name="to" value="16:00" /></label>' +
+      '<label class="ad-field"><span>' + L("Toutes les <em>(min)</em>", "Every <em>(min)</em>", "Om de <em>(min)</em>") + '</span><input type="number" name="every" min="5" max="720" step="5" placeholder="' + L("durée", "length", "duur") + '" /></label></div>';
+    var several = data.offers.length > 1;
+    return '<section id="ad-bk-slots"><div class="ad-section-header"><h3>' + L("Créneaux", "Slots", "Momenten") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Vos clients voient vos créneaux dans un agenda : ils cliquent sur une date et choisissent l'heure. Ouvrez une date, ou toute une période d'un coup (par exemple tous les samedis de décembre à 10 h et 14 h). Heure de Bruxelles.",
+        "Your clients see your slots in a calendar: they click a date and choose the time. Open one date, or a whole period at once (for example every Saturday in December at 10:00 and 14:00). Brussels time.",
+        "Je klanten zien je momenten in een agenda: ze klikken op een datum en kiezen het uur. Open één datum, of een hele periode in één keer (bijvoorbeeld elke zaterdag in december om 10:00 en 14:00). Belgische tijd.") + "</p>" +
       '<form id="ad-bk-slot-form" class="ad-bk-slot-form" novalidate>' +
-      '<fieldset class="ad-bk-fs"><legend>1. Pour quelle' + (data.offers.length > 1 ? "(s) séance(s)" : " séance") + " ?</legend>" +
+      "<fieldset class=\"ad-bk-fs\"><legend>" + L("1. Pour quelle" + (several ? "(s) séance(s)" : " séance") + " ?", several ? "1. For which session(s)?" : "1. For which session?", several ? "1. Voor welke shoot(s)?" : "1. Voor welke shoot?") + "</legend>" +
       '<div class="ad-bk-picks">' + data.offers.map(function (o) {
         return '<label class="ad-bk-pick"><input type="checkbox" name="offerIds" value="' + esc(o.id) + '"' + (chosen.indexOf(o.id) !== -1 ? " checked" : "") + " />" +
           "<span>" + esc(o.title) + " <em>(" + esc(durationText(o.durationMin)) + ")</em></span></label>";
       }).join("") + "</div>" +
-      (data.offers.length > 1 ? '<p class="ad-hint">Plusieurs séances au même horaire : la première réservée prend la place, les autres disparaissent de l\'agenda.</p>' : "") +
+      (several ? '<p class="ad-hint">' + L("Plusieurs séances au même horaire : la première réservée prend la place, les autres disparaissent de l'agenda.",
+        "Several sessions at the same time: the first one booked takes the slot, the others disappear from the calendar.",
+        "Meerdere shoots op hetzelfde uur: de eerste die geboekt wordt neemt de plaats in, de andere verdwijnen uit de agenda.") + "</p>" : "") +
       "</fieldset>" +
-      '<fieldset class="ad-bk-fs"><legend>2. Quels jours ?</legend>' +
+      '<fieldset class="ad-bk-fs"><legend>' + L("2. Quels jours ?", "2. Which days?", "2. Welke dagen?") + "</legend>" +
       '<div class="ad-bk-slot-fields">' +
-      '<label class="ad-field"><span>Le <em>(ou du)</em></span><input type="date" name="date" min="' + today + '" required /></label>' +
-      '<label class="ad-field"><span>Au <em>(facultatif : pour une période)</em></span><input type="date" name="until" min="' + today + '" /></label></div>' +
-      '<div class="ad-bk-weekdays" id="ad-bk-weekdays" role="group" aria-label="Jours de la semaine de la période" data-off="1">' +
-      WEEKDAYS.map(function (d, i) {
+      '<label class="ad-field"><span>' + L("Le <em>(ou du)</em>", "On <em>(or from)</em>", "Op <em>(of van)</em>") + '</span><input type="date" name="date" min="' + today + '" required /></label>' +
+      '<label class="ad-field"><span>' + L("Au <em>(facultatif : pour une période)</em>", "To <em>(optional: for a period)</em>", "Tot <em>(optioneel: voor een periode)</em>") + '</span><input type="date" name="until" min="' + today + '" /></label></div>' +
+      '<div class="ad-bk-weekdays" id="ad-bk-weekdays" role="group" aria-label="' + L("Jours de la semaine de la période", "Weekdays of the period", "Weekdagen van de periode") + '" data-off="1">' +
+      weekdayLabels().map(function (d, i) {
         return '<label class="ad-bk-wd"><input type="checkbox" name="wd" value="' + (i + 1) + '" checked /><span>' + d + "</span></label>";
-      }).join("") + '<span class="ad-hint">Avec une période : seulement les jours cochés.</span></div>' +
+      }).join("") + '<span class="ad-hint">' + L("Avec une période : seulement les jours cochés.", "With a period: only the ticked days.", "Bij een periode: alleen de aangevinkte dagen.") + "</span></div>" +
       "</fieldset>" +
-      '<fieldset class="ad-bk-fs"><legend>3. À quelles heures ?</legend>' +
-      '<div class="ad-seg" role="group" aria-label="Type d\'horaires">' +
-      '<button type="button" class="ad-seg-btn" data-bk-mode="times" aria-pressed="' + !series + '">Horaires précis</button>' +
-      '<button type="button" class="ad-seg-btn" data-bk-mode="series" aria-pressed="' + series + '">Plage découpée (mini-séances)</button></div>' +
+      '<fieldset class="ad-bk-fs"><legend>' + L("3. À quelles heures ?", "3. At what times?", "3. Op welke uren?") + "</legend>" +
+      '<div class="ad-seg" role="group" aria-label="' + L("Type d'horaires", "Kind of times", "Soort uren") + '">' +
+      '<button type="button" class="ad-seg-btn" data-bk-mode="times" aria-pressed="' + !series + '">' + L("Horaires précis", "Exact times", "Vaste uren") + "</button>" +
+      '<button type="button" class="ad-seg-btn" data-bk-mode="series" aria-pressed="' + series + '">' + L("Plage découpée (mini-séances)", "Split time range (mini sessions)", "Opgedeeld tijdvak (minishoots)") + "</button></div>" +
       fieldsTimes + fieldsSeries + "</fieldset>" +
-      '<label class="ad-check ad-bk-private-check"><input type="checkbox" name="private" /> <span>Créneau privé <em>— invisible sur votre agenda public, réservable seulement par le lien que vous envoyez à un client</em></span></label>' +
+      '<label class="ad-check ad-bk-private-check"><input type="checkbox" name="private" /> <span>' + L("Créneau privé <em>— invisible sur votre agenda public, réservable seulement par le lien que vous envoyez à un client</em>",
+        "Private slot <em>— hidden from your public calendar, bookable only through the link you send to a client</em>",
+        "Privémoment <em>— onzichtbaar in je openbare agenda, alleen te boeken via de link die je naar een klant stuurt</em>") + "</span></label>" +
       '<div class="ad-bk-slot-submit"><p class="ad-bk-slot-preview" id="ad-bk-slot-preview" aria-live="polite"></p>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">Ouvrir les créneaux</button></div>' +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + L("Ouvrir les créneaux", "Open the slots", "Momenten openen") + "</button></div>" +
       "</form>" +
       bookForClientHtml(data) +
       privateSlotHtml(data) +
       (months.length
-        ? '<p class="ad-hint ad-bk-book-hint">Sur un horaire libre : <strong>+</strong> le réserve au nom d\'un client, le <strong>lien</strong> en fait un créneau privé à lui envoyer, que lui seul peut réserver.</p>' +
+        ? '<p class="ad-hint ad-bk-book-hint">' + L("Sur un horaire libre : <strong>+</strong> le réserve au nom d'un client, le <strong>lien</strong> en fait un créneau privé à lui envoyer, que lui seul peut réserver.",
+          "On a free time: <strong>+</strong> books it for a client, the <strong>link</strong> turns it into a private slot to send to one client, who alone can book it.",
+          "Op een vrij uur: <strong>+</strong> boekt het voor een klant, de <strong>link</strong> maakt er een privémoment van om naar één klant te sturen, die het als enige kan boeken.") + "</p>" +
           months.map(function (mk, mi) {
             var m = byMonth[mk];
             var p = mk.split("-").map(Number);
-            var monthLabel = new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" });
+            var monthLabel = new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString(locale(), { month: "long", year: "numeric", timeZone: "UTC" });
             return '<details class="ad-bk-month"' + (mi === 0 || months.length < 3 ? " open" : "") + '><summary><strong>' + esc(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)) + "</strong>" +
-              ' <span class="ad-hint">' + m.free + " créneau" + (m.free > 1 ? "x" : "") + " libre" + (m.free > 1 ? "s" : "") + "</span></summary>" +
+              ' <span class="ad-hint">' + slotCount(m.free, "libre", "free", "vrij", "vrije") + "</span></summary>" +
               '<div class="ad-bk-days">' + m.days.map(function (key) { return slotDayHtml(key, m.byDay[key], data, offersById, bookingsById); }).join("") + "</div></details>";
           }).join("")
-        : '<p class="ad-hint">Aucun créneau ouvert pour l\'instant.</p>') +
+        : '<p class="ad-hint">' + L("Aucun créneau ouvert pour l'instant.", "No slots open yet.", "Nog geen open momenten.") + "</p>") +
       "</section>";
   }
 
@@ -8816,14 +9625,24 @@
       weekdays.setAttribute("data-off", f.until.value && f.until.value !== f.date.value ? "0" : "1");
       var r = read();
       var parts = [];
-      if (!r.body.offerIds.length) { preview.textContent = "Cochez au moins une séance."; return; }
+      if (!r.body.offerIds.length) { preview.textContent = L("Cochez au moins une séance.", "Tick at least one session.", "Vink minstens één shoot aan."); return; }
       if (!f.date.value) { preview.textContent = ""; return; }
-      if (!r.dates.length) { preview.textContent = r.until ? "Aucun jour dans cette période (" + MAX_RANGE_DAYS + " jours au plus)." : ""; return; }
+      if (!r.dates.length) {
+        preview.textContent = r.until ? L("Aucun jour dans cette période (" + MAX_RANGE_DAYS + " jours au plus).", "No day in this period (" + MAX_RANGE_DAYS + " days at most).", "Geen enkele dag in deze periode (maximaal " + MAX_RANGE_DAYS + " dagen).") : "";
+        return;
+      }
       var perDay = r.perOffer.reduce(function (n, k) { return n + k; }, 0);
-      if (!perDay) { preview.textContent = mode() === "series" ? "Aucune séance ne tient dans cette plage horaire." : "Indiquez une ou plusieurs heures."; return; }
-      parts.push(r.dates.length + " jour" + (r.dates.length > 1 ? "s" : ""));
-      parts.push(perDay + " créneau" + (perDay > 1 ? "x" : "") + " par jour");
-      preview.textContent = "→ " + r.total + " créneau" + (r.total > 1 ? "x" : "") + " à ouvrir (" + parts.join(" × ") + ")" + (r.total > 400 ? " : c'est trop d'un coup, 400 au plus." : ".");
+      if (!perDay) {
+        preview.textContent = mode() === "series"
+          ? L("Aucune séance ne tient dans cette plage horaire.", "No session fits in this time range.", "Geen enkele shoot past in dit tijdvak.")
+          : L("Indiquez une ou plusieurs heures.", "Enter one or more times.", "Vul een of meer uren in.");
+        return;
+      }
+      var days = r.dates.length;
+      parts.push(L(days + " jour" + (days > 1 ? "s" : ""), days + " day" + (days > 1 ? "s" : ""), days + (days > 1 ? " dagen" : " dag")));
+      parts.push(L(perDay + " créneau" + (perDay > 1 ? "x" : "") + " par jour", perDay + " slot" + (perDay > 1 ? "s" : "") + " a day", perDay + (perDay > 1 ? " momenten" : " moment") + " per dag"));
+      preview.textContent = "→ " + L(r.total + " créneau" + (r.total > 1 ? "x" : "") + " à ouvrir (", r.total + " slot" + (r.total > 1 ? "s" : "") + " to open (", r.total + (r.total > 1 ? " momenten" : " moment") + " te openen (") +
+        parts.join(" × ") + ")" + (r.total > 400 ? L(" : c'est trop d'un coup, 400 au plus.", ": that's too many at once, 400 at most.", ": dat zijn er te veel in één keer, maximaal 400.") : ".");
     }
     form.addEventListener("input", refresh);
     form.addEventListener("change", refresh);
@@ -8842,16 +9661,21 @@
       var r = read();
       var body = r.body;
       bookingState.slotOffers = body.offerIds;
-      if (!body.offerIds.length) { toast("Cochez au moins une séance.", true); return; }
-      if (!body.date) { toast("Choisissez une date.", true); f.date.focus(); return; }
-      if (mode() === "times" && !body.times.length) { toast("Indiquez une ou plusieurs heures (ex. 10:00, 14:30).", true); f.times.focus(); return; }
+      if (!body.offerIds.length) { toast(L("Cochez au moins une séance.", "Tick at least one session.", "Vink minstens één shoot aan."), true); return; }
+      if (!body.date) { toast(L("Choisissez une date.", "Choose a date.", "Kies een datum."), true); f.date.focus(); return; }
+      if (mode() === "times" && !body.times.length) { toast(L("Indiquez une ou plusieurs heures (ex. 10:00, 14:30).", "Enter one or more times (e.g. 10:00, 14:30).", "Vul een of meer uren in (bv. 10:00, 14:30)."), true); f.times.focus(); return; }
       var before = {};
       data.slots.forEach(function (sl) { before[sl.id] = true; });
       bookingCall("POST", "/slots", body, function (res) {
-        return res.created
-          ? res.created + " créneau" + (res.created > 1 ? "x" : "") + (body.private ? " privé" + (res.created > 1 ? "s" : "") : "") + (res.created > 1 ? " ouverts" : " ouvert") +
-            (res.skipped ? " (" + res.skipped + " déjà ouvert" + (res.skipped > 1 ? "s" : "") + ")" : "") + "."
-          : "Ces créneaux étaient déjà ouverts.";
+        var n = res.created;
+        var many = n > 1;
+        if (!n) return L("Ces créneaux étaient déjà ouverts.", "These slots were already open.", "Deze momenten waren al open.");
+        var skipped = res.skipped
+          ? L(" (" + res.skipped + " déjà ouvert" + (res.skipped > 1 ? "s" : "") + ")", " (" + res.skipped + " already open)", " (" + res.skipped + " al open)")
+          : "";
+        return L(n + " créneau" + (many ? "x" : "") + (body.private ? " privé" + (many ? "s" : "") : "") + (many ? " ouverts" : " ouvert"),
+          n + (body.private ? " private" : "") + " slot" + (many ? "s" : "") + " opened",
+          n + (body.private ? (many ? " privémomenten" : " privémoment") : (many ? " momenten" : " moment")) + " geopend") + skipped + ".";
       }).then(function (ok) {
         // Un seul créneau privé ouvert : son lien s'affiche aussitôt.
         var fresh = ok && body.private ? bookingState.data.slots.filter(function (sl) { return sl.private && !before[sl.id]; }) : [];
@@ -8870,23 +9694,29 @@
     var single = !mixed && offersById[slots[0].offerId];
     var free = slots.filter(function (s) { return !s.bookingId; });
     return '<div class="ad-bk-day"><h4>' + esc(bookingDay(slots[0].startsAt)) + (single && data.offers.length > 1 ? ' <span class="ad-hint">· ' + esc(single.title) + "</span>" : "") +
-      (free.length > 1 ? ' <button type="button" class="ad-link-btn ad-bk-day-clear" data-bk-day-clear="' + esc(key) + '">Retirer les ' + free.length + " créneaux libres</button>" : "") +
+      (free.length > 1 ? ' <button type="button" class="ad-link-btn ad-bk-day-clear" data-bk-day-clear="' + esc(key) + '">' +
+        L("Retirer les " + free.length + " créneaux libres", "Remove the " + free.length + " free slots", "De " + free.length + " vrije momenten verwijderen") + "</button>" : "") +
       '</h4><ul class="ad-bk-chips">' + slots.map(function (s) {
       var b = s.bookingId ? bookingsById[s.bookingId] : null;
       var o = offersById[s.offerId];
       var label = bookingTime(s.startsAt) + (mixed && o ? " · " + o.title : "");
+      var deleteLabel = L("Supprimer le créneau de " + label, "Delete the " + label + " slot", "Het moment van " + label + " verwijderen");
       if (b) return '<li class="ad-bk-chip ad-bk-chip-booked" title="' + esc(o ? o.title : "") + '">' + esc(label) + " · " + esc(b.clientName) + "</li>";
       if (s.busy) {
-        return '<li class="ad-bk-chip ad-bk-chip-busy" title="Une autre séance est réservée à cette heure : ce créneau n\'est plus proposé">' + esc(label) +
-          ' <span class="ad-bk-chip-for">· pris</span><button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="Supprimer le créneau de ' + esc(label) + '">×</button></li>';
+        return '<li class="ad-bk-chip ad-bk-chip-busy" title="' + esc(L("Une autre séance est réservée à cette heure : ce créneau n'est plus proposé", "Another session is booked at this time: this slot is no longer offered", "Op dit uur is een andere shoot geboekt: dit moment wordt niet meer aangeboden")) + '">' + esc(label) +
+          ' <span class="ad-bk-chip-for">· ' + L("pris", "taken", "bezet") + '</span><button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="' + esc(deleteLabel) + '">×</button></li>';
       }
+      var forWho = s.privateName || s.privateEmail;
       return '<li class="ad-bk-chip' + (s.private ? " ad-bk-chip-private" : "") + (bookingState.bookFor === s.id || bookingState.linkFor === s.id ? " ad-bk-chip-active" : "") +
-        '" title="' + esc((o ? o.title : "") + (s.private ? " · créneau privé" + (s.privateName || s.privateEmail ? " pour " + (s.privateName || s.privateEmail) : "") : "")) + '">' +
+        '" title="' + esc((o ? o.title : "") + (s.private ? L(" · créneau privé", " · private slot", " · privémoment") + (forWho ? L(" pour ", " for ", " voor ") + forWho : "") : "")) + '">' +
         (s.private ? '<span class="ad-bk-chip-lock"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : "") + esc(label) +
-        (s.private && (s.privateName || s.privateEmail) ? '<span class="ad-bk-chip-for"> · ' + esc(s.privateName || s.privateEmail) + "</span>" : "") +
-        '<button type="button" class="ad-bk-chip-link" data-bk-slot-link="' + esc(s.id) + '" aria-label="' + (s.private ? "Lien privé du créneau de " : "Créneau privé : lien pour un client, ") + esc(label) + '" title="' + (s.private ? "Lien privé" : "Créneau privé, à envoyer à un client") + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>' +
-        '<button type="button" class="ad-bk-chip-book" data-bk-slot-book="' + esc(s.id) + '" aria-label="Réserver le créneau de ' + esc(label) + ' pour un client" title="Réserver pour un client"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
-        '<button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="Supprimer le créneau de ' + esc(label) + '">×</button></li>';
+        (s.private && forWho ? '<span class="ad-bk-chip-for"> · ' + esc(forWho) + "</span>" : "") +
+        '<button type="button" class="ad-bk-chip-link" data-bk-slot-link="' + esc(s.id) + '" aria-label="' +
+        esc(s.private ? L("Lien privé du créneau de " + label, "Private link for the " + label + " slot", "Privélink van het moment van " + label)
+          : L("Créneau privé : lien pour un client, " + label, "Private slot: link for a client, " + label, "Privémoment: link voor een klant, " + label)) +
+        '" title="' + (s.private ? L("Lien privé", "Private link", "Privélink") : L("Créneau privé, à envoyer à un client", "Private slot, to send to a client", "Privémoment, om naar een klant te sturen")) + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>' +
+        '<button type="button" class="ad-bk-chip-book" data-bk-slot-book="' + esc(s.id) + '" aria-label="' + esc(L("Réserver le créneau de " + label + " pour un client", "Book the " + label + " slot for a client", "Het moment van " + label + " boeken voor een klant")) + '" title="' + L("Réserver pour un client", "Book for a client", "Boeken voor een klant") + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
+        '<button type="button" data-bk-slot-delete="' + esc(s.id) + '" aria-label="' + esc(deleteLabel) + '">×</button></li>';
     }).join("") + "</ul></div>";
   }
 
@@ -8897,24 +9727,26 @@
     var offer = data.offers.filter(function (o) { return o.id === slot.offerId; })[0] || { title: "", tiers: [], durationMin: 0 };
     var tiers = offer.tiers || [];
     return '<form id="ad-bk-book" class="ad-bk-book" novalidate>' +
-      '<div class="ad-bk-book-head"><h4>Réserver pour un client</h4>' +
-      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + " à " + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
+      '<div class="ad-bk-book-head"><h4>' + L("Réserver pour un client", "Book for a client", "Boeken voor een klant") + "</h4>" +
+      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + L(" à ", " at ", " om ") + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
       (offer.durationMin ? " (" + esc(durationText(offer.durationMin)) + ")" : "") + "</p></div>" +
       '<div data-cpick="bk"></div>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Client</span><input name="name" maxlength="100" required placeholder="ex. Camille Dubois" autocomplete="off" /></label>' +
-      '<label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" required placeholder="camille@exemple.be" autocomplete="off" /></label>' +
-      '<label class="ad-field"><span>Téléphone <em>(facultatif)</em></span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="name" maxlength="100" required placeholder="' + L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters") + '" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" required placeholder="' + L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be") + '" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif)</em>", "Phone <em>(optional)</em>", "Telefoon <em>(optioneel)</em>") + '</span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
       "</div>" +
       (tiers.length
-        ? '<label class="ad-field"><span>Tarif</span><select name="tier">' + tiers.map(function (t, i) {
-            return '<option value="' + i + '">' + esc(t.photos + " photo" + (t.photos > 1 ? "s" : "") + (t.label ? " — " + t.label : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+        ? '<label class="ad-field"><span>' + L("Tarif", "Price", "Tarief") + '</span><select name="tier">' + tiers.map(function (t, i) {
+            return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " — " + t.label : "") + " · " + formatEuros(t.priceCents)) + "</option>";
           }).join("") + "</select></label>"
         : "") +
-      '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>Envoyer la confirmation au client <em>(e-mail avec l\'invitation pour son agenda, et un rappel la veille)</em></span></label>' +
-      '<p class="ad-hint">Pas d\'acompte en ligne : à régler avec vous, ou par une facture (onglet Facturation).</p>' +
-      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Réserver ce créneau</button>' +
-      '<button type="button" class="ad-btn" id="ad-bk-book-cancel">Annuler</button></div></form>';
+      '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>' + L("Envoyer la confirmation au client <em>(e-mail avec l'invitation pour son agenda, et un rappel la veille)</em>",
+        "Send the confirmation to the client <em>(email with the calendar invitation, and a reminder the day before)</em>",
+        "De bevestiging naar de klant sturen <em>(e-mail met de uitnodiging voor de agenda, en een herinnering de dag ervoor)</em>") + "</span></label>" +
+      '<p class="ad-hint">' + L("Pas d'acompte en ligne : à régler avec vous, ou par une facture (onglet Facturation).", "No online deposit: to be settled with you, or by invoice (Billing tab).", "Geen online voorschot: te regelen met jou, of via een factuur (tabblad Facturatie).") + "</p>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Réserver ce créneau", "Book this slot", "Dit moment boeken") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-bk-book-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
   }
 
   /* ---------- Où vos clients réservent : page seule, mini-site, partage ---------- */
@@ -8935,7 +9767,7 @@
 
   function bookingButtonCode(url) {
     return '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;border-radius:999px;' +
-      'background:#a46a57;color:#ffffff;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;text-decoration:none">Réserver une séance</a>';
+      'background:#a46a57;color:#ffffff;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;text-decoration:none">' + L("Réserver une séance", "Book a session", "Een shoot boeken") + "</a>";
   }
   function bookingEmbedCode(page) {
     return '<div data-holypixx-reservation="' + page.handle + '"></div>\n<script src="' + page.scriptUrl + '" async></' + 'script>';
@@ -8952,37 +9784,47 @@
     var editableAddress = !published;
     var copyRow = function (id, value, label) {
       return '<div class="ad-bk-link-row"><input class="ad-bk-link-url" id="' + id + '" readonly value="' + esc(value) + '" aria-label="' + esc(label) + '" />' +
-        '<button type="button" class="ad-btn" data-copy="' + id + '">Copier</button></div>';
+        '<button type="button" class="ad-btn" data-copy="' + id + '">' + L("Copier", "Copy", "Kopiëren") + "</button></div>";
     };
-    return '<section id="ad-bk-share"><div class="ad-section-header"><h3>Où vos clients réservent</h3></div>' +
-      '<p class="ad-hint">Votre agenda peut vivre sur votre mini-site, sur une page de réservation à part (sans mini-site : idéale si vous avez déjà votre propre site), ou les deux.</p>' +
+    return '<section id="ad-bk-share"><div class="ad-section-header"><h3>' + L("Où vos clients réservent", "Where your clients book", "Waar je klanten boeken") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Votre agenda peut vivre sur votre mini-site, sur une page de réservation à part (sans mini-site : idéale si vous avez déjà votre propre site), ou les deux.",
+        "Your calendar can live on your mini-site, on a separate booking page (no mini-site needed: ideal if you already have your own website), or both.",
+        "Je agenda kan op je minisite staan, op een aparte boekingspagina (zonder minisite: ideaal als je al een eigen website hebt), of op allebei.") + "</p>" +
       '<form id="ad-bk-share-form" class="ad-bk-share-form" novalidate>' +
-      '<label class="ad-toggle"><input type="checkbox" name="enabled"' + (page.enabled ? " checked" : "") + ' /><span><strong>Page de réservation</strong> — un lien à partager, un bouton ou l\'agenda à intégrer sur votre site</span></label>' +
-      '<label class="ad-toggle"><input type="checkbox" name="onSite"' + (page.onSite && published ? " checked" : "") + (published ? "" : " disabled") + ' /><span><strong>Mini-site</strong> — la section « Réserver » de votre portfolio' +
-      (published ? "" : ' <em>(mini-site pas encore publié)</em>') + "</span></label>" +
-      (!bookingOpen(data) ? '<p class="ad-banner ad-banner-muted">Pour l\'instant, personne ne peut réserver en ligne.</p>' : "") +
+      '<label class="ad-toggle"><input type="checkbox" name="enabled"' + (page.enabled ? " checked" : "") + " /><span>" +
+      L("<strong>Page de réservation</strong> — un lien à partager, un bouton ou l'agenda à intégrer sur votre site",
+        "<strong>Booking page</strong> — a link to share, a button or the calendar to embed in your website",
+        "<strong>Boekingspagina</strong> — een link om te delen, een knop of de agenda om in je website in te bouwen") + "</span></label>" +
+      '<label class="ad-toggle"><input type="checkbox" name="onSite"' + (page.onSite && published ? " checked" : "") + (published ? "" : " disabled") + " /><span>" +
+      L("<strong>Mini-site</strong> — la section « Réserver » de votre portfolio", "<strong>Mini-site</strong> — the booking section of your portfolio", "<strong>Minisite</strong> — het boekingsgedeelte van je portfolio") +
+      (published ? "" : " <em>" + L("(mini-site pas encore publié)", "(mini-site not published yet)", "(minisite nog niet gepubliceerd)") + "</em>") + "</span></label>" +
+      (!bookingOpen(data) ? '<p class="ad-banner ad-banner-muted">' + L("Pour l'instant, personne ne peut réserver en ligne.", "For now, nobody can book online.", "Voorlopig kan niemand online boeken.") + "</p>" : "") +
       (page.enabled
         ? '<div class="ad-bk-share-grid"><div class="ad-bk-share-main">' +
-          '<h4>Votre lien</h4>' + copyRow("ad-bk-share-url", page.url, "Lien de votre page de réservation") +
-          '<p class="ad-bk-share-actions"><a class="ad-link-btn" href="' + esc(page.url) + '" target="_blank" rel="noopener">Ouvrir la page</a></p>' +
-          '<h4>Sur votre site</h4>' +
-          '<p class="ad-hint">Un bouton qui ouvre votre page de réservation :</p>' +
-          copyRow("ad-bk-share-button", bookingButtonCode(page.url), "Code du bouton") +
-          '<p class="ad-hint">Ou votre agenda directement dans une page de votre site (WordPress, Wix, Squarespace… : un bloc « HTML personnalisé » ou « Code ») :</p>' +
-          copyRow("ad-bk-share-embed", bookingEmbedCode(page), "Code de l\'agenda intégré") +
+          "<h4>" + L("Votre lien", "Your link", "Je link") + "</h4>" + copyRow("ad-bk-share-url", page.url, L("Lien de votre page de réservation", "Link to your booking page", "Link naar je boekingspagina")) +
+          '<p class="ad-bk-share-actions"><a class="ad-link-btn" href="' + esc(page.url) + '" target="_blank" rel="noopener">' + L("Ouvrir la page", "Open the page", "Pagina openen") + "</a></p>" +
+          "<h4>" + L("Sur votre site", "On your website", "Op je website") + "</h4>" +
+          '<p class="ad-hint">' + L("Un bouton qui ouvre votre page de réservation :", "A button that opens your booking page:", "Een knop die je boekingspagina opent:") + "</p>" +
+          copyRow("ad-bk-share-button", bookingButtonCode(page.url), L("Code du bouton", "Button code", "Code van de knop")) +
+          '<p class="ad-hint">' + L("Ou votre agenda directement dans une page de votre site (WordPress, Wix, Squarespace… : un bloc « HTML personnalisé » ou « Code ») :",
+            "Or your calendar right inside a page of your website (WordPress, Wix, Squarespace…: a “Custom HTML” or “Code” block):",
+            "Of je agenda rechtstreeks in een pagina van je website (WordPress, Wix, Squarespace…: een blok “Aangepaste HTML” of “Code”):") + "</p>" +
+          copyRow("ad-bk-share-embed", bookingEmbedCode(page), L("Code de l'agenda intégré", "Embedded calendar code", "Code van de ingebouwde agenda")) +
           "</div>" +
-          (page.qr ? '<div class="ad-bk-share-qr"><div class="ad-bk-qr" aria-label="QR code de votre page de réservation" role="img">' + qrSvgString(page.qr) + "</div>" +
-            '<button type="button" class="ad-link-btn" id="ad-bk-qr-download">Télécharger le QR code</button><p class="ad-hint">Pour vos cartes de visite, flyers et réseaux.</p></div>' : "") +
+          (page.qr ? '<div class="ad-bk-share-qr"><div class="ad-bk-qr" aria-label="' + L("QR code de votre page de réservation", "QR code for your booking page", "QR-code van je boekingspagina") + '" role="img">' + qrSvgString(page.qr) + "</div>" +
+            '<button type="button" class="ad-link-btn" id="ad-bk-qr-download">' + L("Télécharger le QR code", "Download the QR code", "QR-code downloaden") + '</button><p class="ad-hint">' +
+            L("Pour vos cartes de visite, flyers et réseaux.", "For your business cards, flyers and social media.", "Voor je visitekaartjes, flyers en sociale media.") + "</p></div>" : "") +
           "</div>" +
-          '<details class="ad-advanced"' + (page.hasAddress ? "" : " open") + '><summary>Adresse, site et téléphone</summary>' +
+          '<details class="ad-advanced"' + (page.hasAddress ? "" : " open") + "><summary>" + L("Adresse, site et téléphone", "Address, website and phone", "Adres, website en telefoon") + "</summary>" +
           (editableAddress
-            ? '<label class="ad-field"><span>Identifiant de la page <em>(dans le lien : …?s=identifiant)</em></span><div class="ad-subdomain-row"><span class="ad-subdomain-suffix">?s=</span><input name="handle" maxlength="30" value="' + esc(page.handle) + '" autocapitalize="off" autocomplete="off" spellcheck="false" /></div></label>'
-            : '<p class="ad-hint">L\'adresse est celle de votre mini-site (<strong>' + esc(page.handle) + "</strong>) : elle se change dans l\'onglet Portfolio.</p>") +
+            ? '<label class="ad-field"><span>' + L("Identifiant de la page <em>(dans le lien : …?s=identifiant)</em>", "Page name <em>(in the link: …?s=name)</em>", "Naam van de pagina <em>(in de link: …?s=naam)</em>") + '</span><div class="ad-subdomain-row"><span class="ad-subdomain-suffix">?s=</span><input name="handle" maxlength="30" value="' + esc(page.handle) + '" autocapitalize="off" autocomplete="off" spellcheck="false" /></div></label>'
+            : '<p class="ad-hint">' + L("L'adresse est celle de votre mini-site (", "The address is your mini-site's (", "Het adres is dat van je minisite (") + "<strong>" + esc(page.handle) + "</strong>" +
+              L(") : elle se change dans l'onglet Portfolio.", "): change it in the Portfolio tab.", "): je wijzigt het in het tabblad Portfolio.") + "</p>") +
           '<div class="ad-field-row">' +
-          '<label class="ad-field"><span>Votre site <em>(lien « Retour au site »)</em></span><input name="website" type="url" maxlength="200" placeholder="https://www.monstudio.be" value="' + esc(page.website) + '" /></label>' +
-          '<label class="ad-field"><span>Téléphone <em>(affiché)</em></span><input name="phone" type="tel" maxlength="30" value="' + esc(page.phone) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Votre site <em>(lien « Retour au site »)</em>", "Your website <em>(“Back to website” link)</em>", "Je website <em>(link “Terug naar de website”)</em>") + '</span><input name="website" type="url" maxlength="200" placeholder="' + L("https://www.monstudio.be", "https://www.mystudio.com", "https://www.mijnstudio.be") + '" value="' + esc(page.website) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Téléphone <em>(affiché)</em>", "Phone <em>(shown)</em>", "Telefoon <em>(zichtbaar)</em>") + '</span><input name="phone" type="tel" maxlength="30" value="' + esc(page.phone) + '" /></label>' +
           "</div>" +
-          '<button type="submit" class="ad-btn">Enregistrer</button></details>'
+          '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button></details>"
         : "") +
       "</form></section>";
   }
@@ -9002,21 +9844,25 @@
       });
     }
     form.elements.enabled.addEventListener("change", function () {
-      save({}, form.elements.enabled.checked ? "Page de réservation ouverte : partagez son lien." : "Page de réservation fermée.");
+      save({}, form.elements.enabled.checked
+        ? L("Page de réservation ouverte : partagez son lien.", "Booking page open: share its link.", "Boekingspagina geopend: deel de link.")
+        : L("Page de réservation fermée.", "Booking page closed.", "Boekingspagina gesloten."));
     });
     form.elements.onSite.addEventListener("change", function () {
-      save({}, form.elements.onSite.checked ? "Réservation affichée sur votre mini-site." : "Réservation retirée de votre mini-site.");
+      save({}, form.elements.onSite.checked
+        ? L("Réservation affichée sur votre mini-site.", "Booking shown on your mini-site.", "Boeken staat nu op je minisite.")
+        : L("Réservation retirée de votre mini-site.", "Booking removed from your mini-site.", "Boeken is van je minisite gehaald."));
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var extra = { website: form.elements.website.value.trim(), phone: form.elements.phone.value.trim() };
       if (form.elements.handle) extra.handle = form.elements.handle.value.trim().toLowerCase();
-      save(extra, "Page de réservation enregistrée.");
+      save(extra, L("Page de réservation enregistrée.", "Booking page saved.", "Boekingspagina opgeslagen."));
     });
     form.querySelectorAll("[data-copy]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var input = document.getElementById(btn.getAttribute("data-copy"));
-        var done = function () { toast("Copié."); };
+        var done = function () { toast(L("Copié.", "Copied.", "Gekopieerd.")); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(input.value).then(done, function () { input.select(); document.execCommand("copy"); done(); });
         } else { input.select(); document.execCommand("copy"); done(); }
@@ -9044,35 +9890,39 @@
     var offer = data.offers.filter(function (o) { return o.id === slot.offerId; })[0] || { title: "", durationMin: 0 };
     var published = bookingOpen(data);
     return '<form id="ad-bk-link" class="ad-bk-book" novalidate>' +
-      '<div class="ad-bk-book-head"><h4>Créneau privé</h4>' +
-      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + " à " + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
+      '<div class="ad-bk-book-head"><h4>' + L("Créneau privé", "Private slot", "Privémoment") + "</h4>" +
+      '<p class="ad-hint">' + esc(bookingDay(slot.startsAt)) + L(" à ", " at ", " om ") + esc(bookingTime(slot.startsAt)) + " · " + esc(offer.title) +
       (offer.durationMin ? " (" + esc(durationText(offer.durationMin)) + ")" : "") + "</p></div>" +
-      '<p class="ad-hint">Invisible sur votre mini-site : seul le client qui a le lien peut le réserver. Il choisit son tarif et règle l\'acompte comme d\'habitude.' +
-      (offer.active === false ? " La formule n\'est pas proposée sur votre mini-site, mais elle reste réservable par ce lien." : "") + "</p>" +
-      (published ? "" : '<p class="ad-banner ad-banner-muted">Ouvrez d\'abord votre page de réservation (en bas de cette page) ou publiez votre mini-site : c\'est là que le lien mène.</p>') +
-      '<div class="ad-bk-link-row"><input class="ad-bk-link-url" readonly value="' + esc(slot.privateUrl) + '" aria-label="Lien privé du créneau" />' +
-      '<button type="button" class="ad-btn" id="ad-bk-link-copy">Copier le lien</button></div>' +
-      '<h5 class="ad-bk-link-sub">Envoyer le lien par e-mail</h5>' +
+      '<p class="ad-hint">' + L("Invisible sur votre mini-site : seul le client qui a le lien peut le réserver. Il choisit son tarif et règle l'acompte comme d'habitude.",
+        "Hidden on your mini-site: only the client who has the link can book it. They choose their price and pay the deposit as usual.",
+        "Onzichtbaar op je minisite: alleen de klant met de link kan het boeken. De klant kiest het tarief en betaalt het voorschot zoals gewoonlijk.") +
+      (offer.active === false ? L(" La formule n'est pas proposée sur votre mini-site, mais elle reste réservable par ce lien.", " The session type is not offered on your mini-site, but it can still be booked through this link.", " De soort shoot wordt niet aangeboden op je minisite, maar blijft te boeken via deze link.") : "") + "</p>" +
+      (published ? "" : '<p class="ad-banner ad-banner-muted">' + L("Ouvrez d'abord votre page de réservation (en bas de cette page) ou publiez votre mini-site : c'est là que le lien mène.",
+        "First open your booking page (at the bottom of this page) or publish your mini-site: that is where the link leads.",
+        "Open eerst je boekingspagina (onderaan deze pagina) of publiceer je minisite: daar leidt de link naartoe.") + "</p>") +
+      '<div class="ad-bk-link-row"><input class="ad-bk-link-url" readonly value="' + esc(slot.privateUrl) + '" aria-label="' + L("Lien privé du créneau", "Private link for the slot", "Privélink van het moment") + '" />' +
+      '<button type="button" class="ad-btn" id="ad-bk-link-copy">' + L("Copier le lien", "Copy the link", "Link kopiëren") + "</button></div>" +
+      '<h5 class="ad-bk-link-sub">' + L("Envoyer le lien par e-mail", "Send the link by email", "De link per e-mail versturen") + "</h5>" +
       '<div data-cpick="link"></div>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Client <em>(facultatif)</em></span><input name="name" maxlength="100" placeholder="ex. Camille Dubois" autocomplete="off" value="' + esc(slot.privateName) + '" /></label>' +
-      '<label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" placeholder="camille@exemple.be" autocomplete="off" value="' + esc(slot.privateEmail) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Client <em>(facultatif)</em>", "Client <em>(optional)</em>", "Klant <em>(optioneel)</em>") + '</span><input name="name" maxlength="100" placeholder="' + L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters") + '" autocomplete="off" value="' + esc(slot.privateName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" placeholder="' + L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be") + '" autocomplete="off" value="' + esc(slot.privateEmail) + '" /></label>' +
       "</div>" +
-      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary"' + (published ? "" : " disabled") + ">Envoyer le lien</button>" +
-      '<button type="button" class="ad-btn" id="ad-bk-link-close">Fermer</button>' +
-      '<span class="ad-bk-link-more"><button type="button" class="ad-link-btn" id="ad-bk-link-renew">Nouveau lien</button>' +
-      '<button type="button" class="ad-link-btn" id="ad-bk-link-public">Rendre public</button></span></div></form>';
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary"' + (published ? "" : " disabled") + ">" + L("Envoyer le lien", "Send the link", "Link versturen") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-bk-link-close">' + L("Fermer", "Close", "Sluiten") + "</button>" +
+      '<span class="ad-bk-link-more"><button type="button" class="ad-link-btn" id="ad-bk-link-renew">' + L("Nouveau lien", "New link", "Nieuwe link") + "</button>" +
+      '<button type="button" class="ad-link-btn" id="ad-bk-link-public">' + L("Rendre public", "Make public", "Openbaar maken") + "</button></span></div></form>";
   }
 
   async function renderBooking(skipHash) {
     if (!skipHash && location.hash !== "#/reservations") history.pushState(null, "", "#/reservations");
     setActiveTab("booking");
-    if (!bookingState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!bookingState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/booking");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Réservations indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Réservations indisponibles", "Bookings unavailable", "Boekingen niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/reservations") return;
@@ -9090,51 +9940,66 @@
     }).reverse();
     var todo = followUpCounts(upcoming, toFinish, data);
     var todoParts = [];
-    if (todo.contract) todoParts.push(todo.contract + " contrat" + (todo.contract > 1 ? "s" : "") + " à envoyer");
-    if (todo.waiting) todoParts.push(todo.waiting + " en attente de signature");
-    if (todo.prep) todoParts.push(todo.prep + " liste" + (todo.prep > 1 ? "s" : "") + " récapitulative" + (todo.prep > 1 ? "s" : ""));
-    if (todo.gallery) todoParts.push(todo.gallery + " galerie" + (todo.gallery > 1 ? "s" : "") + " à envoyer ou livrer");
+    if (todo.contract) todoParts.push(L(todo.contract + " contrat" + (todo.contract > 1 ? "s" : "") + " à envoyer",
+      todo.contract + " contract" + (todo.contract > 1 ? "s" : "") + " to send", todo.contract + (todo.contract > 1 ? " contracten" : " contract") + " te versturen"));
+    if (todo.waiting) todoParts.push(L(todo.waiting + " en attente de signature", todo.waiting + " waiting for a signature", todo.waiting + " wacht" + (todo.waiting > 1 ? "en" : "") + " op een handtekening"));
+    if (todo.prep) todoParts.push(L(todo.prep + " liste" + (todo.prep > 1 ? "s" : "") + " récapitulative" + (todo.prep > 1 ? "s" : ""),
+      todo.prep + " prep list" + (todo.prep > 1 ? "s" : ""), todo.prep + (todo.prep > 1 ? " voorbereidingslijsten" : " voorbereidingslijst")));
+    if (todo.gallery) todoParts.push(L(todo.gallery + " galerie" + (todo.gallery > 1 ? "s" : "") + " à envoyer ou livrer",
+      todo.gallery + " galler" + (todo.gallery > 1 ? "ies" : "y") + " to send or deliver", todo.gallery + (todo.gallery > 1 ? " galerijen" : " galerij") + " te versturen of te leveren"));
     var freeSlots = data.slots.filter(function (s) { return !s.bookingId && s.startsAt > nowTs; }).length;
     var depositsAhead = upcoming.filter(function (b) { return b.status === "confirmed"; })
       .reduce(function (sum, b) { return sum + b.depositCents; }, 0);
 
     var notices = "";
     if (!data.enabled) {
-      notices += '<p class="ad-banner ad-banner-muted">La réservation en ligne est incluse dans la formule Pro. ' +
-        '<button type="button" class="ad-link-btn" data-bk-goto="subscription">Voir les formules</button></p>';
+      notices += '<p class="ad-banner ad-banner-muted">' + L("La réservation en ligne est incluse dans la formule Pro. ", "Online booking is included in the Pro plan. ", "Online boeken zit in de formule Pro. ") +
+        '<button type="button" class="ad-link-btn" data-bk-goto="subscription">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button></p>";
     } else {
       if (!bookingOpen(data)) {
-        notices += '<p class="ad-banner ad-banner-muted">Vos clients ne peuvent pas encore réserver en ligne : ouvrez votre page de réservation (sans mini-site, ci-dessous), ou publiez votre mini-site. ' +
-          '<button type="button" class="ad-link-btn" data-bk-goto="share">Où vos clients réservent</button></p>';
+        notices += '<p class="ad-banner ad-banner-muted">' + L("Vos clients ne peuvent pas encore réserver en ligne : ouvrez votre page de réservation (sans mini-site, ci-dessous), ou publiez votre mini-site. ",
+          "Your clients can't book online yet: open your booking page (no mini-site needed, below), or publish your mini-site. ",
+          "Je klanten kunnen nog niet online boeken: open je boekingspagina (zonder minisite, hieronder), of publiceer je minisite. ") +
+          '<button type="button" class="ad-link-btn" data-bk-goto="share">' + L("Où vos clients réservent", "Where your clients book", "Waar je klanten boeken") + "</button></p>";
       }
       if (!data.stripeReady && data.offers.some(function (o) { return o.depositCents > 0; })) {
-        notices += '<p class="ad-banner ad-banner-muted">Les formules avec acompte seront proposées dès que le paiement en ligne sera activé. Celles sans acompte sont déjà réservables. ' +
-          '<button type="button" class="ad-link-btn" data-bk-goto="billing">Onglet Facturation</button></p>';
+        notices += '<p class="ad-banner ad-banner-muted">' + L("Les formules avec acompte seront proposées dès que le paiement en ligne sera activé. Celles sans acompte sont déjà réservables. ",
+          "Session types with a deposit will be offered as soon as online payment is turned on. Those without a deposit can already be booked. ",
+          "Soorten shoots met voorschot worden aangeboden zodra online betalen aanstaat. Die zonder voorschot zijn al te boeken. ") +
+          '<button type="button" class="ad-link-btn" data-bk-goto="billing">' + L("Onglet Facturation", "Billing tab", "Tabblad Facturatie") + "</button></p>";
       }
     }
 
+    var upcomingLabel = L("Séances à venir", "Upcoming sessions", "Komende shoots");
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Réservations</h2>' +
-      '<p class="ad-hint">Vos clients choisissent un créneau sur votre page de réservation ou votre mini-site, et règlent l\'acompte en ligne ; vous recevez la réservation par e-mail, avec l\'invitation pour votre agenda.</p></div>' +
-      (bookingEntry(data) ? '<a class="ad-btn" href="' + esc(bookingEntry(data)) + '" target="_blank" rel="noopener">Voir la page de réservation</a>' : "") +
+      '<header class="ad-detail-header"><div><h2>' + L("Réservations", "Bookings", "Boekingen") + "</h2>" +
+      '<p class="ad-hint">' + L("Vos clients choisissent un créneau sur votre page de réservation ou votre mini-site, et règlent l'acompte en ligne ; vous recevez la réservation par e-mail, avec l'invitation pour votre agenda.",
+        "Your clients choose a slot on your booking page or your mini-site, and pay the deposit online; you receive the booking by email, with the invitation for your calendar.",
+        "Je klanten kiezen een moment op je boekingspagina of je minisite en betalen het voorschot online; je ontvangt de boeking per e-mail, met de uitnodiging voor je agenda.") + "</p></div>" +
+      (bookingEntry(data) ? '<a class="ad-btn" href="' + esc(bookingEntry(data)) + '" target="_blank" rel="noopener">' + L("Voir la page de réservation", "View the booking page", "Boekingspagina bekijken") + "</a>" : "") +
       "</header>" +
       notices +
       (data.enabled
         ? '<div class="ad-stats">' +
-          salesStatHtml("Séances à venir", String(upcoming.filter(function (b) { return b.status === "confirmed"; }).length), "") +
-          salesStatHtml("Créneaux libres", String(freeSlots), "") +
-          salesStatHtml("Acomptes encaissés", depositsAhead ? formatEuros(depositsAhead) : "—", "Séances à venir") +
+          salesStatHtml(upcomingLabel, String(upcoming.filter(function (b) { return b.status === "confirmed"; }).length), "") +
+          salesStatHtml(L("Créneaux libres", "Free slots", "Vrije momenten"), String(freeSlots), "") +
+          salesStatHtml(L("Acomptes encaissés", "Deposits received", "Ontvangen voorschotten"), depositsAhead ? formatEuros(depositsAhead) : "—", upcomingLabel) +
           "</div>" +
-          (todoParts.length ? '<p class="ad-flow-todo"><strong>À faire</strong> ' + esc(todoParts.join(" · ")) + "</p>" : "") +
-          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>Prochaines séances</h3></div>' +
-          (upcoming.length ? sessionsHtml(upcoming, data, true) : '<p class="ad-hint">Aucune séance réservée pour l\'instant. Ouvrez des créneaux ci-dessous : ils apparaissent aussitôt sur votre mini-site.</p>') +
+          (todoParts.length ? '<p class="ad-flow-todo"><strong>' + L("À faire", "To do", "Te doen") + "</strong> " + esc(todoParts.join(" · ")) + "</p>" : "") +
+          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3></div>" +
+          (upcoming.length ? sessionsHtml(upcoming, data, true) : '<p class="ad-hint">' + L("Aucune séance réservée pour l'instant. Ouvrez des créneaux ci-dessous : ils apparaissent aussitôt sur votre mini-site.",
+            "No sessions booked yet. Open slots below: they show up straight away on your mini-site.",
+            "Nog geen shoots geboekt. Open hieronder momenten: ze verschijnen meteen op je minisite.") + "</p>") +
           "</section>" +
           (toFinish.length
-            ? '<section id="ad-bk-finish"><div class="ad-section-header"><h3>Séances à finaliser</h3></div>' +
-              '<p class="ad-hint">Séances passées dont les photos ne sont pas encore livrées : créez la galerie, ajoutez les photos, envoyez-la d\'un clic.</p>' +
+            ? '<section id="ad-bk-finish"><div class="ad-section-header"><h3>' + L("Séances à finaliser", "Sessions to finish", "Shoots om af te ronden") + "</h3></div>" +
+              '<p class="ad-hint">' + L("Séances passées dont les photos ne sont pas encore livrées : créez la galerie, ajoutez les photos, envoyez-la d'un clic.",
+                "Past sessions whose photos are not delivered yet: create the gallery, add the photos, send it in one click.",
+                "Voorbije shoots waarvan de foto's nog niet geleverd zijn: maak de galerij aan, voeg de foto's toe, verstuur ze met één klik.") + "</p>" +
               sessionsHtml(toFinish, data, false) + "</section>"
             : "") +
-          (past.length ? '<details class="ad-advanced ad-bk-past" id="ad-bk-past"' + (bookingState.pastOpen ? " open" : "") + '><summary>Séances passées et annulées (' + past.length + ")</summary>" + sessionsHtml(past, data, false) + "</details>" : "") +
+          (past.length ? '<details class="ad-advanced ad-bk-past" id="ad-bk-past"' + (bookingState.pastOpen ? " open" : "") + "><summary>" +
+            L("Séances passées et annulées (", "Past and cancelled sessions (", "Voorbije en geannuleerde shoots (") + past.length + ")</summary>" + sessionsHtml(past, data, false) + "</details>" : "") +
           offersSectionHtml(data) +
           slotsSectionHtml(data) +
           shareSectionHtml(data)
@@ -9179,7 +10044,7 @@
         var tieredMode = offerForm.querySelector('[data-bk-pricing="tiers"]').getAttribute("aria-pressed") === "true";
         var priceCents = tieredMode ? 0 : bookingCents(f.price.value);
         var depositCents = bookingCents(f.deposit.value);
-        if (isNaN(priceCents) || isNaN(depositCents)) { toast("Montant illisible : écrivez par exemple 30 ou 30,50.", true); return; }
+        if (isNaN(priceCents) || isNaN(depositCents)) { toast(L("Montant illisible : écrivez par exemple 30 ou 30,50.", "Unreadable amount: write for example 30 or 30.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 30 of 30,50."), true); return; }
         // Plusieurs tarifs : les lignes laissées vides sont ignorées.
         var tiers = [];
         if (tieredMode) {
@@ -9191,14 +10056,14 @@
             if (!label && !photosRaw && !priceRaw) return;
             var photos = Number(photosRaw);
             var cents = bookingCents(priceRaw);
-            if (!problem && !(Number.isInteger(photos) && photos >= 1)) problem = "Indiquez le nombre de photos de chaque tarif.";
-            if (!problem && (isNaN(cents) || cents < 100)) problem = "Indiquez le prix de chaque tarif, par exemple 120 ou 120,50.";
+            if (!problem && !(Number.isInteger(photos) && photos >= 1)) problem = L("Indiquez le nombre de photos de chaque tarif.", "Enter the number of photos for each price.", "Vul voor elk tarief het aantal foto's in.");
+            if (!problem && (isNaN(cents) || cents < 100)) problem = L("Indiquez le prix de chaque tarif, par exemple 120 ou 120,50.", "Enter the amount for each price, for example 120 or 120.50.", "Vul voor elk tarief het bedrag in, bijvoorbeeld 120 of 120,50.");
             tiers.push({ label: label, photos: photos, priceCents: cents });
           });
           if (problem) { toast(problem, true); return; }
-          if (!tiers.length) { toast("Ajoutez au moins un tarif, ou choisissez « Prix unique ».", true); return; }
+          if (!tiers.length) { toast(L("Ajoutez au moins un tarif, ou choisissez « Prix unique ».", "Add at least one price, or choose “Single price”.", "Voeg minstens één tarief toe, of kies “Eén prijs”."), true); return; }
         }
-        if (offerForm.getAttribute("data-uploading")) { toast("L'image est encore en cours d'envoi.", true); return; }
+        if (offerForm.getAttribute("data-uploading")) { toast(L("L'image est encore en cours d'envoi.", "The image is still uploading.", "De afbeelding wordt nog geüpload."), true); return; }
         var body = {
           title: f.title.value, durationMin: Number(f.durationMin.value), priceCents: priceCents, depositCents: depositCents,
           tiers: tiers, location: f.location.value, description: f.description.value,
@@ -9209,8 +10074,9 @@
         var editing = bookingState.editingOfferId;
         var saved = body.saveTemplate;
         var ok = await bookingCall("POST", editing ? "/offers/" + encodeURIComponent(editing) : "/offers", body, function (res) {
-          if (res.templateError) return res.templateError;
-          return (editing ? "Formule enregistrée" : "Formule ajoutée") + (saved ? " et prestation sauvegardée." : ".");
+          if (res.templateError) return serverText(res.templateError);
+          return (editing ? L("Formule enregistrée", "Session type saved", "Soort shoot opgeslagen") : L("Formule ajoutée", "Session type added", "Soort shoot toegevoegd")) +
+            (saved ? L(" et prestation sauvegardée.", " and service saved.", " en dienst bewaard.") : ".");
         });
         if (ok) {
           bookingState.editingOfferId = "";
@@ -9277,9 +10143,11 @@
       btn.addEventListener("click", function () {
         var id = btn.getAttribute("data-bk-template-delete");
         var t = (data.templates || []).filter(function (x) { return x.id === id; })[0];
-        confirmAction("Supprimer la prestation enregistrée « " + t.title + " » ? Les formules déjà en ligne ne changent pas.", function () {
+        confirmAction(L("Supprimer la prestation enregistrée « " + t.title + " » ? Les formules déjà en ligne ne changent pas.",
+          "Delete the saved service “" + t.title + "”? Session types already online don't change.",
+          "De opgeslagen dienst “" + t.title + "” verwijderen? Soorten shoots die al online staan, veranderen niet."), function () {
           if (bookingState.draft && bookingState.draft.id === id) bookingState.draft = null;
-          bookingCall("DELETE", "/templates/" + encodeURIComponent(id), null, "Prestation supprimée.");
+          bookingCall("DELETE", "/templates/" + encodeURIComponent(id), null, L("Prestation supprimée.", "Service deleted.", "Dienst verwijderd."));
         });
       });
     });
@@ -9302,16 +10170,16 @@
         file.addEventListener("change", async function () {
           var chosen = file.files && file.files[0];
           if (!chosen) return;
-          if (chosen.size > 40 * 1024 * 1024) { toast("Image trop lourde (40 Mo maximum).", true); return; }
+          if (chosen.size > 40 * 1024 * 1024) { toast(L("Image trop lourde (40 Mo maximum).", "Image too large (40 MB maximum).", "Afbeelding te groot (maximaal 40 MB)."), true); return; }
           var body = new FormData();
           body.append("file", chosen);
           offerForm.setAttribute("data-uploading", "1");
           imageBox.classList.add("ad-bk-image-busy");
-          imageBox.querySelector(".ad-bk-image-preview").innerHTML = "<span>Envoi…</span>";
+          imageBox.querySelector(".ad-bk-image-preview").innerHTML = "<span>" + L("Envoi…", "Uploading…", "Uploaden…") + "</span>";
           try {
             var response = await fetch("/local/booking/images", { method: "POST", body: body });
             var result = await response.json().catch(function () { return {}; });
-            if (!response.ok) throw new Error(result.error || "L'image n'a pas pu être envoyée.");
+            if (!response.ok) throw new Error(serverText(result.error) || L("L'image n'a pas pu être envoyée.", "The image could not be uploaded.", "De afbeelding kon niet worden geüpload."));
             offerForm.removeAttribute("data-uploading");
             setImage(result.imageId);
           } catch (err) {
@@ -9328,7 +10196,9 @@
       var id = row.getAttribute("data-offer-id");
       row.querySelector("[data-bk-active]").addEventListener("change", function (e) {
         bookingCall("POST", "/offers/" + encodeURIComponent(id), { active: e.target.checked },
-          e.target.checked ? "Formule proposée sur votre mini-site." : "Formule retirée de votre mini-site.");
+          e.target.checked
+            ? L("Formule proposée sur votre mini-site.", "Session type offered on your mini-site.", "Soort shoot aangeboden op je minisite.")
+            : L("Formule retirée de votre mini-site.", "Session type removed from your mini-site.", "Soort shoot van je minisite gehaald."));
       });
       // Ouvrir des créneaux pour cette séance : le formulaire, déjà réglé.
       row.querySelector("[data-bk-open-slots]").addEventListener("click", function () {
@@ -9345,8 +10215,9 @@
       });
       row.querySelector("[data-bk-delete]").addEventListener("click", function () {
         var offer = data.offers.filter(function (o) { return o.id === id; })[0];
-        confirmAction("Supprimer la formule « " + offer.title + " » et ses créneaux libres ?", function () {
-          bookingCall("DELETE", "/offers/" + encodeURIComponent(id), null, "Formule supprimée.");
+        confirmAction(L("Supprimer la formule « " + offer.title + " » et ses créneaux libres ?", "Delete the session type “" + offer.title + "” and its free slots?",
+          "De soort shoot “" + offer.title + "” en de vrije momenten ervan verwijderen?"), function () {
+          bookingCall("DELETE", "/offers/" + encodeURIComponent(id), null, L("Formule supprimée.", "Session type deleted.", "Soort shoot verwijderd."));
         });
       });
     });
@@ -9359,8 +10230,13 @@
         var ids = data.slots.filter(function (sl) {
           return !sl.bookingId && new Date(sl.startsAt * 1000).toLocaleDateString("en-CA", { timeZone: BOOKING_ZONE }) === key;
         }).map(function (sl) { return sl.id; });
-        confirmAction("Retirer les " + ids.length + " créneaux libres de cette journée ? Les séances déjà réservées restent.", function () {
-          bookingCall("POST", "/slots/remove", { ids: ids }, function (res) { return res.removed + " créneau" + (res.removed > 1 ? "x retirés" : " retiré") + "."; });
+        confirmAction(L("Retirer les " + ids.length + " créneaux libres de cette journée ? Les séances déjà réservées restent.",
+          "Remove the " + ids.length + " free slots of this day? Sessions already booked stay.",
+          "De " + ids.length + " vrije momenten van deze dag verwijderen? Al geboekte shoots blijven staan."), function () {
+          bookingCall("POST", "/slots/remove", { ids: ids }, function (res) {
+            var n = res.removed;
+            return L(n + " créneau" + (n > 1 ? "x retirés" : " retiré"), n + " slot" + (n > 1 ? "s" : "") + " removed", n + (n > 1 ? " momenten" : " moment") + " verwijderd") + ".";
+          });
         });
       });
     });
@@ -9384,7 +10260,7 @@
         bookingState.linkFor = id;
         if (slot && !slot.private) {
           var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(id) + "/private", { private: true },
-            "Créneau privé : il n'est plus visible sur votre mini-site.");
+            L("Créneau privé : il n'est plus visible sur votre mini-site.", "Private slot: it is no longer visible on your mini-site.", "Privémoment: het is niet meer zichtbaar op je minisite."));
           if (!ok) { bookingState.linkFor = ""; return; }
         } else {
           paintBooking(data);
@@ -9402,7 +10278,7 @@
       mountClientPicker(linkForm.querySelector("[data-cpick]"), { form: linkForm, fields: { name: "name", email: "email" } });
       document.getElementById("ad-bk-link-copy").addEventListener("click", function () {
         var input = linkForm.querySelector(".ad-bk-link-url");
-        var done = function () { toast("Lien copié : collez-le dans un SMS, un e-mail ou un message."); };
+        var done = function () { toast(L("Lien copié : collez-le dans un SMS, un e-mail ou un message.", "Link copied: paste it into a text, an email or a message.", "Link gekopieerd: plak hem in een sms, een e-mail of een bericht.")); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(input.value).then(done, function () { input.select(); document.execCommand("copy"); done(); });
         } else {
@@ -9416,24 +10292,27 @@
         paintBooking(data);
       });
       document.getElementById("ad-bk-link-public").addEventListener("click", function () {
-        confirmAction("Rendre ce créneau public ? Il réapparaît sur votre mini-site, et le lien privé ne fonctionne plus.", function () {
+        confirmAction(L("Rendre ce créneau public ? Il réapparaît sur votre mini-site, et le lien privé ne fonctionne plus.",
+          "Make this slot public? It shows up again on your mini-site, and the private link stops working.",
+          "Dit moment openbaar maken? Het verschijnt weer op je minisite en de privélink werkt niet meer."), function () {
           bookingState.linkFor = "";
-          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: false }, "Créneau de nouveau visible sur votre mini-site.");
+          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: false },
+            L("Créneau de nouveau visible sur votre mini-site.", "Slot visible again on your mini-site.", "Moment weer zichtbaar op je minisite."));
         });
       });
       document.getElementById("ad-bk-link-renew").addEventListener("click", function () {
-        confirmAction("Créer un nouveau lien ? L'ancien ne fonctionnera plus.", function () {
-          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: true, renew: true }, "Nouveau lien créé.");
+        confirmAction(L("Créer un nouveau lien ? L'ancien ne fonctionnera plus.", "Create a new link? The old one will stop working.", "Een nieuwe link maken? De oude werkt dan niet meer."), function () {
+          bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/private", { private: true, renew: true }, L("Nouveau lien créé.", "New link created.", "Nieuwe link gemaakt."));
         });
       });
       linkForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         var f = linkForm.elements;
         var body = { name: f.name.value.trim(), email: f.email.value.trim() };
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast("Indiquez l'e-mail du client.", true); f.email.focus(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast(L("Indiquez l'e-mail du client.", "Enter the client's email.", "Vul het e-mailadres van de klant in."), true); f.email.focus(); return; }
         var submit = linkForm.querySelector("[type=submit]");
         submit.disabled = true;
-        var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/invite", body, "Lien envoyé à " + body.email + ".");
+        var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(linkId) + "/invite", body, L("Lien envoyé à ", "Link sent to ", "Link verstuurd naar ") + body.email + ".");
         if (!ok) submit.disabled = false;
       });
     }
@@ -9449,29 +10328,36 @@
         var f = bookForm.elements;
         var body = { name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), notify: f.notify.checked };
         if (f.tier) body.tier = Number(f.tier.value);
-        if (!body.name) { toast("Indiquez le nom du client.", true); f.name.focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast("Indiquez l'e-mail du client.", true); f.email.focus(); return; }
+        if (!body.name) { toast(L("Indiquez le nom du client.", "Enter the client's name.", "Vul de naam van de klant in."), true); f.name.focus(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast(L("Indiquez l'e-mail du client.", "Enter the client's email.", "Vul het e-mailadres van de klant in."), true); f.email.focus(); return; }
         var submit = bookForm.querySelector("[type=submit]");
         submit.disabled = true;
         var slotId = bookingState.bookFor;
         bookingState.bookFor = "";
         var ok = await bookingCall("POST", "/slots/" + encodeURIComponent(slotId) + "/book", body,
-          "Séance réservée pour " + body.name + (body.notify ? " : la confirmation lui est envoyée." : "."));
+          L("Séance réservée pour " + body.name + (body.notify ? " : la confirmation lui est envoyée." : "."),
+            "Session booked for " + body.name + (body.notify ? ": the confirmation has been sent." : "."),
+            "Shoot geboekt voor " + body.name + (body.notify ? ": de bevestiging is verstuurd." : ".")));
         if (!ok) { bookingState.bookFor = slotId; submit.disabled = false; }
       });
     }
     el.view.querySelectorAll("[data-bk-slot-delete]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        bookingCall("DELETE", "/slots/" + encodeURIComponent(btn.getAttribute("data-bk-slot-delete")), null, "Créneau supprimé.");
+        bookingCall("DELETE", "/slots/" + encodeURIComponent(btn.getAttribute("data-bk-slot-delete")), null, L("Créneau supprimé.", "Slot deleted.", "Moment verwijderd."));
       });
     });
     el.view.querySelectorAll("[data-bk-cancel]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var id = btn.getAttribute("data-bk-cancel");
         var b = data.bookings.filter(function (x) { return x.id === id; })[0];
-        confirmAction("Annuler la séance de " + b.clientName + " (" + bookingDay(b.startsAt) + ", " + bookingTime(b.startsAt) + ") ? Le client est prévenu par e-mail" +
-          (b.depositCents ? " ; remboursez l'acompte depuis votre tableau de bord Stripe." : "."), function () {
-          bookingCall("POST", "/bookings/" + encodeURIComponent(id) + "/cancel", {}, "Séance annulée, le client est prévenu.");
+        var when = " (" + bookingDay(b.startsAt) + ", " + bookingTime(b.startsAt) + ")";
+        confirmAction(L("Annuler la séance de " + b.clientName + when + " ? Le client est prévenu par e-mail" +
+          (b.depositCents ? " ; remboursez l'acompte depuis votre tableau de bord Stripe." : "."),
+          "Cancel " + b.clientName + "'s session" + when + "? The client is told by email" +
+          (b.depositCents ? "; refund the deposit from your Stripe dashboard." : "."),
+          "De shoot van " + b.clientName + when + " annuleren? De klant krijgt een e-mail" +
+          (b.depositCents ? "; betaal het voorschot terug via je Stripe-dashboard." : ".")), function () {
+          bookingCall("POST", "/bookings/" + encodeURIComponent(id) + "/cancel", {}, L("Séance annulée, le client est prévenu.", "Session cancelled, the client has been told.", "Shoot geannuleerd, de klant is verwittigd."));
         });
       });
     });
@@ -9483,7 +10369,7 @@
   // liste récapitulative, galerie, livraison. L'étape à faire maintenant est
   // mise en avant ; chacune se règle d'un clic, sans quitter l'onglet.
   function flowDay(ts) {
-    return ts ? new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "short", timeZone: BOOKING_ZONE }) : "";
+    return ts ? new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", timeZone: BOOKING_ZONE }) : "";
   }
 
   function followSteps(b, data) {
@@ -9492,71 +10378,76 @@
     var c = f.contract;
     var g = f.gallery;
     var steps = [];
-    steps.push({ key: "client", label: "Fiche client", state: "done", text: "Créée à la réservation",
-      actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">Ouvrir la fiche</a>'] });
+    steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "done", text: L("Créée à la réservation", "Created at booking", "Aangemaakt bij de boeking"),
+      actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">' + L("Ouvrir la fiche", "Open the record", "Fiche openen") + "</a>"] });
 
-    var contract = { key: "contract", label: "Contrat", actions: [] };
+    var contract = { key: "contract", label: L("Contrat", "Contract", "Contract"), actions: [] };
     if (!data.contractsEnabled) {
-      contract.state = "off"; contract.text = "Inclus dans la formule Pro";
+      contract.state = "off"; contract.text = L("Inclus dans la formule Pro", "Included in the Pro plan", "Inbegrepen in de formule Pro");
     } else if (!c || c.status === "cancelled" || c.status === "declined") {
       contract.state = past ? "skip" : "todo";
-      contract.text = c && c.status === "declined" ? "Refusé par le client" : past ? "Aucun contrat" : "À envoyer";
-      contract.actions.push(flowBtn("Envoyer le contrat", "contract", b.id));
+      contract.text = c && c.status === "declined" ? L("Refusé par le client", "Declined by the client", "Geweigerd door de klant")
+        : past ? L("Aucun contrat", "No contract", "Geen contract") : L("À envoyer", "To send", "Te versturen");
+      contract.actions.push(flowBtn(L("Envoyer le contrat", "Send the contract", "Contract versturen"), "contract", b.id));
     } else if (c.status === "draft") {
-      contract.state = "todo"; contract.text = "Brouillon n° " + c.number;
-      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-open-contract="' + esc(c.id) + '" data-flow-main>Relire et envoyer</button>');
+      contract.state = "todo"; contract.text = L("Brouillon n° ", "Draft no. ", "Ontwerp nr. ") + c.number;
+      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-open-contract="' + esc(c.id) + '" data-flow-main>' + L("Relire et envoyer", "Review and send", "Nalezen en versturen") + "</button>");
     } else if (c.status === "sent" || c.status === "viewed") {
       contract.state = "wait";
-      contract.text = (c.status === "viewed" ? "Lu le " + flowDay(c.viewedAt) : "Envoyé le " + flowDay(c.sentAt)) + ", pas encore signé" +
-        (f.contractRemindedAt ? " · relancé le " + flowDay(f.contractRemindedAt) : "");
+      contract.text = (c.status === "viewed" ? L("Lu le ", "Read on ", "Gelezen op ") + flowDay(c.viewedAt) : L("Envoyé le ", "Sent on ", "Verstuurd op ") + flowDay(c.sentAt)) +
+        L(", pas encore signé", ", not signed yet", ", nog niet ondertekend") +
+        (f.contractRemindedAt ? L(" · relancé le ", " · reminder sent on ", " · herinnerd op ") + flowDay(f.contractRemindedAt) : "");
       var canRemind = !f.contractRemindAt || f.contractRemindAt <= Date.now() / 1000;
-      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-remind="' + esc(b.id) + '"' + (canRemind ? " data-flow-main" : " disabled title=\"Une relance par jour au plus\"") + ">Relancer</button>");
+      contract.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-remind="' + esc(b.id) + '"' +
+        (canRemind ? " data-flow-main" : ' disabled title="' + L("Une relance par jour au plus", "One reminder a day at most", "Maximaal één herinnering per dag") + '"') + ">" + L("Relancer", "Send a reminder", "Herinneren") + "</button>");
     } else if (c.status === "signed" && c.depositCents && !c.paidAt) {
-      contract.state = "wait"; contract.text = "Signé le " + flowDay(c.signedAt) + " · acompte de " + formatEuros(c.depositCents) + " en attente";
+      contract.state = "wait"; contract.text = L("Signé le " + flowDay(c.signedAt) + " · acompte de " + formatEuros(c.depositCents) + " en attente",
+        "Signed on " + flowDay(c.signedAt) + " · deposit of " + formatEuros(c.depositCents) + " pending",
+        "Ondertekend op " + flowDay(c.signedAt) + " · voorschot van " + formatEuros(c.depositCents) + " in afwachting");
     } else {
-      contract.state = "done"; contract.text = "Signé le " + flowDay(c.signedAt) + (c.paidAt && c.depositCents ? " · acompte reçu" : "");
-      contract.actions.push('<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>PDF signé</a>');
+      contract.state = "done"; contract.text = L("Signé le ", "Signed on ", "Ondertekend op ") + flowDay(c.signedAt) + (c.paidAt && c.depositCents ? L(" · acompte reçu", " · deposit received", " · voorschot ontvangen") : "");
+      contract.actions.push('<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>' + L("PDF signé", "Signed PDF", "Ondertekende pdf") + "</a>");
     }
     steps.push(contract);
 
-    var prep = { key: "prep", label: "Liste récapitulative", actions: [] };
+    var prep = { key: "prep", label: L("Liste récapitulative", "Prep list", "Voorbereidingslijst"), actions: [] };
     if (f.prepSentAt) {
-      prep.state = "done"; prep.text = "Envoyée le " + flowDay(f.prepSentAt);
-      prep.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow="prep" data-flow-id="' + esc(b.id) + '">Renvoyer</button>');
+      prep.state = "done"; prep.text = L("Envoyée le ", "Sent on ", "Verstuurd op ") + flowDay(f.prepSentAt);
+      prep.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow="prep" data-flow-id="' + esc(b.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>");
     } else {
-      prep.state = past ? "skip" : "todo"; prep.text = past ? "Pas envoyée" : "Tenues, ambiance, à prévoir";
-      prep.actions.push(flowBtn("Envoyer la liste", "prep", b.id));
+      prep.state = past ? "skip" : "todo"; prep.text = past ? L("Pas envoyée", "Not sent", "Niet verstuurd") : L("Tenues, ambiance, à prévoir", "Outfits, mood, what to bring", "Outfits, sfeer, wat mee te brengen");
+      prep.actions.push(flowBtn(L("Envoyer la liste", "Send the list", "Lijst versturen"), "prep", b.id));
     }
     steps.push(prep);
 
-    var gallery = { key: "gallery", label: "Galerie", actions: [] };
+    var gallery = { key: "gallery", label: L("Galerie", "Gallery", "Galerij"), actions: [] };
     if (!g) {
-      gallery.state = past ? "todo" : "later"; gallery.text = past ? "À créer" : "Après la séance";
-      gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-create-gallery="' + esc(b.id) + '"' + (past ? " data-flow-main" : "") + ">Créer la galerie</button>");
-      if (f.galleryChoices.length) gallery.actions.push(flowBtn("Associer une galerie", "gallery", b.id, true));
+      gallery.state = past ? "todo" : "later"; gallery.text = past ? L("À créer", "To create", "Aan te maken") : L("Après la séance", "After the session", "Na de shoot");
+      gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-create-gallery="' + esc(b.id) + '"' + (past ? " data-flow-main" : "") + ">" + L("Créer la galerie", "Create the gallery", "Galerij aanmaken") + "</button>");
+      if (f.galleryChoices.length) gallery.actions.push(flowBtn(L("Associer une galerie", "Link a gallery", "Galerij koppelen"), "gallery", b.id, true));
     } else {
-      var open = '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-goto-gallery="' + esc(g.slug) + '">Ouvrir</button>';
+      var open = '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-goto-gallery="' + esc(g.slug) + '">' + L("Ouvrir", "Open", "Openen") + "</button>";
       if (g.inviteSentAt) {
-        gallery.state = "done"; gallery.text = "« " + g.title + " » envoyée le " + flowDay(g.inviteSentAt);
-        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-send-gallery="' + esc(b.id) + '">Renvoyer</button>', open);
+        gallery.state = "done"; gallery.text = L("« " + g.title + " » envoyée le ", "“" + g.title + "” sent on ", "“" + g.title + "” verstuurd op ") + flowDay(g.inviteSentAt);
+        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-send-gallery="' + esc(b.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>", open);
       } else if (!g.photoCount) {
-        gallery.state = "wait"; gallery.text = "« " + g.title + " » : ajoutez les photos";
-        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>Ajouter les photos</button>');
+        gallery.state = "wait"; gallery.text = L("« " + g.title + " » : ajoutez les photos", "“" + g.title + "”: add the photos", "“" + g.title + "”: voeg de foto's toe");
+        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>' + L("Ajouter les photos", "Add the photos", "Foto's toevoegen") + "</button>");
       } else {
-        gallery.state = "todo"; gallery.text = "« " + g.title + " » · " + g.photoCount + " photo" + (g.photoCount > 1 ? "s" : "");
-        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-send-gallery="' + esc(b.id) + '" data-flow-main>Envoyer au client</button>', open);
+        gallery.state = "todo"; gallery.text = L("« " + g.title + " » · ", "“" + g.title + "” · ", "“" + g.title + "” · ") + bookingPhotos(g.photoCount);
+        gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-send-gallery="' + esc(b.id) + '" data-flow-main>' + L("Envoyer au client", "Send to the client", "Naar de klant sturen") + "</button>", open);
       }
     }
     steps.push(gallery);
 
-    var delivery = { key: "delivery", label: "Livraison", actions: [] };
+    var delivery = { key: "delivery", label: L("Livraison", "Delivery", "Levering"), actions: [] };
     if (g && g.deliveryOpen) {
-      delivery.state = "done"; delivery.text = "Photos HD livrées" + (g.deliveryOpenedAt ? " le " + flowDay(g.deliveryOpenedAt) : "");
+      delivery.state = "done"; delivery.text = L("Photos HD livrées", "HD photos delivered", "Hd-foto's geleverd") + (g.deliveryOpenedAt ? L(" le ", " on ", " op ") + flowDay(g.deliveryOpenedAt) : "");
     } else if (g && g.inviteSentAt) {
-      delivery.state = "todo"; delivery.text = "Photos définitives à déposer";
-      delivery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>Préparer la livraison</button>');
+      delivery.state = "todo"; delivery.text = L("Photos définitives à déposer", "Final photos to upload", "Definitieve foto's te uploaden");
+      delivery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>' + L("Préparer la livraison", "Prepare the delivery", "Levering voorbereiden") + "</button>");
     } else {
-      delivery.state = "later"; delivery.text = "Après la galerie";
+      delivery.state = "later"; delivery.text = L("Après la galerie", "After the gallery", "Na de galerij");
     }
     steps.push(delivery);
 
@@ -9589,6 +10480,14 @@
     wait: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/></svg>',
   };
   var FLOW_STATE_LABEL = { done: "fait", wait: "en attente", todo: "à faire", skip: "passé", later: "plus tard", off: "non inclus" };
+  var FLOW_STATE_LABEL_EN = {
+    done: ["done", "gedaan"], wait: ["waiting", "in afwachting"], todo: ["to do", "te doen"],
+    skip: ["skipped", "overgeslagen"], later: ["later", "later"], off: ["not included", "niet inbegrepen"],
+  };
+  function flowStateLabel(state) {
+    var other = FLOW_STATE_LABEL_EN[state];
+    return other ? L(FLOW_STATE_LABEL[state], other[0], other[1]) : FLOW_STATE_LABEL[state];
+  }
 
   function followTrackHtml(b, data) {
     var steps = followSteps(b, data);
@@ -9599,7 +10498,7 @@
       }).join("");
       return '<li class="ad-flow-step is-' + st.state + (st.next ? " is-next" : "") + '" data-step="' + st.key + '">' +
         '<span class="ad-flow-mark">' + (FLOW_MARK[st.state] || '<span class="ad-flow-num">' + (i + 1) + "</span>") + "</span>" +
-        '<span class="ad-flow-body"><span class="ad-flow-label">' + esc(st.label) + '<span class="ad-visually-hidden"> (' + FLOW_STATE_LABEL[st.state] + ")</span></span>" +
+        '<span class="ad-flow-body"><span class="ad-flow-label">' + esc(st.label) + '<span class="ad-visually-hidden"> (' + flowStateLabel(st.state) + ")</span></span>" +
         '<span class="ad-flow-text">' + esc(st.text) + "</span>" +
         (actions ? '<span class="ad-flow-actions">' + actions + "</span>" : "") + "</span></li>";
     }).join("") + "</ol>";
@@ -9614,44 +10513,58 @@
       if (!data.contractsEnabled) return "";
       var paidDeposit = b.paidAt && b.depositCents ? b.depositCents : 0;
       return '<form class="ad-flow-panel" data-flow-form="contract" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>Contrat pour ' + esc(b.clientName) + "</h4>" +
-        '<p class="ad-hint">« ' + esc(b.offerTitle) + " », " + esc(bookingDay(b.startsAt)) + " à " + esc(bookingTime(b.startsAt)) +
-        ". " + esc(first || "Votre client") + " le lit, le signe en ligne" +
-        " et règle l'acompte s'il y en a un.</p></div>" +
+        '<div class="ad-bk-book-head"><h4>' + L("Contrat pour ", "Contract for ", "Contract voor ") + esc(b.clientName) + "</h4>" +
+        '<p class="ad-hint">' + L("« " + esc(b.offerTitle) + " », ", "“" + esc(b.offerTitle) + "”, ", "“" + esc(b.offerTitle) + "”, ") + esc(bookingDay(b.startsAt)) + L(" à ", " at ", " om ") + esc(bookingTime(b.startsAt)) +
+        ". " + L(esc(first || "Votre client") + " le lit, le signe en ligne et règle l'acompte s'il y en a un.",
+          esc(first || "Your client") + " reads it, signs it online and pays the deposit if there is one.",
+          esc(first || "Je klant") + " leest het, ondertekent het online en betaalt het voorschot als er een is.") + "</p></div>" +
         ((data.contractTemplates || []).length
-          ? '<label class="ad-field"><span>Modèle de contrat</span><select name="template">' +
-            contractTemplateOptions(data.contractTemplates, flowTemplateId(b, data), "Conditions par défaut") + "</select></label>"
-          : '<p class="ad-hint">Astuce : enregistrez un modèle par type de séance (grossesse, mariage…) dans l\'onglet Devis et contrats, il sera proposé ici.</p>') +
+          ? '<label class="ad-field"><span>' + L("Modèle de contrat", "Contract template", "Contractsjabloon") + '</span><select name="template">' +
+            contractTemplateOptions(data.contractTemplates, flowTemplateId(b, data), L("Conditions par défaut", "Default terms", "Standaardvoorwaarden")) + "</select></label>"
+          : '<p class="ad-hint">' + L("Astuce : enregistrez un modèle par type de séance (grossesse, mariage…) dans l'onglet Devis et contrats, il sera proposé ici.",
+            "Tip: save a template per kind of session (maternity, wedding…) in the Quotes and contracts tab, and it will be offered here.",
+            "Tip: bewaar een sjabloon per soort shoot (zwangerschap, huwelijk…) in het tabblad Offertes en contracten, dan wordt het hier voorgesteld.") + "</p>") +
         '<div class="ad-field-row">' +
-        '<label class="ad-field"><span>Prix de la séance <em>(€)</em></span><input name="price" inputmode="decimal" value="' + esc(bookingEurosInput(b.priceCents)) + '" placeholder="ex. 180" /></label>' +
-        '<label class="ad-field"><span>Acompte à la signature <em>(€, 0 = aucun)</em></span><input name="deposit" inputmode="decimal" value="' +
+        '<label class="ad-field"><span>' + L("Prix de la séance <em>(€)</em>", "Session price <em>(€)</em>", "Prijs van de shoot <em>(€)</em>") + '</span><input name="price" inputmode="decimal" value="' + esc(bookingEurosInput(b.priceCents)) + '" placeholder="' + L("ex. 180", "e.g. 180", "bv. 180") + '" /></label>' +
+        '<label class="ad-field"><span>' + L("Acompte à la signature <em>(€, 0 = aucun)</em>", "Deposit on signing <em>(€, 0 = none)</em>", "Voorschot bij ondertekening <em>(€, 0 = geen)</em>") + '</span><input name="deposit" inputmode="decimal" value="' +
         esc(bookingEurosInput(flowDeposit(b, data, flowTemplateId(b, data), b.priceCents))) + '" placeholder="0" /></label>' +
         "</div>" +
-        (paidDeposit ? '<p class="ad-hint">L\'acompte de ' + formatEuros(paidDeposit) + " réglé à la réservation est rappelé dans le contrat : il n'est pas redemandé.</p>" : "") +
-        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Envoyer le contrat</button>' +
-        '<button type="button" class="ad-btn" data-flow-draft>Relire dans l\'éditeur d\'abord</button>' +
-        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>Fermer</button></div></form>';
+        (paidDeposit ? '<p class="ad-hint">' + L("L'acompte de " + formatEuros(paidDeposit) + " réglé à la réservation est rappelé dans le contrat : il n'est pas redemandé.",
+          "The " + formatEuros(paidDeposit) + " deposit paid at booking is mentioned in the contract: it is not asked for again.",
+          "Het voorschot van " + formatEuros(paidDeposit) + " dat bij de boeking betaald is, staat in het contract: het wordt niet opnieuw gevraagd.") + "</p>" : "") +
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Envoyer le contrat", "Send the contract", "Contract versturen") + "</button>" +
+        '<button type="button" class="ad-btn" data-flow-draft>' + L("Relire dans l'éditeur d'abord", "Review in the editor first", "Eerst nalezen in de editor") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
     }
     if (open.kind === "prep") {
       var offer = data.offers.filter(function (o) { return o.id === b.offerId; })[0];
       return '<form class="ad-flow-panel" data-flow-form="prep" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>Liste récapitulative pour ' + esc(b.clientName) + "</h4>" +
-        '<p class="ad-hint">Envoyée par e-mail avec le jour, l\'heure et le lieu de la séance. Modifiez-la librement pour ce client.</p></div>' +
-        '<label class="ad-field"><span>À prévoir <em>(une ligne par point)</em></span><textarea name="prep" rows="6" maxlength="3000" placeholder="2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid fourni&#10;Arrivez 10 minutes avant">' + esc(f.prep) + "</textarea></label>" +
-        '<label class="ad-field"><span>Petit mot <em>(facultatif)</em></span><textarea name="note" rows="2" maxlength="2000" placeholder="Hâte de vous retrouver samedi !"></textarea></label>' +
-        (offer ? '<label class="ad-check"><input type="checkbox" name="saveToOffer"' + (f.offerPrep ? "" : " checked") + ' /> <span>Garder cette liste pour la formule « ' + esc(offer.title) + " » <em>(proposée à chaque réservation)</em></span></label>" : "") +
-        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Envoyer à ' + esc(first || "votre client") + "</button>" +
-        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>Fermer</button></div></form>';
+        '<div class="ad-bk-book-head"><h4>' + L("Liste récapitulative pour ", "Prep list for ", "Voorbereidingslijst voor ") + esc(b.clientName) + "</h4>" +
+        '<p class="ad-hint">' + L("Envoyée par e-mail avec le jour, l'heure et le lieu de la séance. Modifiez-la librement pour ce client.",
+          "Sent by email with the day, time and place of the session. Change it freely for this client.",
+          "Verstuurd per e-mail met de dag, het uur en de plaats van de shoot. Pas ze vrij aan voor deze klant.") + "</p></div>" +
+        '<label class="ad-field"><span>' + L("À prévoir <em>(une ligne par point)</em>", "What to bring <em>(one line per item)</em>", "Mee te brengen <em>(één regel per punt)</em>") + '</span><textarea name="prep" rows="6" maxlength="3000" placeholder="' +
+        L("2 ou 3 tenues aux couleurs douces, sans logo&#10;Ambiance : lumière naturelle, plaid fourni&#10;Arrivez 10 minutes avant",
+          "2 or 3 outfits in soft colours, no logos&#10;Mood: natural light, blanket provided&#10;Arrive 10 minutes early",
+          "2 of 3 outfits in zachte kleuren, zonder logo&#10;Sfeer: natuurlijk licht, plaid voorzien&#10;Kom 10 minuten vroeger") + '">' + esc(f.prep) + "</textarea></label>" +
+        '<label class="ad-field"><span>' + L("Petit mot <em>(facultatif)</em>", "Short note <em>(optional)</em>", "Kort berichtje <em>(optioneel)</em>") + '</span><textarea name="note" rows="2" maxlength="2000" placeholder="' +
+        L("Hâte de vous retrouver samedi !", "Looking forward to seeing you on Saturday!", "Ik kijk ernaar uit je zaterdag te zien!") + '"></textarea></label>' +
+        (offer ? '<label class="ad-check"><input type="checkbox" name="saveToOffer"' + (f.offerPrep ? "" : " checked") + " /> <span>" +
+          L("Garder cette liste pour la formule « " + esc(offer.title) + " » <em>(proposée à chaque réservation)</em>",
+            "Keep this list for the “" + esc(offer.title) + "” session type <em>(offered with each booking)</em>",
+            "Deze lijst bewaren voor de soort shoot “" + esc(offer.title) + "” <em>(voorgesteld bij elke boeking)</em>") + "</span></label>" : "") +
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Envoyer à " + esc(first || "votre client"), "Send to " + esc(first || "your client"), "Versturen naar " + esc(first || "je klant")) + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
     }
     if (open.kind === "gallery") {
       return '<form class="ad-flow-panel" data-flow-form="gallery" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>Galerie de cette séance</h4>' +
-        '<p class="ad-hint">Galeries déjà créées pour ' + esc(b.clientName) + ".</p></div>" +
-        '<label class="ad-field"><span>Galerie</span><select name="slug">' + f.galleryChoices.map(function (g) {
-          return '<option value="' + esc(g.slug) + '">' + esc(g.title) + " — créée le " + esc(flowDay(g.createdAt)) + "</option>";
+        '<div class="ad-bk-book-head"><h4>' + L("Galerie de cette séance", "Gallery for this session", "Galerij van deze shoot") + "</h4>" +
+        '<p class="ad-hint">' + L("Galeries déjà créées pour ", "Galleries already created for ", "Galerijen die al aangemaakt zijn voor ") + esc(b.clientName) + ".</p></div>" +
+        '<label class="ad-field"><span>' + L("Galerie", "Gallery", "Galerij") + '</span><select name="slug">' + f.galleryChoices.map(function (g) {
+          return '<option value="' + esc(g.slug) + '">' + esc(g.title) + L(" — créée le ", " — created on ", " — aangemaakt op ") + esc(flowDay(g.createdAt)) + "</option>";
         }).join("") + "</select></label>" +
-        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">Associer</button>' +
-        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>Fermer</button></div></form>';
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Associer", "Link", "Koppelen") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" data-flow-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
     }
     return "";
   }
@@ -9663,17 +10576,17 @@
       '<div class="ad-bk-session-when"><strong>' + esc(bookingDay(b.startsAt)) + "</strong>" +
       "<span>" + esc(bookingTime(b.startsAt)) + " · " + esc(durationText(b.durationMin)) + "</span></div>" +
       '<div class="ad-bk-session-what"><span class="ad-acc-name">' + esc(b.offerTitle) + "</span>" +
-      (b.photos ? '<span class="ad-acc-sub">' + esc(b.photos + " photo" + (b.photos > 1 ? "s" : "") + (b.tierLabel ? " (" + b.tierLabel + ")" : "")) + "</span>" : "") +
-      (b.priceCents ? '<span class="ad-acc-sub">' + formatEuros(b.priceCents) + (b.depositCents ? " · acompte " + formatEuros(b.depositCents) + (b.paidAt ? " réglé" : "") : "") + "</span>" : "") +
+      (b.photos ? '<span class="ad-acc-sub">' + esc(bookingPhotos(b.photos) + (b.tierLabel ? " (" + b.tierLabel + ")" : "")) + "</span>" : "") +
+      (b.priceCents ? '<span class="ad-acc-sub">' + formatEuros(b.priceCents) + (b.depositCents ? L(" · acompte ", " · deposit ", " · voorschot ") + formatEuros(b.depositCents) + (b.paidAt ? L(" réglé", " paid", " betaald") : "") : "") + "</span>" : "") +
       (b.location ? '<span class="ad-acc-sub">' + esc(b.location) + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-who"><span class="ad-acc-name">' + clLink(b.clientName, b.clientEmail) + "</span>" +
       '<a class="ad-acc-sub" href="mailto:' + esc(b.clientEmail) + '">' + esc(b.clientEmail) + "</a>" +
       (b.clientPhone ? '<a class="ad-acc-sub" href="tel:' + esc(b.clientPhone.replace(/\s/g, "")) + '">' + esc(b.clientPhone) + "</a>" : "") +
-      (b.message ? '<span class="ad-bk-message">« ' + esc(b.message) + " »</span>" : "") + "</div>" +
-      '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(status[0]) + "</span>" +
+      (b.message ? '<span class="ad-bk-message">' + L("« " + esc(b.message) + " »", "“" + esc(b.message) + "”", "“" + esc(b.message) + "”") + "</span>" : "") + "</div>" +
+      '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(bookingStatusLabel(b.status)) + "</span>" +
       '<span class="ad-bk-session-more">' + (b.status === "confirmed" && (b.priceCents || b.depositCents)
-        ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">Facturer</button>' : "") +
-      (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">Annuler</button>' : "") +
+        ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>" : "") +
+      (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</span></div></div>" +
       (b.followUp ? followTrackHtml(b, data) + flowPanelHtml(b, data) : "") +
       "</li>";
@@ -9732,7 +10645,7 @@
       btn.addEventListener("click", function () {
         var b = byId[btn.getAttribute("data-flow-remind")];
         btn.disabled = true;
-        bookingCall("POST", "/bookings/" + encodeURIComponent(b.id) + "/contract/remind", {}, "Rappel envoyé à " + b.clientEmail + ".")
+        bookingCall("POST", "/bookings/" + encodeURIComponent(b.id) + "/contract/remind", {}, L("Rappel envoyé à ", "Reminder sent to ", "Herinnering verstuurd naar ") + b.clientEmail + ".")
           .then(function (ok) { if (!ok) btn.disabled = false; });
       });
     });
@@ -9778,7 +10691,7 @@
       var readAmounts = function () {
         var price = bookingCents(form.elements.price.value);
         var deposit = bookingCents(form.elements.deposit.value);
-        if (isNaN(price) || isNaN(deposit)) { toast("Montant illisible : écrivez par exemple 180 ou 180,50.", true); return null; }
+        if (isNaN(price) || isNaN(deposit)) { toast(L("Montant illisible : écrivez par exemple 180 ou 180,50.", "Unreadable amount: write for example 180 or 180.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 180 of 180,50."), true); return null; }
         return { priceCents: price, depositCents: deposit, templateId: form.elements.template ? form.elements.template.value : "" };
       };
       // Changer de modèle (ou de prix) recalcule l'acompte suggéré.
@@ -9797,7 +10710,7 @@
         var submit = form.querySelector('[type="submit"]');
         submit.disabled = true;
         bookingState.flow = null;
-        var ok = await bookingCall("POST", path + "/contract", Object.assign({ send: true }, amounts), "Contrat envoyé à " + b.clientEmail + ".");
+        var ok = await bookingCall("POST", path + "/contract", Object.assign({ send: true }, amounts), L("Contrat envoyé à ", "Contract sent to ", "Contract verstuurd naar ") + b.clientEmail + ".");
         if (!ok) { bookingState.flow = { id: b.id, kind: "contract" }; submit.disabled = false; }
       });
       form.querySelector("[data-flow-draft]").addEventListener("click", async function () {
@@ -9821,7 +10734,7 @@
         submit.disabled = true;
         var body = { prep: form.elements.prep.value, note: form.elements.note.value, saveToOffer: Boolean(form.elements.saveToOffer && form.elements.saveToOffer.checked) };
         bookingState.flow = null;
-        var ok = await bookingCall("POST", path + "/prep", body, "Liste récapitulative envoyée à " + b.clientEmail + ".");
+        var ok = await bookingCall("POST", path + "/prep", body, L("Liste récapitulative envoyée à ", "Prep list sent to ", "Voorbereidingslijst verstuurd naar ") + b.clientEmail + ".");
         if (!ok) { bookingState.flow = { id: b.id, kind: "prep" }; submit.disabled = false; }
       });
     }
@@ -9829,7 +10742,7 @@
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         bookingState.flow = null;
-        await bookingCall("POST", path + "/gallery", { slug: form.elements.slug.value }, "Galerie associée à la séance.");
+        await bookingCall("POST", path + "/gallery", { slug: form.elements.slug.value }, L("Galerie associée à la séance.", "Gallery linked to the session.", "Galerij gekoppeld aan de shoot."));
       });
     }
   }
@@ -10048,6 +10961,81 @@
 
   /* ---------- Devis et contrats signés en ligne ---------- */
 
+  // Messages du Worker (contracts.js, portfolio.js), en anglais et néerlandais.
+  Object.assign(SERVER_EN, {
+    "Ajoutez au moins une prestation": "Add at least one service",
+    "Chaque prestation a besoin d'un libellé": "Each service needs a description",
+    "Document introuvable": "Document not found",
+    "Donnez un nom au modèle (ex. Séance naissance)": "Give the template a name (e.g. Newborn session)",
+    "Les conditions du modèle sont trop courtes": "The template's terms are too short",
+    "Acompte suggéré invalide (0 à 100 %)": "Invalid suggested deposit (0 to 100%)",
+    "Indiquez le nom du client": "Enter the client's name",
+    "Adresse e-mail du client invalide": "Invalid client email address",
+    "Donnez un titre au devis (ex. Séance famille)": "Give the quote a title (e.g. Family session)",
+    "L'acompte doit être compris entre 0 et le total": "The deposit must be between 0 and the total",
+    "L'acompte en ligne est d'au moins 1 €": "An online deposit must be at least €1",
+    "Les conditions du contrat sont trop courtes": "The contract terms are too short",
+    "Date de validité invalide": "Invalid expiry date",
+    "Date de séance invalide": "Invalid session date",
+    "Heure de séance invalide": "Invalid session time",
+    "Contrat introuvable": "Contract not found",
+    "Les conditions sont trop courtes": "The terms are too short",
+    "30 modèles au maximum": "30 templates maximum",
+    "Modèle introuvable": "Template not found",
+    "Modèle de contrat introuvable": "Contract template not found",
+    "Un contrat signé ou refusé ne se modifie plus": "A signed or declined contract can no longer be edited",
+    "Ce document ne s'envoie plus": "This document can no longer be sent",
+    "Un contrat signé ne s'annule pas ici : contactez votre client.": "A signed contract can't be cancelled here: get in touch with your client.",
+    "Seuls les brouillons, devis annulés ou refusés se suppriment": "Only drafts and cancelled or declined quotes can be deleted",
+    "Réservation introuvable": "Booking not found",
+    "Cette réservation n'est plus active": "This booking is no longer active",
+    "Cette séance a déjà son contrat": "This session already has its contract",
+    "Montant invalide": "Invalid amount",
+    "Ce contrat n'attend plus de signature": "This contract is no longer waiting for a signature",
+    "Le client a reçu le contrat il y a moins d'un jour : laissez-lui un peu de temps.": "The client received the contract less than a day ago: give them a little time.",
+    "Numéro de téléphone invalide": "Invalid phone number",
+    "Route inconnue": "Unknown route",
+    "Méthode non autorisée": "Method not allowed",
+  });
+  Object.assign(NL, {
+    "Add at least one service": "Voeg minstens één prestatie toe",
+    "Each service needs a description": "Elke prestatie heeft een omschrijving nodig",
+    "Document not found": "Document niet gevonden",
+    "Give the template a name (e.g. Newborn session)": "Geef het sjabloon een naam (bv. Newbornshoot)",
+    "The template's terms are too short": "De voorwaarden van het sjabloon zijn te kort",
+    "Invalid suggested deposit (0 to 100%)": "Ongeldig voorgesteld voorschot (0 tot 100%)",
+    "Enter the client's name": "Vul de naam van de klant in",
+    "Invalid client email address": "Ongeldig e-mailadres van de klant",
+    "Give the quote a title (e.g. Family session)": "Geef de offerte een titel (bv. Gezinsshoot)",
+    "The deposit must be between 0 and the total": "Het voorschot moet tussen 0 en het totaal liggen",
+    "An online deposit must be at least €1": "Een online voorschot is minstens € 1",
+    "The contract terms are too short": "De contractvoorwaarden zijn te kort",
+    "Invalid expiry date": "Ongeldige geldigheidsdatum",
+    "Invalid session date": "Ongeldige datum van de shoot",
+    "Invalid session time": "Ongeldig tijdstip van de shoot",
+    "Contract not found": "Contract niet gevonden",
+    "The terms are too short": "De voorwaarden zijn te kort",
+    "30 templates maximum": "Maximaal 30 sjablonen",
+    "Template not found": "Sjabloon niet gevonden",
+    "Contract template not found": "Contractsjabloon niet gevonden",
+    "A signed or declined contract can no longer be edited": "Een ondertekend of geweigerd contract kun je niet meer wijzigen",
+    "This document can no longer be sent": "Dit document kun je niet meer versturen",
+    "A signed contract can't be cancelled here: get in touch with your client.": "Een ondertekend contract annuleer je hier niet: neem contact op met je klant.",
+    "Only drafts and cancelled or declined quotes can be deleted": "Alleen concepten en geannuleerde of geweigerde offertes kun je verwijderen",
+    "Booking not found": "Boeking niet gevonden",
+    "This booking is no longer active": "Deze boeking is niet meer actief",
+    "This session already has its contract": "Deze shoot heeft al een contract",
+    "Invalid amount": "Ongeldig bedrag",
+    "This contract is no longer waiting for a signature": "Dit contract wacht niet meer op een handtekening",
+    "The client received the contract less than a day ago: give them a little time.": "De klant heeft het contract minder dan een dag geleden ontvangen: geef wat tijd.",
+    "Invalid phone number": "Ongeldig telefoonnummer",
+    "Unknown route": "Onbekende route",
+    "Method not allowed": "Methode niet toegestaan",
+  });
+  // « Montant invalide pour « Séance » » (une ligne du devis).
+  SERVER_EN_PATTERNS.push([/^Montant invalide pour « (.+) »$/, function (m) { return "Invalid amount for “" + m[1] + "”"; }]);
+  SERVER_NL_PATTERNS.push(function (m) { return "Ongeldig bedrag voor ‘" + m[1] + "’"; });
+
   var CONTRACT_STATUS = {
     draft: ["Brouillon", ""],
     sent: ["Envoyé", "ad-badge-selected"],
@@ -10057,15 +11045,29 @@
     declined: ["Refusé", "ad-badge-expired"],
     cancelled: ["Annulé", ""],
   };
+  // Même liste, en anglais et néerlandais (le français reste dans CONTRACT_STATUS).
+  function contractStatusText(key) {
+    var t = {
+      draft: ["Draft", "Concept"],
+      sent: ["Sent", "Verstuurd"],
+      viewed: ["Read by the client", "Gelezen door de klant"],
+      signed: ["Signed, deposit due", "Ondertekend, voorschot verwacht"],
+      paid: ["Signed", "Ondertekend"],
+      declined: ["Declined", "Geweigerd"],
+      cancelled: ["Cancelled", "Geannuleerd"],
+    }[key];
+    var fr = (CONTRACT_STATUS[key] || [key])[0];
+    return t ? L(fr, t[0], t[1]) : fr;
+  }
   var contractsState = { data: null, editing: null, templateEditing: null, openId: "" };
 
   function contractStatusHtml(c) {
     var s = CONTRACT_STATUS[c.status] || [c.status, ""];
-    var label = s[0];
+    var label = contractStatusText(c.status);
     var cls = s[1];
     // Signé sans acompte demandé : le contrat est conclu, rien n'est attendu.
-    if (c.status === "signed" && !c.depositCents) { label = "Signé"; cls = "ad-badge-validated"; }
-    if (c.status === "paid") label = c.depositCents ? "Signé, acompte reçu" : "Signé";
+    if (c.status === "signed" && !c.depositCents) { label = L("Signé", "Signed", "Ondertekend"); cls = "ad-badge-validated"; }
+    if (c.status === "paid") label = c.depositCents ? L("Signé, acompte reçu", "Signed, deposit received", "Ondertekend, voorschot ontvangen") : L("Signé", "Signed", "Ondertekend");
     return '<span class="ad-badge ' + cls + '">' + esc(label) + "</span>";
   }
 
@@ -10075,9 +11077,9 @@
 
   function contractLineRowHtml(line) {
     return '<div class="ad-ct-line">' +
-      '<input class="ad-ct-line-label" placeholder="ex. Séance famille 1 h en extérieur" maxlength="160" value="' + esc(line.label || "") + '" aria-label="Prestation" />' +
-      '<input class="ad-ct-line-amount" inputmode="decimal" placeholder="0" value="' + esc(line.amountCents ? bookingEurosInput(line.amountCents) : "") + '" aria-label="Montant en euros" />' +
-      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-ct-remove-line aria-label="Retirer cette ligne">×</button></div>';
+      '<input class="ad-ct-line-label" placeholder="' + esc(L("ex. Séance famille 1 h en extérieur", "e.g. 1-hour outdoor family session", "bv. Gezinsshoot van 1 uur buiten")) + '" maxlength="160" value="' + esc(line.label || "") + '" aria-label="' + esc(L("Prestation", "Service", "Prestatie")) + '" />' +
+      '<input class="ad-ct-line-amount" inputmode="decimal" placeholder="0" value="' + esc(line.amountCents ? bookingEurosInput(line.amountCents) : "") + '" aria-label="' + esc(L("Montant en euros", "Amount in euros", "Bedrag in euro")) + '" />' +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-ct-remove-line aria-label="' + esc(L("Retirer cette ligne", "Remove this line", "Deze regel verwijderen")) + '">×</button></div>';
   }
 
   function contractEditorHtml(data, c) {
@@ -10085,67 +11087,73 @@
     // Nouveau devis, éventuellement ouvert depuis la fiche d'un client.
     c = c || Object.assign({ clientName: "", clientEmail: "", title: "", sessionDate: "", sessionDay: "", sessionTime: "", lines: [{ label: "", amountCents: 0 }], depositCents: 0, terms: data.terms, validUntil: 0 }, contractsState.prefill || {});
     contractsState.prefill = null;
-    return '<section id="ad-ct-editor"><div class="ad-section-header"><h3>' + (editing ? "Modifier le devis n° " + esc(c.number) : "Nouveau devis") + "</h3></div>" +
-      (editing && c.status !== "draft" ? '<p class="ad-banner ad-banner-muted">Ce devis a déjà été envoyé : après modification, renvoyez-le pour que votre client signe la nouvelle version.</p>' : "") +
+    var optional = " <em>" + L("(facultatif)", "(optional)", "(optioneel)") + "</em>";
+    return '<section id="ad-ct-editor"><div class="ad-section-header"><h3>' + (editing ? L("Modifier le devis n° ", "Edit quote no. ", "Offerte nr. ") + esc(c.number) + L("", "", " bewerken") : L("Nouveau devis", "New quote", "Nieuwe offerte")) + "</h3></div>" +
+      (editing && c.status !== "draft" ? '<p class="ad-banner ad-banner-muted">' + L("Ce devis a déjà été envoyé : après modification, renvoyez-le pour que votre client signe la nouvelle version.",
+        "This quote has already been sent: after editing it, send it again so your client signs the new version.",
+        "Deze offerte is al verstuurd: stuur ze na het bewerken opnieuw, zodat je klant de nieuwe versie ondertekent.") + "</p>" : "") +
       '<form id="ad-ct-form" novalidate>' +
       '<div data-cpick="ct"></div>' +
       ((data.templates || []).length && (!editing || c.status === "draft")
-        ? '<label class="ad-field ad-ct-template"><span>Modèle de contrat</span><select name="template">' +
-          contractTemplateOptions(data.templates, "", "Conditions par défaut") + "</select></label>"
+        ? '<label class="ad-field ad-ct-template"><span>' + L("Modèle de contrat", "Contract template", "Contractsjabloon") + '</span><select name="template">' +
+          contractTemplateOptions(data.templates, "") + "</select></label>"
         : "") +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Client</span><input name="clientName" maxlength="120" required placeholder="ex. Camille Dubois" value="' + esc(c.clientName) + '" /></label>' +
-      '<label class="ad-field"><span>E-mail du client</span><input type="email" name="clientEmail" maxlength="200" required placeholder="camille@exemple.be" value="' + esc(c.clientEmail) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="clientName" maxlength="120" required placeholder="' + esc(L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters")) + '" value="' + esc(c.clientName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail du client", "Client's email", "E-mailadres van de klant") + '</span><input type="email" name="clientEmail" maxlength="200" required placeholder="' + esc(L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be")) + '" value="' + esc(c.clientEmail) + '" /></label>' +
       "</div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Titre</span><input name="title" maxlength="160" required placeholder="ex. Séance nouveau-né" value="' + esc(c.title) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Titre", "Title", "Titel") + '</span><input name="title" maxlength="160" required placeholder="' + esc(L("ex. Séance nouveau-né", "e.g. Newborn session", "bv. Newbornshoot")) + '" value="' + esc(c.title) + '" /></label>' +
       // Vraie date (et heure) : le contrat l'écrit en toutes lettres, et la
       // séance arrive dans le Planning.
       '<div class="ad-field-row ad-ct-when">' +
-      '<label class="ad-field"><span>Date de la séance <em>(facultatif)</em></span><input type="date" name="sessionDay" value="' + esc(c.sessionDay || "") + '" /></label>' +
-      '<label class="ad-field"><span>Heure <em>(facultatif)</em></span><input type="time" name="sessionTime" value="' + esc(c.sessionTime || "") + '"' + (c.sessionDay ? "" : " disabled") + " /></label>" +
+      '<label class="ad-field"><span>' + L("Date de la séance", "Session date", "Datum van de shoot") + optional + '</span><input type="date" name="sessionDay" value="' + esc(c.sessionDay || "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Heure", "Time", "Uur") + optional + '</span><input type="time" name="sessionTime" value="' + esc(c.sessionTime || "") + '"' + (c.sessionDay ? "" : " disabled") + " /></label>" +
       "</div>" +
       "</div>" +
       (c.sessionDate && !c.sessionDay
-        ? '<p class="ad-hint">Date notée auparavant : « ' + esc(c.sessionDate) + " ». Choisissez-la dans le calendrier pour qu'elle apparaisse dans le Planning.</p>"
+        ? '<p class="ad-hint">' + L("Date notée auparavant : « " + esc(c.sessionDate) + " ». Choisissez-la dans le calendrier pour qu'elle apparaisse dans le Planning.",
+          "Date noted earlier: “" + esc(c.sessionDate) + "”. Pick it in the calendar so it shows up in the Planning.",
+          "Eerder genoteerde datum: ‘" + esc(c.sessionDate) + "’. Kies ze in de kalender, zodat ze in de Planning verschijnt.") + "</p>"
         : "") +
-      '<div class="ad-field"><span>Prestations <em>(montants TTC, en euros)</em></span><div id="ad-ct-lines" class="ad-ct-lines">' +
+      '<div class="ad-field"><span>' + L("Prestations", "Services", "Prestaties") + " <em>" + L("(montants TTC, en euros)", "(amounts incl. VAT, in euros)", "(bedragen incl. btw, in euro)") + '</em></span><div id="ad-ct-lines" class="ad-ct-lines">' +
       (c.lines.length ? c.lines : [{ label: "", amountCents: 0 }]).map(contractLineRowHtml).join("") + "</div>" +
-      '<button type="button" class="ad-link-btn ad-ct-add-line" id="ad-ct-add-line">+ Ajouter une prestation</button></div>' +
-      '<p class="ad-ct-total">Total TTC : <strong id="ad-ct-total">—</strong></p>' +
+      '<button type="button" class="ad-link-btn ad-ct-add-line" id="ad-ct-add-line">' + L("+ Ajouter une prestation", "+ Add a service", "+ Prestatie toevoegen") + "</button></div>" +
+      '<p class="ad-ct-total">' + L("Total TTC : ", "Total incl. VAT: ", "Totaal incl. btw: ") + '<strong id="ad-ct-total">—</strong></p>' +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Acompte à la signature <em>(€, 0 = aucun)</em></span><input name="deposit" inputmode="decimal" placeholder="0" value="' + esc(bookingEurosInput(c.depositCents)) + '" /></label>' +
-      '<label class="ad-field"><span>Valable jusqu\'au <em>(facultatif)</em></span><input type="date" name="validUntil" value="' + esc(contractDateInput(c.validUntil)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Acompte à la signature", "Deposit on signing", "Voorschot bij ondertekening") + " <em>" + L("(€, 0 = aucun)", "(€, 0 = none)", "(€, 0 = geen)") + '</em></span><input name="deposit" inputmode="decimal" placeholder="0" value="' + esc(bookingEurosInput(c.depositCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Valable jusqu'au", "Valid until", "Geldig tot") + optional + '</span><input type="date" name="validUntil" value="' + esc(contractDateInput(c.validUntil)) + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Conditions du contrat</span><textarea name="terms" rows="12" maxlength="20000">' + esc(c.terms) + "</textarea></label>" +
+      '<label class="ad-field"><span>' + L("Conditions du contrat", "Contract terms", "Contractvoorwaarden") + '</span><textarea name="terms" rows="12" maxlength="20000">' + esc(c.terms) + "</textarea></label>" +
       '<div class="ad-sc-actions">' +
-      '<button type="submit" class="ad-btn ad-btn-primary" data-ct-submit="send">' + (editing && c.status !== "draft" ? "Enregistrer et renvoyer" : "Envoyer au client") + "</button>" +
-      '<button type="submit" class="ad-btn" data-ct-submit="draft">Enregistrer le brouillon</button>' +
-      '<button type="button" class="ad-btn" id="ad-ct-cancel">Annuler</button>' +
+      '<button type="submit" class="ad-btn ad-btn-primary" data-ct-submit="send">' + (editing && c.status !== "draft" ? L("Enregistrer et renvoyer", "Save and send again", "Opslaan en opnieuw versturen") : L("Envoyer au client", "Send to the client", "Naar de klant sturen")) + "</button>" +
+      '<button type="submit" class="ad-btn" data-ct-submit="draft">' + L("Enregistrer le brouillon", "Save the draft", "Concept opslaan") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-ct-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" +
       "</div></form></section>";
   }
 
   function contractRowHtml(c) {
     var actions = [];
-    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-edit="' + esc(c.id) + '">Modifier</button>');
-    if (c.status === "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ct-send="' + esc(c.id) + '">Envoyer</button>');
-    if (c.status === "sent" || c.status === "viewed") actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-send="' + esc(c.id) + '">Renvoyer</button>');
-    if (c.url) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-copy="' + esc(c.url) + '">Copier le lien</button>');
-    if (c.status === "signed" || c.status === "paid") actions.push('<a class="ad-btn ad-btn-small" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>PDF signé</a>');
-    if (c.status === "signed" || c.status === "paid") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="contract" data-invoice-id="' + esc(c.id) + '">Facturer</button>');
-    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1 && c.status !== "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-cancel="' + esc(c.id) + '">Retirer</button>');
-    if (["draft", "cancelled", "declined"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-delete="' + esc(c.id) + '">Supprimer</button>');
+    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-edit="' + esc(c.id) + '">' + L("Modifier", "Edit", "Bewerken") + "</button>");
+    if (c.status === "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ct-send="' + esc(c.id) + '">' + L("Envoyer", "Send", "Versturen") + "</button>");
+    if (c.status === "sent" || c.status === "viewed") actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-send="' + esc(c.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>");
+    if (c.url) actions.push('<button type="button" class="ad-btn ad-btn-small" data-ct-copy="' + esc(c.url) + '">' + L("Copier le lien", "Copy the link", "Link kopiëren") + "</button>");
+    if (c.status === "signed" || c.status === "paid") actions.push('<a class="ad-btn ad-btn-small" href="/local/contracts/' + encodeURIComponent(c.id) + '/pdf" download>' + L("PDF signé", "Signed PDF", "Ondertekende pdf") + "</a>");
+    if (c.status === "signed" || c.status === "paid") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="contract" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>");
+    if (["draft", "sent", "viewed"].indexOf(c.status) !== -1 && c.status !== "draft") actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-cancel="' + esc(c.id) + '">' + L("Retirer", "Withdraw", "Intrekken") + "</button>");
+    if (["draft", "cancelled", "declined"].indexOf(c.status) !== -1) actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-ct-delete="' + esc(c.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>");
     var detail = c.signedAt
-      ? "Signé par " + c.signerName + " le " + formatDateTime(c.signedAt) + (c.paidAt ? " · acompte reçu le " + formatDate(c.paidAt) : "")
-      : c.declinedAt ? "Refusé le " + formatDate(c.declinedAt) + (c.declineReason ? " : « " + c.declineReason + " »" : "")
-      : c.viewedAt ? "Lu le " + formatDateTime(c.viewedAt)
-      : c.sentAt ? "Envoyé le " + formatDateTime(c.sentAt)
-      : "Créé le " + formatDate(c.createdAt);
+      ? L("Signé par " + c.signerName + " le " + formatDateTime(c.signedAt), "Signed by " + c.signerName + " on " + formatDateTime(c.signedAt), "Ondertekend door " + c.signerName + " op " + formatDateTime(c.signedAt)) +
+        (c.paidAt ? L(" · acompte reçu le ", " · deposit received on ", " · voorschot ontvangen op ") + formatDate(c.paidAt) : "")
+      : c.declinedAt ? L("Refusé le ", "Declined on ", "Geweigerd op ") + formatDate(c.declinedAt) + (c.declineReason ? L(" : « " + c.declineReason + " »", ": “" + c.declineReason + "”", ": ‘" + c.declineReason + "’") : "")
+      : c.viewedAt ? L("Lu le ", "Read on ", "Gelezen op ") + formatDateTime(c.viewedAt)
+      : c.sentAt ? L("Envoyé le ", "Sent on ", "Verstuurd op ") + formatDateTime(c.sentAt)
+      : L("Créé le ", "Created on ", "Aangemaakt op ") + formatDate(c.createdAt);
     return '<tr data-contract-id="' + esc(c.id) + '">' +
       '<td class="ad-acc-num">' + esc(c.number) + "</td>" +
       '<td><span class="ad-acc-name">' + esc(c.title) + '</span><span class="ad-acc-sub">' + clLink(c.clientName, c.clientEmail) + " · " + esc(c.clientEmail) + "</span>" +
       '<span class="ad-acc-sub">' + esc(detail) + "</span></td>" +
-      '<td class="ad-num">' + formatEuros(c.totalCents) + (c.depositCents ? '<span class="ad-acc-sub">acompte ' + formatEuros(c.depositCents) + "</span>" : "") + "</td>" +
+      '<td class="ad-num">' + formatEuros(c.totalCents) + (c.depositCents ? '<span class="ad-acc-sub">' + L("acompte ", "deposit ", "voorschot ") + formatEuros(c.depositCents) + "</span>" : "") + "</td>" +
       "<td>" + contractStatusHtml(c) + "</td>" +
       '<td class="ad-row-actions"><div class="ad-ct-actions">' + actions.join("") + "</div></td></tr>";
   }
@@ -10153,12 +11161,12 @@
   async function renderContracts(skipHash) {
     if (!skipHash && location.hash !== "#/contrats") history.pushState(null, "", "#/contrats");
     setActiveTab("contracts");
-    if (!contractsState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!contractsState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/contracts");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Devis et contrats indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Devis et contrats indisponibles", "Quotes and contracts unavailable", "Offertes en contracten niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/contrats") return;
@@ -10176,30 +11184,43 @@
     var waiting = list.filter(function (c) { return c.status === "sent" || c.status === "viewed"; }).length;
     var signedCount = list.filter(function (c) { return c.status === "signed" || c.status === "paid"; }).length;
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Devis et contrats</h2>' +
-      '<p class="ad-hint">Envoyez un devis : votre client le lit, le signe en ligne et règle l\'acompte. Chacun reçoit le contrat signé en PDF.</p></div>' +
-      (data.enabled && !editing ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-ct-new">+ Nouveau devis</button>' : "") +
+      '<header class="ad-detail-header"><div><h2>' + L("Devis et contrats", "Quotes and contracts", "Offertes en contracten") + "</h2>" +
+      '<p class="ad-hint">' + L("Envoyez un devis : votre client le lit, le signe en ligne et règle l'acompte. Chacun reçoit le contrat signé en PDF.",
+        "Send a quote: your client reads it, signs it online and pays the deposit. Both of you receive the signed contract as a PDF.",
+        "Stuur een offerte: je klant leest ze, ondertekent online en betaalt het voorschot. Jullie krijgen allebei het ondertekende contract als pdf.") + "</p></div>" +
+      (data.enabled && !editing ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-ct-new">' + L("+ Nouveau devis", "+ New quote", "+ Nieuwe offerte") + "</button>" : "") +
       "</header>" +
-      (!data.enabled ? '<p class="ad-banner ad-banner-muted">Les devis et contrats signés en ligne sont inclus dans la formule Pro. <button type="button" class="ad-link-btn" id="ad-ct-plans">Voir les formules</button></p>' : "") +
-      (data.enabled && !data.stripeReady ? '<p class="ad-banner ad-banner-muted">Sans paiement en ligne actif, vos clients signent mais ne peuvent pas régler l\'acompte en ligne. <button type="button" class="ad-link-btn" id="ad-ct-billing">Onglet Facturation</button></p>' : "") +
+      (!data.enabled ? '<p class="ad-banner ad-banner-muted">' + L("Les devis et contrats signés en ligne sont inclus dans la formule Pro.", "Quotes and contracts signed online are included in the Pro plan.", "Offertes en contracten die online ondertekend worden, zitten in de formule Pro.") +
+        ' <button type="button" class="ad-link-btn" id="ad-ct-plans">' + L("Voir les formules", "See the plans", "Formules bekijken") + "</button></p>" : "") +
+      (data.enabled && !data.stripeReady ? '<p class="ad-banner ad-banner-muted">' + L("Sans paiement en ligne actif, vos clients signent mais ne peuvent pas régler l'acompte en ligne.",
+        "Without online payment switched on, your clients can sign but can't pay the deposit online.",
+        "Zonder actieve online betaling kunnen je klanten ondertekenen, maar het voorschot niet online betalen.") +
+        ' <button type="button" class="ad-link-btn" id="ad-ct-billing">' + L("Onglet Facturation", "Billing tab", "Tabblad Facturatie") + "</button></p>" : "") +
       (editing ? contractEditorHtml(data, editing === "new" ? null : editing) : "") +
       (data.enabled && list.length && !editing
-        ? '<div class="ad-stats">' + salesStatHtml("En attente de signature", String(waiting), "") + salesStatHtml("Contrats signés", String(signedCount), "") + "</div>"
+        ? '<div class="ad-stats">' + salesStatHtml(L("En attente de signature", "Awaiting signature", "Wacht op handtekening"), String(waiting), "") +
+          salesStatHtml(L("Contrats signés", "Signed contracts", "Ondertekende contracten"), String(signedCount), "") + "</div>"
         : "") +
       (!editing
-        ? '<section id="ad-ct-list"><div class="ad-section-header"><h3>Vos devis</h3></div>' +
+        ? '<section id="ad-ct-list"><div class="ad-section-header"><h3>' + L("Vos devis", "Your quotes", "Je offertes") + "</h3></div>" +
           (list.length
-            ? '<div class="ad-table-wrap"><table class="ad-table ad-ct-table"><thead><tr><th>N°</th><th>Devis</th><th class="ad-num">Total</th><th>État</th><th><span class="ad-visually-hidden">Actions</span></th></tr></thead><tbody>' +
+            ? '<div class="ad-table-wrap"><table class="ad-table ad-ct-table"><thead><tr><th>' + L("N°", "No.", "Nr.") + "</th><th>" + L("Devis", "Quote", "Offerte") + '</th><th class="ad-num">' + L("Total", "Total", "Totaal") + "</th><th>" + L("État", "Status", "Status") +
+              '</th><th><span class="ad-visually-hidden">' + L("Actions", "Actions", "Acties") + "</span></th></tr></thead><tbody>" +
               list.map(contractRowHtml).join("") + "</tbody></table></div>"
-            : '<p class="ad-hint">Aucun devis pour l\'instant. Un devis reprend vos prestations et vos conditions ; votre client le signe depuis le lien reçu par e-mail, sans compte à créer.</p>') +
+            : '<p class="ad-hint">' + L("Aucun devis pour l'instant. Un devis reprend vos prestations et vos conditions ; votre client le signe depuis le lien reçu par e-mail, sans compte à créer.",
+              "No quotes yet. A quote lists your services and your terms; your client signs it from the link received by email, with no account to create.",
+              "Nog geen offertes. Een offerte bevat je prestaties en je voorwaarden; je klant ondertekent ze via de link in de e-mail, zonder account aan te maken.") + "</p>") +
           "</section>" +
           (data.enabled ? contractTemplatesHtml(data) : "") +
           (data.enabled
-            ? '<section><details class="ad-advanced" id="ad-ct-terms-box"><summary>Conditions par défaut de vos contrats</summary>' +
-              '<p class="ad-hint">Reprises dans chaque nouveau devis, où vous pouvez encore les adapter. Le modèle proposé est un point de départ, pas un conseil juridique.</p>' +
-              '<form id="ad-ct-terms-form"><label class="ad-field"><span class="ad-visually-hidden">Conditions</span><textarea name="terms" rows="14" maxlength="20000">' + esc(data.terms) + "</textarea></label>" +
-              '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">Enregistrer les conditions</button>' +
-              '<button type="button" class="ad-btn" id="ad-ct-terms-reset">Revenir au modèle Holypixx</button></div></form></details></section>'
+            ? '<section><details class="ad-advanced" id="ad-ct-terms-box"><summary>' + L("Conditions par défaut de vos contrats", "Default terms of your contracts", "Standaardvoorwaarden van je contracten") + "</summary>" +
+              '<p class="ad-hint">' + L("Reprises dans chaque nouveau devis, où vous pouvez encore les adapter. Le modèle proposé est un point de départ, pas un conseil juridique.",
+                "Copied into every new quote, where you can still adjust them. The suggested template is a starting point, not legal advice.",
+                "Ze worden overgenomen in elke nieuwe offerte, waar je ze nog kunt aanpassen. Het voorgestelde sjabloon is een vertrekpunt, geen juridisch advies.") +
+              (LANG !== "fr" ? " " + L("", "Holypixx's template is written in French: replace it with your own terms in your clients' language.", "Het sjabloon van Holypixx is in het Frans geschreven: vervang het door je eigen voorwaarden in de taal van je klanten.") : "") + "</p>" +
+              '<form id="ad-ct-terms-form"><label class="ad-field"><span class="ad-visually-hidden">' + L("Conditions", "Terms", "Voorwaarden") + '</span><textarea name="terms" rows="14" maxlength="20000">' + esc(data.terms) + "</textarea></label>" +
+              '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Enregistrer les conditions", "Save the terms", "Voorwaarden opslaan") + "</button>" +
+              '<button type="button" class="ad-btn" id="ad-ct-terms-reset">' + L("Revenir au modèle Holypixx", "Back to the Holypixx template", "Terug naar het sjabloon van Holypixx") + "</button></div></form></details></section>"
             : "")
         : "");
     bindContracts(data);
@@ -10215,7 +11236,7 @@
       if (label || amount) lines.push({ label: label, amountCents: amount });
     });
     var deposit = bookingCents(form.elements.deposit.value);
-    if (bad || isNaN(deposit)) return { error: "Montant illisible : écrivez par exemple 180 ou 180,50." };
+    if (bad || isNaN(deposit)) return { error: L("Montant illisible : écrivez par exemple 180 ou 180,50.", "Unreadable amount: write for example 180 or 180.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 180 of 180,50.") };
     return {
       body: {
         clientName: form.elements.clientName.value, clientEmail: form.elements.clientEmail.value, title: form.elements.title.value,
@@ -10301,7 +11322,7 @@
         read.body.send = mode === "send";
         var editing = contractsState.editing;
         var result = await contractsCall("POST", editing && editing.id ? "/" + encodeURIComponent(editing.id) : "", read.body,
-          read.body.send ? "Devis envoyé à " + read.body.clientEmail + "." : "Brouillon enregistré.");
+          read.body.send ? L("Devis envoyé à " + read.body.clientEmail + ".", "Quote sent to " + read.body.clientEmail + ".", "Offerte verstuurd naar " + read.body.clientEmail + ".") : L("Brouillon enregistré.", "Draft saved.", "Concept opgeslagen."));
         if (result) { contractsState.editing = null; paintContracts(result); }
       });
     }
@@ -10315,29 +11336,29 @@
     });
     el.view.querySelectorAll("[data-ct-send]").forEach(function (b) {
       b.addEventListener("click", async function () {
-        var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-send")) + "/send", {}, "Devis envoyé au client.");
+        var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-send")) + "/send", {}, L("Devis envoyé au client.", "Quote sent to the client.", "Offerte naar de klant verstuurd."));
         if (result) paintContracts(result);
       });
     });
     el.view.querySelectorAll("[data-ct-copy]").forEach(function (b) {
       b.addEventListener("click", function () {
         navigator.clipboard.writeText(b.getAttribute("data-ct-copy")).then(function () {
-          toast("Lien copié : votre client peut l'ouvrir pour lire et signer.");
-        }).catch(function () { toast("Impossible de copier le lien.", true); });
+          toast(L("Lien copié : votre client peut l'ouvrir pour lire et signer.", "Link copied: your client can open it to read and sign.", "Link gekopieerd: je klant kan hem openen om te lezen en te ondertekenen."));
+        }).catch(function () { toast(L("Impossible de copier le lien.", "Couldn't copy the link.", "De link kopiëren lukt niet."), true); });
       });
     });
     el.view.querySelectorAll("[data-ct-cancel]").forEach(function (b) {
       b.addEventListener("click", function () {
-        confirmAction("Retirer ce devis ? Le lien envoyé au client n'en permettra plus la signature.", async function () {
-          var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-cancel")) + "/cancel", {}, "Devis retiré.");
+        confirmAction(L("Retirer ce devis ? Le lien envoyé au client n'en permettra plus la signature.", "Withdraw this quote? The link sent to the client will no longer allow it to be signed.", "Deze offerte intrekken? Via de link die de klant kreeg, kan ze dan niet meer ondertekend worden."), async function () {
+          var result = await contractsCall("POST", "/" + encodeURIComponent(b.getAttribute("data-ct-cancel")) + "/cancel", {}, L("Devis retiré.", "Quote withdrawn.", "Offerte ingetrokken."));
           if (result) paintContracts(result);
         });
       });
     });
     el.view.querySelectorAll("[data-ct-delete]").forEach(function (b) {
       b.addEventListener("click", function () {
-        confirmAction("Supprimer définitivement ce devis ?", async function () {
-          var result = await contractsCall("DELETE", "/" + encodeURIComponent(b.getAttribute("data-ct-delete")), null, "Devis supprimé.");
+        confirmAction(L("Supprimer définitivement ce devis ?", "Delete this quote permanently?", "Deze offerte definitief verwijderen?"), async function () {
+          var result = await contractsCall("DELETE", "/" + encodeURIComponent(b.getAttribute("data-ct-delete")), null, L("Devis supprimé.", "Quote deleted.", "Offerte verwijderd."));
           if (result) paintContracts(result);
         });
       });
@@ -10348,7 +11369,7 @@
     if (termsForm) {
       termsForm.addEventListener("submit", async function (e) {
         e.preventDefault();
-        var result = await contractsCall("POST", "/terms", { terms: termsForm.elements.terms.value }, "Conditions enregistrées : elles seront reprises dans vos prochains devis.");
+        var result = await contractsCall("POST", "/terms", { terms: termsForm.elements.terms.value }, L("Conditions enregistrées : elles seront reprises dans vos prochains devis.", "Terms saved: they will be used in your next quotes.", "Voorwaarden opgeslagen: ze worden overgenomen in je volgende offertes."));
         if (result) { paintContracts(result); document.getElementById("ad-ct-terms-box").open = true; }
       });
       on("ad-ct-terms-reset", function () { termsForm.elements.terms.value = data.defaultTerms; });
@@ -10367,6 +11388,19 @@
     { name: "Mini-séance", depositPercent: 100, clause: "Mini-séance\nLes mini-séances se suivent à horaires fixes : un retard réduit la durée de la séance sans la prolonger. Le prix est réglé à la réservation. Un report n'est possible que vers une autre date de mini-séances, selon les places disponibles." },
   ];
 
+  // Nom d'un exemple dans la langue de l'écran (son article reste en
+  // français : c'est un texte juridique destiné aux clients).
+  var CONTRACT_STARTER_NAMES = {
+    "Séance grossesse": ["Maternity session", "Zwangerschapsshoot"],
+    "Séance naissance": ["Newborn session", "Newbornshoot"],
+    "Mariage": ["Wedding", "Huwelijk"],
+    "Mini-séance": ["Mini session", "Minishoot"],
+  };
+  function starterName(st) {
+    var t = CONTRACT_STARTER_NAMES[st.name];
+    return t ? L(st.name, t[0], t[1]) : st.name;
+  }
+
   function starterTerms(base, clause) {
     // Numéro suivant le dernier article des conditions de base.
     var nums = (String(base).match(/^\s*(\d+)\./gm) || []).map(function (m) { return parseInt(m, 10); });
@@ -10379,15 +11413,17 @@
     var editing = Boolean(t && t.id);
     t = t || { name: "", depositPercent: 0, terms: data.terms };
     return '<form id="ad-ctt-form" class="ad-flow-panel" novalidate>' +
-      '<div class="ad-bk-book-head"><h4>' + (editing ? "Modifier « " + esc(t.name) + " »" : "Nouveau modèle de contrat") + "</h4>" +
-      '<p class="ad-hint">Choisissez-le au moment d\'envoyer un contrat, ou attachez-le à une formule de séance (onglet Réservations) : il sera proposé d\'office.</p></div>' +
+      '<div class="ad-bk-book-head"><h4>' + (editing ? L("Modifier « " + esc(t.name) + " »", "Edit “" + esc(t.name) + "”", "‘" + esc(t.name) + "’ bewerken") : L("Nouveau modèle de contrat", "New contract template", "Nieuw contractsjabloon")) + "</h4>" +
+      '<p class="ad-hint">' + L("Choisissez-le au moment d'envoyer un contrat, ou attachez-le à une formule de séance (onglet Réservations) : il sera proposé d'office.",
+        "Pick it when you send a contract, or attach it to a session package (Bookings tab): it will be suggested automatically.",
+        "Kies het wanneer je een contract verstuurt, of koppel het aan een shootformule (tabblad Boekingen): dan wordt het automatisch voorgesteld.") + "</p></div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Nom du modèle</span><input name="name" maxlength="80" required placeholder="ex. Séance naissance" value="' + esc(t.name) + '" /></label>' +
-      '<label class="ad-field"><span>Acompte suggéré <em>(% du prix, 0 = aucun)</em></span><input name="depositPercent" inputmode="numeric" maxlength="3" placeholder="30" value="' + esc(t.depositPercent ? String(t.depositPercent) : "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Nom du modèle", "Template name", "Naam van het sjabloon") + '</span><input name="name" maxlength="80" required placeholder="' + esc(L("ex. Séance naissance", "e.g. Newborn session", "bv. Newbornshoot")) + '" value="' + esc(t.name) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Acompte suggéré", "Suggested deposit", "Voorgesteld voorschot") + " <em>" + L("(% du prix, 0 = aucun)", "(% of the price, 0 = none)", "(% van de prijs, 0 = geen)") + '</em></span><input name="depositPercent" inputmode="numeric" maxlength="3" placeholder="30" value="' + esc(t.depositPercent ? String(t.depositPercent) : "") + '" /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Conditions du contrat</span><textarea name="terms" rows="14" maxlength="20000">' + esc(t.terms) + "</textarea></label>" +
-      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (editing ? "Enregistrer le modèle" : "Créer le modèle") + "</button>" +
-      '<button type="button" class="ad-btn ad-btn-ghost" id="ad-ctt-cancel">Annuler</button></div></form>';
+      '<label class="ad-field"><span>' + L("Conditions du contrat", "Contract terms", "Contractvoorwaarden") + '</span><textarea name="terms" rows="14" maxlength="20000">' + esc(t.terms) + "</textarea></label>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (editing ? L("Enregistrer le modèle", "Save the template", "Sjabloon opslaan") : L("Créer le modèle", "Create the template", "Sjabloon aanmaken")) + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-ghost" id="ad-ctt-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
   }
 
   function contractTemplatesHtml(data) {
@@ -10395,23 +11431,26 @@
     var editing = contractsState.templateEditing;
     var used = {};
     list.forEach(function (t) { used[t.name.toLowerCase()] = true; });
-    var starters = CONTRACT_STARTERS.filter(function (st) { return !used[st.name.toLowerCase()]; });
-    return '<section id="ad-ctt"><div class="ad-section-header"><h3>Modèles de contrat</h3>' +
-      (editing ? "" : '<button type="button" class="ad-btn ad-btn-small" id="ad-ctt-new">+ Nouveau modèle</button>') + "</div>" +
-      '<p class="ad-hint">Un contrat prêt pour chaque type de séance : ses conditions et son acompte. Au moment d\'envoyer, il suffit de le choisir.</p>' +
+    var starters = CONTRACT_STARTERS.filter(function (st) { return !used[st.name.toLowerCase()] && !used[starterName(st).toLowerCase()]; });
+    return '<section id="ad-ctt"><div class="ad-section-header"><h3>' + L("Modèles de contrat", "Contract templates", "Contractsjablonen") + "</h3>" +
+      (editing ? "" : '<button type="button" class="ad-btn ad-btn-small" id="ad-ctt-new">' + L("+ Nouveau modèle", "+ New template", "+ Nieuw sjabloon") + "</button>") + "</div>" +
+      '<p class="ad-hint">' + L("Un contrat prêt pour chaque type de séance : ses conditions et son acompte. Au moment d'envoyer, il suffit de le choisir.",
+        "A ready-made contract for each type of session: its terms and its deposit. When sending, just pick it.",
+        "Een kant-en-klaar contract voor elk soort shoot, met de voorwaarden en het voorschot. Bij het versturen kies je het gewoon.") + "</p>" +
       (list.length
         ? '<ul class="ad-ctt-list">' + list.map(function (t) {
             return '<li class="ad-ctt-item"><span class="ad-ctt-name">' + esc(t.name) + "</span>" +
-              '<span class="ad-acc-sub">' + (t.depositPercent ? "Acompte suggéré : " + t.depositPercent + " %" : "Sans acompte") + "</span>" +
-              '<span class="ad-ctt-actions"><button type="button" class="ad-btn ad-btn-small" data-ctt-edit="' + esc(t.id) + '">Modifier</button>' +
-              '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-ctt-delete="' + esc(t.id) + '">Supprimer</button></span></li>';
+              '<span class="ad-acc-sub">' + (t.depositPercent ? L("Acompte suggéré : " + t.depositPercent + " %", "Suggested deposit: " + t.depositPercent + "%", "Voorgesteld voorschot: " + t.depositPercent + "%") : L("Sans acompte", "No deposit", "Zonder voorschot")) + "</span>" +
+              '<span class="ad-ctt-actions"><button type="button" class="ad-btn ad-btn-small" data-ctt-edit="' + esc(t.id) + '">' + L("Modifier", "Edit", "Bewerken") + "</button>" +
+              '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-ctt-delete="' + esc(t.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button></span></li>";
           }).join("") + "</ul>"
         : "") +
       (!editing && starters.length
-        ? '<div class="ad-ctt-starters"><span class="ad-hint">' + (list.length ? "Ajouter un exemple :" : "Partir d'un exemple, à adapter :") + "</span>" +
+        ? '<div class="ad-ctt-starters"><span class="ad-hint">' + (list.length ? L("Ajouter un exemple :", "Add an example:", "Een voorbeeld toevoegen:") : L("Partir d'un exemple, à adapter :", "Start from an example and adapt it:", "Vertrek van een voorbeeld en pas het aan:")) + "</span>" +
           starters.map(function (st) {
-            return '<button type="button" class="ad-chip-btn" data-ctt-starter="' + esc(st.name) + '">' + esc(st.name) + "</button>";
-          }).join("") + "</div>"
+            return '<button type="button" class="ad-chip-btn" data-ctt-starter="' + esc(st.name) + '">' + esc(starterName(st)) + "</button>";
+          }).join("") +
+          (LANG !== "fr" ? '<span class="ad-hint">' + L("", "The examples' contract text is in French.", "De contracttekst van de voorbeelden is in het Frans.") + "</span>" : "") + "</div>"
         : "") +
       (editing ? contractTemplateFormHtml(data, editing === "new" ? null : editing) : "") +
       "</section>";
@@ -10430,7 +11469,7 @@
     el.view.querySelectorAll("[data-ctt-starter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var st = CONTRACT_STARTERS.filter(function (x) { return x.name === btn.getAttribute("data-ctt-starter"); })[0];
-        openForm({ name: st.name, depositPercent: st.depositPercent, terms: starterTerms(data.terms, st.clause) });
+        openForm({ name: starterName(st), depositPercent: st.depositPercent, terms: starterTerms(data.terms, st.clause) });
       });
     });
     el.view.querySelectorAll("[data-ctt-edit]").forEach(function (btn) {
@@ -10441,8 +11480,10 @@
     el.view.querySelectorAll("[data-ctt-delete]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var t = (data.templates || []).filter(function (x) { return x.id === btn.getAttribute("data-ctt-delete"); })[0];
-        confirmAction("Supprimer le modèle « " + t.name + " » ? Les contrats déjà envoyés gardent leur texte ; les formules qui le proposaient reprennent vos conditions par défaut.", async function () {
-          var result = await contractsCall("DELETE", "/templates/" + encodeURIComponent(t.id), null, "Modèle supprimé.");
+        confirmAction(L("Supprimer le modèle « " + t.name + " » ? Les contrats déjà envoyés gardent leur texte ; les formules qui le proposaient reprennent vos conditions par défaut.",
+          "Delete the template “" + t.name + "”? Contracts already sent keep their text; packages that suggested it go back to your default terms.",
+          "Het sjabloon ‘" + t.name + "’ verwijderen? Contracten die al verstuurd zijn, houden hun tekst; formules die het voorstelden, krijgen weer je standaardvoorwaarden."), async function () {
+          var result = await contractsCall("DELETE", "/templates/" + encodeURIComponent(t.id), null, L("Modèle supprimé.", "Template deleted.", "Sjabloon verwijderd."));
           if (result) paintContracts(result);
         });
       });
@@ -10452,12 +11493,13 @@
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         var percent = String(form.elements.depositPercent.value || "").replace(/[%\s]/g, "");
-        if (percent && !/^\d{1,3}$/.test(percent)) { toast("Acompte suggéré : un nombre entre 0 et 100.", true); return; }
+        if (percent && !/^\d{1,3}$/.test(percent)) { toast(L("Acompte suggéré : un nombre entre 0 et 100.", "Suggested deposit: a number between 0 and 100.", "Voorgesteld voorschot: een getal tussen 0 en 100."), true); return; }
         var editing = contractsState.templateEditing;
         var id = editing && editing.id;
         var result = await contractsCall("POST", "/templates" + (id ? "/" + encodeURIComponent(id) : ""), {
           name: form.elements.name.value, terms: form.elements.terms.value, depositPercent: Number(percent || 0),
-        }, id ? "Modèle enregistré." : "Modèle créé : choisissez-le en envoyant un contrat, ou attachez-le à une formule.");
+        }, id ? L("Modèle enregistré.", "Template saved.", "Sjabloon opgeslagen.") : L("Modèle créé : choisissez-le en envoyant un contrat, ou attachez-le à une formule.",
+          "Template created: pick it when sending a contract, or attach it to a package.", "Sjabloon aangemaakt: kies het bij het versturen van een contract, of koppel het aan een formule."));
         if (result) { contractsState.templateEditing = null; paintContracts(result); }
       });
     }
@@ -10465,7 +11507,9 @@
 
   // Liste de choix d'un modèle (éditeur de devis, formule, envoi depuis une séance).
   function contractTemplateOptions(templates, selected, defaultLabel) {
-    return '<option value="">' + esc(defaultLabel || "Conditions par défaut") + "</option>" +
+    // Libellé par défaut traduit, y compris quand un autre écran le passe en français.
+    if (!defaultLabel || defaultLabel === "Conditions par défaut") defaultLabel = L("Conditions par défaut", "Default terms", "Standaardvoorwaarden");
+    return '<option value="">' + esc(defaultLabel) + "</option>" +
       (templates || []).map(function (t) {
         return '<option value="' + esc(t.id) + '"' + (t.id === selected ? " selected" : "") + ">" + esc(t.name) + "</option>";
       }).join("");
@@ -10474,19 +11518,101 @@
   /* ---------- Clients : fiches, dates à retenir, relances ---------- */
 
   // filter : all | upcoming | dates | prospects ; tag : filtre par tag (vide : aucun).
+  // Messages du Worker (clients.js), en anglais et néerlandais.
+  Object.assign(SERVER_EN, {
+    "Client introuvable": "Client not found",
+    "Tags illisibles": "Unreadable tags",
+    "Ce client a déjà une fiche": "This client already has a record",
+    "5 000 fiches au maximum": "5,000 records maximum",
+    "Fiche inconnue": "Unknown record",
+    "Choisissez l'occasion": "Choose the occasion",
+    "Indiquez la date de la séance": "Enter the session date",
+    "Indiquez le prénom": "Enter the first name",
+    "Donnez un nom à cette date": "Give this date a name",
+    "Âge à la séance invalide": "Invalid age at the session",
+    "Date invalide": "Invalid date",
+    "Cette date est dans le futur : indiquez la date de naissance ou de mariage": "This date is in the future: enter the date of birth or the wedding date",
+    "Choisissez au moins une étape à proposer": "Choose at least one milestone to offer",
+    "Toutes ces étapes sont déjà passées : cochez « chaque anniversaire »": "All these milestones have already passed: tick “Every birthday”",
+    "20 temps forts au maximum": "20 studio dates maximum",
+    "20 dates au maximum par client": "20 dates maximum per client",
+    "Date introuvable": "Date not found",
+  });
+  Object.assign(NL, {
+    "Client not found": "Klant niet gevonden",
+    "Unreadable tags": "Onleesbare tags",
+    "This client already has a record": "Deze klant heeft al een fiche",
+    "5,000 records maximum": "Maximaal 5.000 fiches",
+    "Unknown record": "Onbekende fiche",
+    "Choose the occasion": "Kies de gelegenheid",
+    "Enter the session date": "Vul de datum van de shoot in",
+    "Enter the first name": "Vul de voornaam in",
+    "Give this date a name": "Geef deze datum een naam",
+    "Invalid age at the session": "Ongeldige leeftijd bij de shoot",
+    "Invalid date": "Ongeldige datum",
+    "This date is in the future: enter the date of birth or the wedding date": "Deze datum ligt in de toekomst: vul de geboortedatum of de huwelijksdatum in",
+    "Choose at least one milestone to offer": "Kies minstens één mijlpaal om voor te stellen",
+    "All these milestones have already passed: tick “Every birthday”": "Al deze mijlpalen zijn al voorbij: vink ‘Elke verjaardag’ aan",
+    "20 studio dates maximum": "Maximaal 20 studiodatums",
+    "20 dates maximum per client": "Maximaal 20 datums per klant",
+    "Date not found": "Datum niet gevonden",
+  });
+
   var clientsState = { data: null, query: "", filter: "all", tag: "", creating: false, detailTab: "overview", detailKey: "" };
+  // [clé, type, libellé du nom] en français, puis anglais, puis néerlandais.
   var CL_DATE_KINDS = [
-    ["baby", "Suivi bébé (3 mois, 1 an…)", "Prénom"],
-    ["birthday", "Naissance d'un enfant", "Prénom"],
-    ["season", "Séance de saison (Noël…)", "Occasion"],
-    ["wedding", "Mariage", "Prénoms du couple"],
-    ["other", "Autre date", "Nom de la date"],
+    ["baby", "Suivi bébé (3 mois, 1 an…)", "Prénom", "Baby milestones (3 months, 1 year…)", "First name", "Babymijlpalen (3 maanden, 1 jaar…)", "Voornaam"],
+    ["birthday", "Naissance d'un enfant", "Prénom", "A child's birthday", "First name", "Verjaardag van een kind", "Voornaam"],
+    ["season", "Séance de saison (Noël…)", "Occasion", "Seasonal session (Christmas…)", "Occasion", "Seizoensshoot (Kerstmis…)", "Gelegenheid"],
+    ["wedding", "Mariage", "Prénoms du couple", "Wedding", "The couple's first names", "Huwelijk", "Voornamen van het koppel"],
+    ["other", "Autre date", "Nom de la date", "Other date", "Name of the date", "Andere datum", "Naam van de datum"],
   ];
-  // Mêmes listes que le Worker (clients.js).
-  var CL_SEASONS = [["noel", "Noël"], ["valentin", "Saint-Valentin"], ["paques", "Pâques"], ["meres", "Fête des mères"], ["peres", "Fête des pères"], ["rentree", "Rentrée"], ["halloween", "Halloween"]];
-  var CL_STEPS = [["3", "3 mois"], ["6", "6 mois"], ["9", "9 mois"], ["12", "1 an"], ["18", "18 mois"], ["y", "Chaque anniversaire"]];
-  var CL_LEADS = [[14, "2 semaines avant"], [21, "3 semaines avant"], [30, "1 mois avant"], [42, "6 semaines avant"], [60, "2 mois avant"]];
+  function clKindLabel(k) { return L(k[1], k[3], k[5]); }
+  function clKindName(k) { return L(k[2], k[4], k[6]); }
+  // Mêmes listes que le Worker (clients.js) ; libellés anglais et néerlandais ensuite.
+  var CL_SEASONS = [
+    ["noel", "Noël", "Christmas", "Kerstmis"], ["valentin", "Saint-Valentin", "Valentine's Day", "Valentijnsdag"], ["paques", "Pâques", "Easter", "Pasen"],
+    ["meres", "Fête des mères", "Mother's Day", "Moederdag"], ["peres", "Fête des pères", "Father's Day", "Vaderdag"],
+    ["rentree", "Rentrée", "Back-to-school", "Terug naar school"], ["halloween", "Halloween", "Halloween", "Halloween"],
+  ];
+  var CL_STEPS = [
+    ["3", "3 mois", "3 months", "3 maanden"], ["6", "6 mois", "6 months", "6 maanden"], ["9", "9 mois", "9 months", "9 maanden"],
+    ["12", "1 an", "1 year", "1 jaar"], ["18", "18 mois", "18 months", "18 maanden"], ["y", "Chaque anniversaire", "Every birthday", "Elke verjaardag"],
+  ];
+  var CL_LEADS = [
+    [14, "2 semaines avant", "2 weeks before", "2 weken vooraf"], [21, "3 semaines avant", "3 weeks before", "3 weken vooraf"],
+    [30, "1 mois avant", "1 month before", "1 maand vooraf"], [42, "6 semaines avant", "6 weeks before", "6 weken vooraf"],
+    [60, "2 mois avant", "2 months before", "2 maanden vooraf"],
+  ];
+  // Libellé d'une ligne [clé, français, anglais, néerlandais] dans la langue en cours.
+  function clText(row) { return L(row[1], row[2], row[3]); }
   var CL_LEAD_DEFAULT = { baby: 30, birthday: 30, season: 42, wedding: 30, other: 21 };
+
+  // « 6 mois », « 2 ans » : âge d'une étape ou d'une option.
+  function clMonths(n) {
+    if (n % 12 === 0) {
+      var y = n / 12;
+      return L(y + (y > 1 ? " ans" : " an"), y + (y > 1 ? " years" : " year"), y + " jaar");
+    }
+    return L(n + " mois", n + (n > 1 ? " months" : " month"), n + (n > 1 ? " maanden" : " maand"));
+  }
+
+  // Titre d'une date à retenir (rédigé en français par le Worker) : recomposé
+  // dans la langue de l'écran, comme dans le Planning.
+  function clEventTitle(d, studio) {
+    if (LANG === "fr" || !d.next) return d.next ? d.next.title : d.label;
+    return plReminderTitle({ title: d.next.title, label: d.label, kind: d.kind, months: d.next.months, years: d.next.years, type: studio ? "season" : "reminder" });
+  }
+
+  // Titres composés par le Worker en français (« Facture F-12 · Album »,
+  // « Tirages · Galerie ») : le début est traduit.
+  function clServerTitle(title) {
+    if (LANG === "fr") return title;
+    return String(title || "")
+      .replace(/^Facture(?= |$)/, L("Facture", "Invoice", "Factuur"))
+      .replace(/^Tirages(?= · |$)/, L("Tirages", "Prints", "Afdrukken"))
+      .replace(/^Suppléments(?= · |$)/, L("Suppléments", "Extras", "Extra foto's"));
+  }
 
   function clToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" }); }
   function clIsoOf(ts) { return new Date(ts * 1000).toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" }); }
@@ -10507,10 +11633,10 @@
   }
   function clFullDay(iso, withWeekday) {
     var sameYear = iso.slice(0, 4) === clToday().slice(0, 4);
-    return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-BE", { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", year: sameYear ? undefined : "numeric", timeZone: "Europe/Brussels" });
+    return new Date(iso + "T12:00:00Z").toLocaleDateString(locale(), { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", year: sameYear ? undefined : "numeric", timeZone: "Europe/Brussels" });
   }
   function clMonthYear(iso) {
-    return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-BE", { month: "long", year: "numeric", timeZone: "Europe/Brussels" });
+    return new Date(iso + "T12:00:00Z").toLocaleDateString(locale(), { month: "long", year: "numeric", timeZone: "Europe/Brussels" });
   }
   // Étapes d'un bébé encore à venir (même calcul que le Worker).
   function clBabySteps(birth, plan, today) {
@@ -10518,22 +11644,22 @@
     CL_STEPS.forEach(function (st) {
       if (st[0] === "y" || plan.indexOf(st[0]) === -1) return;
       var date = clAddMonths(birth, Number(st[0]));
-      if (date >= today) out.push({ date: date, label: st[1], key: st[0] });
+      if (date >= today) out.push({ date: date, label: clText(st), key: st[0] });
     });
     if (plan.indexOf("y") !== -1) {
       for (var y = 2; y <= 18; y++) {
         var date = clAddMonths(birth, 12 * y);
-        if (date >= today) out.push({ date: date, label: y + " ans", key: "y" });
+        if (date >= today) out.push({ date: date, label: clMonths(12 * y), key: "y" });
       }
     }
     return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   }
   function clLeadOptions(selected) {
-    return CL_LEADS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === selected ? " selected" : "") + ">" + esc(l[1]) + "</option>"; }).join("");
+    return CL_LEADS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === selected ? " selected" : "") + ">" + esc(clText(l)) + "</option>"; }).join("");
   }
   function clSeasonName(key) {
     var found = CL_SEASONS.filter(function (x) { return x[0] === key; })[0];
-    return found ? found[1] : key;
+    return found ? clText(found) : key;
   }
 
   function clHref(email) { return "#/clients/" + encodeURIComponent(email); }
@@ -10555,20 +11681,22 @@
     if (!ts) return "—";
     var days = Math.floor((Date.now() / 1000 - ts) / 86400);
     if (days < 0) return clIn(-days);
-    if (days === 0) return "aujourd'hui";
-    if (days === 1) return "hier";
-    if (days < 30) return "il y a " + days + " jours";
+    if (days === 0) return L("aujourd'hui", "today", "vandaag");
+    if (days === 1) return L("hier", "yesterday", "gisteren");
+    if (days < 30) return L("il y a " + days + " jours", days + " days ago", days + " dagen geleden");
     var months = Math.round(days / 30.4);
-    if (months < 12) return "il y a " + months + " mois";
+    if (months < 12) return L("il y a " + months + " mois", months + (months > 1 ? " months" : " month") + " ago", months + (months > 1 ? " maanden" : " maand") + " geleden");
     var years = Math.floor(days / 365);
     var rest = Math.round((days - years * 365) / 30.4);
-    return "il y a " + years + " an" + (years > 1 ? "s" : "") + (rest >= 2 ? " et " + rest + " mois" : "");
+    return L("il y a " + years + " an" + (years > 1 ? "s" : "") + (rest >= 2 ? " et " + rest + " mois" : ""),
+      years + (years > 1 ? " years" : " year") + (rest >= 2 ? " and " + rest + " months" : "") + " ago",
+      years + " jaar" + (rest >= 2 ? " en " + rest + " maanden" : "") + " geleden");
   }
   function clIn(days) {
-    return days === 0 ? "aujourd'hui" : days === 1 ? "demain" : "dans " + days + " jours";
+    return days === 0 ? L("aujourd'hui", "today", "vandaag") : days === 1 ? L("demain", "tomorrow", "morgen") : L("dans " + days + " jours", "in " + days + " days", "over " + days + " dagen");
   }
   function clDay(isoDate, withWeekday) {
-    return new Date(isoDate + "T12:00:00Z").toLocaleDateString("fr-BE", { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", timeZone: "Europe/Brussels" });
+    return new Date(isoDate + "T12:00:00Z").toLocaleDateString(locale(), { weekday: withWeekday ? "long" : undefined, day: "numeric", month: "long", timeZone: "Europe/Brussels" });
   }
   function clWhenChip(next, lead) {
     var soon = next.daysUntil <= (lead || 21);
@@ -10577,34 +11705,37 @@
 
   function clRemindRowHtml(item) {
     return '<li class="ad-cl-remind">' + clAvatar(item.name) +
-      '<div class="ad-cl-remind-main"><strong>' + esc(item.next.title) + "</strong>" +
+      '<div class="ad-cl-remind-main"><strong>' + esc(clEventTitle(item, false)) + "</strong>" +
       '<span class="ad-hint">' + clLink(item.name, item.email) + " · " + esc(clDay(item.next.date, true)) + "</span></div>" +
       clWhenChip(item.next, item.lead) +
-      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">Proposer une séance</button>' +
-      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="Ouvrir le message dans votre messagerie">Ma messagerie</a></div></li>';
+      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">' + L("Proposer une séance", "Suggest a session", "Een shoot voorstellen") + "</button>" +
+      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="' + esc(L("Ouvrir le message dans votre messagerie", "Open the message in your email app", "Het bericht openen in je mailprogramma")) + '">' + L("Ma messagerie", "My email app", "Mijn mailprogramma") + "</a></div></li>";
   }
   // Temps fort du studio arrivé dans sa période de rappel : à proposer à tous.
   var CL_SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/></svg>';
   function clSeasonRemindHtml(item) {
     var n = item.recipients;
     return '<li class="ad-cl-remind ad-cl-remind-season" data-cl-season="' + esc(item.id) + '"><span class="ad-cl-avatar ad-cl-avatar-season" aria-hidden="true">' + CL_SPARK + "</span>" +
-      '<div class="ad-cl-remind-main"><strong>' + esc(item.next.title) + " le " + esc(clFullDay(item.next.date, true)) + "</strong>" +
-      '<span class="ad-hint">Temps fort du studio · à proposer à ' + (n === 1 ? "votre client" : "vos " + n + " clients") + "</span></div>" +
+      '<div class="ad-cl-remind-main"><strong>' + esc(clEventTitle(item, true)) + L(" le ", " on ", " op ") + esc(clFullDay(item.next.date, true)) + "</strong>" +
+      '<span class="ad-hint">' + L("Temps fort du studio · à proposer à " + (n === 1 ? "votre client" : "vos " + n + " clients"),
+        "Studio date · to offer to " + (n === 1 ? "your client" : "your " + n + " clients"),
+        "Studiodatum · voor te stellen aan " + (n === 1 ? "je klant" : "je " + n + " klanten")) + "</span></div>" +
       clWhenChip(item.next, item.lead) +
       '<div class="ad-cl-remind-actions">' +
-      (CL_SEASON_TEMPLATE[item.label] ? '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-cl-campaign="' + esc(CL_SEASON_TEMPLATE[item.label]) + '">En faire une campagne</button>' : "") +
-      (n && n <= 60 ? '<a class="ad-btn ad-btn-small" href="' + esc(item.mailto) + '">Écrire à tous</a>' : "") +
-      '<button type="button" class="ad-btn ad-btn-small" data-cl-copy-emails>Copier les ' + n + " adresse" + (n > 1 ? "s" : "") + "</button></div></li>";
+      (CL_SEASON_TEMPLATE[item.label] ? '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-cl-campaign="' + esc(CL_SEASON_TEMPLATE[item.label]) + '">' + L("En faire une campagne", "Turn it into a campaign", "Er een campagne van maken") + "</button>" : "") +
+      (n && n <= 60 ? '<a class="ad-btn ad-btn-small" href="' + esc(item.mailto) + '">' + L("Écrire à tous", "Email everyone", "Iedereen mailen") + "</a>" : "") +
+      '<button type="button" class="ad-btn ad-btn-small" data-cl-copy-emails>' + L("Copier les " + n + " adresse" + (n > 1 ? "s" : ""),
+        n === 1 ? "Copy the address" : "Copy the " + n + " addresses", n === 1 ? "Het adres kopiëren" : "De " + n + " adressen kopiëren") + "</button></div></li>";
   }
   // Temps fort du studio → modèle de campagne correspondant (Relances).
   var CL_SEASON_TEMPLATE = { noel: "noel", valentin: "valentin", meres: "fete_meres", rentree: "rentree" };
   function clDormantRowHtml(item) {
     return '<li class="ad-cl-remind">' + clAvatar(item.name) +
       '<div class="ad-cl-remind-main"><strong>' + clLink(item.name, item.email) + "</strong>" +
-      '<span class="ad-hint">Dernière séance ' + esc(clAgo(item.lastSessionAt)) + "</span></div>" +
-      '<span class="ad-cl-when">À recontacter</span>' +
-      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">Envoyer</button>' +
-      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="Ouvrir le message dans votre messagerie">Écrire</a></div></li>';
+      '<span class="ad-hint">' + L("Dernière séance ", "Last session ", "Laatste shoot ") + esc(clAgo(item.lastSessionAt)) + "</span></div>" +
+      '<span class="ad-cl-when">' + L("À recontacter", "Time to reconnect", "Opnieuw contacteren") + "</span>" +
+      '<div class="ad-cl-remind-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-primary" data-ml-direct="' + esc(item.email) + '" data-ml-name="' + esc(item.name) + '" data-ml-msg="' + esc(JSON.stringify(item.message || {})) + '">' + L("Envoyer", "Send", "Versturen") + "</button>" +
+      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(item.mailto) + '" title="' + esc(L("Ouvrir le message dans votre messagerie", "Open the message in your email app", "Het bericht openen in je mailprogramma")) + '">' + L("Écrire", "Write", "Schrijven") + "</a></div></li>";
   }
 
   // Boutons « Envoyer » des listes de relances : message direct, déjà rédigé.
@@ -10654,29 +11785,29 @@
   }
 
   function clRowsHtml(list) {
-    if (!list.length) return '<tr><td colspan="5" class="ad-cl-none">Aucun client ne correspond à cette recherche.</td></tr>';
+    if (!list.length) return '<tr><td colspan="5" class="ad-cl-none">' + L("Aucun client ne correspond à cette recherche.", "No client matches this search.", "Geen enkele klant past bij deze zoekopdracht.") + "</td></tr>";
     return list.map(function (c) {
       return '<tr class="ad-cl-row" tabindex="0" data-cl-email="' + esc(c.key || c.email) + '">' +
         '<td><div class="ad-cl-who">' + clAvatar(c.name) + '<div><span class="ad-acc-name">' + esc(c.name) +
-        (c.prospect ? ' <span class="ad-badge ad-badge-soon">Prospect</span>' : "") + "</span>" +
-        '<span class="ad-acc-sub">' + (c.email ? esc(c.email) : "Sans adresse e-mail") + "</span>" + (c.tags && c.tags.length ? '<span class="ad-cl-tags">' + clTagsHtml(c.tags) + "</span>" : "") + "</div></div></td>" +
+        (c.prospect ? ' <span class="ad-badge ad-badge-soon">' + L("Prospect", "Prospect", "Prospect") + "</span>" : "") + "</span>" +
+        '<span class="ad-acc-sub">' + (c.email ? esc(c.email) : L("Sans adresse e-mail", "No email address", "Zonder e-mailadres")) + "</span>" + (c.tags && c.tags.length ? '<span class="ad-cl-tags">' + clTagsHtml(c.tags) + "</span>" : "") + "</div></div></td>" +
         '<td class="ad-num">' + (c.sessions || "—") + "</td>" +
         '<td class="ad-num">' + (c.paidCents ? formatEuros(c.paidCents) : "—") +
-        (c.dueCents ? '<span class="ad-cl-due-mini">' + esc(formatEuros(c.dueCents)) + " à régler</span>" : "") + "</td>" +
-        "<td>" + esc(c.upcomingSessionAt ? "Séance " + clAgo(c.upcomingSessionAt).replace("dans", "dans") : clAgo(c.lastAt)) + "</td>" +
-        "<td>" + (c.nextDate ? '<span class="ad-cl-date">' + esc(c.nextDate.next.title) + "</span> " + clWhenChip(c.nextDate.next) : '<span class="ad-hint">—</span>') + "</td></tr>";
+        (c.dueCents ? '<span class="ad-cl-due-mini">' + esc(formatEuros(c.dueCents)) + L(" à régler", " to pay", " te betalen") + "</span>" : "") + "</td>" +
+        "<td>" + esc(c.upcomingSessionAt ? L("Séance ", "Session ", "Shoot ") + clAgo(c.upcomingSessionAt) : clAgo(c.lastAt)) + "</td>" +
+        "<td>" + (c.nextDate ? '<span class="ad-cl-date">' + esc(clEventTitle(c.nextDate, false)) + "</span> " + clWhenChip(c.nextDate.next) : '<span class="ad-hint">—</span>') + "</td></tr>";
     }).join("");
   }
 
   async function renderClients(skipHash) {
     if (!skipHash && location.hash !== "#/clients") history.pushState(null, "", "#/clients");
     setActiveTab("clients");
-    if (!clientsState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!clientsState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/clients");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Clients indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Clients indisponibles", "Clients unavailable", "Klanten niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/clients") return;
@@ -10699,7 +11830,7 @@
       tab.appendChild(badge);
     }
     badge.textContent = String(due);
-    badge.setAttribute("aria-label", due + " client" + (due > 1 ? "s" : "") + " à relancer");
+    badge.setAttribute("aria-label", L(due + " client" + (due > 1 ? "s" : "") + " à relancer", due + (due > 1 ? " clients" : " client") + " to follow up", due + (due > 1 ? " klanten" : " klant") + " op te volgen"));
   }
 
   function paintClients() {
@@ -10709,42 +11840,52 @@
     var seasonsDue = (data.seasons || []).filter(function (x) { return x.remind && x.next && x.next.daysUntil <= Math.max(45, x.lead) && data.emails.length; });
     var remindCount = seasonsDue.length + data.upcoming.length + data.dormant.length;
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Clients</h2>' +
-      '<p class="ad-hint">Tous ceux qui vous ont confié une séance, réunis par adresse e-mail : galeries, réservations, contrats, factures, bons cadeaux et paiements — et vos prospects, les demandes reçues par votre portfolio. Ajoutez vos notes et les dates à retenir, Holypixx vous prévient au bon moment.</p></div>' +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-new">+ Nouveau client</button></header>' +
+      '<header class="ad-detail-header"><div><h2>' + L("Clients", "Clients", "Klanten") + "</h2>" +
+      '<p class="ad-hint">' + L("Tous ceux qui vous ont confié une séance, réunis par adresse e-mail : galeries, réservations, contrats, factures, bons cadeaux et paiements — et vos prospects, les demandes reçues par votre portfolio. Ajoutez vos notes et les dates à retenir, Holypixx vous prévient au bon moment.",
+        "Everyone who has trusted you with a session, grouped by email address: galleries, bookings, contracts, invoices, gift vouchers and payments — plus your prospects, the enquiries received through your portfolio. Add your notes and the dates to remember: Holypixx reminds you at the right time.",
+        "Iedereen die je een shoot toevertrouwde, gegroepeerd per e-mailadres: galerijen, boekingen, contracten, facturen, cadeaubonnen en betalingen — en je prospects, de aanvragen via je portfolio. Voeg je notities en de datums om te onthouden toe: Holypixx laat het je op het juiste moment weten.") + "</p></div>" +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-new">' + L("+ Nouveau client", "+ New client", "+ Nieuwe klant") + "</button></header>" +
       (clientsState.creating
-        ? '<section id="ad-cl-create"><div class="ad-section-header"><h3>Nouveau client</h3></div>' +
+        ? '<section id="ad-cl-create"><div class="ad-section-header"><h3>' + L("Nouveau client", "New client", "Nieuwe klant") + "</h3></div>" +
           '<form id="ad-cl-create-form" class="ad-cl-create" novalidate>' +
-          '<label class="ad-field"><span>Nom</span><input name="name" maxlength="120" required placeholder="ex. Camille Dubois" autocomplete="off" /></label>' +
-          '<label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" required placeholder="camille@exemple.be" autocomplete="off" /></label>' +
-          '<label class="ad-field"><span>Téléphone <em>(facultatif)</em></span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
-          '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">Créer la fiche</button><button type="button" class="ad-btn" id="ad-cl-create-cancel">Annuler</button></div>' +
+          '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="name" maxlength="120" required placeholder="' + esc(L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters")) + '" autocomplete="off" /></label>' +
+          '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" required placeholder="' + esc(L("camille@exemple.be", "emma@example.com", "lotte@voorbeeld.be")) + '" autocomplete="off" /></label>' +
+          '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + " <em>" + L("(facultatif)", "(optional)", "(optioneel)") + '</em></span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
+          '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Créer la fiche", "Create the record", "Fiche aanmaken") + '</button><button type="button" class="ad-btn" id="ad-cl-create-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div>" +
           "</form></section>"
         : "") +
       (remindCount
-        ? '<section id="ad-cl-reminders"><div class="ad-section-header"><h3>À relancer</h3><span class="ad-hint">' + remindCount + " suggestion" + (remindCount > 1 ? "s" : "") + "</span></div>" +
+        ? '<section id="ad-cl-reminders"><div class="ad-section-header"><h3>' + L("À relancer", "To follow up", "Op te volgen") + '</h3><span class="ad-hint">' +
+          L(remindCount + " suggestion" + (remindCount > 1 ? "s" : ""), remindCount + (remindCount > 1 ? " suggestions" : " suggestion"), remindCount + (remindCount > 1 ? " suggesties" : " suggestie")) + "</span></div>" +
           '<ul class="ad-cl-reminds">' + seasonsDue.map(clSeasonRemindHtml).join("") + data.upcoming.map(clRemindRowHtml).join("") + data.dormant.map(clDormantRowHtml).join("") + "</ul>" +
-          '<p class="ad-hint ad-cl-reminds-note">Chaque bouton ouvre votre messagerie avec un message déjà rédigé' + (data.bookingUrl ? ", lien de réservation compris" : "") + ". Vous recevez aussi un e-mail au moment choisi pour chaque date.</p></section>"
+          '<p class="ad-hint ad-cl-reminds-note">' + L("Chaque bouton ouvre votre messagerie avec un message déjà rédigé" + (data.bookingUrl ? ", lien de réservation compris" : "") + ". Vous recevez aussi un e-mail au moment choisi pour chaque date.",
+            "Each button opens a ready-written message" + (data.bookingUrl ? ", booking link included" : "") + ". You also receive an email at the time chosen for each date.",
+            "Elke knop opent een bericht dat al geschreven is" + (data.bookingUrl ? ", met de boekingslink erbij" : "") + ". Je krijgt ook een e-mail op het gekozen moment voor elke datum.") +
+          (LANG !== "fr" ? " " + L("", "The suggested messages are in French: adjust them before sending.", "De voorgestelde berichten zijn in het Frans: pas ze aan voor je ze verstuurt.") : "") + "</p></section>"
         : "") +
       clSeasonsHtml(data) +
       '<section id="ad-cl-list">' +
       (data.clients.length
         ? '<div class="ad-cl-toolbar">' +
           '<label class="ad-cl-search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-          '<input type="search" id="ad-cl-search" placeholder="Rechercher un nom, un e-mail, un numéro" value="' + esc(clientsState.query) + '" aria-label="Rechercher un client" /><kbd>/</kbd></label>' +
-          '<div class="ad-seg" role="group" aria-label="Filtrer">' +
-          [["all", "Tous (" + data.clients.length + ")"], ["prospects", "Prospects (" + (data.prospects || 0) + ")"], ["upcoming", "Séance prévue"], ["dates", "Avec date à retenir"]].map(function (f) {
+          '<input type="search" id="ad-cl-search" placeholder="' + esc(L("Rechercher un nom, un e-mail, un numéro", "Search a name, an email, a number", "Zoek een naam, e-mail of nummer")) + '" value="' + esc(clientsState.query) + '" aria-label="' + esc(L("Rechercher un client", "Search a client", "Klant zoeken")) + '" /><kbd>/</kbd></label>' +
+          '<div class="ad-seg" role="group" aria-label="' + esc(L("Filtrer", "Filter", "Filteren")) + '">' +
+          [["all", L("Tous (", "All (", "Alle (") + data.clients.length + ")"], ["prospects", L("Prospects (", "Prospects (", "Prospects (") + (data.prospects || 0) + ")"],
+            ["upcoming", L("Séance prévue", "Session planned", "Shoot gepland")], ["dates", L("Avec date à retenir", "With a date to remember", "Met een datum om te onthouden")]].map(function (f) {
             return '<button type="button" class="ad-seg-btn" data-cl-filter="' + f[0] + '" aria-pressed="' + (clientsState.filter === f[0]) + '">' + esc(f[1]) + "</button>";
           }).join("") + "</div></div>" +
           (data.tags && data.tags.length
-            ? '<div class="ad-cl-tagbar" role="group" aria-label="Filtrer par tag"><span class="ad-hint">Tags :</span>' + data.tags.map(function (t) {
+            ? '<div class="ad-cl-tagbar" role="group" aria-label="' + esc(L("Filtrer par tag", "Filter by tag", "Filteren op tag")) + '"><span class="ad-hint">' + L("Tags :", "Tags:", "Tags:") + "</span>" + data.tags.map(function (t) {
                 return '<button type="button" class="ad-cl-tag ad-cl-tag-btn" data-cl-tag="' + esc(t.tag) + '" aria-pressed="' + (clientsState.tag === t.tag) + '">' + esc(t.tag) + " <span>" + t.count + "</span></button>";
               }).join("") + "</div>"
             : "") +
-          '<div class="ad-table-wrap"><table class="ad-table ad-cl-table"><thead><tr><th>Client</th><th class="ad-num">Séances</th><th class="ad-num">Encaissé</th><th>Activité</th><th>Prochaine date</th></tr></thead>' +
+          '<div class="ad-table-wrap"><table class="ad-table ad-cl-table"><thead><tr><th>' + L("Client", "Client", "Klant") + '</th><th class="ad-num">' + L("Séances", "Sessions", "Shoots") + '</th><th class="ad-num">' + L("Encaissé", "Received", "Ontvangen") +
+          "</th><th>" + L("Activité", "Activity", "Activiteit") + "</th><th>" + L("Prochaine date", "Next date", "Volgende datum") + "</th></tr></thead>" +
           '<tbody id="ad-cl-rows">' + clRowsHtml(list) + "</tbody></table></div>"
-        : '<div class="ad-cl-empty">' + clAvatar("?") + "<h3>Vos clients arrivent ici tout seuls</h3>" +
-          "<p>Dès votre première galerie, réservation ou devis, chaque client a sa fiche : historique, montants encaissés, notes et dates à retenir. Vous pouvez aussi en créer une à la main.</p></div>") +
+        : '<div class="ad-cl-empty">' + clAvatar("?") + "<h3>" + L("Vos clients arrivent ici tout seuls", "Your clients show up here on their own", "Je klanten verschijnen hier vanzelf") + "</h3>" +
+          "<p>" + L("Dès votre première galerie, réservation ou devis, chaque client a sa fiche : historique, montants encaissés, notes et dates à retenir. Vous pouvez aussi en créer une à la main.",
+            "From your first gallery, booking or quote, every client gets a record: history, amounts received, notes and dates to remember. You can also create one by hand.",
+            "Vanaf je eerste galerij, boeking of offerte krijgt elke klant een fiche: geschiedenis, ontvangen bedragen, notities en datums om te onthouden. Je kunt er ook zelf een aanmaken.") + "</p></div>") +
       "</section>";
     bindClients();
   }
@@ -10752,30 +11893,32 @@
   // Temps forts du studio : séances de saison proposées à tous les clients.
   function clSeasonsHtml(data) {
     var seasons = data.seasons || [];
-    return '<section id="ad-cl-seasons"><div class="ad-section-header"><h3>Temps forts du studio</h3>' +
-      '<span class="ad-hint">Proposés à tous vos clients</span></div>' +
+    return '<section id="ad-cl-seasons"><div class="ad-section-header"><h3>' + L("Temps forts du studio", "Studio dates", "Studiodatums") + "</h3>" +
+      '<span class="ad-hint">' + L("Proposés à tous vos clients", "Offered to all your clients", "Voorgesteld aan al je klanten") + "</span></div>" +
       (seasons.length
         ? '<ul class="ad-cl-dates ad-cl-seasons">' + seasons.map(function (x) {
             return '<li class="ad-cl-dateitem" data-cls="' + esc(x.id) + '">' +
               '<span class="ad-cl-avatar ad-cl-avatar-season" aria-hidden="true">' + CL_SPARK + "</span>" +
-              '<div class="ad-cl-dateitem-main"><strong>' + esc(x.next ? x.next.title : "Séances de " + clSeasonName(x.label)) + "</strong>" +
-              '<span class="ad-hint">' + (x.next ? "Le " + esc(clFullDay(x.next.date, true)) + (x.remind ? " · e-mail de rappel le " + esc(clFullDay(x.next.remindOn)) : "") : "") + "</span></div>" +
+              '<div class="ad-cl-dateitem-main"><strong>' + esc(x.next ? clEventTitle(x, true) : L("Séances de " + clSeasonName(x.label), clSeasonName(x.label) + " sessions", "Shoots: " + clSeasonName(x.label))) + "</strong>" +
+              '<span class="ad-hint">' + (x.next ? L("Le ", "On ", "Op ") + esc(clFullDay(x.next.date, true)) + (x.remind ? L(" · e-mail de rappel le ", " · reminder email on ", " · herinneringsmail op ") + esc(clFullDay(x.next.remindOn)) : "") : "") + "</span></div>" +
               (x.next ? clWhenChip(x.next, x.lead) : "") +
               clRemindControlsHtml(x) +
-              '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="Retirer ce temps fort">×</button></li>';
+              '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="' + esc(L("Retirer ce temps fort", "Remove this studio date", "Deze studiodatum verwijderen")) + '">×</button></li>';
           }).join("") + "</ul>"
-        : '<p class="ad-hint ad-cl-seasons-intro">Séances de Noël, fête des mères, rentrée… Indiquez quand elles ont lieu : Holypixx vous prévient à l\'avance, avec un message prêt à envoyer à tous vos clients.</p>') +
+        : '<p class="ad-hint ad-cl-seasons-intro">' + L("Séances de Noël, fête des mères, rentrée… Indiquez quand elles ont lieu : Holypixx vous prévient à l'avance, avec un message prêt à envoyer à tous vos clients.",
+          "Christmas, Mother's Day, back-to-school sessions… Say when they take place: Holypixx reminds you ahead of time, with a message ready to send to all your clients.",
+          "Kerstshoots, Moederdag, terug naar school… Geef aan wanneer ze plaatsvinden: Holypixx laat het je op tijd weten, met een bericht dat klaarstaat voor al je klanten.") + "</p>") +
       '<form id="ad-cl-season-form" class="ad-cl-date-form ad-cl-season-form" novalidate>' +
-      '<label class="ad-field"><span>Occasion</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + "</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Date des séances</span><input type="date" name="date" required /></label>' +
-      '<label class="ad-field"><span>Me prévenir</span><select name="lead">' + clLeadOptions(42) + "</select></label>" +
-      '<button type="submit" class="ad-btn">Ajouter</button></form></section>';
+      '<label class="ad-field"><span>' + L("Occasion", "Occasion", "Gelegenheid") + '</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(clText(x)) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Date des séances", "Date of the sessions", "Datum van de shoots") + '</span><input type="date" name="date" required /></label>' +
+      '<label class="ad-field"><span>' + L("Me prévenir", "Remind me", "Herinner me") + '</span><select name="lead">' + clLeadOptions(42) + "</select></label>" +
+      '<button type="submit" class="ad-btn">' + L("Ajouter", "Add", "Toevoegen") + "</button></form></section>";
   }
 
   // Case « Me prévenir » et délai du rappel, communs aux dates et temps forts.
   function clRemindControlsHtml(d) {
-    return '<div class="ad-cl-remind-ctl"><label class="ad-sc-toggle" title="Recevoir un e-mail avant la date"><input type="checkbox" data-cld-remind ' + (d.remind ? "checked" : "") + " /> Me prévenir</label>" +
-      '<select data-cld-lead aria-label="Délai du rappel"' + (d.remind ? "" : " disabled") + ">" + clLeadOptions(d.lead) + "</select></div>";
+    return '<div class="ad-cl-remind-ctl"><label class="ad-sc-toggle" title="' + esc(L("Recevoir un e-mail avant la date", "Get an email before the date", "Een e-mail krijgen vóór de datum")) + '"><input type="checkbox" data-cld-remind ' + (d.remind ? "checked" : "") + " /> " + L("Me prévenir", "Remind me", "Herinner me") + "</label>" +
+      '<select data-cld-lead aria-label="' + esc(L("Délai du rappel", "When to remind", "Wanneer herinneren")) + '"' + (d.remind ? "" : " disabled") + ">" + clLeadOptions(d.lead) + "</select></div>";
   }
 
   // Branche la case, le délai et la croix d'une ligne de date ; « refresh »
@@ -10784,13 +11927,14 @@
     row.querySelector("[data-cld-remind]").addEventListener("change", async function (e) {
       try {
         refresh(await api("POST", "/clients/dates/" + encodeURIComponent(id), { remind: e.target.checked }));
-        toast(e.target.checked ? "Rappel activé." : "Rappel désactivé.");
+        toast(e.target.checked ? L("Rappel activé.", "Reminder on.", "Herinnering aan.") : L("Rappel désactivé.", "Reminder off.", "Herinnering uit."));
       } catch (err) { toast(err.message, true); }
     });
     row.querySelector("[data-cld-lead]").addEventListener("change", async function (e) {
       try {
+        var lead = e.target.options[e.target.selectedIndex].text;
         refresh(await api("POST", "/clients/dates/" + encodeURIComponent(id), { lead: Number(e.target.value) }));
-        toast("Rappel " + e.target.options[e.target.selectedIndex].text + ".");
+        toast(L("Rappel ", "Reminder ", "Herinnering ") + lead + ".");
       } catch (err) { toast(err.message, true); }
     });
     row.querySelector("[data-cld-remove]").addEventListener("click", async function () {
@@ -10805,23 +11949,26 @@
     var data = clientsState.data;
     var repaint = function (fresh) { clientsState.data = fresh; updateClientsBadge(fresh); paintClients(); };
     el.view.querySelectorAll("[data-cls]").forEach(function (row) {
-      clBindDateRow(row, row.getAttribute("data-cls"), repaint, "Temps fort retiré.");
+      clBindDateRow(row, row.getAttribute("data-cls"), repaint, L("Temps fort retiré.", "Studio date removed.", "Studiodatum verwijderd."));
     });
     var seasonForm = document.getElementById("ad-cl-season-form");
     seasonForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       var f = seasonForm.elements;
-      if (!f.date.value) { toast("Indiquez la date de vos séances.", true); f.date.focus(); return; }
+      if (!f.date.value) { toast(L("Indiquez la date de vos séances.", "Enter the date of your sessions.", "Vul de datum van je shoots in."), true); f.date.focus(); return; }
       try {
         repaint(await api("POST", "/clients/dates", { studio: true, kind: "season", label: f.label.value, date: f.date.value, lead: Number(f.lead.value) }));
-        toast("Temps fort ajouté : rappel " + f.lead.options[f.lead.selectedIndex].text + ".");
+        toast(L("Temps fort ajouté : rappel ", "Studio date added: reminder ", "Studiodatum toegevoegd: herinnering ") + f.lead.options[f.lead.selectedIndex].text + ".");
       } catch (err) { toast(err.message, true); }
     });
     el.view.querySelectorAll("[data-cl-copy-emails]").forEach(function (b) {
       b.addEventListener("click", function () {
         navigator.clipboard.writeText(data.emails.join(", ")).then(function () {
-          toast(data.emails.length + " adresse" + (data.emails.length > 1 ? "s" : "") + " copiée" + (data.emails.length > 1 ? "s" : "") + " : collez-les en copie cachée.");
-        }).catch(function () { toast("Impossible de copier les adresses.", true); });
+          var n = data.emails.length;
+          toast(L(n + " adresse" + (n > 1 ? "s" : "") + " copiée" + (n > 1 ? "s" : "") + " : collez-les en copie cachée.",
+            n + (n > 1 ? " addresses" : " address") + " copied: paste them as Bcc.",
+            n + (n > 1 ? " adressen" : " adres") + " gekopieerd: plak ze in bcc."));
+        }).catch(function () { toast(L("Impossible de copier les adresses.", "Couldn't copy the addresses.", "De adressen kopiëren lukt niet."), true); });
       });
     });
     document.getElementById("ad-cl-new").addEventListener("click", function () {
@@ -10838,12 +11985,13 @@
         try {
           var detail = await api("POST", "/clients", { create: true, name: f.name.value, email: f.email.value, phone: f.phone.value });
           clientsState.creating = false;
-          toast("Fiche créée pour " + detail.client.name + ".");
+          toast(L("Fiche créée pour " + detail.client.name + ".", "Record created for " + detail.client.name + ".", "Fiche aangemaakt voor " + detail.client.name + "."));
           location.hash = clHref(detail.client.email);
         } catch (err) {
-          if (err.status === 409 && /déjà une fiche/.test(err.message)) {
+          // Le message d'erreur est déjà traduit (serverText) hors français.
+          if (err.status === 409 && (/déjà une fiche/.test(err.message) || err.message === serverText("Ce client a déjà une fiche"))) {
             clientsState.creating = false;
-            toast("Ce client a déjà une fiche : la voici.");
+            toast(L("Ce client a déjà une fiche : la voici.", "This client already has a record: here it is.", "Deze klant heeft al een fiche: hier is ze."));
             location.hash = clHref(f.email.value.trim().toLowerCase());
             return;
           }
@@ -10899,32 +12047,37 @@
   /* Fiche d'un client */
 
   var CL_HISTORY = {
-    gallery: ["Galerie", '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>'],
-    booking: ["Séance réservée", '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>'],
-    contract: ["Contrat", '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h3"/></svg>'],
-    payment: ["Paiement", '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>'],
-    message: ["Demande reçue", '<svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>'],
-    gift: ["Bon cadeau", '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/></svg>'],
-    invoice: ["Facture", '<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'],
+    gallery: ["Galerie", '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>', "Gallery", "Galerij"],
+    booking: ["Séance réservée", '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>', "Booked session", "Geboekte shoot"],
+    contract: ["Contrat", '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h3"/></svg>', "Contract", "Contract"],
+    payment: ["Paiement", '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>', "Payment", "Betaling"],
+    message: ["Demande reçue", '<svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>', "Enquiry received", "Aanvraag ontvangen"],
+    gift: ["Bon cadeau", '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/></svg>', "Gift voucher", "Cadeaubon"],
+    invoice: ["Facture", '<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>', "Invoice", "Factuur"],
   };
 
   function clHistoryHtml(items) {
-    if (!items.length) return '<p class="ad-hint">Rien encore : l\'historique se remplit à chaque galerie, réservation, contrat ou paiement.</p>';
+    if (!items.length) return '<p class="ad-hint">' + L("Rien encore : l'historique se remplit à chaque galerie, réservation, contrat ou paiement.",
+      "Nothing yet: the history fills up with every gallery, booking, contract or payment.",
+      "Nog niets: de geschiedenis vult zich met elke galerij, boeking, contract of betaling.") + "</p>";
     return '<ol class="ad-cl-history">' + items.map(function (h) {
       var kind = CL_HISTORY[h.type];
       var title = h.type === "gallery" ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>"
-        : h.type === "contract" ? '<a href="#/contrats">' + esc(h.title) + "</a> <span class=\"ad-hint\">n° " + esc(h.number) + "</span>"
-        : h.type === "payment" ? esc(h.kind === "print" ? "Tirages" : "Suppléments") + " · " + (h.slug ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>" : esc(h.title || ""))
-        : h.type === "message" ? "« " + esc(h.title) + " »" + (h.eventDate ? ' <span class="ad-hint">date souhaitée : ' + esc(h.eventDate) + "</span>" : "")
-        : h.type === "gift" ? '<a href="#/bons-cadeaux">' + esc(h.role === "buyer" ? "Offert à " + h.toName : "Reçu de " + h.fromName) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
-        : h.type === "invoice" ? '<a href="#/facturation">' + esc((h.kind === "credit" ? "Note de crédit " : "Facture ") + h.number) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
+        : h.type === "contract" ? '<a href="#/contrats">' + esc(h.title) + "</a> <span class=\"ad-hint\">" + L("n° ", "no. ", "nr. ") + esc(h.number) + "</span>"
+        : h.type === "payment" ? esc(h.kind === "print" ? L("Tirages", "Prints", "Afdrukken") : L("Suppléments", "Extras", "Extra foto's")) + " · " + (h.slug ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>" : esc(h.title || ""))
+        : h.type === "message" ? L("« " + esc(h.title) + " »", "“" + esc(h.title) + "”", "‘" + esc(h.title) + "’") + (h.eventDate ? ' <span class="ad-hint">' + L("date souhaitée : ", "preferred date: ", "gewenste datum: ") + esc(h.eventDate) + "</span>" : "")
+        : h.type === "gift" ? '<a href="#/bons-cadeaux">' + esc(h.role === "buyer" ? L("Offert à ", "Given to ", "Geschonken aan ") + h.toName : L("Reçu de ", "Received from ", "Ontvangen van ") + h.fromName) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "") +
+          (h.bookedFor ? ' <span class="ad-gift-track ad-gift-track-booked">' + esc(L("séance le ", "session on ", "shoot op ") + giftSessionWhen(h.bookedFor)) + "</span>"
+            : h.openedAt && h.status === "paid" ? ' <span class="ad-gift-track ad-gift-track-opened">' + esc(L("ouvert le ", "opened on ", "geopend op ") + formatDate(h.openedAt)) + "</span>" : "")
+        : h.type === "invoice" ? '<a href="#/facturation">' + esc((h.kind === "credit" ? L("Note de crédit ", "Credit note ", "Creditnota ") : L("Facture ", "Invoice ", "Factuur ")) + h.number) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
         : esc(h.title);
-      var status = h.type === "booking" && h.status === "cancelled" ? ' <span class="ad-badge ad-badge-expired">Annulée</span>'
+      var status = h.type === "booking" && h.status === "cancelled" ? ' <span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>"
         : h.type === "contract" ? " " + contractStatusHtml({ status: h.status, depositCents: h.status === "paid" ? 1 : 0 })
-        : h.type === "invoice" && h.kind === "invoice" ? " " + (h.status === "paid" ? '<span class="ad-badge ad-badge-validated">Réglée</span>' : h.status === "credited" ? '<span class="ad-badge ad-badge-expired">Annulée</span>' : '<span class="ad-badge ad-badge-soon">À régler</span>')
+        : h.type === "invoice" && h.kind === "invoice" ? " " + (h.status === "paid" ? '<span class="ad-badge ad-badge-validated">' + L("Réglée", "Paid", "Betaald") + "</span>"
+          : h.status === "credited" ? '<span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>" : '<span class="ad-badge ad-badge-soon">' + L("À régler", "To pay", "Te betalen") + "</span>")
         : "";
       return '<li class="ad-cl-event ad-cl-event-' + h.type + '"><span class="ad-cl-event-ico" aria-hidden="true">' + kind[1] + "</span>" +
-        '<div class="ad-cl-event-main"><span class="ad-cl-event-kind">' + esc(kind[0]) + " · " + esc(formatDate(h.at)) + "</span>" +
+        '<div class="ad-cl-event-main"><span class="ad-cl-event-kind">' + esc(L(kind[0], kind[2], kind[3])) + " · " + esc(formatDate(h.at)) + "</span>" +
         '<span class="ad-cl-event-title">' + title + status + "</span></div>" +
         (h.amountCents && !(h.type === "gift" && h.role === "recipient") ? '<span class="ad-cl-event-amount">' + formatEuros(h.amountCents) + "</span>" : "") + "</li>";
     }).join("") + "</ol>";
@@ -10932,58 +12085,64 @@
 
   // « Naissance vers avril 2026 (estimée) », « Mariage le 3 juin 2016 »…
   function clDateDesc(d) {
-    var full = new Date(d.date + "T12:00:00Z").toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
-    if (d.kind === "baby") return d.approx ? "Naissance vers " + clMonthYear(d.date) + " (estimée)" : "Naissance le " + full;
-    if (d.kind === "birthday") return "Naissance le " + full;
-    if (d.kind === "wedding") return "Mariage le " + full;
-    if (d.kind === "season") return "Séance du " + full + ", chaque année";
-    return "Le " + full + ", chaque année";
+    var full = new Date(d.date + "T12:00:00Z").toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
+    if (d.kind === "baby") return d.approx ? L("Naissance vers " + clMonthYear(d.date) + " (estimée)", "Born around " + clMonthYear(d.date) + " (estimated)", "Geboren rond " + clMonthYear(d.date) + " (geschat)")
+      : L("Naissance le ", "Born on ", "Geboren op ") + full;
+    if (d.kind === "birthday") return L("Naissance le ", "Born on ", "Geboren op ") + full;
+    if (d.kind === "wedding") return L("Mariage le ", "Married on ", "Getrouwd op ") + full;
+    if (d.kind === "season") return L("Séance du " + full + ", chaque année", "Session on " + full + ", every year", "Shoot op " + full + ", elk jaar");
+    return L("Le " + full + ", chaque année", "On " + full + ", every year", "Op " + full + ", elk jaar");
   }
 
   function clDatesHtml(dates, client) {
     return (dates.length
       ? '<ul class="ad-cl-dates">' + dates.map(function (d) {
-          var steps = d.kind === "baby" ? CL_STEPS.filter(function (st) { return d.plan.indexOf(st[0]) !== -1; }).map(function (st) { return st[1].toLowerCase(); }) : [];
+          var steps = d.kind === "baby" ? CL_STEPS.filter(function (st) { return d.plan.indexOf(st[0]) !== -1; }).map(function (st) { return clText(st).toLowerCase(); }) : [];
           return '<li class="ad-cl-dateitem" data-cld="' + esc(d.id) + '">' +
-            '<div class="ad-cl-dateitem-main"><strong>' + esc(d.next ? d.next.title : d.label) + "</strong>" +
+            '<div class="ad-cl-dateitem-main"><strong>' + esc(clEventTitle(d, false)) + "</strong>" +
             '<span class="ad-hint">' + esc(clDateDesc(d)) + "</span>" +
-            (steps.length ? '<span class="ad-hint">Étapes : ' + esc(steps.join(" · ")) + "</span>" : "") +
+            (steps.length ? '<span class="ad-hint">' + L("Étapes : ", "Milestones: ", "Mijlpalen: ") + esc(steps.join(" · ")) + "</span>" : "") +
             (d.next
-              ? '<span class="ad-cl-dateitem-next">Le ' + esc(clFullDay(d.next.date, true)) +
-                (d.remind ? " · " + (d.next.remindOn > clToday() ? "e-mail de rappel le " + esc(clFullDay(d.next.remindOn)) : "à relancer dès maintenant") : "") + "</span>"
-              : '<span class="ad-hint">Plus d\'étape à venir.</span>') +
+              ? '<span class="ad-cl-dateitem-next">' + L("Le ", "On ", "Op ") + esc(clFullDay(d.next.date, true)) +
+                (d.remind ? " · " + (d.next.remindOn > clToday() ? L("e-mail de rappel le ", "reminder email on ", "herinneringsmail op ") + esc(clFullDay(d.next.remindOn)) : L("à relancer dès maintenant", "time to get in touch now", "nu contact opnemen")) : "") + "</span>"
+              : '<span class="ad-hint">' + L("Plus d'étape à venir.", "No more milestones ahead.", "Geen mijlpalen meer gepland.") + "</span>") +
             "</div>" +
             (d.next ? clWhenChip(d.next, d.lead) : "") +
             clRemindControlsHtml(d) +
-            (d.mailto ? '<a class="ad-btn ad-btn-small" href="' + esc(d.mailto) + '">Proposer une séance</a>' : "") +
-            '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="Retirer cette date">×</button></li>';
+            (d.mailto ? '<a class="ad-btn ad-btn-small" href="' + esc(d.mailto) + '">' + L("Proposer une séance", "Suggest a session", "Een shoot voorstellen") + "</a>" : "") +
+            '<button type="button" class="ad-btn ad-btn-small ad-btn-icon" data-cld-remove aria-label="' + esc(L("Retirer cette date", "Remove this date", "Deze datum verwijderen")) + '">×</button></li>';
         }).join("") + "</ul>"
-      : '<p class="ad-hint">Une séance bébé, une naissance, Noël, un anniversaire de mariage… Notez-le ici : Holypixx calcule les prochaines séances à proposer et vous prévient à l\'avance, avec un message prêt à envoyer.</p>') +
+      : '<p class="ad-hint">' + L("Une séance bébé, une naissance, Noël, un anniversaire de mariage… Notez-le ici : Holypixx calcule les prochaines séances à proposer et vous prévient à l'avance, avec un message prêt à envoyer.",
+        "A baby session, a birth, Christmas, a wedding anniversary… Note it here: Holypixx works out the next sessions to offer and reminds you ahead of time, with a message ready to send.",
+        "Een babyshoot, een geboorte, Kerstmis, een huwelijksverjaardag… Noteer het hier: Holypixx berekent de volgende shoots om voor te stellen en laat het je op tijd weten, met een bericht dat klaarstaat.") + "</p>") +
       '<form id="ad-cl-date-form" class="ad-cl-date-form ad-cl-date-form-full" novalidate>' +
-      '<label class="ad-field ad-cl-date-kind"><span>Type</span><select name="kind">' + CL_DATE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field ad-cl-date-kind"><span>' + L("Type", "Type", "Soort") + '</span><select name="kind">' + CL_DATE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(clKindLabel(k)) + "</option>"; }).join("") + "</select></label>" +
       '<div class="ad-cl-date-fields" id="ad-cl-date-fields"></div>' +
-      '<fieldset class="ad-cl-steps" id="ad-cl-steps"><legend>Séances à proposer</legend>' +
-      CL_STEPS.map(function (st) { return '<label class="ad-cl-step"><input type="checkbox" name="plan" value="' + st[0] + '" checked /><span>' + esc(st[1]) + "</span></label>"; }).join("") + "</fieldset>" +
-      '<div class="ad-cl-date-foot"><label class="ad-field ad-cl-lead"><span>Me prévenir</span><select name="lead">' + clLeadOptions(30) + "</select></label>" +
+      '<fieldset class="ad-cl-steps" id="ad-cl-steps"><legend>' + L("Séances à proposer", "Sessions to offer", "Shoots om voor te stellen") + "</legend>" +
+      CL_STEPS.map(function (st) { return '<label class="ad-cl-step"><input type="checkbox" name="plan" value="' + st[0] + '" checked /><span>' + esc(clText(st)) + "</span></label>"; }).join("") + "</fieldset>" +
+      '<div class="ad-cl-date-foot"><label class="ad-field ad-cl-lead"><span>' + L("Me prévenir", "Remind me", "Herinner me") + '</span><select name="lead">' + clLeadOptions(30) + "</select></label>" +
       '<p class="ad-cl-preview" id="ad-cl-date-preview" aria-live="polite"></p>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">Ajouter</button></div></form>';
+      '<button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter", "Add", "Toevoegen") + "</button></div></form>";
   }
 
   // Champs du formulaire selon le type de date.
   function clDateFieldsHtml(kind, sessionIso) {
-    var label = CL_DATE_KINDS.filter(function (k) { return k[0] === kind; })[0][2];
+    var label = clKindName(CL_DATE_KINDS.filter(function (k) { return k[0] === kind; })[0]);
     var name = kind === "season"
-      ? '<label class="ad-field"><span id="ad-cl-label-name">Occasion</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + "</option>"; }).join("") + "</select></label>"
+      ? '<label class="ad-field"><span id="ad-cl-label-name">' + L("Occasion", "Occasion", "Gelegenheid") + '</span><select name="label">' + CL_SEASONS.map(function (x) { return '<option value="' + x[0] + '">' + esc(clText(x)) + "</option>"; }).join("") + "</select></label>"
       : '<label class="ad-field"><span id="ad-cl-label-name">' + esc(label) + '</span><input name="label" maxlength="80" required autocomplete="off" /></label>';
     if (kind === "baby") {
-      var ages = '<option value="birth">Je connais sa date de naissance</option><option value="0">Nouveau-né</option>';
-      for (var m = 1; m <= 12; m++) ages += '<option value="' + m + '"' + (m === 6 ? " selected" : "") + ">" + (m === 12 ? "1 an" : m + " mois") + "</option>";
-      ages += '<option value="15">15 mois</option><option value="18">18 mois</option><option value="24">2 ans</option>';
+      var ages = '<option value="birth">' + L("Je connais sa date de naissance", "I know the date of birth", "Ik ken de geboortedatum") + '</option><option value="0">' + L("Nouveau-né", "Newborn", "Pasgeboren") + "</option>";
+      for (var m = 1; m <= 12; m++) ages += '<option value="' + m + '"' + (m === 6 ? " selected" : "") + ">" + clMonths(m) + "</option>";
+      ages += '<option value="15">' + clMonths(15) + '</option><option value="18">' + clMonths(18) + '</option><option value="24">' + clMonths(24) + "</option>";
       return name +
-        '<label class="ad-field"><span>Âge à la séance</span><select name="ageMonths">' + ages + "</select></label>" +
-        '<label class="ad-field"><span id="ad-cl-date-label">Date de la séance</span><input type="date" name="date" required value="' + esc(sessionIso) + '" /></label>';
+        '<label class="ad-field"><span>' + L("Âge à la séance", "Age at the session", "Leeftijd bij de shoot") + '</span><select name="ageMonths">' + ages + "</select></label>" +
+        '<label class="ad-field"><span id="ad-cl-date-label">' + L("Date de la séance", "Session date", "Datum van de shoot") + '</span><input type="date" name="date" required value="' + esc(sessionIso) + '" /></label>';
     }
-    var dateLabel = { birthday: "Date de naissance", season: "Date de la séance", wedding: "Date du mariage", other: "Date" }[kind];
+    var dateLabel = {
+      birthday: L("Date de naissance", "Date of birth", "Geboortedatum"), season: L("Date de la séance", "Session date", "Datum van de shoot"),
+      wedding: L("Date du mariage", "Wedding date", "Huwelijksdatum"), other: L("Date", "Date", "Datum"),
+    }[kind];
     return name + '<label class="ad-field"><span id="ad-cl-date-label">' + dateLabel + '</span><input type="date" name="date" required value="' + (kind === "season" ? esc(sessionIso) : "") + '" /></label>';
   }
 
@@ -11038,19 +12197,20 @@
         cb.closest(".ad-cl-step").classList.toggle("ad-cl-step-past", past);
       });
       var dateLabel = document.getElementById("ad-cl-date-label");
-      if (dateLabel) dateLabel.textContent = f.ageMonths.value === "birth" ? "Date de naissance" : "Date de la séance";
+      if (dateLabel) dateLabel.textContent = f.ageMonths.value === "birth" ? L("Date de naissance", "Date of birth", "Geboortedatum") : L("Date de la séance", "Session date", "Datum van de shoot");
       info = clReadDateForm(form);
     }
     var preview = document.getElementById("ad-cl-date-preview");
     if (!info.date) { preview.textContent = ""; return; }
     var parts = [];
-    if (kind === "baby" && info.approx) parts.push("Naissance vers " + clMonthYear(info.birth));
+    if (kind === "baby" && info.approx) parts.push(L("Naissance vers ", "Born around ", "Geboren rond ") + clMonthYear(info.birth));
     if (info.next) {
       var remindOn = clAddDays(info.next.date, -info.lead);
-      parts.push((kind === "baby" ? "Prochaine : " + info.next.title + " le " : "Prochaine fois le ") + clFullDay(info.next.date, true));
-      parts.push(remindOn > today ? "e-mail de rappel le " + clFullDay(remindOn) : "à relancer dès maintenant");
+      parts.push((kind === "baby" ? L("Prochaine : " + info.next.title + " le ", "Next: " + info.next.title + " on ", "Volgende: " + info.next.title + " op ")
+        : L("Prochaine fois le ", "Next time on ", "Volgende keer op ")) + clFullDay(info.next.date, true));
+      parts.push(remindOn > today ? L("e-mail de rappel le ", "reminder email on ", "herinneringsmail op ") + clFullDay(remindOn) : L("à relancer dès maintenant", "time to get in touch now", "nu contact opnemen"));
     } else if (kind === "baby") {
-      parts.push("Aucune étape à venir : cochez « Chaque anniversaire »");
+      parts.push(L("Aucune étape à venir : cochez « Chaque anniversaire »", "No milestone ahead: tick “Every birthday”", "Geen volgende mijlpaal: vink ‘Elke verjaardag’ aan"));
     }
     preview.textContent = parts.join(" · ");
   }
@@ -11059,106 +12219,126 @@
     var hash = clHref(email);
     if (!skipHash && location.hash !== hash) history.pushState(null, "", hash);
     setActiveTab("clients");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/clients/detail?email=" + encodeURIComponent(email));
     } catch (err) {
-      el.view.innerHTML = '<button type="button" class="ad-back" id="ad-cl-back">&larr; Tous les clients</button><div class="ad-error-panel"><h2>Fiche introuvable</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<button type="button" class="ad-back" id="ad-cl-back">&larr; ' + L("Tous les clients", "All clients", "Alle klanten") + '</button><div class="ad-error-panel"><h2>' + L("Fiche introuvable", "Record not found", "Fiche niet gevonden") + "</h2><p>" + esc(err.message) + "</p></div>";
       document.getElementById("ad-cl-back").addEventListener("click", function () { renderClients(); });
       return;
     }
     paintClientDetail(data);
   }
 
-  var CL_METHODS = { card: "carte", cash: "espèces", transfer: "virement" };
+  // Libellés en français, anglais, néerlandais.
+  var CL_METHODS = { card: ["carte", "card", "kaart"], cash: ["espèces", "cash", "contant"], transfer: ["virement", "bank transfer", "overschrijving"] };
+  function clMethod(key) { var m = CL_METHODS[key]; return m ? L(m[0], m[1], m[2]) : ""; }
   var CL_ORDER_STATUS = {
-    pending_payment: "En attente de paiement", paid: "Payée", submitted: "Envoyée au labo", in_production: "En production",
-    shipped: "Expédiée", cancelled: "Annulée", failed: "À renvoyer au labo",
+    pending_payment: ["En attente de paiement", "Awaiting payment", "Wacht op betaling"], paid: ["Payée", "Paid", "Betaald"],
+    submitted: ["Envoyée au labo", "Sent to the lab", "Naar het labo gestuurd"], in_production: ["En production", "In production", "In productie"],
+    shipped: ["Expédiée", "Shipped", "Verzonden"], cancelled: ["Annulée", "Cancelled", "Geannuleerd"], failed: ["À renvoyer au labo", "To send to the lab again", "Opnieuw naar het labo sturen"],
   };
-  var CL_TABS = [["overview", "Résumé"], ["sessions", "Séances"], ["billing", "Factures"], ["paid", "Règlements"], ["history", "Historique"]];
+  var CL_TABS = [
+    ["overview", "Résumé", "Summary", "Overzicht"], ["sessions", "Séances", "Sessions", "Shoots"], ["billing", "Factures", "Invoices", "Facturen"],
+    ["paid", "Règlements", "Payments", "Betalingen"], ["history", "Historique", "History", "Geschiedenis"],
+  ];
 
   // « 18 nov. 2026 » : date courte des tableaux de la fiche.
   function clShort(ts) {
-    return ts ? new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Brussels" }) : "—";
+    return ts ? new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Brussels" }) : "—";
   }
 
   function clSessionTypeLabel(key) {
     var t = SESSION_TYPES.filter(function (x) { return x[0] === key; })[0];
-    return t ? t[1] : "";
+    return t ? L(t[1], t[2]) : "";
   }
+
+  // « 3 photos », « 1 photo » ; « 2 tirages ».
+  function clPhotos(n) { return L(n + " photo" + (n > 1 ? "s" : ""), n + (n > 1 ? " photos" : " photo"), n + (n > 1 ? " foto's" : " foto")); }
+  var CL_TO_PAY = function () { return L(" à régler", " to pay", " te betalen"); };
 
   // Ce qui reste à régler : suppléments non payés, règlements annoncés en
   // espèces ou par virement, factures ouvertes.
   function clDueHtml(due) {
     if (!due.length) return "";
-    return '<section class="ad-cl-due"><div class="ad-section-header"><h3>À régler</h3><span class="ad-cl-due-total">' + esc(formatEuros(due.reduce(function (n, d) { return n + d.amountCents; }, 0))) + "</span></div>" +
+    return '<section class="ad-cl-due"><div class="ad-section-header"><h3>' + L("À régler", "To pay", "Te betalen") + '</h3><span class="ad-cl-due-total">' + esc(formatEuros(due.reduce(function (n, d) { return n + d.amountCents; }, 0))) + "</span></div>" +
       '<ul class="ad-cl-lines">' + due.map(function (d) {
-        var what = d.type === "supplement" ? d.count + " photo" + (d.count > 1 ? "s" : "") + " en supplément · " + '<a href="#/g/' + encodeURIComponent(d.slug) + '">' + esc(d.title) + "</a>"
-          : d.type === "awaiting" ? esc(d.title) + ' <span class="ad-hint">· annoncé en ' + esc(CL_METHODS[d.method] || d.method) + ", à confirmer à réception</span>"
-          : '<a href="#/facturation">' + esc(d.title) + "</a>" + (d.overdue ? ' <span class="ad-badge ad-badge-expired">En retard</span>' : "");
+        var what = d.type === "supplement" ? L(d.count + " photo" + (d.count > 1 ? "s" : "") + " en supplément · ", d.count + (d.count > 1 ? " extra photos · " : " extra photo · "), d.count + (d.count > 1 ? " extra foto's · " : " extra foto · ")) + '<a href="#/g/' + encodeURIComponent(d.slug) + '">' + esc(d.title) + "</a>"
+          : d.type === "awaiting" ? esc(clServerTitle(d.title)) + ' <span class="ad-hint">' + L("· annoncé en " + esc(clMethod(d.method) || d.method) + ", à confirmer à réception",
+            "· to be paid by " + esc(clMethod(d.method) || d.method) + ", confirm when received", "· aangekondigd: " + esc(clMethod(d.method) || d.method) + ", te bevestigen bij ontvangst") + "</span>"
+          : '<a href="#/facturation">' + esc(clServerTitle(d.title)) + "</a>" + (d.overdue ? ' <span class="ad-badge ad-badge-expired">' + L("En retard", "Overdue", "Te laat") + "</span>" : "");
         return '<li><span class="ad-cl-line-main">' + what + "</span>" + '<span class="ad-cl-line-amount">' + esc(formatEuros(d.amountCents)) + "</span></li>";
       }).join("") + "</ul></section>";
   }
 
   function clSessionsHtml(sessions, limit) {
-    if (!sessions.length) return '<p class="ad-hint">Aucune séance pour l\'instant : chaque galerie et chaque réservation confirmée de ce client apparaîtra ici.</p>';
+    if (!sessions.length) return '<p class="ad-hint">' + L("Aucune séance pour l'instant : chaque galerie et chaque réservation confirmée de ce client apparaîtra ici.",
+      "No sessions yet: every gallery and every confirmed booking for this client will appear here.",
+      "Nog geen shoots: elke galerij en elke bevestigde boeking van deze klant verschijnt hier.") + "</p>";
     var list = limit ? sessions.slice(0, limit) : sessions;
     return '<ul class="ad-cl-sessions">' + list.map(function (x) {
       var type = x.sessionType ? clSessionTypeLabel(x.sessionType) : "";
       if (x.type === "booking") {
         return '<li class="ad-cl-session"><span class="ad-cl-session-date">' + esc(clShort(x.at)) + "</span>" +
-          '<div class="ad-cl-session-main"><strong>' + esc(x.title || "Séance") + "</strong>" +
-          '<span class="ad-hint">Réservation' + (x.depositCents ? " · acompte " + esc(formatEuros(x.depositCents)) + " réglé" : "") + "</span></div>" +
-          (x.upcoming ? '<span class="ad-badge ad-badge-soon">À venir</span>' : '<span class="ad-badge">Faite</span>') + "</li>";
+          '<div class="ad-cl-session-main"><strong>' + esc(x.title || L("Séance", "Session", "Shoot")) + "</strong>" +
+          '<span class="ad-hint">' + L("Réservation", "Booking", "Boeking") + (x.depositCents ? L(" · acompte " + esc(formatEuros(x.depositCents)) + " réglé", " · deposit " + esc(formatEuros(x.depositCents)) + " paid", " · voorschot " + esc(formatEuros(x.depositCents)) + " betaald") : "") + "</span></div>" +
+          (x.upcoming ? '<span class="ad-badge ad-badge-soon">' + L("À venir", "Upcoming", "Gepland") + "</span>" : '<span class="ad-badge">' + L("Faite", "Done", "Gedaan") + "</span>") + "</li>";
       }
-      var state = x.dueCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(x.dueCents)) + " à régler</span>"
-        : x.deliveryOpen ? '<span class="ad-badge ad-badge-validated">Livrée en HD</span>'
-        : x.selectionDoneAt ? '<span class="ad-badge ad-badge-validated">Sélection validée</span>'
-        : x.expired ? '<span class="ad-badge ad-badge-expired">Expirée</span>'
-        : '<span class="ad-badge">En ligne</span>';
+      var state = x.dueCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(x.dueCents)) + CL_TO_PAY() + "</span>"
+        : x.deliveryOpen ? '<span class="ad-badge ad-badge-validated">' + L("Livrée en HD", "Delivered in HD", "Geleverd in HD") + "</span>"
+        : x.selectionDoneAt ? '<span class="ad-badge ad-badge-validated">' + L("Sélection validée", "Selection confirmed", "Selectie bevestigd") + "</span>"
+        : x.expired ? '<span class="ad-badge ad-badge-expired">' + L("Expirée", "Expired", "Verlopen") + "</span>"
+        : '<span class="ad-badge">' + L("En ligne", "Online", "Online") + "</span>";
       return '<li class="ad-cl-session"><span class="ad-cl-session-date">' + esc(clShort(x.at)) + "</span>" +
         '<div class="ad-cl-session-main"><a href="#/g/' + encodeURIComponent(x.slug) + '"><strong>' + esc(x.title) + "</strong></a>" +
-        '<span class="ad-hint">' + esc([type, x.photos + " photo" + (x.photos > 1 ? "s" : ""), x.selected ? x.selected + " coup" + (x.selected > 1 ? "s" : "") + " de cœur" : ""].filter(Boolean).join(" · ")) +
-        (x.byName ? ' · <span title="Galerie créée sans e-mail, rattachée à ce client par son nom">rattachée par le nom</span>' : "") + "</span></div>" + state + "</li>";
-    }).join("") + "</ul>" + (limit && sessions.length > limit ? '<button type="button" class="ad-link-btn" data-cl-tab="sessions">Voir les ' + sessions.length + " séances</button>" : "");
+        '<span class="ad-hint">' + esc([type, clPhotos(x.photos), x.selected ? L(x.selected + " coup" + (x.selected > 1 ? "s" : "") + " de cœur", x.selected + (x.selected > 1 ? " favourites" : " favourite"), x.selected + (x.selected > 1 ? " favorieten" : " favoriet")) : ""].filter(Boolean).join(" · ")) +
+        (x.byName ? ' · <span title="' + esc(L("Galerie créée sans e-mail, rattachée à ce client par son nom", "Gallery created without an email, linked to this client by name", "Galerij aangemaakt zonder e-mail, via de naam aan deze klant gekoppeld")) + '">' + L("rattachée par le nom", "linked by name", "gekoppeld via de naam") + "</span>" : "") + "</span></div>" + state + "</li>";
+    }).join("") + "</ul>" + (limit && sessions.length > limit ? '<button type="button" class="ad-link-btn" data-cl-tab="sessions">' + L("Voir les " + sessions.length + " séances", "See all " + sessions.length + " sessions", "Alle " + sessions.length + " shoots bekijken") + "</button>" : "");
   }
 
   function clBillingHtml(billing) {
-    if (!billing.length) return '<p class="ad-hint">Aucune facture pour l\'instant. Les factures des suppléments et des tirages réglés dans ses galeries arrivent ici toutes seules, comme les factures que vous lui faites depuis Facturation.</p>';
-    return '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>Date</th><th>N°</th><th>Objet</th><th class="ad-num">Montant</th><th>Statut</th><th></th></tr></thead><tbody>' +
+    if (!billing.length) return '<p class="ad-hint">' + L("Aucune facture pour l'instant. Les factures des suppléments et des tirages réglés dans ses galeries arrivent ici toutes seules, comme les factures que vous lui faites depuis Facturation.",
+      "No invoices yet. Invoices for extras and prints paid in this client's galleries arrive here on their own, as do the invoices you create for them in Billing.",
+      "Nog geen facturen. Facturen voor extra foto's en afdrukken die in de galerijen van deze klant betaald zijn, komen hier vanzelf terecht, net als de facturen die je in Facturatie maakt.") + "</p>";
+    return '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("N°", "No.", "Nr.") + "</th><th>" + L("Objet", "Description", "Omschrijving") +
+      '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + "</th><th>" + L("Statut", "Status", "Status") + "</th><th></th></tr></thead><tbody>" +
       billing.map(function (f) {
         var pdf = f.source === "gallery" ? "/local/invoices/" + encodeURIComponent(f.id) : "/local/client-invoices/" + encodeURIComponent(f.id) + "/pdf";
-        var status = f.kind === "credit" ? '<span class="ad-badge ad-badge-expired">Note de crédit</span>'
-          : f.status === "paid" ? '<span class="ad-badge ad-badge-validated">Réglée</span>'
-          : f.status === "credited" ? '<span class="ad-badge ad-badge-expired">Annulée</span>'
-          : f.status === "overdue" ? '<span class="ad-badge ad-badge-expired">En retard</span>'
-          : f.paidCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(f.totalCents - f.paidCents)) + " à régler</span>"
-          : '<span class="ad-badge ad-badge-soon">À régler</span>';
-        return "<tr><td>" + esc(clShort(f.at)) + "</td><td>" + esc(f.number || "—") + "</td><td>" + esc(f.title || "") +
-          (f.source === "gallery" ? ' <span class="ad-hint">· automatique</span>' : "") + (f.byName ? ' <span class="ad-hint">· rattachée par le nom</span>' : "") + "</td>" +
+        var status = f.kind === "credit" ? '<span class="ad-badge ad-badge-expired">' + L("Note de crédit", "Credit note", "Creditnota") + "</span>"
+          : f.status === "paid" ? '<span class="ad-badge ad-badge-validated">' + L("Réglée", "Paid", "Betaald") + "</span>"
+          : f.status === "credited" ? '<span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>"
+          : f.status === "overdue" ? '<span class="ad-badge ad-badge-expired">' + L("En retard", "Overdue", "Te laat") + "</span>"
+          : f.paidCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(f.totalCents - f.paidCents)) + CL_TO_PAY() + "</span>"
+          : '<span class="ad-badge ad-badge-soon">' + L("À régler", "To pay", "Te betalen") + "</span>";
+        return "<tr><td>" + esc(clShort(f.at)) + "</td><td>" + esc(f.number || "—") + "</td><td>" + esc(f.source === "gallery" ? clServerTitle(f.title || "") : f.title || "") +
+          (f.source === "gallery" ? ' <span class="ad-hint">' + L("· automatique", "· automatic", "· automatisch") + "</span>" : "") + (f.byName ? ' <span class="ad-hint">' + L("· rattachée par le nom", "· linked by name", "· gekoppeld via de naam") + "</span>" : "") + "</td>" +
           '<td class="ad-num">' + esc(formatEuros(f.totalCents)) + "</td><td>" + status + "</td>" +
           '<td><a class="ad-btn ad-btn-small" href="' + pdf + '" target="_blank" rel="noopener">PDF</a></td></tr>';
       }).join("") + "</tbody></table></div>";
   }
 
   function clPaidHtml(paid, totals) {
-    if (!paid.length) return '<p class="ad-hint">Aucun règlement reçu de ce client pour l\'instant.</p>';
+    if (!paid.length) return '<p class="ad-hint">' + L("Aucun règlement reçu de ce client pour l'instant.", "No payment received from this client yet.", "Nog geen betaling ontvangen van deze klant.") + "</p>";
     var parts = [];
-    if (totals.supplementsCents) parts.push("suppléments " + formatEuros(totals.supplementsCents));
-    if (totals.printsCents) parts.push("tirages " + formatEuros(totals.printsCents));
-    if (totals.depositsCents) parts.push("acomptes " + formatEuros(totals.depositsCents));
-    var label = { supplement: "Suppléments", print: "Tirages", deposit: "Acompte de réservation", contract: "Acompte du contrat", gift: "Bon cadeau", invoice: "Facture" };
-    return (parts.length ? '<p class="ad-hint">Dont ' + esc(parts.join(" · ")) + ".</p>" : "") +
-      '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>Date</th><th>Quoi</th><th>Détail</th><th>Moyen</th><th class="ad-num">Montant</th></tr></thead><tbody>' +
+    if (totals.supplementsCents) parts.push(L("suppléments ", "extras ", "extra foto's ") + formatEuros(totals.supplementsCents));
+    if (totals.printsCents) parts.push(L("tirages ", "prints ", "afdrukken ") + formatEuros(totals.printsCents));
+    if (totals.depositsCents) parts.push(L("acomptes ", "deposits ", "voorschotten ") + formatEuros(totals.depositsCents));
+    var label = {
+      supplement: L("Suppléments", "Extras", "Extra foto's"), print: L("Tirages", "Prints", "Afdrukken"), deposit: L("Acompte de réservation", "Booking deposit", "Voorschot van de boeking"),
+      contract: L("Acompte du contrat", "Contract deposit", "Voorschot van het contract"), gift: L("Bon cadeau", "Gift voucher", "Cadeaubon"), invoice: L("Facture", "Invoice", "Factuur"),
+    };
+    return (parts.length ? '<p class="ad-hint">' + L("Dont ", "Including ", "Waarvan ") + esc(parts.join(" · ")) + ".</p>" : "") +
+      '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("Quoi", "What", "Wat") + "</th><th>" + L("Détail", "Details", "Details") +
+      "</th><th>" + L("Moyen", "Method", "Betaalwijze") + '</th><th class="ad-num">' + L("Montant", "Amount", "Bedrag") + "</th></tr></thead><tbody>" +
       paid.map(function (x) {
-        var detail = x.type === "supplement" ? (x.count ? x.count + " photo" + (x.count > 1 ? "s" : "") + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || ""))
-          : x.type === "print" ? (x.count ? x.count + " tirage" + (x.count > 1 ? "s" : "") + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || "")) +
-            (x.orderStatus ? ' <span class="ad-hint">· ' + esc(CL_ORDER_STATUS[x.orderStatus] || x.orderStatus) + "</span>" : "") +
-            (x.trackingUrl ? ' <a class="ad-hint" href="' + esc(x.trackingUrl) + '" target="_blank" rel="noopener">suivi</a>' : "")
-          : x.type === "gift" ? esc(x.title || "") + (x.toName ? ' <span class="ad-hint">· pour ' + esc(x.toName) + "</span>" : "")
-          : esc(x.title || "") + (x.number ? ' <span class="ad-hint">n° ' + esc(x.number) + "</span>" : "");
-        return "<tr><td>" + esc(clShort(x.at)) + "</td><td>" + esc(label[x.type] || "") + "</td><td>" + detail + "</td><td>" + esc(CL_METHODS[x.method] || "—") + "</td>" +
+        var detail = x.type === "supplement" ? (x.count ? clPhotos(x.count) + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || ""))
+          : x.type === "print" ? (x.count ? L(x.count + " tirage" + (x.count > 1 ? "s" : ""), x.count + (x.count > 1 ? " prints" : " print"), x.count + (x.count > 1 ? " afdrukken" : " afdruk")) + " · " : "") + (x.slug ? '<a href="#/g/' + encodeURIComponent(x.slug) + '">' + esc(x.title) + "</a>" : esc(x.title || "")) +
+            (x.orderStatus ? ' <span class="ad-hint">· ' + esc(CL_ORDER_STATUS[x.orderStatus] ? L(CL_ORDER_STATUS[x.orderStatus][0], CL_ORDER_STATUS[x.orderStatus][1], CL_ORDER_STATUS[x.orderStatus][2]) : x.orderStatus) + "</span>" : "") +
+            (x.trackingUrl ? ' <a class="ad-hint" href="' + esc(x.trackingUrl) + '" target="_blank" rel="noopener">' + L("suivi", "tracking", "volgen") + "</a>" : "")
+          : x.type === "gift" ? esc(x.title || "") + (x.toName ? ' <span class="ad-hint">' + L("· pour ", "· for ", "· voor ") + esc(x.toName) + "</span>" : "")
+          : esc(x.title || "") + (x.number ? ' <span class="ad-hint">' + L("n° ", "no. ", "nr. ") + esc(x.number) + "</span>" : "");
+        return "<tr><td>" + esc(clShort(x.at)) + "</td><td>" + esc(label[x.type] || "") + "</td><td>" + detail + "</td><td>" + esc(clMethod(x.method) || "—") + "</td>" +
           '<td class="ad-num">' + esc(formatEuros(x.amountCents)) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -11166,40 +12346,45 @@
   function clLeftHtml(data) {
     var tab = clientsState.detailTab;
     var count = { sessions: data.sessions.length, billing: data.billing.length, paid: data.paid.length, history: data.history.length };
-    var bar = '<div class="ad-seg ad-cl-tabs" role="tablist" aria-label="Sections de la fiche">' + CL_TABS.map(function (t) {
+    var bar = '<div class="ad-seg ad-cl-tabs" role="tablist" aria-label="' + esc(L("Sections de la fiche", "Record sections", "Onderdelen van de fiche")) + '">' + CL_TABS.map(function (t) {
       return '<button type="button" class="ad-seg-btn" role="tab" data-cl-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" aria-pressed="' + (tab === t[0]) + '">' +
-        esc(t[1]) + (count[t[0]] ? ' <span class="ad-cl-tab-count">' + count[t[0]] + "</span>" : "") + "</button>";
+        esc(clText(t)) + (count[t[0]] ? ' <span class="ad-cl-tab-count">' + count[t[0]] + "</span>" : "") + "</button>";
     }).join("") + "</div>";
+    var head = function (fr, en, nl) { return '<div class="ad-section-header"><h3>' + L(fr, en, nl) + "</h3>"; };
     var body;
-    if (tab === "sessions") body = '<section><div class="ad-section-header"><h3>Séances</h3></div>' + clSessionsHtml(data.sessions) + "</section>";
-    else if (tab === "billing") body = clDueHtml(data.due) + '<section><div class="ad-section-header"><h3>Factures</h3></div>' + clBillingHtml(data.billing) + "</section>";
-    else if (tab === "paid") body = '<section><div class="ad-section-header"><h3>Règlements</h3><span class="ad-cl-due-total ad-cl-paid-total">' + esc(formatEuros(data.totals.paidCents)) + "</span></div>" + clPaidHtml(data.paid, data.totals) + "</section>";
-    else if (tab === "history") body = '<section><div class="ad-section-header"><h3>Historique</h3></div>' + clHistoryHtml(data.history) + "</section>";
+    if (tab === "sessions") body = "<section>" + head("Séances", "Sessions", "Shoots") + "</div>" + clSessionsHtml(data.sessions) + "</section>";
+    else if (tab === "billing") body = clDueHtml(data.due) + "<section>" + head("Factures", "Invoices", "Facturen") + "</div>" + clBillingHtml(data.billing) + "</section>";
+    else if (tab === "paid") body = "<section>" + head("Règlements", "Payments", "Betalingen") + '<span class="ad-cl-due-total ad-cl-paid-total">' + esc(formatEuros(data.totals.paidCents)) + "</span></div>" + clPaidHtml(data.paid, data.totals) + "</section>";
+    else if (tab === "history") body = "<section>" + head("Historique", "History", "Geschiedenis") + "</div>" + clHistoryHtml(data.history) + "</section>";
     else {
       body = clDueHtml(data.due) +
-        '<section><div class="ad-section-header"><h3>Dernières séances</h3></div>' + clSessionsHtml(data.sessions, 3) + "</section>" +
-        (data.client.noEmail ? "" : '<section><div class="ad-section-header"><h3>Dates à retenir</h3></div>' + clDatesHtml(data.dates, data.client) + "</section>");
+        "<section>" + head("Dernières séances", "Latest sessions", "Laatste shoots") + "</div>" + clSessionsHtml(data.sessions, 3) + "</section>" +
+        (data.client.noEmail ? "" : "<section>" + head("Dates à retenir", "Dates to remember", "Datums om te onthouden") + "</div>" + clDatesHtml(data.dates, data.client) + "</section>");
     }
     return bar + '<div class="ad-cl-tabbody" role="tabpanel">' + body + "</div>";
   }
 
   // Accord pour recevoir les offres du studio (campagnes), désinscription.
   function clConsentHtml(c) {
-    var state = c.unsubscribed ? '<span class="ad-badge ad-badge-expired">Désinscrit</span> Ne reçoit plus vos offres ni vos relances de fidélité.'
-      : c.consent ? '<span class="ad-badge ad-badge-validated">Accord</span> Reçoit vos campagnes.'
-      : '<span class="ad-badge">Pas d\'accord</span> ' + (c.sessions ? "Peut recevoir vos relances de fidélité et, si vous le choisissez, les campagnes aux clients." : "Ne reçoit pas vos campagnes.");
-    var action = c.unsubscribed ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="resub">Réinscrire</button>'
-      : c.consent ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="withdraw">Retirer l\'accord</button>'
-      : '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="consent">Noter son accord</button>';
-    return '<section class="ad-cl-consent"><div class="ad-section-header"><h3>Offres du studio</h3></div><p class="ad-cl-consent-state">' + state + "</p>" + action + "</section>";
+    var state = c.unsubscribed ? '<span class="ad-badge ad-badge-expired">' + L("Désinscrit", "Unsubscribed", "Uitgeschreven") + "</span> " + L("Ne reçoit plus vos offres ni vos relances de fidélité.", "No longer receives your offers or loyalty follow-ups.", "Ontvangt je aanbiedingen en getrouwheidsberichten niet meer.")
+      : c.consent ? '<span class="ad-badge ad-badge-validated">' + L("Accord", "Consent", "Toestemming") + "</span> " + L("Reçoit vos campagnes.", "Receives your campaigns.", "Ontvangt je campagnes.")
+      : '<span class="ad-badge">' + L("Pas d'accord", "No consent", "Geen toestemming") + "</span> " + (c.sessions ? L("Peut recevoir vos relances de fidélité et, si vous le choisissez, les campagnes aux clients.",
+        "Can receive your loyalty follow-ups and, if you choose, your campaigns to clients.", "Kan je getrouwheidsberichten ontvangen en, als je dat kiest, je campagnes voor klanten.")
+        : L("Ne reçoit pas vos campagnes.", "Doesn't receive your campaigns.", "Ontvangt je campagnes niet."));
+    var action = c.unsubscribed ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="resub">' + L("Réinscrire", "Resubscribe", "Opnieuw inschrijven") + "</button>"
+      : c.consent ? '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="withdraw">' + L("Retirer l'accord", "Withdraw consent", "Toestemming intrekken") + "</button>"
+      : '<button type="button" class="ad-btn ad-btn-small" data-cl-consent="consent">' + L("Noter son accord", "Record consent", "Toestemming noteren") + "</button>";
+    return '<section class="ad-cl-consent"><div class="ad-section-header"><h3>' + L("Offres du studio", "Studio offers", "Aanbiedingen van de studio") + '</h3></div><p class="ad-cl-consent-state">' + state + "</p>" + action + "</section>";
   }
 
   // Fiche sans e-mail : galeries ou factures créées avec un nom seul.
   function clAttachHtml(c) {
-    return '<section class="ad-cl-attach"><div class="ad-section-header"><h3>Son adresse e-mail</h3></div>' +
-      '<p class="ad-hint">Cette fiche réunit ce qui a été créé au nom de « ' + esc(c.name) + ' » sans adresse e-mail. Ajoutez-la : ses galeries et ses factures la reçoivent, et vous retrouvez notes, tags, dates à retenir et relances.</p>' +
-      '<form id="ad-cl-attach" novalidate><label class="ad-field"><span>E-mail</span><input type="email" name="email" maxlength="200" required autocomplete="off" placeholder="client@exemple.be" /></label>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">Rattacher</button></form></section>';
+    return '<section class="ad-cl-attach"><div class="ad-section-header"><h3>' + L("Son adresse e-mail", "Their email address", "Het e-mailadres") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Cette fiche réunit ce qui a été créé au nom de « " + esc(c.name) + " » sans adresse e-mail. Ajoutez-la : ses galeries et ses factures la reçoivent, et vous retrouvez notes, tags, dates à retenir et relances.",
+        "This record gathers what was created under the name “" + esc(c.name) + "” without an email address. Add it: the galleries and invoices receive it, and you get notes, tags, dates to remember and follow-ups.",
+        "Deze fiche bundelt wat op naam van ‘" + esc(c.name) + "’ is aangemaakt zonder e-mailadres. Voeg het toe: de galerijen en facturen krijgen het, en je krijgt er notities, tags, datums om te onthouden en opvolging bij.") + "</p>" +
+      '<form id="ad-cl-attach" novalidate><label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" required autocomplete="off" placeholder="' + esc(L("client@exemple.be", "client@example.com", "klant@voorbeeld.be")) + '" /></label>' +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + L("Rattacher", "Link", "Koppelen") + "</button></form></section>";
   }
 
   function paintClientDetail(data) {
@@ -11208,47 +12393,52 @@
     if (clientsState.detailKey !== key) { clientsState.detailKey = key; clientsState.detailTab = "overview"; }
     var t = data.totals;
     el.view.innerHTML =
-      '<button type="button" class="ad-back" id="ad-cl-back">&larr; Tous les clients</button>' +
+      '<button type="button" class="ad-back" id="ad-cl-back">&larr; ' + L("Tous les clients", "All clients", "Alle klanten") + "</button>" +
       '<header class="ad-cl-head">' + clAvatar(c.name, true) +
-      '<div class="ad-cl-head-main"><h2>' + esc(c.name) + "</h2>" + (c.prospect ? '<span class="ad-badge ad-badge-soon ad-cl-prospect">Prospect</span>' : "") +
+      '<div class="ad-cl-head-main"><h2>' + esc(c.name) + "</h2>" + (c.prospect ? '<span class="ad-badge ad-badge-soon ad-cl-prospect">' + L("Prospect", "Prospect", "Prospect") + "</span>" : "") +
       (c.noEmail
-        ? '<p class="ad-cl-contact"><span class="ad-hint">Sans adresse e-mail</span></p>'
-        : '<p class="ad-cl-contact"><span>' + esc(c.email) + '</span><button type="button" class="ad-link-btn" id="ad-cl-copy">Copier</button>' +
+        ? '<p class="ad-cl-contact"><span class="ad-hint">' + L("Sans adresse e-mail", "No email address", "Zonder e-mailadres") + "</span></p>"
+        : '<p class="ad-cl-contact"><span>' + esc(c.email) + '</span><button type="button" class="ad-link-btn" id="ad-cl-copy">' + L("Copier", "Copy", "Kopiëren") + "</button>" +
           (c.phone ? '<span aria-hidden="true">·</span><a href="tel:' + esc(c.phone.replace(/\s/g, "")) + '">' + esc(c.phone) + "</a>" : "") + "</p>") + "</div>" +
       '<div class="ad-cl-head-actions">' +
-      (c.noEmail ? "" : '<button type="button" class="ad-btn" id="ad-cl-write">Écrire</button>') +
-      '<button type="button" class="ad-btn" id="ad-cl-gallery">Nouvelle galerie</button>' +
-      '<button type="button" class="ad-btn" id="ad-cl-invoice">Nouvelle facture</button>' +
-      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-quote">Nouveau devis</button></div></header>' +
+      (c.noEmail ? "" : '<button type="button" class="ad-btn" id="ad-cl-write">' + L("Écrire", "Write", "Schrijven") + "</button>") +
+      '<button type="button" class="ad-btn" id="ad-cl-gallery">' + L("Nouvelle galerie", "New gallery", "Nieuwe galerij") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-cl-invoice">' + L("Nouvelle facture", "New invoice", "Nieuwe factuur") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-cl-quote">' + L("Nouveau devis", "New quote", "Nieuwe offerte") + "</button></div></header>" +
       '<div class="ad-stats">' +
-      salesStatHtml("Client depuis", c.firstAt ? new Date(c.firstAt * 1000).toLocaleDateString("fr-BE", { month: "long", year: "numeric" }) : "—", c.firstAt ? clAgo(c.firstAt) : "") +
-      salesStatHtml("Séances", String(c.sessions), c.upcomingSessionAt ? "Prochaine " + clAgo(c.upcomingSessionAt) : (c.lastSessionAt ? "Dernière " + clAgo(c.lastSessionAt) : "")) +
-      salesStatHtml("Encaissé", c.paidCents ? formatEuros(c.paidCents) : "—", t.averageCents ? formatEuros(t.averageCents) + " en moyenne par séance" : "Suppléments, tirages, acomptes, factures et bons") +
-      salesStatHtml("Reste à régler", t.dueCents ? formatEuros(t.dueCents) : "—", t.dueCents ? data.due.length + " élément" + (data.due.length > 1 ? "s" : "") + " · onglet Factures" : "Tout est réglé") +
+      salesStatHtml(L("Client depuis", "Client since", "Klant sinds"), c.firstAt ? new Date(c.firstAt * 1000).toLocaleDateString(locale(), { month: "long", year: "numeric" }) : "—", c.firstAt ? clAgo(c.firstAt) : "") +
+      salesStatHtml(L("Séances", "Sessions", "Shoots"), String(c.sessions), c.upcomingSessionAt ? L("Prochaine ", "Next one ", "Volgende ") + clAgo(c.upcomingSessionAt) : (c.lastSessionAt ? L("Dernière ", "Last one ", "Laatste ") + clAgo(c.lastSessionAt) : "")) +
+      salesStatHtml(L("Encaissé", "Received", "Ontvangen"), c.paidCents ? formatEuros(c.paidCents) : "—", t.averageCents ? L(formatEuros(t.averageCents) + " en moyenne par séance", formatEuros(t.averageCents) + " on average per session", "gemiddeld " + formatEuros(t.averageCents) + " per shoot")
+        : L("Suppléments, tirages, acomptes, factures et bons", "Extras, prints, deposits, invoices and vouchers", "Extra foto's, afdrukken, voorschotten, facturen en bonnen")) +
+      salesStatHtml(L("Reste à régler", "Still to pay", "Nog te betalen"), t.dueCents ? formatEuros(t.dueCents) : "—", t.dueCents ? L(data.due.length + " élément" + (data.due.length > 1 ? "s" : "") + " · onglet Factures",
+        data.due.length + (data.due.length > 1 ? " items" : " item") + " · Invoices tab", data.due.length + " item" + (data.due.length > 1 ? "s" : "") + " · tabblad Facturen") : L("Tout est réglé", "All paid", "Alles is betaald")) +
       "</div>" +
-      (t.byName ? '<p class="ad-hint ad-cl-byname">' + t.byName + " élément" + (t.byName > 1 ? "s" : "") + " créé" + (t.byName > 1 ? "s" : "") + " sans e-mail, rattaché" + (t.byName > 1 ? "s" : "") + " à ce client par son nom. Ce n'est pas lui ? Ajoutez la bonne adresse sur la galerie ou la facture.</p>" : "") +
+      (t.byName ? '<p class="ad-hint ad-cl-byname">' + L(t.byName + " élément" + (t.byName > 1 ? "s" : "") + " créé" + (t.byName > 1 ? "s" : "") + " sans e-mail, rattaché" + (t.byName > 1 ? "s" : "") + " à ce client par son nom. Ce n'est pas lui ? Ajoutez la bonne adresse sur la galerie ou la facture.",
+        t.byName + (t.byName > 1 ? " items" : " item") + " created without an email, linked to this client by name. Not the right person? Add the correct address on the gallery or the invoice.",
+        t.byName + " item" + (t.byName > 1 ? "s" : "") + " aangemaakt zonder e-mail, via de naam aan deze klant gekoppeld. Niet de juiste persoon? Vul het juiste adres in bij de galerij of de factuur.") + "</p>" : "") +
       '<div class="ad-cl-grid">' +
       '<div class="ad-cl-col" id="ad-cl-left">' + clLeftHtml(data) + "</div>" +
       '<div class="ad-cl-col">' +
       (c.noEmail ? clAttachHtml(c) :
       clConsentHtml(c) +
-      '<section><div class="ad-section-header"><h3>Tags</h3></div>' +
+      '<section><div class="ad-section-header"><h3>' + L("Tags", "Tags", "Tags") + "</h3></div>" +
       '<div class="ad-cl-tags ad-cl-tags-edit" id="ad-cl-tags">' + (c.tags || []).map(function (t) {
-        return '<span class="ad-cl-tag">' + esc(t) + '<button type="button" data-cl-untag="' + esc(t) + '" aria-label="Retirer le tag ' + esc(t) + '">×</button></span>';
+        return '<span class="ad-cl-tag">' + esc(t) + '<button type="button" data-cl-untag="' + esc(t) + '" aria-label="' + esc(L("Retirer le tag ", "Remove the tag ", "Tag verwijderen: ") + t) + '">×</button></span>';
       }).join("") + "</div>" +
-      '<form id="ad-cl-tag-form" class="ad-cl-tag-form" novalidate><input name="tag" maxlength="30" placeholder="ex. mariage, fidèle, salon 2027" list="ad-cl-tag-list" aria-label="Nouveau tag" />' +
+      '<form id="ad-cl-tag-form" class="ad-cl-tag-form" novalidate><input name="tag" maxlength="30" placeholder="' + esc(L("ex. mariage, fidèle, salon 2027", "e.g. wedding, loyal, fair 2027", "bv. huwelijk, trouw, beurs 2027")) + '" list="ad-cl-tag-list" aria-label="' + esc(L("Nouveau tag", "New tag", "Nieuwe tag")) + '" />' +
       '<datalist id="ad-cl-tag-list">' + ((clientsState.data && clientsState.data.tags) || []).map(function (t) { return '<option value="' + esc(t.tag) + '"></option>'; }).join("") + "</datalist>" +
-      '<button type="submit" class="ad-btn ad-btn-small">Ajouter</button></form>' +
-      '<p class="ad-hint">Pour retrouver vos clients par type de séance, origine, salon… Filtrez la liste par tag.</p></section>' +
-      '<section><div class="ad-section-header"><h3>Notes</h3><span class="ad-cl-saved" id="ad-cl-saved" aria-live="polite"></span></div>' +
-      '<textarea class="ad-cl-notes" id="ad-cl-notes" rows="9" maxlength="10000" placeholder="Prénoms et âges des enfants, préférences, allergies, le chien qui s\'appelle Pixel…">' + esc(c.notes || "") + "</textarea>" +
-      '<p class="ad-hint">Enregistrées automatiquement, visibles par vous seul.</p></section>' +
-      '<section><div class="ad-section-header"><h3>Coordonnées</h3></div><form id="ad-cl-info" novalidate>' +
-      '<label class="ad-field"><span>Nom</span><input name="name" maxlength="120" value="' + esc(c.name) + '" /></label>' +
-      '<label class="ad-field"><span>Téléphone</span><input type="tel" name="phone" maxlength="30" value="' + esc(c.phone || "") + '" /></label>' +
-      '<button type="submit" class="ad-btn">Enregistrer</button></form>' +
-      (c.recordId ? '<details class="ad-danger-zone"><summary>Effacer mes notes sur ce client</summary><p class="ad-hint">Retire le téléphone, les notes et les dates à retenir. Ses galeries, réservations et contrats restent.</p>' +
-        '<button type="button" class="ad-btn ad-btn-danger ad-btn-small" id="ad-cl-erase">Effacer</button></details>' : "") +
+      '<button type="submit" class="ad-btn ad-btn-small">' + L("Ajouter", "Add", "Toevoegen") + "</button></form>" +
+      '<p class="ad-hint">' + L("Pour retrouver vos clients par type de séance, origine, salon… Filtrez la liste par tag.", "To find your clients by session type, origin, fair… Filter the list by tag.", "Om je klanten terug te vinden per soort shoot, herkomst, beurs… Filter de lijst op tag.") + "</p></section>" +
+      '<section><div class="ad-section-header"><h3>' + L("Notes", "Notes", "Notities") + '</h3><span class="ad-cl-saved" id="ad-cl-saved" aria-live="polite"></span></div>' +
+      '<textarea class="ad-cl-notes" id="ad-cl-notes" rows="9" maxlength="10000" placeholder="' + esc(L("Prénoms et âges des enfants, préférences, allergies, le chien qui s'appelle Pixel…", "Children's names and ages, preferences, allergies, the dog called Pixel…", "Namen en leeftijden van de kinderen, voorkeuren, allergieën, de hond die Pixel heet…")) + '">' + esc(c.notes || "") + "</textarea>" +
+      '<p class="ad-hint">' + L("Enregistrées automatiquement, visibles par vous seul.", "Saved automatically, visible only to you.", "Automatisch opgeslagen, alleen zichtbaar voor jou.") + "</p></section>" +
+      '<section><div class="ad-section-header"><h3>' + L("Coordonnées", "Contact details", "Contactgegevens") + '</h3></div><form id="ad-cl-info" novalidate>' +
+      '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="name" maxlength="120" value="' + esc(c.name) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="phone" maxlength="30" value="' + esc(c.phone || "") + '" /></label>' +
+      '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button></form>" +
+      (c.recordId ? '<details class="ad-danger-zone"><summary>' + L("Effacer mes notes sur ce client", "Erase my notes on this client", "Mijn notities over deze klant wissen") + '</summary><p class="ad-hint">' +
+        L("Retire le téléphone, les notes et les dates à retenir. Ses galeries, réservations et contrats restent.", "Removes the phone number, notes and dates to remember. Their galleries, bookings and contracts stay.", "Verwijdert het telefoonnummer, de notities en de datums om te onthouden. De galerijen, boekingen en contracten blijven.") + "</p>" +
+        '<button type="button" class="ad-btn ad-btn-danger ad-btn-small" id="ad-cl-erase">' + L("Effacer", "Erase", "Wissen") + "</button></details>" : "") +
       "</section>") + "</div></div>";
     bindClientDetail(data);
   }
@@ -11259,7 +12449,7 @@
     var byId = function (id) { return document.getElementById(id); };
     byId("ad-cl-back").addEventListener("click", function () { renderClients(); });
     if (byId("ad-cl-copy")) byId("ad-cl-copy").addEventListener("click", function () {
-      navigator.clipboard.writeText(c.email).then(function () { toast("Adresse copiée."); }).catch(function () { toast("Impossible de copier l'adresse.", true); });
+      navigator.clipboard.writeText(c.email).then(function () { toast(L("Adresse copiée.", "Address copied.", "Adres gekopieerd.")); }).catch(function () { toast(L("Impossible de copier l'adresse.", "Couldn't copy the address.", "Het adres kopiëren lukt niet."), true); });
     });
     // Onglets de la fiche (et « Voir les N séances »).
     el.view.querySelectorAll("[data-cl-tab]").forEach(function (btn) {
@@ -11272,7 +12462,7 @@
       });
     });
     if (byId("ad-cl-write")) byId("ad-cl-write").addEventListener("click", function () {
-      openDirectMail(c.email, c.name, { subject: "", body: "Bonjour " + (c.name || "").split(" ")[0] + ",\n\n" });
+      openDirectMail(c.email, c.name, { subject: "", body: L("Bonjour ", "Hello ", "Hallo ") + (c.name || "").split(" ")[0] + ",\n\n" });
     });
     el.view.querySelectorAll("[data-cl-consent]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -11284,10 +12474,10 @@
             await api("POST", "/mailing/contacts", payload);
             mailingState.contacts = null;
             refresh(await api("GET", "/clients/detail?email=" + encodeURIComponent(c.email)));
-            toast(action === "consent" ? "Accord noté." : action === "withdraw" ? "Accord retiré." : "Client réinscrit.");
+            toast(action === "consent" ? L("Accord noté.", "Consent recorded.", "Toestemming genoteerd.") : action === "withdraw" ? L("Accord retiré.", "Consent withdrawn.", "Toestemming ingetrokken.") : L("Client réinscrit.", "Client resubscribed.", "Klant opnieuw ingeschreven."));
           } catch (err) { toast(err.message, true); }
         };
-        if (action === "resub") confirmAction("Réinscrire " + c.name + " ? Faites-le seulement si cette personne vous l'a demandé.", go);
+        if (action === "resub") confirmAction(L("Réinscrire " + c.name + " ? Faites-le seulement si cette personne vous l'a demandé.", "Resubscribe " + c.name + "? Only do this if they asked you to.", c.name + " opnieuw inschrijven? Doe dit alleen als deze persoon erom gevraagd heeft."), go);
         else go();
       });
     });
@@ -11295,13 +12485,13 @@
     if (byId("ad-cl-attach")) byId("ad-cl-attach").addEventListener("submit", async function (e) {
       e.preventDefault();
       var email = e.currentTarget.elements.email.value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("Adresse e-mail invalide.", true); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast(L("Adresse e-mail invalide.", "Invalid email address.", "Ongeldig e-mailadres."), true); return; }
       try {
         var fresh = await api("POST", "/clients/attach", { key: c.key, email: email });
         clientsState.data = null;
         history.replaceState(null, "", clHref(email));
         refresh(fresh);
-        toast("Adresse ajoutée : la fiche de " + fresh.client.name + " est complète.");
+        toast(L("Adresse ajoutée : la fiche de " + fresh.client.name + " est complète.", "Address added: " + fresh.client.name + "'s record is complete.", "Adres toegevoegd: de fiche van " + fresh.client.name + " is volledig."));
       } catch (err) { toast(err.message, true); }
     });
     document.getElementById("ad-cl-quote").addEventListener("click", function () {
@@ -11325,12 +12515,12 @@
       var input = e.currentTarget.elements.tag;
       var tag = input.value.trim().replace(/^#/, "");
       if (!tag) return;
-      saveTags((c.tags || []).concat([tag]), "Tag « " + tag + " » ajouté.");
+      saveTags((c.tags || []).concat([tag]), L("Tag « " + tag + " » ajouté.", "Tag “" + tag + "” added.", "Tag ‘" + tag + "’ toegevoegd."));
     });
     el.view.querySelectorAll("[data-cl-untag]").forEach(function (b) {
       b.addEventListener("click", function () {
         var tag = b.getAttribute("data-cl-untag");
-        saveTags((c.tags || []).filter(function (t) { return t !== tag; }), "Tag retiré.");
+        saveTags((c.tags || []).filter(function (t) { return t !== tag; }), L("Tag retiré.", "Tag removed.", "Tag verwijderd."));
       });
     });
     document.getElementById("ad-cl-gallery").addEventListener("click", function () {
@@ -11350,15 +12540,15 @@
       clearTimeout(timer);
       if (notes.value === lastSaved) return;
       var value = notes.value;
-      saved.textContent = "Enregistrement…";
+      saved.textContent = L("Enregistrement…", "Saving…", "Opslaan…");
       saved.className = "ad-cl-saved";
       try {
         await api("POST", "/clients", { email: c.email, notes: value });
         lastSaved = value;
-        saved.textContent = "Enregistré à " + new Date().toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" });
+        saved.textContent = L("Enregistré à ", "Saved at ", "Opgeslagen om ") + new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
         saved.className = "ad-cl-saved ad-cl-saved-ok";
       } catch (err) {
-        saved.textContent = "Non enregistré : " + err.message;
+        saved.textContent = L("Non enregistré : ", "Not saved: ", "Niet opgeslagen: ") + err.message;
         saved.className = "ad-cl-saved ad-cl-saved-error";
       }
     };
@@ -11372,7 +12562,7 @@
       var f = e.currentTarget.elements;
       try {
         refresh(await api("POST", "/clients", { email: c.email, name: f.name.value, phone: f.phone.value }));
-        toast("Coordonnées enregistrées.");
+        toast(L("Coordonnées enregistrées.", "Contact details saved.", "Contactgegevens opgeslagen."));
       } catch (err) {
         toast(err.message, true);
       }
@@ -11381,15 +12571,15 @@
     var dateForm = byId("ad-cl-date-form");
     if (dateForm) clBindDateForm(dateForm, c, refresh);
     el.view.querySelectorAll("[data-cld]").forEach(function (row) {
-      clBindDateRow(row, row.getAttribute("data-cld"), refresh, "Date retirée.");
+      clBindDateRow(row, row.getAttribute("data-cld"), refresh, L("Date retirée.", "Date removed.", "Datum verwijderd."));
     });
     var erase = byId("ad-cl-erase");
     if (erase) {
       erase.addEventListener("click", function () {
-        confirmAction("Effacer le téléphone, les notes et les dates à retenir de " + c.name + " ?", async function () {
+        confirmAction(L("Effacer le téléphone, les notes et les dates à retenir de " + c.name + " ?", "Erase " + c.name + "'s phone number, notes and dates to remember?", "Telefoonnummer, notities en datums om te onthouden van " + c.name + " wissen?"), async function () {
           try {
             await api("DELETE", "/clients?email=" + encodeURIComponent(c.email));
-            toast("Notes effacées.");
+            toast(L("Notes effacées.", "Notes erased.", "Notities gewist."));
             renderClientDetail(c.email, true);
           } catch (err) { toast(err.message, true); }
         });
@@ -11423,8 +12613,8 @@
     dateForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       var info = clReadDateForm(dateForm);
-      if (!info.label) { toast(info.kind === "baby" || info.kind === "birthday" ? "Indiquez le prénom." : "Donnez un nom à cette date.", true); dateForm.elements.label.focus(); return; }
-      if (!info.date) { toast("Indiquez la date.", true); dateForm.elements.date.focus(); return; }
+      if (!info.label) { toast(info.kind === "baby" || info.kind === "birthday" ? L("Indiquez le prénom.", "Enter the first name.", "Vul de voornaam in.") : L("Donnez un nom à cette date.", "Give this date a name.", "Geef deze datum een naam."), true); dateForm.elements.label.focus(); return; }
+      if (!info.date) { toast(L("Indiquez la date.", "Enter the date.", "Vul de datum in."), true); dateForm.elements.date.focus(); return; }
       var body = { email: c.email, kind: info.kind, label: info.label, date: info.kind === "baby" && info.ageMonths !== "" ? "" : info.date, lead: info.lead };
       if (info.kind === "baby") {
         body.plan = info.plan;
@@ -11432,7 +12622,7 @@
       }
       try {
         refresh(await api("POST", "/clients/dates", body));
-        toast("C'est noté : rappel " + dateForm.elements.lead.options[dateForm.elements.lead.selectedIndex].text + ".");
+        toast(L("C'est noté : rappel ", "Noted: reminder ", "Genoteerd: herinnering ") + dateForm.elements.lead.options[dateForm.elements.lead.selectedIndex].text + ".");
       } catch (err) {
         toast(err.message, true);
       }
@@ -11525,6 +12715,7 @@
       if (ev.depositCents) meta.push(ev.depositPaid
         ? '<span class="ad-pl-ok">' + L("Acompte réglé", "Deposit paid") + " · " + formatEuros(ev.depositCents) + "</span>"
         : L("Acompte en attente", "Deposit pending"));
+      if (ev.gift) meta.push('<span class="ad-pl-ok">' + L("Bon cadeau", "Gift card", "Cadeaubon") + "</span>");
       if (ev.clientPhone) actions += '<a class="ad-btn ad-btn-sm" href="tel:' + esc(ev.clientPhone.replace(/\s+/g, "")) + '">' + L("Appeler", "Call") + "</a>";
       if (ev.clientEmail) actions += '<a class="ad-btn ad-btn-sm" href="' + clHref(ev.clientEmail) + '">' + L("Fiche client", "Client record") + "</a>";
     } else if (ev.type === "contract") {
@@ -11612,6 +12803,20 @@
       meta.push("<strong>" + esc(t.title) + "</strong>");
       meta.push((t.clientName ? clLink(t.clientName, t.clientEmail) + ", " : "") + L("le ", "on ") + plShortDay(t.since));
       actions = '<button type="button" class="ad-btn ad-btn-sm" data-pl-create="' + esc(t.key) + '">' + L("Nouvelle galerie", "New gallery") + "</button>";
+    } else if (t.type === "gift") {
+      // Bon ouvert par la personne qui l'a reçu (ou bientôt expiré), sans séance réservée.
+      title = t.reason === "opened"
+        ? L("Bon cadeau ouvert : séance à réserver", "Gift card opened: session to book", "Cadeaubon geopend: shoot te boeken")
+        : L("Bon cadeau bientôt expiré, pas encore utilisé", "Gift card expiring soon, not used yet", "Cadeaubon verloopt binnenkort, nog niet gebruikt");
+      meta.push("<strong>" + esc(t.code) + "</strong> · " + esc(t.title || formatEuros(t.amountCents)) + (t.tier ? ", " + esc(t.tier) : ""));
+      if (t.clientName || t.clientEmail) meta.push(L("pour ", "for ", "voor ") + (t.clientEmail ? clLink(t.clientName, t.clientEmail) : esc(t.clientName)) + (t.fromName ? L(", de la part de ", ", from ", ", van ") + esc(t.fromName) : ""));
+      meta.push(t.reason === "opened"
+        ? L("ouvert le ", "opened on ", "geopend op ") + plShortDay(t.since) + (t.expiresSoon ? ' · <span class="ad-pl-due">' + L("valable jusqu'au ", "valid until ", "geldig tot ") + plShortDay(t.validUntil) + "</span>" : "")
+        : '<span class="ad-pl-due">' + L("valable jusqu'au ", "valid until ", "geldig tot ") + plShortDay(t.validUntil) + "</span>");
+      actions = '<button type="button" class="ad-btn ad-btn-sm" data-pl-gift="' + esc(t.giftId) + '">' + L("Réserver une date", "Book a date", "Datum boeken") + "</button>";
+      var giftMail = t.clientEmail || t.buyerEmail;
+      if (giftMail) actions += '<a class="ad-btn ad-btn-sm" href="mailto:' + esc(giftMail) + "?subject=" + encodeURIComponent(L("Votre bon cadeau ", "Your gift card ", "Je cadeaubon ") + t.code) + '">' + L("Écrire", "Write", "Schrijven") + "</a>";
+      if (t.clientEmail) actions += '<a class="ad-btn ad-btn-sm" href="' + clHref(t.clientEmail) + '">' + L("Fiche client", "Client record") + "</a>";
     } else if (t.type === "contact") {
       title = L("Écrire à ", "Get in touch with ") + (t.clientName || t.clientEmail);
       meta.push(esc(plReminderTitle(t)) + L(" le ", " on ") + plShortDay(t.date));
@@ -11781,6 +12986,13 @@
     el.view.querySelectorAll("[data-pl-gallery]").forEach(function (btn) {
       btn.addEventListener("click", function () { renderDetail(btn.getAttribute("data-pl-gallery")); });
     });
+    // Bon cadeau ouvert : l'onglet Bons cadeaux, formulaire de date déjà ouvert.
+    el.view.querySelectorAll("[data-pl-gift]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        giftState.bookingFor = btn.getAttribute("data-pl-gift");
+        location.hash = "#/bons-cadeaux";
+      });
+    });
     // Séance passée : la fenêtre de création s'ouvre déjà remplie.
     el.view.querySelectorAll("[data-pl-create]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -11804,17 +13016,107 @@
 
   /* ---------- Bons cadeaux ---------- */
 
+  // Messages des modules serveur appelés par l'onglet Bons cadeaux
+  // (giftcards.js, admin-server.mjs).
+  Object.assign(SERVER_EN, {
+    "Bon cadeau introuvable": "Gift card not found",
+    "Validité de 1 à 36 mois": "Validity of 1 to 36 months",
+    "Indiquez de la part de qui est le bon": "Enter who the gift card is from",
+    "Indiquez à qui le bon est offert": "Enter who the gift card is for",
+    "Indiquez la valeur du bon": "Enter the value of the gift card",
+    "Cette séance n'est plus proposée": "This session is no longer offered",
+    "Choisissez le forfait offert": "Choose the package offered",
+    "Ce bon n'est pas marqué comme utilisé": "This gift card is not marked as used",
+    "Ce bon est déjà utilisé": "This gift card has already been used",
+    "Ce bon est annulé": "This gift card is cancelled",
+    "Ce bon est déjà annulé": "This gift card is already cancelled",
+    "Aucune adresse e-mail sur ce bon": "No email address on this gift card",
+    "Les bons cadeaux n'ont pas pu répondre": "Gift cards could not respond",
+    "Choisissez la séance réservée": "Choose the session booked",
+    "Date ou heure invalide": "Invalid date or time",
+    "Cette date est déjà passée": "This date has already passed",
+    "Une séance se réserve au plus un an à l'avance": "A session can be booked up to one year ahead",
+    "Une séance est déjà réservée avec ce bon cadeau.": "A session is already booked with this gift card.",
+    "Ce bon cadeau est introuvable chez ce studio. Vérifiez le code.": "This gift card can't be found at this studio. Check the code.",
+    "Ce bon cadeau a déjà été utilisé.": "This gift card has already been used.",
+    "Ce bon cadeau a été annulé.": "This gift card has been cancelled.",
+  });
+  Object.assign(NL, {
+    "Gift card not found": "Cadeaubon niet gevonden",
+    "Validity of 1 to 36 months": "Geldigheid van 1 tot 36 maanden",
+    "Enter who the gift card is from": "Vul in van wie de cadeaubon komt",
+    "Enter who the gift card is for": "Vul in voor wie de cadeaubon is",
+    "Enter the value of the gift card": "Vul de waarde van de cadeaubon in",
+    "This session is no longer offered": "Deze shoot wordt niet meer aangeboden",
+    "Choose the package offered": "Kies het aangeboden pakket",
+    "This gift card is not marked as used": "Deze cadeaubon is niet als gebruikt gemarkeerd",
+    "This gift card has already been used": "Deze cadeaubon is al gebruikt",
+    "This gift card is cancelled": "Deze cadeaubon is geannuleerd",
+    "This gift card is already cancelled": "Deze cadeaubon is al geannuleerd",
+    "No email address on this gift card": "Geen e-mailadres op deze cadeaubon",
+    "Gift cards could not respond": "De cadeaubonnen reageerden niet",
+    "Choose the session booked": "Kies de geboekte shoot",
+    "Invalid date or time": "Ongeldige datum of ongeldig uur",
+    "This date has already passed": "Deze datum is al voorbij",
+    "A session can be booked up to one year ahead": "Een shoot boek je hoogstens een jaar vooruit",
+    "A session is already booked with this gift card.": "Er is al een shoot geboekt met deze cadeaubon.",
+    "This gift card can't be found at this studio. Check the code.": "Deze cadeaubon is niet gevonden bij deze studio. Controleer de code.",
+    "This gift card has already been used.": "Deze cadeaubon is al gebruikt.",
+    "This gift card has been cancelled.": "Deze cadeaubon is geannuleerd.",
+  });
+  // Messages composés (giftcards.js, booking.js) : réserver avec un bon.
+  [
+    [/^Ce bon cadeau a expiré le (.+)\.$/,
+      function (m) { return "This gift card expired on " + m[1] + "."; },
+      function (m) { return "Deze cadeaubon is verlopen op " + m[1] + "."; }],
+    [/^Une séance est déjà réservée avec ce bon \((.+)\)\. Pour la déplacer, contactez le studio\.$/,
+      function (m) { return "A session is already booked with this gift card (" + m[1] + "). To move it, contact the studio."; },
+      function (m) { return "Er is al een shoot geboekt met deze cadeaubon (" + m[1] + "). Neem contact op met de studio om hem te verplaatsen."; }],
+    [/^Ce bon cadeau est valable pour la séance « (.+) » : choisissez un créneau de cette séance\.$/,
+      function (m) { return "This gift card is for the “" + m[1] + "” session: choose a slot for that session."; },
+      function (m) { return "Deze cadeaubon geldt voor de shoot “" + m[1] + "”: kies een moment voor die shoot."; }],
+  ].forEach(function (p) {
+    SERVER_EN_PATTERNS.push([p[0], p[1]]);
+    SERVER_NL_PATTERNS.push(p[2]);
+  });
+  // Montants rédigés par le serveur (« 1 234,00 € ») → montant de la langue en cours.
+  function giftServerAmount(text) {
+    var cents = Math.round(Number(String(text).replace(/[^\d,]/g, "").replace(",", ".")) * 100);
+    return isNaN(cents) ? text : formatEuros(cents);
+  }
+  SERVER_EN_PATTERNS.push(
+    [/^La valeur d'un bon cadeau est d'au moins (.+)$/, function (m) { return "A gift card is worth at least " + giftServerAmount(m[1]); }],
+    [/^La valeur d'un bon cadeau est de (.+) au plus$/, function (m) { return "A gift card is worth " + giftServerAmount(m[1]) + " at most"; }],
+    [/^Valeur minimum entre (.+) et (.+)$/, function (m) { return "Minimum value between " + giftServerAmount(m[1]) + " and " + giftServerAmount(m[2]); }]
+  );
+  SERVER_NL_PATTERNS.push(
+    function (m) { return "Een cadeaubon is minstens " + giftServerAmount(m[1]) + " waard"; },
+    function (m) { return "Een cadeaubon is maximaal " + giftServerAmount(m[1]) + " waard"; },
+    function (m) { return "Minimumwaarde tussen " + giftServerAmount(m[1]) + " en " + giftServerAmount(m[2]); }
+  );
+
   var GIFT_STATUS = {
     valid: ["Valable", "ad-badge-validated"],
     redeemed: ["Utilisé", "ad-badge-comment"],
     expired: ["Périmé", "ad-badge-expired"],
     cancelled: ["Annulé", "ad-badge-expired"],
   };
-  var giftState = { data: null, manualOpen: false };
+  var GIFT_STATUS_EN = {
+    valid: ["Valid", "Geldig"],
+    redeemed: ["Used", "Gebruikt"],
+    expired: ["Expired", "Verlopen"],
+    cancelled: ["Cancelled", "Geannuleerd"],
+  };
+  function giftStatusLabel(status) {
+    var fr = GIFT_STATUS[status] ? GIFT_STATUS[status][0] : status;
+    var other = GIFT_STATUS_EN[status];
+    return other ? L(fr, other[0], other[1]) : fr;
+  }
+  var giftState = { data: null, manualOpen: false, bookingFor: "" };
 
   function giftWhatText(c) {
-    var what = c.offerTitle || "Séance au choix";
-    if (c.tierPhotos) what += " · " + c.tierPhotos + " photo" + (c.tierPhotos > 1 ? "s" : "");
+    var what = c.offerTitle || L("Séance au choix", "Session of their choice", "Shoot naar keuze");
+    if (c.tierPhotos) what += " · " + bookingPhotos(c.tierPhotos);
     if (c.durationMin) what += " · " + durationText(c.durationMin);
     return what;
   }
@@ -11822,47 +13124,100 @@
   function giftRowHtml(c) {
     var status = GIFT_STATUS[c.status] || [c.status, ""];
     var actions = '<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/giftcards/' + encodeURIComponent(c.id) + '/pdf" download>PDF</a>' +
-      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(c.pageUrl) + '" target="_blank" rel="noopener">Page</a>';
-    if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small" data-gift-redeem="' + esc(c.id) + '">Utilisé</button>';
-    if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">Pas encore utilisé</button>';
-    if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">Facturer</button>';
-    if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">Annuler</button>';
+      '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(c.pageUrl) + '" target="_blank" rel="noopener">' + L("Page", "Page", "Pagina") + "</a>";
+    if (c.status === "valid" && !c.booking) actions += '<button type="button" class="ad-btn ad-btn-small" data-gift-book="' + esc(c.id) + '">' + L("Réserver une date", "Book a date", "Datum boeken") + "</button>";
+    if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small' + (c.booking ? "" : " ad-btn-ghost") + '" data-gift-redeem="' + esc(c.id) + '">' + L("Utilisé", "Used", "Gebruikt") + "</button>";
+    if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">' + L("Pas encore utilisé", "Not used yet", "Nog niet gebruikt") + "</button>";
+    if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>";
+    if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
     return "<tr>" +
-      '<td><strong class="ad-gift-code">' + esc(c.code) + "</strong><br>" + '<span class="ad-hint">' + esc(c.source === "manual" ? "Émis à la main" : "Vendu en ligne") + " · " + esc(formatDate(c.paidAt || c.createdAt)) + "</span></td>" +
-      "<td><strong>" + esc(c.toName) + '</strong><br><span class="ad-hint">de ' + esc(c.fromName) + "</span>" +
+      '<td><strong class="ad-gift-code">' + esc(c.code) + "</strong><br>" + '<span class="ad-hint">' +
+      esc(c.source === "manual" ? L("Émis à la main", "Issued by hand", "Met de hand uitgegeven") : L("Vendu en ligne", "Sold online", "Online verkocht")) + " · " + esc(formatDate(c.paidAt || c.createdAt)) + "</span></td>" +
+      "<td><strong>" + esc(c.toName) + '</strong><br><span class="ad-hint">' + L("de ", "from ", "van ") + esc(c.fromName) + "</span>" +
       (c.buyerEmail ? '<br><a class="ad-acc-sub" href="mailto:' + esc(c.buyerEmail) + '">' + esc(c.buyerEmail) + "</a>" : "") + "</td>" +
       "<td>" + esc(giftWhatText(c)) + (c.redeemedNote ? '<br><span class="ad-hint">' + esc(c.redeemedNote) + "</span>" : "") + "</td>" +
       '<td class="ad-num">' + formatEuros(c.amountCents) + "</td>" +
       "<td>" + esc(formatDate(c.validUntil)) + "</td>" +
-      '<td><span class="ad-badge ' + status[1] + '">' + esc(status[0]) + "</span></td>" +
+      '<td><span class="ad-badge ' + status[1] + '">' + esc(giftStatusLabel(c.status)) + "</span>" + giftTrackHtml(c) + "</td>" +
       '<td class="ad-row-actions">' + actions + "</td></tr>";
   }
 
+  // Date d'une séance, à l'heure de Bruxelles comme les réservations.
+  function giftSessionWhen(ts) {
+    return new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: BOOKING_ZONE }) +
+      L(" à ", " at ", " om ") + bookingTime(ts);
+  }
+
+  // Suivi du bon : ouvert par la personne qui l'a reçu, séance réservée.
+  function giftTrackHtml(c) {
+    var lines = [];
+    if (c.booking) {
+      lines.push('<span class="ad-gift-track ad-gift-track-booked">' + esc(L("Séance le ", "Session on ", "Shoot op ") + giftSessionWhen(c.booking.startsAt)) + "</span>");
+    } else if (c.firstOpenedAt && c.status === "valid") {
+      lines.push('<span class="ad-gift-track ad-gift-track-opened">' + esc(L("Ouvert le ", "Opened on ", "Geopend op ") + formatDate(c.firstOpenedAt)) + "</span>");
+    }
+    return lines.length ? "<br>" + lines.join("<br>") : "";
+  }
+
+  // « Le client a réservé telle date » : la séance est ajoutée aux
+  // réservations, reliée au bon, et le client reçoit sa confirmation.
+  function giftBookFormHtml(data) {
+    var c = data.cards.find(function (x) { return x.id === giftState.bookingFor; });
+    if (!c || c.status !== "valid" || c.booking) return "";
+    var who = c.toName || c.recipientEmail || "";
+    var needsOffer = !c.offerId;
+    var today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return '<form id="ad-gift-book" class="ad-gift-manual" data-card="' + esc(c.id) + '">' +
+      '<h4 class="ad-gift-book-title">' + esc(L("Réserver la séance du bon ", "Book the session for card ", "De shoot van bon ") + c.code + L("", "", " boeken")) + "</h4>" +
+      '<p class="ad-hint">' + esc(giftWhatText(c) + (who ? " · " + L("pour ", "for ", "voor ") + who : "")) + "</p>" +
+      '<p class="ad-hint">' + L("Indiquez la date convenue avec le client : la séance s'ajoute à vos réservations et à votre planning, le bon y est relié, et il sera marqué « Utilisé » après la séance. Si la séance est annulée, le bon redevient utilisable.",
+        "Enter the date agreed with the client: the session is added to your bookings and planning, the card is linked to it, and it will be marked “Used” after the session. If the session is cancelled, the card can be used again.",
+        "Vul de datum in die je met de klant hebt afgesproken: de shoot komt bij je boekingen en in je planning, de bon wordt eraan gekoppeld en na de shoot als “Gebruikt” gemarkeerd. Wordt de shoot geannuleerd, dan kan de bon opnieuw gebruikt worden.") + "</p>" +
+      (needsOffer
+        ? '<label class="ad-field"><span>' + L("Séance réservée", "Session booked", "Geboekte shoot") + '</span><select name="offerId" required>' +
+          '<option value="">' + L("Choisir…", "Choose…", "Kiezen…") + "</option>" +
+          data.offers.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.title) + "</option>"; }).join("") + "</select></label>"
+        : "") +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Date", "Date", "Datum") + '</span><input type="date" name="date" min="' + today + '" required /></label>' +
+      '<label class="ad-field"><span>' + L("Heure", "Time", "Uur") + '</span><input type="time" name="time" step="300" required /></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Nom du client", "Client name", "Naam van de klant") + '</span><input type="text" name="name" maxlength="100" value="' + esc(c.toName || "") + '" required /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail du client", "Client email", "E-mail van de klant") + '</span><input type="email" name="email" maxlength="200" value="' + esc(c.holderEmail || c.recipientEmail || "") + '" required /></label>' +
+      "</div>" +
+      '<label class="ad-check"><input type="checkbox" name="notify" checked /> ' + L("Envoyer la confirmation au client (avec l'invitation pour son agenda)", "Send the confirmation to the client (with the calendar invitation)", "De bevestiging naar de klant sturen (met de uitnodiging voor de agenda)") + "</label>" +
+      '<div class="ad-gift-book-actions"><button type="submit" class="ad-btn">' + L("Réserver la séance", "Book the session", "Shoot boeken") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-ghost" data-gift-book-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
+  }
+
   function giftTableHtml(list) {
-    return '<div class="ad-table-wrap"><table class="ad-table ad-gift-table"><thead><tr><th>Code</th><th>Pour</th><th>Séance offerte</th><th class="ad-num">Valeur</th><th>Valable jusqu\'au</th><th>État</th><th><span class="ad-visually-hidden">Actions</span></th></tr></thead><tbody>' +
+    return '<div class="ad-table-wrap"><table class="ad-table ad-gift-table"><thead><tr><th>' + L("Code", "Code", "Code") + "</th><th>" + L("Pour", "For", "Voor") + "</th><th>" +
+      L("Séance offerte", "Session given", "Geschonken shoot") + '</th><th class="ad-num">' + L("Valeur", "Value", "Waarde") + "</th><th>" + L("Valable jusqu'au", "Valid until", "Geldig tot") + "</th><th>" +
+      L("État", "Status", "Status") + '</th><th><span class="ad-visually-hidden">' + L("Actions", "Actions", "Acties") + "</span></th></tr></thead><tbody>" +
       list.map(giftRowHtml).join("") + "</tbody></table></div>";
   }
 
   function giftOfferOptions(offers) {
-    return '<option value="">Montant libre (séance au choix)</option>' +
+    return '<option value="">' + L("Montant libre (séance au choix)", "Free amount (session of their choice)", "Vrij bedrag (shoot naar keuze)") + "</option>" +
       offers.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.title) + "</option>"; }).join("");
   }
 
   function giftMonthsOptions(selected) {
     return [3, 6, 12, 18, 24, 36].map(function (m) {
-      return '<option value="' + m + '"' + (m === selected ? " selected" : "") + ">" + m + " mois</option>";
+      return '<option value="' + m + '"' + (m === selected ? " selected" : "") + ">" + m + L(" mois", " months", " maanden") + "</option>";
     }).join("");
   }
 
   async function renderGiftCards(skipHash) {
     if (!skipHash && location.hash !== "#/bons-cadeaux") history.pushState(null, "", "#/bons-cadeaux");
     setActiveTab("giftcards");
-    if (!giftState.data) el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    if (!giftState.data) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     var data;
     try {
       data = await api("GET", "/giftcards");
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Bons cadeaux indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Bons cadeaux indisponibles", "Gift cards unavailable", "Cadeaubonnen niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     if (location.hash !== "#/bons-cadeaux") return;
@@ -11876,41 +13231,53 @@
     var others = data.cards.filter(function (c) { return c.status !== "valid"; });
     var notices = "";
     if (!data.enabled) {
-      notices += '<p class="ad-banner ad-banner-muted">Les bons cadeaux sont inclus dans la formule Pro, avec la réservation en ligne. ' +
-        '<button type="button" class="ad-link-btn" data-gift-goto="subscription">Voir les formules</button></p>';
+      notices += '<p class="ad-banner ad-banner-muted">' + L("Les bons cadeaux sont inclus dans la formule Pro, avec la réservation en ligne. ", "Gift cards are included in the Pro plan, along with online booking. ", "Cadeaubonnen zitten in de formule Pro, samen met online boeken. ") +
+        '<button type="button" class="ad-link-btn" data-gift-goto="subscription">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button></p>";
     } else if (s.enabled) {
-      if (!data.portfolio.published) notices += '<p class="ad-banner ad-banner-muted">Vos clients achètent les bons sur votre mini-site : publiez-le pour ouvrir la vente. <button type="button" class="ad-link-btn" data-gift-goto="portfolio">Onglet Portfolio</button></p>';
-      if (!data.stripeReady) notices += '<p class="ad-banner ad-banner-muted">La vente en ligne s\'ouvrira dès que le paiement en ligne sera activé. <button type="button" class="ad-link-btn" data-gift-goto="billing">Onglet Facturation</button></p>';
+      if (!data.portfolio.published) notices += '<p class="ad-banner ad-banner-muted">' + L("Vos clients achètent les bons sur votre mini-site : publiez-le pour ouvrir la vente. ", "Your clients buy gift cards on your mini-site: publish it to open sales. ", "Je klanten kopen de cadeaubonnen op je minisite: publiceer hem om de verkoop te openen. ") +
+        '<button type="button" class="ad-link-btn" data-gift-goto="portfolio">' + L("Onglet Portfolio", "Portfolio tab", "Tabblad Portfolio") + "</button></p>";
+      if (!data.stripeReady) notices += '<p class="ad-banner ad-banner-muted">' + L("La vente en ligne s'ouvrira dès que le paiement en ligne sera activé. ", "Online sales will open as soon as online payment is turned on. ", "De online verkoop gaat open zodra online betalen aanstaat. ") +
+        '<button type="button" class="ad-link-btn" data-gift-goto="billing">' + L("Onglet Facturation", "Billing tab", "Tabblad Facturatie") + "</button></p>";
     }
     var live = data.enabled && s.enabled && data.portfolio.published && data.stripeReady;
+    var openCount = data.totals.openCount;
 
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Bons cadeaux</h2>' +
-      '<p class="ad-hint">Vos clients offrent une séance depuis votre mini-site : ils choisissent la séance et le forfait, la valeur (au moins votre minimum), « de la part de », « pour » et un petit mot, puis paient en ligne. Le bon part aussitôt en PDF, avec un QR code vers sa page.</p></div>' +
-      (live && data.portfolio.shopUrl ? '<a class="ad-btn" href="' + esc(data.portfolio.shopUrl) + '" target="_blank" rel="noopener">Voir sur mon mini-site</a>' : "") +
+      '<header class="ad-detail-header"><div><h2>' + L("Bons cadeaux", "Gift cards", "Cadeaubonnen") + "</h2>" +
+      '<p class="ad-hint">' + L("Vos clients offrent une séance depuis votre mini-site : ils choisissent la séance et le forfait, la valeur (au moins votre minimum), « de la part de », « pour » et un petit mot, puis paient en ligne. Le bon part aussitôt en PDF, avec un QR code vers sa page.",
+        "Your clients give a session as a gift from your mini-site: they choose the session and the package, the value (at least your minimum), “from”, “for” and a short note, then pay online. The gift card is sent straight away as a PDF, with a QR code to its page.",
+        "Je klanten schenken een shoot via je minisite: ze kiezen de shoot en het pakket, de waarde (minstens je minimum), “van”, “voor” en een kort berichtje, en betalen dan online. De bon wordt meteen als pdf verstuurd, met een QR-code naar de pagina ervan.") + "</p></div>" +
+      (live && data.portfolio.shopUrl ? '<a class="ad-btn" href="' + esc(data.portfolio.shopUrl) + '" target="_blank" rel="noopener">' + L("Voir sur mon mini-site", "View on my mini-site", "Bekijken op mijn minisite") + "</a>" : "") +
       "</header>" + notices +
       (data.enabled
         ? '<div class="ad-stats">' +
-          salesStatHtml("Bons émis", String(data.totals.sold), data.totals.soldCents ? formatEuros(data.totals.soldCents) : "") +
-          salesStatHtml("En circulation", data.totals.openCents ? formatEuros(data.totals.openCents) : "—", data.totals.openCount + " bon" + (data.totals.openCount > 1 ? "s" : "") + " à utiliser") +
-          salesStatHtml("Utilisés", String(data.totals.redeemed), "") +
+          salesStatHtml(L("Bons émis", "Cards issued", "Uitgegeven bonnen"), String(data.totals.sold), data.totals.soldCents ? formatEuros(data.totals.soldCents) : "") +
+          salesStatHtml(L("En circulation", "In circulation", "In omloop"), data.totals.openCents ? formatEuros(data.totals.openCents) : "—",
+            L(openCount + " bon" + (openCount > 1 ? "s" : "") + " à utiliser", openCount + " card" + (openCount > 1 ? "s" : "") + " to use", openCount + (openCount > 1 ? " bonnen" : " bon") + " te gebruiken")) +
+          salesStatHtml(L("Utilisés", "Used", "Gebruikt"), String(data.totals.redeemed), "") +
           "</div>" +
-          '<section><div class="ad-section-header"><h3>Vente sur le mini-site</h3></div>' +
+          '<section><div class="ad-section-header"><h3>' + L("Vente sur le mini-site", "Sales on the mini-site", "Verkoop op de minisite") + "</h3></div>" +
           '<form id="ad-gift-settings" class="ad-gift-settings">' +
-          '<label class="ad-check"><input type="checkbox" name="enabled"' + (s.enabled ? " checked" : "") + " /> Proposer les bons cadeaux sur mon mini-site</label>" +
+          '<label class="ad-check"><input type="checkbox" name="enabled"' + (s.enabled ? " checked" : "") + " /> " + L("Proposer les bons cadeaux sur mon mini-site", "Offer gift cards on my mini-site", "Cadeaubonnen aanbieden op mijn minisite") + "</label>" +
           '<div class="ad-field-row">' +
-          '<label class="ad-field"><span>Valeur minimum (€)</span><input type="text" name="min" inputmode="decimal" value="' + esc(bookingEurosInput(s.minCents)) + '" /></label>' +
-          '<label class="ad-field"><span>Validité</span><select name="validityMonths">' + giftMonthsOptions(s.validityMonths) + "</select></label>" +
+          '<label class="ad-field"><span>' + L("Valeur minimum (€)", "Minimum value (€)", "Minimumwaarde (€)") + '</span><input type="text" name="min" inputmode="decimal" value="' + esc(bookingEurosInput(s.minCents)) + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Validité", "Validity", "Geldigheid") + '</span><select name="validityMonths">' + giftMonthsOptions(s.validityMonths) + "</select></label>" +
           "</div>" +
-          '<label class="ad-field"><span>Conditions imprimées sur le bon <em>(facultatif)</em></span><textarea name="terms" rows="2" maxlength="300" placeholder="Bon non remboursable, à utiliser en une fois, sur rendez-vous.">' + esc(s.terms) + "</textarea></label>" +
-          '<button type="submit" class="ad-btn">Enregistrer</button>' +
-          '<p class="ad-hint">Les séances proposées sont vos formules actives (onglet Réservations), avec leurs forfaits ; le client peut aussi offrir un montant libre. Le paiement arrive sur votre compte Stripe, aux mêmes frais que les acomptes.</p>' +
+          '<label class="ad-field"><span>' + L("Conditions imprimées sur le bon <em>(facultatif)</em>", "Terms printed on the card <em>(optional)</em>", "Voorwaarden op de bon <em>(optioneel)</em>") + '</span><textarea name="terms" rows="2" maxlength="300" placeholder="' +
+          esc(L("Bon non remboursable, à utiliser en une fois, sur rendez-vous.", "Non-refundable, to be used in one go, by appointment.", "Niet terugbetaalbaar, in één keer te gebruiken, op afspraak.")) + '">' + esc(s.terms) + "</textarea></label>" +
+          '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+          '<p class="ad-hint">' + L("Les séances proposées sont vos formules actives (onglet Réservations), avec leurs forfaits ; le client peut aussi offrir un montant libre. Le paiement arrive sur votre compte Stripe, aux mêmes frais que les acomptes.",
+            "The sessions offered are your active session types (Bookings tab), with their packages; the client can also give a free amount. The payment goes to your Stripe account, with the same fees as deposits.",
+            "De aangeboden shoots zijn je actieve soorten shoots (tabblad Boekingen), met hun pakketten; de klant kan ook een vrij bedrag schenken. De betaling komt op je Stripe-account, met dezelfde kosten als de voorschotten.") + "</p>" +
           "</form></section>" +
-          '<section id="ad-gift-list"><div class="ad-section-header"><h3>Bons à utiliser (' + open.length + ")</h3>" +
-          '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? "Fermer" : "+ Émettre un bon à la main") + "</button></div>" +
+          '<section id="ad-gift-list"><div class="ad-section-header"><h3>' + L("Bons à utiliser (", "Cards to use (", "Te gebruiken bonnen (") + open.length + ")</h3>" +
+          '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? L("Fermer", "Close", "Sluiten") : L("+ Émettre un bon à la main", "+ Issue a card by hand", "+ Een bon met de hand uitgeven")) + "</button></div>" +
           (giftState.manualOpen ? giftManualFormHtml(data) : "") +
-          (open.length ? giftTableHtml(open) : '<p class="ad-hint">Aucun bon en cours. À la séance, marquez le bon comme « Utilisé » : il sort de cette liste.</p>') +
-          (others.length ? '<details class="ad-advanced"><summary>Bons utilisés, périmés ou annulés (' + others.length + ")</summary>" + giftTableHtml(others) + "</details>" : "") +
+          giftBookFormHtml(data) +
+          (open.length ? giftTableHtml(open) : '<p class="ad-hint">' + L("Aucun bon en cours. À la séance, marquez le bon comme « Utilisé » : il sort de cette liste.",
+            "No cards in progress. At the session, mark the card as “Used”: it leaves this list.",
+            "Geen lopende bonnen. Markeer de bon bij de shoot als “Gebruikt”: dan verdwijnt hij uit deze lijst.") + "</p>") +
+          (others.length ? '<details class="ad-advanced"><summary>' + L("Bons utilisés, périmés ou annulés (", "Used, expired or cancelled cards (", "Gebruikte, verlopen of geannuleerde bonnen (") + others.length + ")</summary>" + giftTableHtml(others) + "</details>" : "") +
           "</section>"
         : "");
     bindGiftCards(data);
@@ -11918,22 +13285,24 @@
 
   function giftManualFormHtml(data) {
     return '<form id="ad-gift-manual" class="ad-gift-manual">' +
-      '<p class="ad-hint">Un bon vendu au studio, offert pour un concours… Il est valable tout de suite ; s\'il y a une adresse e-mail, le bon y part en PDF.</p>' +
+      '<p class="ad-hint">' + L("Un bon vendu au studio, offert pour un concours… Il est valable tout de suite ; s'il y a une adresse e-mail, le bon y part en PDF.",
+        "A card sold at the studio, given away in a competition… It is valid straight away; if there is an email address, the card is sent there as a PDF.",
+        "Een bon verkocht in de studio, weggegeven bij een wedstrijd… Hij is meteen geldig; als er een e-mailadres is, wordt de bon daar als pdf naartoe gestuurd.") + "</p>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Séance offerte</span><select name="offerId">' + giftOfferOptions(data.offers) + "</select></label>" +
-      '<label class="ad-field" id="ad-gift-tier-field" hidden><span>Forfait</span><select name="tier"></select></label>' +
+      '<label class="ad-field"><span>' + L("Séance offerte", "Session given", "Geschonken shoot") + '</span><select name="offerId">' + giftOfferOptions(data.offers) + "</select></label>" +
+      '<label class="ad-field" id="ad-gift-tier-field" hidden><span>' + L("Forfait", "Package", "Pakket") + '</span><select name="tier"></select></label>' +
       "</div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>Valeur (€)</span><input type="text" name="amount" inputmode="decimal" required /></label>' +
-      '<label class="ad-field"><span>Validité</span><select name="validityMonths">' + giftMonthsOptions(data.settings.validityMonths) + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Valeur (€)", "Value (€)", "Waarde (€)") + '</span><input type="text" name="amount" inputmode="decimal" required /></label>' +
+      '<label class="ad-field"><span>' + L("Validité", "Validity", "Geldigheid") + '</span><select name="validityMonths">' + giftMonthsOptions(data.settings.validityMonths) + "</select></label>" +
       "</div>" +
       '<div class="ad-field-row">' +
-      '<label class="ad-field"><span>De la part de</span><input type="text" name="fromName" maxlength="80" required /></label>' +
-      '<label class="ad-field"><span>Pour</span><input type="text" name="toName" maxlength="80" required /></label>' +
+      '<label class="ad-field"><span>' + L("De la part de", "From", "Van") + '</span><input type="text" name="fromName" maxlength="80" required /></label>' +
+      '<label class="ad-field"><span>' + L("Pour", "For", "Voor") + '</span><input type="text" name="toName" maxlength="80" required /></label>' +
       "</div>" +
-      '<label class="ad-field"><span>Petit mot <em>(facultatif)</em></span><textarea name="message" rows="2" maxlength="400"></textarea></label>' +
-      '<label class="ad-field"><span>Envoyer le bon à <em>(facultatif)</em></span><input type="email" name="email" maxlength="200" placeholder="adresse@exemple.be" /></label>' +
-      '<button type="submit" class="ad-btn">Émettre le bon</button></form>';
+      '<label class="ad-field"><span>' + L("Petit mot <em>(facultatif)</em>", "Short note <em>(optional)</em>", "Kort berichtje <em>(optioneel)</em>") + '</span><textarea name="message" rows="2" maxlength="400"></textarea></label>' +
+      '<label class="ad-field"><span>' + L("Envoyer le bon à <em>(facultatif)</em>", "Send the card to <em>(optional)</em>", "De bon versturen naar <em>(optioneel)</em>") + '</span><input type="email" name="email" maxlength="200" placeholder="' + L("adresse@exemple.be", "address@example.com", "adres@voorbeeld.be") + '" /></label>' +
+      '<button type="submit" class="ad-btn">' + L("Émettre le bon", "Issue the card", "Bon uitgeven") + "</button></form>";
   }
 
   async function giftCall(method, path, body, okMessage) {
@@ -11963,7 +13332,9 @@
       var f = settings.elements;
       giftCall("POST", "/settings", {
         enabled: f.enabled.checked, min: f.min.value, validityMonths: Number(f.validityMonths.value), terms: f.terms.value,
-      }, f.enabled.checked ? "Réglages enregistrés : les bons sont proposés sur votre mini-site." : "Réglages enregistrés.");
+      }, f.enabled.checked
+        ? L("Réglages enregistrés : les bons sont proposés sur votre mini-site.", "Settings saved: gift cards are offered on your mini-site.", "Instellingen opgeslagen: de cadeaubonnen worden aangeboden op je minisite.")
+        : L("Réglages enregistrés.", "Settings saved.", "Instellingen opgeslagen."));
     });
     var toggle = document.getElementById("ad-gift-manual-toggle");
     if (toggle) toggle.addEventListener("click", function () {
@@ -11980,7 +13351,7 @@
         var tiers = offer ? offer.tiers : [];
         document.getElementById("ad-gift-tier-field").hidden = !tiers.length;
         f.tier.innerHTML = tiers.map(function (t, i) {
-          return '<option value="' + i + '">' + esc(t.photos + " photo" + (t.photos > 1 ? "s" : "") + (t.label ? " (" + t.label + ")" : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+          return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " (" + t.label + ")" : "") + " · " + formatEuros(t.priceCents)) + "</option>";
         }).join("");
         var price = tiers.length ? tiers[0].priceCents : offer ? offer.priceCents : 0;
         if (price) f.amount.value = bookingEurosInput(price);
@@ -11997,32 +13368,69 @@
           offerId: f.offerId.value, tier: offer && offer.tiers.length ? Number(f.tier.value) : undefined,
           amount: f.amount.value, validityMonths: Number(f.validityMonths.value),
           fromName: f.fromName.value, toName: f.toName.value, message: f.message.value, email: f.email.value,
-        }, f.email.value.trim() ? "Bon émis et envoyé par e-mail." : "Bon émis : téléchargez-le en PDF dans la liste.");
+        }, f.email.value.trim()
+          ? L("Bon émis et envoyé par e-mail.", "Card issued and sent by email.", "Bon uitgegeven en per e-mail verstuurd.")
+          : L("Bon émis : téléchargez-le en PDF dans la liste.", "Card issued: download it as a PDF from the list.", "Bon uitgegeven: download hem als pdf uit de lijst."));
         if (result) {
           giftState.manualOpen = false;
           paintGiftCards(result);
         }
       });
     }
+    el.view.querySelectorAll("[data-gift-book]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        giftState.bookingFor = btn.getAttribute("data-gift-book");
+        paintGiftCards(data);
+        var form = document.getElementById("ad-gift-book");
+        if (form) {
+          form.scrollIntoView({ behavior: "smooth", block: "center" });
+          form.elements.date.focus({ preventScroll: true });
+        }
+      });
+    });
+    var bookForm = document.getElementById("ad-gift-book");
+    if (bookForm) {
+      bookForm.querySelector("[data-gift-book-close]").addEventListener("click", function () {
+        giftState.bookingFor = "";
+        paintGiftCards(data);
+      });
+      bookForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var f = bookForm.elements;
+        var id = bookForm.getAttribute("data-card");
+        var submit = bookForm.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        var body = { date: f.date.value, time: f.time.value, name: f.name.value.trim(), email: f.email.value.trim(), notify: f.notify.checked };
+        if (f.offerId) body.offerId = f.offerId.value;
+        var out = await giftCall("POST", "/" + encodeURIComponent(id) + "/book", body,
+          L("Séance réservée : elle est dans vos réservations et votre planning.", "Session booked: it is in your bookings and planning.", "Shoot geboekt: hij staat bij je boekingen en in je planning."));
+        if (out) {
+          giftState.bookingFor = "";
+          paintGiftCards(out);
+        } else {
+          submit.disabled = false;
+        }
+      });
+    }
     el.view.querySelectorAll("[data-gift-redeem]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-redeem")) + "/redeem", {}, "Bon marqué comme utilisé.");
+        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-redeem")) + "/redeem", {}, L("Bon marqué comme utilisé.", "Card marked as used.", "Bon gemarkeerd als gebruikt."));
       });
     });
     el.view.querySelectorAll("[data-gift-undo]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-undo")) + "/redeem", { undo: true }, "Le bon est de nouveau à utiliser.");
+        giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-undo")) + "/redeem", { undo: true }, L("Le bon est de nouveau à utiliser.", "The card can be used again.", "De bon kan weer gebruikt worden."));
       });
     });
     el.view.querySelectorAll("[data-gift-cancel]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (btn.getAttribute("data-confirm") !== "1") {
           btn.setAttribute("data-confirm", "1");
-          btn.textContent = "Confirmer l'annulation";
+          btn.textContent = L("Confirmer l'annulation", "Confirm cancellation", "Annulering bevestigen");
           return;
         }
         giftCall("POST", "/" + encodeURIComponent(btn.getAttribute("data-gift-cancel")) + "/cancel", {},
-          "Bon annulé. Un paiement en ligne se rembourse depuis votre tableau de bord Stripe.");
+          L("Bon annulé. Un paiement en ligne se rembourse depuis votre tableau de bord Stripe.", "Card cancelled. An online payment is refunded from your Stripe dashboard.", "Bon geannuleerd. Een online betaling betaal je terug via je Stripe-dashboard."));
       });
     });
   }
@@ -12046,34 +13454,217 @@
   // (worker/src/mailingAdmin.js). Les chiffres : envois, clics, et ce qui a
   // été réservé ou acheté dans les 14 jours qui suivent un e-mail.
 
+  // Messages d'erreur des modules appelés par cet onglet (automations.js,
+  // broadcasts.js, campaigns.js, senderdomain.js, mailingAdmin.js).
+  Object.assign(SERVER_EN, {
+    "Relance inconnue": "Unknown reminder",
+    "Remise : 10, 15, 20, 25, 30, 40 ou 50 %": "Discount: 10, 15, 20, 25, 30, 40 or 50%",
+    "Remise proposée : 10, 15, 20, 25, 30, 40 ou 50 %": "Discount offered: 10, 15, 20, 25, 30, 40 or 50%",
+    "Lien invalide : il doit commencer par https://": "Invalid link: it must start with https://",
+    "Indiquez d'abord le lien de votre page d'avis": "First enter the link to your reviews page",
+    "L'envoi test n'est pas parti : réessayez dans un instant": "The test wasn't sent: try again in a moment",
+    "Route inconnue": "Unknown request",
+    "Aucune promotion en cours sur cette galerie": "No promotion running on this gallery",
+    "Aucun e-mail client renseigné pour cette galerie": "No client email entered for this gallery",
+    "Cette promotion a déjà été envoyée au client": "This promotion has already been sent to the client",
+    "Panier invalide": "Invalid basket",
+    "Durée de la remise : 1 à 30 jours": "Discount length: 1 to 30 days",
+    "Indiquez le lien du bouton": "Enter the button link",
+    "300 campagnes au maximum : supprimez d'anciens brouillons": "300 campaigns maximum: delete old drafts",
+    "Campagne introuvable": "Campaign not found",
+    "Cette campagne est en cours d'envoi": "This campaign is being sent",
+    "Cette campagne est déjà partie": "This campaign has already gone out",
+    "Écrivez l'objet et le message avant d'envoyer": "Write the subject and the message before sending",
+    "Programmez l'envoi dans les 6 prochains mois": "Schedule the sending within the next 6 months",
+    "Cette campagne n'est pas programmée": "This campaign is not scheduled",
+    "Le service d'envoi n'est pas configuré": "The email service is not configured",
+    "Resend est injoignable : réessayez dans un instant": "Resend can't be reached: try again in a moment",
+    "Ce domaine est déjà déclaré : contactez-nous pour le récupérer": "This domain is already registered: contact us to get it back",
+    "Nom de domaine invalide (ex. studio-lumiere.be)": "Invalid domain name (e.g. studio-lumiere.be)",
+    "Il faut un nom de domaine à vous (pas Gmail, Outlook…)": "It has to be a domain name of your own (not Gmail, Outlook…)",
+    "Début d'adresse invalide (ex. bonjour)": "Invalid start of address (e.g. hello)",
+    "Aucun domaine déclaré": "No domain registered",
+    "Écrivez l'objet et le message": "Write the subject and the message",
+    "Ce client n'est pas dans vos fiches": "This client is not in your client records",
+    "200 messages par jour au maximum": "200 messages a day maximum",
+    "Le message n'est pas parti : réessayez dans un instant": "The message wasn't sent: try again in a moment",
+  });
+  Object.assign(NL, {
+    "Unknown reminder": "Onbekende herinnering",
+    "Discount: 10, 15, 20, 25, 30, 40 or 50%": "Korting: 10, 15, 20, 25, 30, 40 of 50%",
+    "Discount offered: 10, 15, 20, 25, 30, 40 or 50%": "Voorgestelde korting: 10, 15, 20, 25, 30, 40 of 50%",
+    "Invalid link: it must start with https://": "Ongeldige link: die moet beginnen met https://",
+    "First enter the link to your reviews page": "Vul eerst de link naar je reviewpagina in",
+    "The test wasn't sent: try again in a moment": "De test is niet verstuurd: probeer het zo meteen opnieuw",
+    "Unknown request": "Onbekend verzoek",
+    "No promotion running on this gallery": "Geen lopende promotie op deze galerij",
+    "No client email entered for this gallery": "Geen e-mailadres van de klant ingevuld voor deze galerij",
+    "This promotion has already been sent to the client": "Deze promotie is al naar de klant verstuurd",
+    "Invalid basket": "Ongeldig winkelmandje",
+    "Discount length: 1 to 30 days": "Duur van de korting: 1 tot 30 dagen",
+    "Enter the button link": "Vul de link van de knop in",
+    "300 campaigns maximum: delete old drafts": "Maximaal 300 campagnes: verwijder oude concepten",
+    "Campaign not found": "Campagne niet gevonden",
+    "This campaign is being sent": "Deze campagne wordt verstuurd",
+    "This campaign has already gone out": "Deze campagne is al vertrokken",
+    "Write the subject and the message before sending": "Schrijf het onderwerp en het bericht voor je verstuurt",
+    "Schedule the sending within the next 6 months": "Plan de verzending binnen de komende 6 maanden",
+    "This campaign is not scheduled": "Deze campagne is niet ingepland",
+    "The email service is not configured": "De verzenddienst is niet ingesteld",
+    "Resend can't be reached: try again in a moment": "Resend is niet bereikbaar: probeer het zo meteen opnieuw",
+    "This domain is already registered: contact us to get it back": "Dit domein is al geregistreerd: neem contact met ons op om het terug te krijgen",
+    "Invalid domain name (e.g. studio-lumiere.be)": "Ongeldige domeinnaam (bv. studio-lumiere.be)",
+    "It has to be a domain name of your own (not Gmail, Outlook…)": "Het moet een eigen domeinnaam zijn (geen Gmail, Outlook…)",
+    "Invalid start of address (e.g. hello)": "Ongeldig begin van het adres (bv. hallo)",
+    "No domain registered": "Geen domein geregistreerd",
+    "Write the subject and the message": "Schrijf het onderwerp en het bericht",
+    "This client is not in your client records": "Deze klant staat niet in je klantenfiches",
+    "200 messages a day maximum": "Maximaal 200 berichten per dag",
+    "The message wasn't sent: try again in a moment": "Het bericht is niet verstuurd: probeer het zo meteen opnieuw",
+  });
+  // Messages composés (même ordre dans les deux tableaux).
+  SERVER_EN_PATTERNS.push(
+    [/^Délai entre (\d+) et (\d+) jours$/, function (m) { return "Delay between " + m[1] + " and " + m[2] + " days"; }],
+    [/^Date de fin invalide \(dans l'heure qui vient à (\d+) jours\)$/, function (m) { return "Invalid end date (between one hour and " + m[1] + " days from now)"; }],
+    [/^Resend : erreur (\d+)$/, function (m) { return "Resend: error " + m[1]; }]
+  );
+  SERVER_NL_PATTERNS.push(
+    function (m) { return "Termijn tussen " + m[1] + " en " + m[2] + " dagen"; },
+    function (m) { return "Ongeldige einddatum (tussen een uur en " + m[1] + " dagen vanaf nu)"; },
+    function (m) { return "Resend: fout " + m[1]; }
+  );
+
   var mailingState = { view: "automations", overview: null, automations: null, campaigns: null, contacts: null, sender: null, open: "", editing: null, lang: "fr", contactQuery: "" };
-  var ML_VIEWS = [["automations", "Relances automatiques"], ["campaigns", "Campagnes"], ["contacts", "Contacts"], ["sender", "Adresse d'envoi"], ["journal", "Journal"]];
-  var ML_GROUPS = [["session", "Avant la séance"], ["gallery", "Galerie"], ["sales", "Ventes de tirages"], ["payment", "Paiements"], ["loyalty", "Fidélité"]];
+  // Libellés calculés à chaque rendu (la langue de l'espace peut changer).
+  function mlViews() {
+    return [["automations", L("Relances automatiques", "Automatic reminders", "Automatische herinneringen")], ["campaigns", L("Campagnes", "Campaigns", "Campagnes")],
+      ["contacts", L("Contacts", "Contacts", "Contacten")], ["sender", L("Adresse d'envoi", "Sender address", "Afzenderadres")], ["journal", L("Journal", "Log", "Logboek")]];
+  }
+  function mlGroups() {
+    return [["session", L("Avant la séance", "Before the session", "Voor de shoot")], ["gallery", L("Galerie", "Gallery", "Galerij")],
+      ["sales", L("Ventes de tirages", "Print sales", "Verkoop van afdrukken")], ["payment", L("Paiements", "Payments", "Betalingen")], ["loyalty", L("Fidélité", "Loyalty", "Klantenbinding")]];
+  }
+  // Langues des textes envoyés aux clients : chacune sous son propre nom.
   var ML_LANGS = [["fr", "Français"], ["en", "English"], ["nl", "Nederlands"]];
-  var ML_VARS = [["{prenom}", "prénom du client"], ["{studio}", "votre studio"], ["{galerie}", "titre de la galerie"], ["{remise}", "remise"], ["{fin}", "fin de l'offre"], ["{occasion}", "l'occasion"]];
-  var ML_SOURCES = { gallery: "dans sa galerie", booking: "en réservant", checkout: "en commandant", photographer: "noté par vous" };
-  var ML_STATUS = { draft: ["Brouillon", ""], scheduled: ["Programmée", "ad-badge-soon"], sending: ["En cours d'envoi", "ad-badge-soon"], sent: ["Envoyée", "ad-badge-validated"] };
+  function mlVars() {
+    return [["{prenom}", L("prénom du client", "client's first name", "voornaam van de klant")], ["{studio}", L("votre studio", "your studio", "je studio")],
+      ["{galerie}", L("titre de la galerie", "gallery title", "titel van de galerij")], ["{remise}", L("remise", "discount", "korting")],
+      ["{fin}", L("fin de l'offre", "end of the offer", "einde van het aanbod")], ["{occasion}", L("l'occasion", "the occasion", "de gelegenheid")]];
+  }
+  function mlSources() {
+    return { gallery: L("dans sa galerie", "in their gallery", "in de galerij"), booking: L("en réservant", "when booking", "bij het boeken"),
+      checkout: L("en commandant", "when ordering", "bij het bestellen"), photographer: L("noté par vous", "recorded by you", "door jou genoteerd") };
+  }
+  function mlStatus() {
+    return { draft: [L("Brouillon", "Draft", "Concept"), ""], scheduled: [L("Programmée", "Scheduled", "Ingepland"), "ad-badge-soon"],
+      sending: [L("En cours d'envoi", "Sending", "Wordt verstuurd"), "ad-badge-soon"], sent: [L("Envoyée", "Sent", "Verstuurd"), "ad-badge-validated"] };
+  }
+  // Pluriel simple : n + mot, dans la langue en cours.
+  function mlCount(n, fr1, frN, en1, enN, nl1, nlN) {
+    // Français : singulier jusqu'à 1 ; anglais et néerlandais : singulier pour 1 seulement.
+    return n + " " + L(n > 1 ? frN : fr1, n !== 1 ? enN : en1, n !== 1 ? nlN : nl1);
+  }
+  function mlClients(n) {
+    return mlCount(n, "client", "clients", "client", "clients", "klant", "klanten");
+  }
+  function mlRecipients(n) {
+    return mlCount(n, "destinataire", "destinataires", "recipient", "recipients", "ontvanger", "ontvangers");
+  }
+
+  // Relances : titre, description, unité du délai et libellé du réglage
+  // viennent du serveur en français (automations.js) ; traduits ici.
+  var ML_AUTOMATIONS_I18N = {
+    booking_reminder: {
+      title: ["Session reminder", "Herinnering voor de shoot"],
+      desc: ["The day before or two days before the booked session: the time, the address and the preparation list.", "De dag of twee dagen voor de geboekte shoot: het uur, het adres en de voorbereidingslijst."],
+    },
+    selection_nudge: {
+      title: ["Selection not started", "Selectie nog niet begonnen"],
+      desc: ["The client hasn't chosen any photos yet: a gentle note inviting them to open their gallery.", "De klant heeft nog geen enkele foto gekozen: een vriendelijk berichtje om de galerij te openen."],
+      unit: ["days after the gallery is sent", "dagen na het versturen van de galerij"],
+    },
+    expiry: {
+      title: ["Gallery expiring", "Galerij die verloopt"],
+      desc: ["7 and then 2 days before expiry, as long as the selection isn't confirmed.", "7 en daarna 2 dagen voor de vervaldatum, zolang de selectie niet bevestigd is."],
+    },
+    early_bird: {
+      title: ["Welcome offer on prints", "Welkomstaanbod op afdrukken"],
+      desc: ["When the gallery is first opened: a discount on prints for a few days, shown in the gallery and announced by email.", "Wanneer de galerij voor het eerst geopend wordt: een korting op afdrukken gedurende enkele dagen, getoond in de galerij en aangekondigd per e-mail."],
+      unit: ["days of offer", "dagen aanbod"],
+      value: ["Discount on prints", "Korting op afdrukken"],
+    },
+    cart: {
+      title: ["Abandoned basket", "Vergeten winkelmandje"],
+      desc: ["24 h after a basket of prints is left without an order (once per basket).", "24 u na een winkelmandje met afdrukken zonder bestelling (één keer per mandje)."],
+    },
+    favorites: {
+      title: ["Favourites to print", "Favorieten om af te drukken"],
+      desc: ["3 days after the selection is confirmed, if nothing has been ordered.", "3 dagen na de bevestigde selectie, als er niets besteld is."],
+    },
+    unpaid: {
+      title: ["Unpaid extras", "Onbetaalde extra's"],
+      desc: ["3 and then 7 days after the selection is confirmed, with every way to pay.", "3 en daarna 7 dagen na de bevestigde selectie, met alle manieren om te betalen."],
+    },
+    invoice_reminder: {
+      title: ["Overdue invoices", "Achterstallige facturen"],
+      desc: ["Before and after each due date of your invoices (can also be set invoice by invoice).", "Voor en na elke vervaldag van je facturen (ook per factuur in te stellen)."],
+    },
+    deposit_reminder: {
+      title: ["Contract deposit", "Voorschot van het contract"],
+      desc: ["3 and then 8 days after signing, if the deposit hasn't been paid.", "3 en daarna 8 dagen na de ondertekening, als het voorschot niet betaald is."],
+    },
+    review: {
+      title: ["Review request", "Vraag om een review"],
+      desc: ["A few days after the high-resolution delivery: a direct link to your reviews page.", "Enkele dagen na de levering in hoge resolutie: een rechtstreekse link naar je reviewpagina."],
+      unit: ["days after the HD delivery", "dagen na de HD-levering"],
+      value: ["Link to your reviews page (Google, Facebook…)", "Link naar je reviewpagina (Google, Facebook…)"],
+    },
+    anniversary: {
+      title: ["One year already", "Al een jaar"],
+      desc: ["One year after the session: a memory, and an invitation to book the next one.", "Een jaar na de shoot: een herinnering, en een uitnodiging om de volgende te boeken."],
+      unit: ["days after the session", "dagen na de shoot"],
+    },
+    dates: {
+      title: ["Dates to remember, sent to the client", "Belangrijke datums, naar de klant gestuurd"],
+      desc: ["Birthdays, baby milestones, Christmas… Instead of alerting you, Holypixx writes directly to the client, at the time set on each date.", "Verjaardagen, mijlpalen van de baby, Kerstmis… In plaats van jou te verwittigen, schrijft Holypixx rechtstreeks naar de klant, op het moment dat bij elke datum ingesteld is."],
+    },
+    dormant: {
+      title: ["Client to see again", "Klant om terug te zien"],
+      desc: ["A client with no session for a long time and nothing planned: an invitation to meet again (once a year at most).", "Een klant zonder shoot sinds lang, zonder iets gepland: een uitnodiging om elkaar terug te zien (hoogstens één keer per jaar)."],
+      unit: ["days without a session", "dagen zonder shoot"],
+    },
+  };
+  // field : title, desc, unit (délai) ou value (libellé du réglage).
+  function mlAutoText(a, field) {
+    var fr = field === "unit" ? a.delay && a.delay.unit : field === "value" ? a.value && a.value.label : a[field];
+    var t = ML_AUTOMATIONS_I18N[a.key] && ML_AUTOMATIONS_I18N[a.key][field];
+    return t ? L(fr, t[0], t[1]) : fr;
+  }
+
+  function mlShort(ts) {
+    return ts ? new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Brussels" }) : "—";
+  }
 
   function mlStatsLine(st) {
-    if (!st || !(st.sent || st.queued || st.failed)) return '<span class="ad-ml-stats ad-hint">Rien envoyé ces 30 derniers jours</span>';
-    var parts = [st.sent + " envoyé" + (st.sent > 1 ? "s" : "")];
-    if (st.queued) parts.push(st.queued + " en file");
-    if (st.failed) parts.push('<span class="ad-ml-failed">' + st.failed + " non parti" + (st.failed > 1 ? "s" : "") + "</span>");
-    parts.push(st.clicked + " clic" + (st.clicked > 1 ? "s" : ""));
-    if (st.bookings) parts.push(st.bookings + " réservation" + (st.bookings > 1 ? "s" : ""));
-    if (st.cents) parts.push("<strong>" + esc(formatEuros(st.cents)) + "</strong> générés");
+    if (!st || !(st.sent || st.queued || st.failed)) return '<span class="ad-ml-stats ad-hint">' + L("Rien envoyé ces 30 derniers jours", "Nothing sent in the last 30 days", "Niets verstuurd in de voorbije 30 dagen") + "</span>";
+    var parts = [st.sent + L(" envoyé" + (st.sent > 1 ? "s" : ""), " sent", " verstuurd")];
+    if (st.queued) parts.push(st.queued + L(" en file", " queued", " in de wachtrij"));
+    if (st.failed) parts.push('<span class="ad-ml-failed">' + st.failed + L(" non parti" + (st.failed > 1 ? "s" : ""), " not sent", " niet verstuurd") + "</span>");
+    parts.push(mlCount(st.clicked, "clic", "clics", "click", "clicks", "klik", "kliks"));
+    if (st.bookings) parts.push(mlCount(st.bookings, "réservation", "réservations", "booking", "bookings", "boeking", "boekingen"));
+    if (st.cents) parts.push("<strong>" + esc(formatEuros(st.cents)) + "</strong>" + L(" générés", " generated", " opgebracht"));
     return '<span class="ad-ml-stats">' + parts.join(" · ") + "</span>";
   }
 
   async function renderMailing(skipHash) {
     if (!skipHash && location.hash !== "#/relances") history.pushState(null, "", "#/relances");
     setActiveTab("mailing");
-    el.view.innerHTML = '<p class="ad-loading">Chargement…</p>';
+    el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
     try {
       var both = await Promise.all([api("GET", "/mailing/overview"), mlLoad(mailingState.view, true)]);
       mailingState.overview = both[0];
     } catch (err) {
-      el.view.innerHTML = '<div class="ad-error-panel"><h2>Relances indisponibles</h2><p>' + esc(err.message) + "</p></div>";
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Relances indisponibles", "Emails unavailable", "E-mails niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
       return;
     }
     paintMailing();
@@ -12091,15 +13682,18 @@
     var o = mailingState.overview || { totals: {} };
     var t = o.totals || {};
     el.view.innerHTML =
-      '<header class="ad-detail-header"><div><h2>Relances &amp; e-mails</h2>' +
-      '<p class="ad-hint">Tout ce que votre studio envoie à ses clients, au même endroit : les relances qui partent toutes seules, vos campagnes, et ce qu\'elles rapportent.</p></div></header>' +
+      '<header class="ad-detail-header"><div><h2>' + L("Relances &amp; e-mails", "Reminders &amp; emails", "Herinneringen &amp; e-mails") + "</h2>" +
+      '<p class="ad-hint">' + L("Tout ce que votre studio envoie à ses clients, au même endroit : les relances qui partent toutes seules, vos campagnes, et ce qu'elles rapportent.",
+        "Everything your studio sends to its clients, in one place: the reminders that go out on their own, your campaigns, and what they bring in.",
+        "Alles wat je studio naar zijn klanten stuurt, op één plek: de herinneringen die vanzelf vertrekken, je campagnes, en wat ze opbrengen.") + "</p></div></header>" +
       '<div class="ad-stats">' +
-      salesStatHtml("E-mails envoyés", String(t.sent || 0), "30 derniers jours") +
-      salesStatHtml("Clics", String(t.clicked || 0), t.sent ? Math.round(100 * (t.clicked || 0) / t.sent) + " % des e-mails" : "") +
-      salesStatHtml("Réservations", String(t.bookings || 0), "dans les 14 jours après un e-mail") +
-      salesStatHtml("Ventes générées", t.cents ? formatEuros(t.cents) : "—", (t.sales || 0) + " achat" + ((t.sales || 0) > 1 ? "s" : "") + " (tirages, suppléments, bons…)") +
+      salesStatHtml(L("E-mails envoyés", "Emails sent", "Verstuurde e-mails"), String(t.sent || 0), L("30 derniers jours", "last 30 days", "voorbije 30 dagen")) +
+      salesStatHtml(L("Clics", "Clicks", "Kliks"), String(t.clicked || 0), t.sent ? Math.round(100 * (t.clicked || 0) / t.sent) + L(" % des e-mails", "% of emails", "% van de e-mails") : "") +
+      salesStatHtml(L("Réservations", "Bookings", "Boekingen"), String(t.bookings || 0), L("dans les 14 jours après un e-mail", "within 14 days of an email", "binnen 14 dagen na een e-mail")) +
+      salesStatHtml(L("Ventes générées", "Sales generated", "Opgebrachte verkopen"), t.cents ? formatEuros(t.cents) : "—",
+        mlCount(t.sales || 0, "achat", "achats", "purchase", "purchases", "aankoop", "aankopen") + L(" (tirages, suppléments, bons…)", " (prints, extras, vouchers…)", " (afdrukken, extra's, bonnen…)")) +
       "</div>" +
-      '<div class="ad-seg ad-ml-views" role="tablist" aria-label="Sections">' + ML_VIEWS.map(function (v) {
+      '<div class="ad-seg ad-ml-views" role="tablist" aria-label="' + L("Sections", "Sections", "Onderdelen") + '">' + mlViews().map(function (v) {
         return '<button type="button" class="ad-seg-btn" role="tab" data-ml-view="' + v[0] + '" aria-selected="' + (mailingState.view === v[0]) + '" aria-pressed="' + (mailingState.view === v[0]) + '">' + esc(v[1]) + "</button>";
       }).join("") + "</div>" +
       '<div id="ad-ml-body"></div>';
@@ -12113,7 +13707,7 @@
           x.setAttribute("aria-selected", String(on));
           x.setAttribute("aria-pressed", String(on));
         });
-        document.getElementById("ad-ml-body").innerHTML = '<p class="ad-loading">Chargement…</p>';
+        document.getElementById("ad-ml-body").innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
         try { await mlLoad(mailingState.view); } catch (err) { toast(err.message, true); }
         paintMailingBody();
       });
@@ -12140,27 +13734,31 @@
 
   function mlTextsEditorHtml(prefix, texts, lang, withCta, vars) {
     var t = texts[lang] || { subject: "", body: "", cta: "" };
-    return '<div class="ad-seg ad-ml-langs" role="group" aria-label="Langue du texte">' + ML_LANGS.map(function (l) {
-      return '<button type="button" class="ad-seg-btn" data-ml-lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + esc(l[1]) + "</button>";
+    return '<div class="ad-seg ad-ml-langs" role="group" aria-label="' + L("Langue du texte", "Text language", "Taal van de tekst") + '">' + ML_LANGS.map(function (l) {
+      return '<button type="button" class="ad-seg-btn" data-ml-lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '" lang="' + l[0] + '">' + esc(l[1]) + "</button>";
     }).join("") + "</div>" +
-      '<label class="ad-field"><span>Objet</span><input name="' + prefix + 'subject" maxlength="160" value="' + esc(t.subject || "") + '" /></label>' +
-      '<label class="ad-field"><span>Message</span><textarea name="' + prefix + 'body" rows="9" maxlength="6000">' + esc(t.body || "") + "</textarea></label>" +
-      (withCta ? '<label class="ad-field"><span>Texte du bouton</span><input name="' + prefix + 'cta" maxlength="60" value="' + esc(t.cta || "") + '" /></label>' : "") +
-      '<p class="ad-hint ad-ml-vars">Variables : ' + (vars || ML_VARS).map(function (x) { return '<button type="button" class="ad-ml-var" data-ml-var="' + esc(x[0]) + '" title="' + esc(x[1]) + '">' + esc(x[0]) + "</button>"; }).join(" ") +
-      " · un paragraphe par ligne vide · <code>**gras**</code></p>";
+      '<label class="ad-field"><span>' + L("Objet", "Subject", "Onderwerp") + '</span><input name="' + prefix + 'subject" maxlength="160" value="' + esc(t.subject || "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Message", "Message", "Bericht") + '</span><textarea name="' + prefix + 'body" rows="9" maxlength="6000">' + esc(t.body || "") + "</textarea></label>" +
+      (withCta ? '<label class="ad-field"><span>' + L("Texte du bouton", "Button text", "Tekst van de knop") + '</span><input name="' + prefix + 'cta" maxlength="60" value="' + esc(t.cta || "") + '" /></label>' : "") +
+      '<p class="ad-hint ad-ml-vars">' + L("Variables : ", "Variables: ", "Variabelen: ") + (vars || mlVars()).map(function (x) { return '<button type="button" class="ad-ml-var" data-ml-var="' + esc(x[0]) + '" title="' + esc(x[1]) + '">' + esc(x[0]) + "</button>"; }).join(" ") +
+      L(" · un paragraphe par ligne vide · <code>**gras**</code>", " · one paragraph per blank line · <code>**bold**</code>", " · een alinea per lege regel · <code>**vet**</code>") + "</p>";
   }
 
   function mlAutomationsHtml() {
     var d = mailingState.automations;
     if (!d) return "";
-    var groups = ML_GROUPS.map(function (g) {
+    var groups = mlGroups().map(function (g) {
       var items = d.automations.filter(function (a) { return a.group === g[0]; });
       if (!items.length) return "";
       return '<section class="ad-ml-group"><div class="ad-section-header"><h3>' + esc(g[1]) + "</h3></div>" +
         '<ul class="ad-ml-list">' + items.map(mlAutomationHtml).join("") + "</ul></section>";
     }).join("");
-    return (!d.remindersEnabled ? '<p class="ad-banner ad-banner-muted">Les relances automatiques sont coupées dans Paramètres : la galerie qui expire, le panier oublié, les coups de cœur à imprimer et la sélection pas commencée ne partent pas.</p>' : "") +
-      '<p class="ad-hint ad-ml-intro">Chaque relance ne part qu\'une fois, au bon moment, dans la langue du client et au nom de votre studio. Celles marquées <strong>« À votre nom »</strong> sont rédigées par vous : modifiez le texte, regardez l\'aperçu, envoyez-vous un test.</p>' + groups;
+    return (!d.remindersEnabled ? '<p class="ad-banner ad-banner-muted">' + L("Les relances automatiques sont coupées dans Paramètres : la galerie qui expire, le panier oublié, les coups de cœur à imprimer et la sélection pas commencée ne partent pas.",
+      "Automatic reminders are switched off in Settings: the emails for an expiring gallery, an abandoned basket, favourites to print and a selection not started don't go out.",
+      "Automatische herinneringen staan uit bij Instellingen: de e-mails over een galerij die verloopt, een vergeten winkelmandje, favorieten om af te drukken en een selectie die nog niet begonnen is, worden niet verstuurd.") + "</p>" : "") +
+      '<p class="ad-hint ad-ml-intro">' + L("Chaque relance ne part qu'une fois, au bon moment, dans la langue du client et au nom de votre studio. Celles marquées <strong>« À votre nom »</strong> sont rédigées par vous : modifiez le texte, regardez l'aperçu, envoyez-vous un test.",
+        "Each reminder goes out only once, at the right time, in the client's language and in your studio's name. Those marked <strong>“Your wording”</strong> are written by you: edit the text, check the preview, send yourself a test.",
+        "Elke herinnering vertrekt maar één keer, op het juiste moment, in de taal van de klant en op naam van je studio. Die met <strong>“Jouw tekst”</strong> schrijf je zelf: pas de tekst aan, bekijk het voorbeeld, stuur jezelf een test.") + "</p>" + groups;
   }
 
   function mlAutomationHtml(a) {
@@ -12169,13 +13767,15 @@
     return '<li class="ad-ml-item' + (open ? " is-open" : "") + (off ? " is-locked" : "") + '" data-ml-key="' + a.key + '">' +
       '<div class="ad-ml-item-head">' +
       '<label class="ad-switch"><input type="checkbox" data-ml-toggle="' + a.key + '"' + (a.enabled && !off ? " checked" : "") + (off ? " disabled" : "") + ' />' +
-      '<span class="ad-switch-track" aria-hidden="true"></span><span class="ad-visually-hidden">Activer « ' + esc(a.title) + " »</span></label>" +
-      '<div class="ad-ml-item-main"><strong>' + esc(a.title) + "</strong>" +
-      (a.kind === "custom" ? ' <span class="ad-badge ad-ml-own">À votre nom</span>' : "") +
-      (off ? ' <span class="ad-badge">Formule Pro</span>' : "") +
-      '<span class="ad-hint">' + esc(a.desc) + (a.delay ? " · " + esc(a.delayDays + " " + a.delay.unit) : "") + "</span>" +
+      '<span class="ad-switch-track" aria-hidden="true"></span><span class="ad-visually-hidden">' +
+      esc(L("Activer « " + a.title + " »", "Turn on “" + mlAutoText(a, "title") + "”", "“" + mlAutoText(a, "title") + "” aanzetten")) + "</span></label>" +
+      '<div class="ad-ml-item-main"><strong>' + esc(mlAutoText(a, "title")) + "</strong>" +
+      (a.kind === "custom" ? ' <span class="ad-badge ad-ml-own">' + L("À votre nom", "Your wording", "Jouw tekst") + "</span>" : "") +
+      (off ? ' <span class="ad-badge">' + L("Formule Pro", "Pro plan", "Formule Pro") + "</span>" : "") +
+      '<span class="ad-hint">' + esc(mlAutoText(a, "desc")) + (a.delay ? " · " + esc(a.delayDays + " " + mlAutoText(a, "unit")) : "") + "</span>" +
       mlStatsLine(a.stats) + "</div>" +
-      (a.kind === "custom" && !off ? '<button type="button" class="ad-btn ad-btn-small" data-ml-edit="' + a.key + '" aria-expanded="' + open + '">' + (open ? "Fermer" : "Personnaliser") + "</button>" : "") +
+      (a.kind === "custom" && !off ? '<button type="button" class="ad-btn ad-btn-small" data-ml-edit="' + a.key + '" aria-expanded="' + open + '">' +
+        (open ? L("Fermer", "Close", "Sluiten") : L("Personnaliser", "Customise", "Aanpassen")) + "</button>" : "") +
       "</div>" +
       (open ? mlAutomationEditorHtml(a) : "") + "</li>";
   }
@@ -12184,20 +13784,21 @@
     var lang = mailingState.lang;
     var valueField = "";
     if (a.value && a.value.kind === "percent") {
-      valueField = '<label class="ad-field"><span>' + esc(a.value.label) + '</span><select name="value">' + [10, 15, 20, 25, 30, 40, 50].map(function (p) {
-        return '<option value="' + p + '"' + (String(p) === String(a.valueSet) ? " selected" : "") + ">−" + p + " %</option>";
+      valueField = '<label class="ad-field"><span>' + esc(mlAutoText(a, "value")) + '</span><select name="value">' + [10, 15, 20, 25, 30, 40, 50].map(function (p) {
+        return '<option value="' + p + '"' + (String(p) === String(a.valueSet) ? " selected" : "") + ">−" + p + L(" %", "%", "%") + "</option>";
       }).join("") + "</select></label>";
     } else if (a.value && a.value.kind === "url") {
-      valueField = '<label class="ad-field ad-ml-wide"><span>' + esc(a.value.label) + '</span><input type="url" name="value" maxlength="500" placeholder="https://g.page/r/…" value="' + esc(a.valueSet || "") + '" /></label>';
+      valueField = '<label class="ad-field ad-ml-wide"><span>' + esc(mlAutoText(a, "value")) + '</span><input type="url" name="value" maxlength="500" placeholder="https://g.page/r/…" value="' + esc(a.valueSet || "") + '" /></label>';
     }
-    var delayField = a.delay ? '<label class="ad-field"><span>Délai (' + esc(a.delay.unit) + ')</span><input type="number" name="delay" min="' + a.delay.min + '" max="' + a.delay.max + '" value="' + esc(a.delayDays) + '" /></label>' : "";
+    var delayField = a.delay ? '<label class="ad-field"><span>' + L("Délai", "Delay", "Termijn") + " (" + esc(mlAutoText(a, "unit")) + ')</span><input type="number" name="delay" min="' + a.delay.min + '" max="' + a.delay.max + '" value="' + esc(a.delayDays) + '" /></label>' : "";
     return '<form class="ad-ml-editor" data-ml-form="' + a.key + '" novalidate>' +
       (delayField || valueField ? '<div class="ad-ml-row">' + delayField + valueField + "</div>" : "") +
       '<div class="ad-ml-editor-grid"><div class="ad-ml-editor-fields">' + mlTextsEditorHtml("", a.texts, lang, true) + "</div>" +
-      '<div class="ad-ml-preview"><p class="ad-ml-preview-label">Aperçu</p><iframe title="Aperçu de l\'e-mail" class="ad-ml-frame" data-ml-frame sandbox="allow-same-origin"></iframe></div></div>' +
-      '<div class="ad-ml-actions"><button type="submit" class="ad-btn ad-btn-primary">Enregistrer</button>' +
-      '<button type="button" class="ad-btn" data-ml-test>M\'envoyer un test</button>' +
-      '<button type="button" class="ad-link-btn" data-ml-reset>Revenir au texte proposé</button></div></form>';
+      '<div class="ad-ml-preview"><p class="ad-ml-preview-label">' + L("Aperçu", "Preview", "Voorbeeld") + '</p><iframe title="' + esc(L("Aperçu de l'e-mail", "Email preview", "Voorbeeld van de e-mail")) +
+      '" class="ad-ml-frame" data-ml-frame sandbox="allow-same-origin"></iframe></div></div>' +
+      '<div class="ad-ml-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+      '<button type="button" class="ad-btn" data-ml-test>' + L("M'envoyer un test", "Send me a test", "Stuur mij een test") + "</button>" +
+      '<button type="button" class="ad-link-btn" data-ml-reset>' + L("Revenir au texte proposé", "Back to the suggested text", "Terug naar de voorgestelde tekst") + "</button></div></form>";
   }
 
   // Textes du formulaire, toutes langues (la langue affichée est lue du
@@ -12231,7 +13832,7 @@
         var key = box.getAttribute("data-ml-toggle");
         try {
           mailingState.automations = await api("POST", "/mailing/automations/" + key, { enabled: box.checked });
-          toast(box.checked ? "Relance activée." : "Relance coupée.");
+          toast(box.checked ? L("Relance activée.", "Reminder on.", "Herinnering aan.") : L("Relance coupée.", "Reminder off.", "Herinnering uit."));
           paintMailingBody();
         } catch (err) {
           box.checked = !box.checked;
@@ -12288,7 +13889,7 @@
       if (form.elements.value) payload.value = form.elements.value.value;
       try {
         mailingState.automations = await api("POST", "/mailing/automations/" + key, payload);
-        toast("Relance enregistrée.");
+        toast(L("Relance enregistrée.", "Reminder saved.", "Herinnering opgeslagen."));
         paintMailingBody();
       } catch (err) { toast(err.message, true); }
     });
@@ -12296,14 +13897,15 @@
       texts = mlReadTexts(form, texts);
       try {
         var r = await api("POST", "/mailing/automations/" + key + "/test", { lang: mailingState.lang, texts: texts });
-        toast("Test envoyé à " + r.to + ".");
+        toast(L("Test envoyé à ", "Test sent to ", "Test verstuurd naar ") + r.to + ".");
       } catch (err) { toast(err.message, true); }
     });
     form.querySelector("[data-ml-reset]").addEventListener("click", function () {
-      confirmAction("Revenir au texte proposé par Holypixx, dans les trois langues ?", async function () {
+      confirmAction(L("Revenir au texte proposé par Holypixx, dans les trois langues ?", "Go back to the text suggested by Holypixx, in all three languages?",
+        "Terug naar de tekst die Holypixx voorstelt, in de drie talen?"), async function () {
         try {
           mailingState.automations = await api("POST", "/mailing/automations/" + key, { texts: {} });
-          toast("Texte proposé rétabli.");
+          toast(L("Texte proposé rétabli.", "Suggested text restored.", "Voorgestelde tekst hersteld."));
           paintMailingBody();
         } catch (err) { toast(err.message, true); }
       });
@@ -12315,29 +13917,41 @@
   function mlCampaignsHtml() {
     var d = mailingState.campaigns;
     if (!d) return "";
-    var lockNote = d.enabled ? "" : '<p class="ad-banner ad-banner-muted">Les campagnes sont incluses dans la formule Pro : préparez-les dès maintenant, l\'envoi s\'ouvre avec la formule. <a href="#/abonnement">Voir les formules</a></p>';
+    var lockNote = d.enabled ? "" : '<p class="ad-banner ad-banner-muted">' + L("Les campagnes sont incluses dans la formule Pro : préparez-les dès maintenant, l'envoi s'ouvre avec la formule.",
+      "Campaigns are included in the Pro plan: prepare them now, sending opens with the plan.", "Campagnes horen bij de formule Pro: bereid ze nu al voor, versturen kan zodra je die formule hebt.") +
+      ' <a href="#/abonnement">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</a></p>";
     var c = d.contacts;
+    var statuses = mlStatus();
     var list = d.campaigns.length ? '<ul class="ad-ml-campaigns">' + d.campaigns.map(function (k) {
-      var st = ML_STATUS[k.status] || [k.status, ""];
-      var when = k.status === "sent" ? "Envoyée le " + formatDate(k.sentAt || k.startedAt) + " à " + k.recipients + " client" + (k.recipients > 1 ? "s" : "")
-        : k.status === "scheduled" ? "Départ le " + new Date(k.scheduledAt * 1000).toLocaleString("fr-BE", { dateStyle: "long", timeStyle: "short" })
-        : k.status === "sending" ? "En cours : " + k.recipients + " destinataire" + (k.recipients > 1 ? "s" : "")
-        : "Modifiée le " + formatDate(k.updatedAt);
-      return '<li class="ad-ml-campaign"><div class="ad-ml-campaign-main"><strong>' + esc(k.name || "Sans titre") + '</strong> <span class="ad-badge ' + st[1] + '">' + esc(st[0]) + "</span>" +
+      var st = statuses[k.status] || [k.status, ""];
+      var when = k.status === "sent" ? L("Envoyée le ", "Sent on ", "Verstuurd op ") + formatDate(k.sentAt || k.startedAt) + L(" à ", " to ", " naar ") + mlClients(k.recipients)
+        : k.status === "scheduled" ? L("Départ le ", "Goes out on ", "Vertrekt op ") + new Date(k.scheduledAt * 1000).toLocaleString(locale(), { dateStyle: "long", timeStyle: "short" })
+        : k.status === "sending" ? L("En cours : ", "Sending: ", "Bezig: ") + mlCount(k.recipients, "destinataire", "destinataires", "recipient", "recipients", "ontvanger", "ontvangers")
+        : L("Modifiée le ", "Edited on ", "Gewijzigd op ") + formatDate(k.updatedAt);
+      return '<li class="ad-ml-campaign"><div class="ad-ml-campaign-main"><strong>' + esc(k.name || L("Sans titre", "Untitled", "Zonder titel")) + '</strong> <span class="ad-badge ' + st[1] + '">' + esc(st[0]) + "</span>" +
         '<span class="ad-hint">' + esc(when) + "</span>" + (k.status === "sent" || k.status === "sending" ? mlStatsLine(k.stats) : "") + "</div>" +
-        '<button type="button" class="ad-btn ad-btn-small" data-ml-open="' + esc(k.id) + '">' + (k.status === "draft" || k.status === "scheduled" ? "Modifier" : "Voir") + "</button></li>";
-    }).join("") + "</ul>" : '<p class="ad-hint">Aucune campagne pour l\'instant. Choisissez un modèle ci-dessous : le texte est déjà écrit, en trois langues.</p>';
+        '<button type="button" class="ad-btn ad-btn-small" data-ml-open="' + esc(k.id) + '">' + (k.status === "draft" || k.status === "scheduled" ? L("Modifier", "Edit", "Bewerken") : L("Voir", "View", "Bekijken")) + "</button></li>";
+    }).join("") + "</ul>" : '<p class="ad-hint">' + L("Aucune campagne pour l'instant. Choisissez un modèle ci-dessous : le texte est déjà écrit, en trois langues.",
+      "No campaigns yet. Pick a template below: the text is already written, in three languages.", "Nog geen campagnes. Kies hieronder een sjabloon: de tekst is al geschreven, in drie talen.") + "</p>";
+    var lang = LANG;
     return lockNote +
-      '<p class="ad-hint ad-ml-intro"><strong>' + c.consent + "</strong> client" + (c.consent > 1 ? "s ont" : " a") + " accepté vos offres · " + c.customers + " client" + (c.customers > 1 ? "s" : "") +
-      " avec une séance ou un achat · " + c.unsubscribed + " désinscrit" + (c.unsubscribed > 1 ? "s" : "") + ". Les campagnes ne partent jamais à un client désinscrit.</p>" +
-      '<section><div class="ad-section-header"><h3>Vos campagnes</h3></div>' + list + "</section>" +
-      '<section><div class="ad-section-header"><h3>Nouvelle campagne</h3></div><div class="ad-ml-templates">' +
+      '<p class="ad-hint ad-ml-intro"><strong>' + c.consent + "</strong>" +
+      L(" client" + (c.consent > 1 ? "s ont" : " a") + " accepté vos offres · ", " client" + (c.consent !== 1 ? "s" : "") + " accepted your offers · ",
+        (c.consent !== 1 ? " klanten hebben" : " klant heeft") + " je aanbiedingen aanvaard · ") +
+      mlClients(c.customers) + L(" avec une séance ou un achat · ", " with a session or a purchase · ", " met een shoot of aankoop · ") +
+      c.unsubscribed + L(" désinscrit" + (c.unsubscribed > 1 ? "s" : ""), " unsubscribed", " uitgeschreven") +
+      L(". Les campagnes ne partent jamais à un client désinscrit.", ". Campaigns never go to an unsubscribed client.", ". Campagnes gaan nooit naar een uitgeschreven klant.") + "</p>" +
+      '<section><div class="ad-section-header"><h3>' + L("Vos campagnes", "Your campaigns", "Je campagnes") + "</h3></div>" + list + "</section>" +
+      '<section><div class="ad-section-header"><h3>' + L("Nouvelle campagne", "New campaign", "Nieuwe campagne") + '</h3></div><div class="ad-ml-templates">' +
       d.templates.map(function (t) {
-        return '<button type="button" class="ad-ml-template" data-ml-template="' + t.key + '"><strong>' + esc(t.name.fr) + "</strong>" +
-          '<span class="ad-hint">' + esc(t.texts.fr.subject.replace(/\{remise\}/, "−20 %").replace(/\{fin\}/, "…")) + "</span>" +
-          (t.printPromo ? '<span class="ad-badge ad-badge-soon">Remise tirages</span>' : "") + "</button>";
+        // Modèle montré dans la langue de l'espace (le serveur fournit fr, en, nl).
+        var texts = (t.texts && t.texts[lang]) || t.texts.fr;
+        return '<button type="button" class="ad-ml-template" data-ml-template="' + t.key + '"><strong>' + esc(t.name[lang] || t.name.fr) + "</strong>" +
+          '<span class="ad-hint">' + esc(texts.subject.replace(/\{remise\}/, L("−20 %", "20%", "20%")).replace(/\{fin\}/, "…")) + "</span>" +
+          (t.printPromo ? '<span class="ad-badge ad-badge-soon">' + L("Remise tirages", "Print discount", "Korting op afdrukken") + "</span>" : "") + "</button>";
       }).join("") +
-      '<button type="button" class="ad-ml-template ad-ml-template-blank" data-ml-template=""><strong>Message libre</strong><span class="ad-hint">Une page blanche, à votre façon.</span></button>' +
+      '<button type="button" class="ad-ml-template ad-ml-template-blank" data-ml-template=""><strong>' + L("Message libre", "Blank message", "Vrij bericht") + '</strong><span class="ad-hint">' +
+      L("Une page blanche, à votre façon.", "A blank page, your way.", "Een blanco pagina, op jouw manier.") + "</span></button>" +
       "</div></section>";
   }
 
@@ -12346,8 +13960,13 @@
     body.querySelectorAll("[data-ml-template]").forEach(function (b) {
       b.addEventListener("click", async function () {
         var key = b.getAttribute("data-ml-template");
+        // Nom de la campagne (pour le photographe) dans la langue de l'espace ;
+        // en français, le serveur prend le nom français du modèle.
+        var template = key && LANG !== "fr" ? mailingState.campaigns.templates.filter(function (t) { return t.key === key; })[0] : null;
+        var payload = key ? { template: key } : { name: L("Nouvelle campagne", "New campaign", "Nieuwe campagne"), texts: { fr: { subject: "", body: "Bonjour {prenom},\n\n\n\n{studio}", cta: "" } }, cta: "none" };
+        if (template && template.name[LANG]) payload.name = template.name[LANG];
         try {
-          var created = await api("POST", "/mailing/campaigns", key ? { template: key } : { name: "Nouvelle campagne", texts: { fr: { subject: "", body: "Bonjour {prenom},\n\n\n\n{studio}", cta: "" } }, cta: "none" });
+          var created = await api("POST", "/mailing/campaigns", payload);
           mailingState.campaigns = null;
           await mlLoad("campaigns");
           mailingState.editing = created;
@@ -12379,53 +13998,73 @@
     var locked = !(k.status === "draft" || k.status === "scheduled");
     var seg = k.segment || {};
     var lang = mailingState.lang;
-    var typeOptions = d.options.sessionTypes.map(function (o) { return { key: o.key, label: clSessionTypeLabel(o.key) || o.key, count: o.count }; });
+    var typeOptions = d.options.sessionTypes.map(function (o) {
+      return { key: o.key, label: (LANG === "fr" ? clSessionTypeLabel(o.key) : clSessionTypeLabel(o.key) && sessionTypeLabel(o.key)) || o.key, count: o.count };
+    });
     var langOptions = d.options.langs.map(function (o) { return { key: o.key, label: { fr: "Français", en: "English", nl: "Nederlands" }[o.key] || o.key, count: o.count }; });
     var months = function (name, value, label, empty) {
       return '<label class="ad-field"><span>' + esc(label) + '</span><select name="' + name + '"><option value="">' + esc(empty) + "</option>" +
-        [3, 6, 9, 12, 18, 24].map(function (m) { return '<option value="' + m + '"' + (Number(value) === m ? " selected" : "") + ">" + m + " mois</option>"; }).join("") + "</select></label>";
+        [3, 6, 9, 12, 18, 24].map(function (m) { return '<option value="' + m + '"' + (Number(value) === m ? " selected" : "") + ">" + m + L(" mois", " months", " maanden") + "</option>"; }).join("") + "</select></label>";
     };
-    var st = ML_STATUS[k.status] || [k.status, ""];
-    return '<button type="button" class="ad-back" id="ad-ml-back">&larr; Toutes les campagnes</button>' +
+    var anyMonths = L("Peu importe", "Any time", "Maakt niet uit");
+    var st = mlStatus()[k.status] || [k.status, ""];
+    return '<button type="button" class="ad-back" id="ad-ml-back">&larr; ' + L("Toutes les campagnes", "All campaigns", "Alle campagnes") + "</button>" +
       '<form id="ad-ml-campaign" class="ad-ml-campaign-form" novalidate>' +
-      '<div class="ad-ml-campaign-title"><label class="ad-field ad-ml-wide"><span>Nom de la campagne <em>(pour vous)</em></span><input name="name" maxlength="80" value="' + esc(k.name) + '"' + (locked ? " disabled" : "") + " /></label>" +
+      '<div class="ad-ml-campaign-title"><label class="ad-field ad-ml-wide"><span>' + L("Nom de la campagne <em>(pour vous)</em>", "Campaign name <em>(just for you)</em>", "Naam van de campagne <em>(alleen voor jou)</em>") +
+      '</span><input name="name" maxlength="80" value="' + esc(k.name) + '"' + (locked ? " disabled" : "") + " /></label>" +
       ' <span class="ad-badge ' + st[1] + '">' + esc(st[0]) + "</span></div>" +
-      (locked ? '<p class="ad-banner ad-banner-muted">Envoyée' + (k.recipients ? " à " + k.recipients + " client" + (k.recipients > 1 ? "s" : "") : "") + ". " + mlStatsLine(k.stats) + "</p>" : "") +
+      (locked ? '<p class="ad-banner ad-banner-muted">' + L("Envoyée", "Sent", "Verstuurd") + (k.recipients ? L(" à ", " to ", " naar ") + mlClients(k.recipients) : "") + ". " + mlStatsLine(k.stats) + "</p>" : "") +
       '<div class="ad-ml-campaign-grid"><div>' +
-      '<section><div class="ad-section-header"><h3>Destinataires</h3><span class="ad-ml-count" id="ad-ml-count" aria-live="polite"></span></div>' +
-      '<fieldset class="ad-ml-audience"' + (locked ? " disabled" : "") + '><legend class="ad-visually-hidden">Qui reçoit</legend>' +
-      '<label class="ad-ml-radio"><input type="radio" name="audience" value="consent"' + (seg.audience !== "customers" ? " checked" : "") + " /><span><strong>Les clients qui ont accepté vos offres</strong><span class=\"ad-hint\">Case cochée dans leur galerie, en réservant ou en commandant, ou accord noté par vous.</span></span></label>" +
-      '<label class="ad-ml-radio"><input type="radio" name="audience" value="customers"' + (seg.audience === "customers" ? " checked" : "") + " /><span><strong>Aussi vos clients avec une séance ou un achat</strong><span class=\"ad-hint\">Permis pour proposer des services analogues, tant qu'ils ne se sont pas désinscrits (lien dans chaque e-mail).</span></span></label>" +
-      mlChips("sessionTypes", typeOptions, seg.sessionTypes || [], "Type de séance") +
-      mlChips("tags", d.options.tags.map(function (o) { return { key: o.key, label: o.key, count: o.count }; }), seg.tags || [], "Tags") +
-      mlChips("langs", langOptions, seg.langs || [], "Langue") +
-      '<div class="ad-ml-row">' + months("inactiveMonths", seg.inactiveMonths, "Sans séance depuis", "Peu importe") + months("activeMonths", seg.activeMonths, "Séance dans les derniers", "Peu importe") +
-      '<label class="ad-field"><span>Ayant dépensé au moins (€)</span><input type="number" name="minSpent" min="0" step="10" value="' + (seg.minSpentCents ? Math.round(seg.minSpentCents / 100) : "") + '" placeholder="0" /></label></div>' +
+      '<section><div class="ad-section-header"><h3>' + L("Destinataires", "Recipients", "Ontvangers") + '</h3><span class="ad-ml-count" id="ad-ml-count" aria-live="polite"></span></div>' +
+      '<fieldset class="ad-ml-audience"' + (locked ? " disabled" : "") + '><legend class="ad-visually-hidden">' + L("Qui reçoit", "Who receives it", "Wie het ontvangt") + "</legend>" +
+      '<label class="ad-ml-radio"><input type="radio" name="audience" value="consent"' + (seg.audience !== "customers" ? " checked" : "") + " /><span><strong>" +
+      L("Les clients qui ont accepté vos offres", "Clients who accepted your offers", "Klanten die je aanbiedingen aanvaard hebben") + '</strong><span class="ad-hint">' +
+      L("Case cochée dans leur galerie, en réservant ou en commandant, ou accord noté par vous.", "Box ticked in their gallery, when booking or ordering, or consent recorded by you.",
+        "Vakje aangevinkt in hun galerij, bij het boeken of bestellen, of toestemming door jou genoteerd.") + "</span></span></label>" +
+      '<label class="ad-ml-radio"><input type="radio" name="audience" value="customers"' + (seg.audience === "customers" ? " checked" : "") + " /><span><strong>" +
+      L("Aussi vos clients avec une séance ou un achat", "Also your clients with a session or a purchase", "Ook je klanten met een shoot of aankoop") + '</strong><span class="ad-hint">' +
+      L("Permis pour proposer des services analogues, tant qu'ils ne se sont pas désinscrits (lien dans chaque e-mail).",
+        "Allowed for offering similar services, as long as they haven't unsubscribed (link in every email).",
+        "Toegestaan om gelijkaardige diensten aan te bieden, zolang ze zich niet uitgeschreven hebben (link in elke e-mail).") + "</span></span></label>" +
+      mlChips("sessionTypes", typeOptions, seg.sessionTypes || [], L("Type de séance", "Session type", "Soort shoot")) +
+      mlChips("tags", d.options.tags.map(function (o) { return { key: o.key, label: o.key, count: o.count }; }), seg.tags || [], L("Tags", "Tags", "Tags")) +
+      mlChips("langs", langOptions, seg.langs || [], L("Langue", "Language", "Taal")) +
+      '<div class="ad-ml-row">' + months("inactiveMonths", seg.inactiveMonths, L("Sans séance depuis", "No session for", "Geen shoot sinds"), anyMonths) +
+      months("activeMonths", seg.activeMonths, L("Séance dans les derniers", "Session in the last", "Shoot in de voorbije"), anyMonths) +
+      '<label class="ad-field"><span>' + L("Ayant dépensé au moins (€)", "Spent at least (€)", "Minstens uitgegeven (€)") + '</span><input type="number" name="minSpent" min="0" step="10" value="' + (seg.minSpentCents ? Math.round(seg.minSpentCents / 100) : "") + '" placeholder="0" /></label></div>' +
       '<p class="ad-hint" id="ad-ml-sample"></p></fieldset></section>' +
-      '<section><div class="ad-section-header"><h3>Message</h3></div><fieldset class="ad-ml-message"' + (locked ? " disabled" : "") + '><legend class="ad-visually-hidden">Message</legend>' +
-      mlTextsEditorHtml("t_", k.texts || {}, lang, true, ML_VARS.filter(function (x) { return x[0] !== "{occasion}"; })) +
-      '<p class="ad-hint">Une langue laissée vide reçoit le texte en français. Chaque client reçoit la version de sa langue.</p>' +
-      '<div class="ad-ml-row"><label class="ad-field"><span>Bouton</span><select name="cta">' +
-      [["booking", "Réserver une séance (votre page de réservation)"], ["gallery", "Ouvrir sa dernière galerie"], ["url", "Un lien de votre choix"], ["none", "Pas de bouton"]].map(function (o) {
+      '<section><div class="ad-section-header"><h3>' + L("Message", "Message", "Bericht") + '</h3></div><fieldset class="ad-ml-message"' + (locked ? " disabled" : "") + '><legend class="ad-visually-hidden">' + L("Message", "Message", "Bericht") + "</legend>" +
+      mlTextsEditorHtml("t_", k.texts || {}, lang, true, mlVars().filter(function (x) { return x[0] !== "{occasion}"; })) +
+      '<p class="ad-hint">' + L("Une langue laissée vide reçoit le texte en français. Chaque client reçoit la version de sa langue.",
+        "A language left empty gets the French text. Each client receives the version in their own language.",
+        "Een taal die leeg blijft, krijgt de Franse tekst. Elke klant krijgt de versie in de eigen taal.") + "</p>" +
+      '<div class="ad-ml-row"><label class="ad-field"><span>' + L("Bouton", "Button", "Knop") + '</span><select name="cta">' +
+      [["booking", L("Réserver une séance (votre page de réservation)", "Book a session (your booking page)", "Een shoot boeken (je boekingspagina)")],
+        ["gallery", L("Ouvrir sa dernière galerie", "Open their latest gallery", "De laatste galerij openen")], ["url", L("Un lien de votre choix", "A link of your choice", "Een link naar keuze")],
+        ["none", L("Pas de bouton", "No button", "Geen knop")]].map(function (o) {
         return '<option value="' + o[0] + '"' + (k.cta === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
       }).join("") + "</select></label>" +
-      '<label class="ad-field ad-ml-wide" id="ad-ml-ctaurl"' + (k.cta === "url" ? "" : " hidden") + '><span>Lien du bouton</span><input type="url" name="ctaUrl" maxlength="500" placeholder="https://" value="' + esc(k.ctaUrl || "") + '" /></label></div>' +
-      '<div class="ad-ml-row"><label class="ad-field"><span>Remise sur les tirages</span><select name="printPromo"><option value="0">Aucune</option>' +
-      d.promoPercents.map(function (p) { return '<option value="' + p + '"' + (k.printPromo === p ? " selected" : "") + ">−" + p + " % sur ses galeries ouvertes</option>"; }).join("") + "</select></label>" +
-      '<label class="ad-field"><span>Pendant</span><select name="promoDays">' + [3, 5, 7, 10, 14, 21, 30].map(function (n) {
-        return '<option value="' + n + '"' + (k.promoDays === n ? " selected" : "") + ">" + n + " jours</option>";
+      '<label class="ad-field ad-ml-wide" id="ad-ml-ctaurl"' + (k.cta === "url" ? "" : " hidden") + "><span>" + L("Lien du bouton", "Button link", "Link van de knop") +
+      '</span><input type="url" name="ctaUrl" maxlength="500" placeholder="https://" value="' + esc(k.ctaUrl || "") + '" /></label></div>' +
+      '<div class="ad-ml-row"><label class="ad-field"><span>' + L("Remise sur les tirages", "Discount on prints", "Korting op afdrukken") + '</span><select name="printPromo"><option value="0">' + L("Aucune", "None", "Geen") + "</option>" +
+      d.promoPercents.map(function (p) {
+        return '<option value="' + p + '"' + (k.printPromo === p ? " selected" : "") + ">−" + p + L(" % sur ses galeries ouvertes", "% on their open galleries", "% op de open galerijen") + "</option>";
+      }).join("") + "</select></label>" +
+      '<label class="ad-field"><span>' + L("Pendant", "For", "Gedurende") + '</span><select name="promoDays">' + [3, 5, 7, 10, 14, 21, 30].map(function (n) {
+        return '<option value="' + n + '"' + (k.promoDays === n ? " selected" : "") + ">" + n + L(" jours", " days", " dagen") + "</option>";
       }).join("") + "</select></label></div>" +
       "</fieldset></section></div>" +
-      '<div class="ad-ml-preview ad-ml-preview-sticky"><p class="ad-ml-preview-label">Aperçu</p><iframe title="Aperçu de l\'e-mail" class="ad-ml-frame" data-ml-frame sandbox="allow-same-origin"></iframe></div></div>' +
+      '<div class="ad-ml-preview ad-ml-preview-sticky"><p class="ad-ml-preview-label">' + L("Aperçu", "Preview", "Voorbeeld") + '</p><iframe title="' + esc(L("Aperçu de l'e-mail", "Email preview", "Voorbeeld van de e-mail")) +
+      '" class="ad-ml-frame" data-ml-frame sandbox="allow-same-origin"></iframe></div></div>' +
       (locked ? "" :
-        '<div class="ad-ml-sendbar"><button type="submit" class="ad-btn">Enregistrer le brouillon</button>' +
-        '<button type="button" class="ad-btn" data-ml-test>M\'envoyer un test</button>' +
+        '<div class="ad-ml-sendbar"><button type="submit" class="ad-btn">' + L("Enregistrer le brouillon", "Save draft", "Concept opslaan") + "</button>" +
+        '<button type="button" class="ad-btn" data-ml-test>' + L("M'envoyer un test", "Send me a test", "Stuur mij een test") + "</button>" +
         '<span class="ad-ml-sendbar-sep"></span>' +
-        '<label class="ad-field ad-ml-when"><span>Programmer</span><input type="datetime-local" name="at" value="' + (k.scheduledAt ? mlLocalInput(k.scheduledAt) : "") + '" /></label>' +
-        '<button type="button" class="ad-btn" data-ml-schedule>' + (k.status === "scheduled" ? "Reprogrammer" : "Programmer") + "</button>" +
-        (k.status === "scheduled" ? '<button type="button" class="ad-link-btn" data-ml-unschedule>Annuler la programmation</button>' : "") +
-        '<button type="button" class="ad-btn ad-btn-primary" data-ml-send' + (d.enabled ? "" : " disabled") + ">Envoyer maintenant</button></div>" +
-        '<p class="ad-ml-delete"><button type="button" class="ad-link-btn" data-ml-delete>Supprimer ce brouillon</button></p>') +
+        '<label class="ad-field ad-ml-when"><span>' + L("Programmer", "Schedule", "Inplannen") + '</span><input type="datetime-local" name="at" value="' + (k.scheduledAt ? mlLocalInput(k.scheduledAt) : "") + '" /></label>' +
+        '<button type="button" class="ad-btn" data-ml-schedule>' + (k.status === "scheduled" ? L("Reprogrammer", "Reschedule", "Opnieuw inplannen") : L("Programmer", "Schedule", "Inplannen")) + "</button>" +
+        (k.status === "scheduled" ? '<button type="button" class="ad-link-btn" data-ml-unschedule>' + L("Annuler la programmation", "Cancel scheduling", "Planning annuleren") + "</button>" : "") +
+        '<button type="button" class="ad-btn ad-btn-primary" data-ml-send' + (d.enabled ? "" : " disabled") + ">" + L("Envoyer maintenant", "Send now", "Nu versturen") + "</button></div>" +
+        '<p class="ad-ml-delete"><button type="button" class="ad-link-btn" data-ml-delete>' + L("Supprimer ce brouillon", "Delete this draft", "Dit concept verwijderen") + "</button></p>") +
       "</form>";
   }
 
@@ -12491,13 +14130,14 @@
     var audience = async function () {
       try {
         var r = await api("POST", "/mailing/campaigns/audience", { segment: mlReadCampaign(form, k).segment });
-        countEl.textContent = r.count + " destinataire" + (r.count > 1 ? "s" : "");
+        countEl.textContent = mlRecipients(r.count);
         countEl.dataset.count = String(r.count);
         var why = [];
-        if (r.excluded.noConsent) why.push(r.excluded.noConsent + " sans accord");
-        if (r.excluded.unsubscribed) why.push(r.excluded.unsubscribed + " désinscrit" + (r.excluded.unsubscribed > 1 ? "s" : ""));
-        if (r.excluded.filtered) why.push(r.excluded.filtered + " hors filtres");
-        sampleEl.textContent = (r.sample.length ? r.sample.join(", ") + (r.count > r.sample.length ? "…" : "") : "Personne ne correspond pour l'instant.") + (why.length ? " · Non inclus : " + why.join(", ") + "." : "");
+        if (r.excluded.noConsent) why.push(r.excluded.noConsent + L(" sans accord", " without consent", " zonder toestemming"));
+        if (r.excluded.unsubscribed) why.push(r.excluded.unsubscribed + L(" désinscrit" + (r.excluded.unsubscribed > 1 ? "s" : ""), " unsubscribed", " uitgeschreven"));
+        if (r.excluded.filtered) why.push(r.excluded.filtered + L(" hors filtres", " outside the filters", " buiten de filters"));
+        sampleEl.textContent = (r.sample.length ? r.sample.join(", ") + (r.count > r.sample.length ? "…" : "") : L("Personne ne correspond pour l'instant.", "Nobody matches yet.", "Nog niemand komt overeen.")) +
+          (why.length ? L(" · Non inclus : ", " · Not included: ", " · Niet inbegrepen: ") + why.join(", ") + "." : "");
       } catch (err) { countEl.textContent = ""; }
     };
     (async function () {
@@ -12507,7 +14147,7 @@
       } catch (err) { /* rien */ }
     })();
     if (!locked) audience();
-    else countEl.textContent = k.recipients + " destinataire" + (k.recipients > 1 ? "s" : "");
+    else countEl.textContent = mlRecipients(k.recipients);
     form.addEventListener("input", function (e) { sync(Boolean(e.target.closest(".ad-ml-audience"))); });
     form.addEventListener("change", function (e) {
       if (e.target.name === "cta") document.getElementById("ad-ml-ctaurl").hidden = e.target.value !== "url";
@@ -12533,24 +14173,24 @@
     };
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
-      try { await save(); toast("Brouillon enregistré."); } catch (err) { toast(err.message, true); }
+      try { await save(); toast(L("Brouillon enregistré.", "Draft saved.", "Concept opgeslagen.")); } catch (err) { toast(err.message, true); }
     });
     form.querySelector("[data-ml-test]").addEventListener("click", async function () {
       try {
         await save();
         var r = await api("POST", "/mailing/campaigns/" + encodeURIComponent(k.id) + "/test", { lang: mailingState.lang });
-        toast("Test envoyé à " + r.to + ".");
+        toast(L("Test envoyé à ", "Test sent to ", "Test verstuurd naar ") + r.to + ".");
       } catch (err) { toast(err.message, true); }
     });
     form.querySelector("[data-ml-schedule]").addEventListener("click", async function () {
       var value = form.elements.at.value;
-      if (!value) { toast("Choisissez la date et l'heure d'envoi.", true); form.elements.at.focus(); return; }
+      if (!value) { toast(L("Choisissez la date et l'heure d'envoi.", "Choose the date and time to send.", "Kies de datum en het uur van verzending."), true); form.elements.at.focus(); return; }
       var at = Math.floor(new Date(value).getTime() / 1000);
-      if (!(at > Date.now() / 1000 + 120)) { toast("Choisissez un moment dans le futur.", true); return; }
+      if (!(at > Date.now() / 1000 + 120)) { toast(L("Choisissez un moment dans le futur.", "Choose a time in the future.", "Kies een moment in de toekomst."), true); return; }
       try {
         await save();
         mailingState.editing = await api("POST", "/mailing/campaigns/" + encodeURIComponent(k.id) + "/send", { at: at });
-        toast("Campagne programmée.");
+        toast(L("Campagne programmée.", "Campaign scheduled.", "Campagne ingepland."));
         paintMailingBody();
       } catch (err) { toast(err.message, true); }
     });
@@ -12558,30 +14198,33 @@
     if (unschedule) unschedule.addEventListener("click", async function () {
       try {
         mailingState.editing = await api("POST", "/mailing/campaigns/" + encodeURIComponent(k.id) + "/cancel", {});
-        toast("Programmation annulée : la campagne est revenue en brouillon.");
+        toast(L("Programmation annulée : la campagne est revenue en brouillon.", "Scheduling cancelled: the campaign is back to draft.", "Planning geannuleerd: de campagne is weer een concept."));
         paintMailingBody();
       } catch (err) { toast(err.message, true); }
     });
     var sendBtn = form.querySelector("[data-ml-send]");
     sendBtn.addEventListener("click", function () {
       var n = Number(countEl.dataset.count || 0);
-      if (!n) { toast("Personne ne correspond à ce ciblage.", true); return; }
-      confirmAction("Envoyer « " + (form.elements.name.value || "cette campagne") + " » maintenant à " + n + " client" + (n > 1 ? "s" : "") + " ?", async function () {
+      if (!n) { toast(L("Personne ne correspond à ce ciblage.", "Nobody matches this targeting.", "Niemand komt overeen met deze selectie."), true); return; }
+      var named = form.elements.name.value;
+      confirmAction(L("Envoyer « " + (named || "cette campagne") + " » maintenant à " + n + " client" + (n > 1 ? "s" : "") + " ?",
+        "Send “" + (named || "this campaign") + "” now to " + mlClients(n) + "?",
+        "“" + (named || "deze campagne") + "” nu versturen naar " + mlClients(n) + "?"), async function () {
         try {
           await save();
           mailingState.editing = await api("POST", "/mailing/campaigns/" + encodeURIComponent(k.id) + "/send", {});
           mailingState.overview = await api("GET", "/mailing/overview");
-          toast("C'est parti : la campagne s'envoie.");
+          toast(L("C'est parti : la campagne s'envoie.", "Off it goes: the campaign is being sent.", "Daar gaat ie: de campagne wordt verstuurd."));
           paintMailingBody();
         } catch (err) { toast(err.message, true); }
       });
     });
     form.querySelector("[data-ml-delete]").addEventListener("click", function () {
-      confirmAction("Supprimer ce brouillon ?", async function () {
+      confirmAction(L("Supprimer ce brouillon ?", "Delete this draft?", "Dit concept verwijderen?"), async function () {
         try {
           mailingState.campaigns = await api("DELETE", "/mailing/campaigns/" + encodeURIComponent(k.id));
           mailingState.editing = null;
-          toast("Brouillon supprimé.");
+          toast(L("Brouillon supprimé.", "Draft deleted.", "Concept verwijderd."));
           paintMailingBody();
         } catch (err) { toast(err.message, true); }
       });
@@ -12595,25 +14238,30 @@
     if (!d) return "";
     var q = mailingState.contactQuery.toLowerCase();
     var list = d.contacts.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) !== -1 || c.email.indexOf(q) !== -1; });
+    var sources = mlSources();
+    var searchLabel = esc(L("Rechercher un client", "Search for a client", "Een klant zoeken"));
     return '<div class="ad-stats">' +
-      salesStatHtml("Ont accepté vos offres", String(d.counts.consent), "reçoivent vos campagnes") +
-      salesStatHtml("Clients", String(d.counts.customers), "séance ou achat") +
-      salesStatHtml("Désinscrits", String(d.counts.unsubscribed), "ne reçoivent plus vos offres") + "</div>" +
-      '<p class="ad-hint ad-ml-intro">Vos clients donnent leur accord en cochant « recevoir les offres du studio » (jamais pré-cochée) dans leur galerie, en réservant ou en commandant des tirages. Un accord donné de vive voix ou sur papier ? Notez-le ici. Chaque e-mail contient un lien de désinscription, qui s\'applique tout de suite.</p>' +
-      '<input type="search" class="ad-ml-search" id="ad-ml-csearch" placeholder="Rechercher un client" value="' + esc(mailingState.contactQuery) + '" aria-label="Rechercher un client" />' +
-      '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>Client</th><th>Offres du studio</th><th>Langue</th><th></th></tr></thead><tbody>' +
+      salesStatHtml(L("Ont accepté vos offres", "Accepted your offers", "Aanbiedingen aanvaard"), String(d.counts.consent), L("reçoivent vos campagnes", "receive your campaigns", "krijgen je campagnes")) +
+      salesStatHtml(L("Clients", "Clients", "Klanten"), String(d.counts.customers), L("séance ou achat", "session or purchase", "shoot of aankoop")) +
+      salesStatHtml(L("Désinscrits", "Unsubscribed", "Uitgeschreven"), String(d.counts.unsubscribed), L("ne reçoivent plus vos offres", "no longer receive your offers", "krijgen je aanbiedingen niet meer")) + "</div>" +
+      '<p class="ad-hint ad-ml-intro">' + L("Vos clients donnent leur accord en cochant « recevoir les offres du studio » (jamais pré-cochée) dans leur galerie, en réservant ou en commandant des tirages. Un accord donné de vive voix ou sur papier ? Notez-le ici. Chaque e-mail contient un lien de désinscription, qui s'applique tout de suite.",
+        "Your clients give their consent by ticking “receive offers from the studio” (never pre-ticked) in their gallery, when booking or when ordering prints. Consent given in person or on paper? Record it here. Every email contains an unsubscribe link, which applies straight away.",
+        "Je klanten geven toestemming door “aanbiedingen van de studio ontvangen” aan te vinken (nooit vooraf aangevinkt) in hun galerij, bij het boeken of bij het bestellen van afdrukken. Mondeling of op papier toestemming gekregen? Noteer het hier. Elke e-mail bevat een uitschrijflink, die meteen geldt.") + "</p>" +
+      '<input type="search" class="ad-ml-search" id="ad-ml-csearch" placeholder="' + searchLabel + '" value="' + esc(mailingState.contactQuery) + '" aria-label="' + searchLabel + '" />' +
+      '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>' + L("Client", "Client", "Klant") + "</th><th>" + L("Offres du studio", "Studio offers", "Aanbiedingen van de studio") +
+      "</th><th>" + L("Langue", "Language", "Taal") + "</th><th></th></tr></thead><tbody>" +
       (list.length ? list.slice(0, 300).map(function (c) {
-        var state = c.unsubscribed ? '<span class="ad-badge ad-badge-expired">Désinscrit</span> <span class="ad-hint">' + esc(formatDate(c.unsubscribedAt)) + "</span>"
-          : c.consent ? '<span class="ad-badge ad-badge-validated">Accord</span> <span class="ad-hint">' + esc(formatDate(c.consentAt)) + (ML_SOURCES[c.consentSource] ? ", " + esc(ML_SOURCES[c.consentSource]) : "") + "</span>"
-          : '<span class="ad-hint">' + (c.customer ? "Client, pas d'accord explicite" : "Pas d'accord") + "</span>";
-        var action = c.unsubscribed ? '<button type="button" class="ad-btn ad-btn-small" data-ml-c="resub" data-email="' + esc(c.email) + '">Réinscrire</button>'
-          : c.consent ? '<button type="button" class="ad-btn ad-btn-small" data-ml-c="withdraw" data-email="' + esc(c.email) + '">Retirer l\'accord</button>'
-          : '<button type="button" class="ad-btn ad-btn-small" data-ml-c="consent" data-email="' + esc(c.email) + '">Noter son accord</button>';
+        var state = c.unsubscribed ? '<span class="ad-badge ad-badge-expired">' + L("Désinscrit", "Unsubscribed", "Uitgeschreven") + '</span> <span class="ad-hint">' + esc(formatDate(c.unsubscribedAt)) + "</span>"
+          : c.consent ? '<span class="ad-badge ad-badge-validated">' + L("Accord", "Consent", "Toestemming") + '</span> <span class="ad-hint">' + esc(formatDate(c.consentAt)) + (sources[c.consentSource] ? ", " + esc(sources[c.consentSource]) : "") + "</span>"
+          : '<span class="ad-hint">' + (c.customer ? L("Client, pas d'accord explicite", "Client, no explicit consent", "Klant, geen uitdrukkelijke toestemming") : L("Pas d'accord", "No consent", "Geen toestemming")) + "</span>";
+        var action = c.unsubscribed ? '<button type="button" class="ad-btn ad-btn-small" data-ml-c="resub" data-email="' + esc(c.email) + '">' + L("Réinscrire", "Resubscribe", "Opnieuw inschrijven") + "</button>"
+          : c.consent ? '<button type="button" class="ad-btn ad-btn-small" data-ml-c="withdraw" data-email="' + esc(c.email) + '">' + L("Retirer l'accord", "Withdraw consent", "Toestemming intrekken") + "</button>"
+          : '<button type="button" class="ad-btn ad-btn-small" data-ml-c="consent" data-email="' + esc(c.email) + '">' + L("Noter son accord", "Record consent", "Toestemming noteren") + "</button>";
         return '<tr><td><a href="' + clHref(c.email) + '">' + esc(c.name) + '</a><span class="ad-hint ad-ml-mail">' + esc(c.email) + "</span></td><td>" + state + "</td>" +
-          '<td><select class="ad-ml-lang" data-email="' + esc(c.email) + '" aria-label="Langue de ' + esc(c.name) + '"><option value="">Auto</option>' +
+          '<td><select class="ad-ml-lang" data-email="' + esc(c.email) + '" aria-label="' + esc(L("Langue de ", "Language for ", "Taal van ") + c.name) + '"><option value="">Auto</option>' +
           ML_LANGS.map(function (l) { return '<option value="' + l[0] + '"' + (c.lang === l[0] ? " selected" : "") + ">" + l[0].toUpperCase() + "</option>"; }).join("") + "</select></td>" +
           "<td>" + action + "</td></tr>";
-      }).join("") : '<tr><td colspan="4" class="ad-hint">Aucun client ne correspond.</td></tr>') + "</tbody></table></div>";
+      }).join("") : '<tr><td colspan="4" class="ad-hint">' + L("Aucun client ne correspond.", "No client matches.", "Geen enkele klant komt overeen.") + "</td></tr>") + "</tbody></table></div>";
   }
 
   function bindContacts() {
@@ -12636,11 +14284,13 @@
           try {
             payload.email = email;
             mailingState.contacts = await api("POST", "/mailing/contacts", payload);
-            toast(action === "consent" ? "Accord noté." : action === "withdraw" ? "Accord retiré." : "Client réinscrit.");
+            toast(action === "consent" ? L("Accord noté.", "Consent recorded.", "Toestemming genoteerd.") : action === "withdraw" ? L("Accord retiré.", "Consent withdrawn.", "Toestemming ingetrokken.")
+              : L("Client réinscrit.", "Client resubscribed.", "Klant opnieuw ingeschreven."));
             paintMailingBody();
           } catch (err) { toast(err.message, true); }
         };
-        if (action === "resub") confirmAction("Réinscrire " + email + " ? Faites-le seulement si cette personne vous l'a demandé.", go);
+        if (action === "resub") confirmAction(L("Réinscrire " + email + " ? Faites-le seulement si cette personne vous l'a demandé.", "Resubscribe " + email + "? Only do this if the person asked you to.",
+          email + " opnieuw inschrijven? Doe dit alleen als die persoon het je gevraagd heeft."), go);
         else go();
       });
     });
@@ -12648,7 +14298,7 @@
       s.addEventListener("change", async function () {
         try {
           mailingState.contacts = await api("POST", "/mailing/contacts", { email: s.getAttribute("data-email"), lang: s.value });
-          toast("Langue enregistrée.");
+          toast(L("Langue enregistrée.", "Language saved.", "Taal opgeslagen."));
         } catch (err) { toast(err.message, true); }
       });
     });
@@ -12660,28 +14310,40 @@
     var d = mailingState.sender;
     if (!d) return "";
     var dom = d.domain;
-    var intro = '<p class="ad-hint ad-ml-intro">Vos relances et campagnes partent aujourd\'hui de <strong>' + esc(d.from) + "</strong>, et les réponses de vos clients arrivent dans votre boîte. " +
-      "Avec votre propre nom de domaine, elles partent de votre adresse : plus personnel, et mieux reçu par Gmail ou Outlook.</p>";
-    if (!d.available) return intro + '<p class="ad-banner ad-banner-muted">L\'adresse à votre nom est incluse dans la formule Pro. <a href="#/abonnement">Voir les formules</a></p>';
+    var intro = '<p class="ad-hint ad-ml-intro">' +
+      L("Vos relances et campagnes partent aujourd'hui de <strong>" + esc(d.from) + "</strong>, et les réponses de vos clients arrivent dans votre boîte. " +
+        "Avec votre propre nom de domaine, elles partent de votre adresse : plus personnel, et mieux reçu par Gmail ou Outlook.",
+        "Your reminders and campaigns currently go out from <strong>" + esc(d.from) + "</strong>, and your clients' replies arrive in your inbox. " +
+        "With your own domain name, they go out from your address: more personal, and better received by Gmail or Outlook.",
+        "Je herinneringen en campagnes vertrekken nu vanaf <strong>" + esc(d.from) + "</strong>, en de antwoorden van je klanten komen in jouw mailbox terecht. " +
+        "Met je eigen domeinnaam vertrekken ze vanaf jouw adres: persoonlijker, en beter ontvangen door Gmail of Outlook.") + "</p>";
+    if (!d.available) return intro + '<p class="ad-banner ad-banner-muted">' + L("L'adresse à votre nom est incluse dans la formule Pro.", "An address in your name is included in the Pro plan.", "Een adres op jouw naam hoort bij de formule Pro.") +
+      ' <a href="#/abonnement">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</a></p>";
     var form = '<form id="ad-ml-sender" class="ad-ml-row ad-ml-sender-form" novalidate>' +
-      '<label class="ad-field"><span>Début de l\'adresse</span><input name="localPart" maxlength="40" value="' + esc(dom ? dom.localPart : "bonjour") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Début de l'adresse", "Start of the address", "Begin van het adres") + '</span><input name="localPart" maxlength="40" value="' + esc(dom ? dom.localPart : L("bonjour", "hello", "hallo")) + '" /></label>' +
       '<span class="ad-ml-at" aria-hidden="true">@</span>' +
-      '<label class="ad-field ad-ml-wide"><span>Votre nom de domaine</span><input name="domain" maxlength="120" placeholder="studio-lumiere.be" value="' + esc(dom ? dom.domain : "") + '" /></label>' +
-      '<button type="submit" class="ad-btn ad-btn-primary">' + (dom ? "Mettre à jour" : "Ajouter") + "</button></form>";
-    if (!dom) return intro + "<section><div class=\"ad-section-header\"><h3>Votre adresse d'envoi</h3></div>" + form + "</section>";
-    var badge = dom.status === "verified" ? '<span class="ad-badge ad-badge-validated">Vérifiée</span>' : dom.status === "failed" ? '<span class="ad-badge ad-badge-expired">Échec de la vérification</span>' : '<span class="ad-badge ad-badge-soon">En attente des DNS</span>';
+      '<label class="ad-field ad-ml-wide"><span>' + L("Votre nom de domaine", "Your domain name", "Je domeinnaam") + '</span><input name="domain" maxlength="120" placeholder="studio-lumiere.be" value="' + esc(dom ? dom.domain : "") + '" /></label>' +
+      '<button type="submit" class="ad-btn ad-btn-primary">' + (dom ? L("Mettre à jour", "Update", "Bijwerken") : L("Ajouter", "Add", "Toevoegen")) + "</button></form>";
+    if (!dom) return intro + '<section><div class="ad-section-header"><h3>' + L("Votre adresse d'envoi", "Your sender address", "Je afzenderadres") + "</h3></div>" + form + "</section>";
+    var badge = dom.status === "verified" ? '<span class="ad-badge ad-badge-validated">' + L("Vérifiée", "Verified", "Geverifieerd") + "</span>"
+      : dom.status === "failed" ? '<span class="ad-badge ad-badge-expired">' + L("Échec de la vérification", "Verification failed", "Verificatie mislukt") + "</span>"
+      : '<span class="ad-badge ad-badge-soon">' + L("En attente des DNS", "Waiting for DNS", "Wachten op DNS") + "</span>";
     return intro +
       '<section><div class="ad-section-header"><h3>' + esc(dom.address) + "</h3>" + badge + "</div>" + form +
-      (dom.status === "verified" ? '<p class="ad-hint">Tout est en place : vos e-mails partent de <strong>' + esc(dom.address) + "</strong>.</p>" :
-        '<ol class="ad-ml-steps"><li>Ouvrez la gestion DNS de votre nom de domaine (chez OVH, Combell, one.com, GoDaddy, Wix…).</li>' +
-        "<li>Ajoutez les enregistrements ci-dessous, tels quels.</li><li>Revenez cliquer sur « Vérifier » : la propagation prend de quelques minutes à quelques heures.</li></ol>") +
-      '<div class="ad-table-wrap"><table class="ad-table ad-ml-dns"><thead><tr><th>Type</th><th>Nom</th><th>Valeur</th><th>Priorité</th><th></th></tr></thead><tbody>' +
+      (dom.status === "verified" ? '<p class="ad-hint">' + L("Tout est en place : vos e-mails partent de ", "All set: your emails go out from ", "Alles is klaar: je e-mails vertrekken vanaf ") + "<strong>" + esc(dom.address) + "</strong>.</p>" :
+        '<ol class="ad-ml-steps"><li>' + L("Ouvrez la gestion DNS de votre nom de domaine (chez OVH, Combell, one.com, GoDaddy, Wix…).", "Open the DNS settings of your domain name (at OVH, Combell, one.com, GoDaddy, Wix…).",
+          "Open het DNS-beheer van je domeinnaam (bij OVH, Combell, one.com, GoDaddy, Wix…).") + "</li>" +
+        "<li>" + L("Ajoutez les enregistrements ci-dessous, tels quels.", "Add the records below, exactly as they are.", "Voeg de records hieronder toe, precies zoals ze er staan.") + "</li><li>" +
+        L("Revenez cliquer sur « Vérifier » : la propagation prend de quelques minutes à quelques heures.", "Come back and click “Verify”: the change takes from a few minutes to a few hours to spread.",
+          "Kom terug en klik op “Verifiëren”: het doorvoeren duurt van enkele minuten tot enkele uren.") + "</li></ol>") +
+      '<div class="ad-table-wrap"><table class="ad-table ad-ml-dns"><thead><tr><th>' + L("Type", "Type", "Type") + "</th><th>" + L("Nom", "Name", "Naam") + "</th><th>" + L("Valeur", "Value", "Waarde") +
+      "</th><th>" + L("Priorité", "Priority", "Prioriteit") + "</th><th></th></tr></thead><tbody>" +
       dom.records.map(function (r) {
         return "<tr><td>" + esc(r.type) + '</td><td><code>' + esc(r.name) + '</code></td><td class="ad-ml-dns-value"><code>' + esc(r.value) + "</code></td><td>" + esc(r.priority === null ? "" : r.priority) + "</td>" +
-          '<td><button type="button" class="ad-btn ad-btn-small" data-copy="' + esc(r.value) + '">Copier</button></td></tr>';
+          '<td><button type="button" class="ad-btn ad-btn-small" data-copy="' + esc(r.value) + '">' + L("Copier", "Copy", "Kopiëren") + "</button></td></tr>";
       }).join("") + "</tbody></table></div>" +
-      '<div class="ad-ml-actions">' + (dom.status === "verified" ? "" : '<button type="button" class="ad-btn ad-btn-primary" id="ad-ml-verify">Vérifier</button>') +
-      '<button type="button" class="ad-link-btn" id="ad-ml-sender-remove">Revenir à l\'adresse Holypixx</button></div></section>';
+      '<div class="ad-ml-actions">' + (dom.status === "verified" ? "" : '<button type="button" class="ad-btn ad-btn-primary" id="ad-ml-verify">' + L("Vérifier", "Verify", "Verifiëren") + "</button>") +
+      '<button type="button" class="ad-link-btn" id="ad-ml-sender-remove">' + L("Revenir à l'adresse Holypixx", "Back to the Holypixx address", "Terug naar het Holypixx-adres") + "</button></div></section>";
   }
 
   function bindSender() {
@@ -12690,7 +14352,7 @@
       e.preventDefault();
       try {
         mailingState.sender = await api("POST", "/mailing/sender", { domain: form.elements.domain.value, localPart: form.elements.localPart.value });
-        toast("Adresse enregistrée : ajoutez maintenant les enregistrements DNS.");
+        toast(L("Adresse enregistrée : ajoutez maintenant les enregistrements DNS.", "Address saved: now add the DNS records.", "Adres opgeslagen: voeg nu de DNS-records toe."));
         paintMailingBody();
       } catch (err) { toast(err.message, true); }
     });
@@ -12699,16 +14361,18 @@
       verify.disabled = true;
       try {
         mailingState.sender = await api("POST", "/mailing/sender/verify", {});
-        toast(mailingState.sender.domain && mailingState.sender.domain.status === "verified" ? "Domaine vérifié : vos e-mails partent à votre nom." : "Pas encore : les DNS peuvent prendre quelques heures.");
+        toast(mailingState.sender.domain && mailingState.sender.domain.status === "verified"
+          ? L("Domaine vérifié : vos e-mails partent à votre nom.", "Domain verified: your emails go out in your name.", "Domein geverifieerd: je e-mails vertrekken op jouw naam.")
+          : L("Pas encore : les DNS peuvent prendre quelques heures.", "Not yet: DNS can take a few hours.", "Nog niet: DNS kan enkele uren duren."));
         paintMailingBody();
       } catch (err) { verify.disabled = false; toast(err.message, true); }
     });
     var remove = document.getElementById("ad-ml-sender-remove");
     if (remove) remove.addEventListener("click", function () {
-      confirmAction("Revenir à l'adresse d'envoi Holypixx ?", async function () {
+      confirmAction(L("Revenir à l'adresse d'envoi Holypixx ?", "Go back to the Holypixx sender address?", "Terug naar het afzenderadres van Holypixx?"), async function () {
         try {
           mailingState.sender = await api("DELETE", "/mailing/sender");
-          toast("Vos e-mails partent de nouveau de l'adresse Holypixx.");
+          toast(L("Vos e-mails partent de nouveau de l'adresse Holypixx.", "Your emails go out from the Holypixx address again.", "Je e-mails vertrekken weer vanaf het Holypixx-adres."));
           paintMailingBody();
         } catch (err) { toast(err.message, true); }
       });
@@ -12717,19 +14381,29 @@
 
   /* ---- Journal ---- */
 
-  var ML_KIND_LABELS = {
-    "auto:selection_nudge": "Sélection pas commencée", "auto:early_bird": "Offre de bienvenue", "auto:review": "Demande d'avis", "auto:anniversary": "Un an déjà",
-    "auto:dormant": "Client à revoir", "auto:dates": "Date à retenir", direct: "Message direct", campaign: "Campagne",
-  };
+  function mlKindLabels() {
+    return {
+      "auto:selection_nudge": L("Sélection pas commencée", "Selection not started", "Selectie nog niet begonnen"), "auto:early_bird": L("Offre de bienvenue", "Welcome offer", "Welkomstaanbod"),
+      "auto:review": L("Demande d'avis", "Review request", "Vraag om een review"), "auto:anniversary": L("Un an déjà", "One year already", "Al een jaar"),
+      "auto:dormant": L("Client à revoir", "Client to see again", "Klant om terug te zien"), "auto:dates": L("Date à retenir", "Date to remember", "Belangrijke datum"),
+      direct: L("Message direct", "Direct message", "Rechtstreeks bericht"), campaign: L("Campagne", "Campaign", "Campagne"),
+    };
+  }
 
   function mlJournalHtml() {
     var r = (mailingState.overview && mailingState.overview.recent) || [];
-    if (!r.length) return '<p class="ad-hint">Rien envoyé pour l\'instant : les relances et campagnes apparaîtront ici, avec les clics.</p>';
-    return '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>Date</th><th>Client</th><th>Objet</th><th>Type</th><th>Suivi</th></tr></thead><tbody>' +
+    if (!r.length) return '<p class="ad-hint">' + L("Rien envoyé pour l'instant : les relances et campagnes apparaîtront ici, avec les clics.",
+      "Nothing sent yet: reminders and campaigns will show here, with their clicks.", "Nog niets verstuurd: herinneringen en campagnes verschijnen hier, met de kliks.") + "</p>";
+    var kinds = mlKindLabels();
+    return '<div class="ad-table-wrap"><table class="ad-table ad-cl-ledger"><thead><tr><th>' + L("Date", "Date", "Datum") + "</th><th>" + L("Client", "Client", "Klant") + "</th><th>" +
+      L("Objet", "Subject", "Onderwerp") + "</th><th>" + L("Type", "Type", "Type") + "</th><th>" + L("Suivi", "Tracking", "Opvolging") + "</th></tr></thead><tbody>" +
       r.map(function (x) {
-        return "<tr><td>" + esc(clShort(x.sentAt)) + '</td><td><a href="' + clHref(x.email) + '">' + esc(x.email) + "</a></td><td>" + esc(x.subject) + "</td>" +
-          "<td>" + esc(x.kind === "campaign" ? "Campagne · " + x.campaign : ML_KIND_LABELS[x.kind] || x.kind) + "</td>" +
-          "<td>" + (x.status === "failed" ? '<span class="ad-badge ad-badge-expired">Non parti</span>' : x.status === "skipped" ? '<span class="ad-badge">Désinscrit</span>' : x.clicked ? '<span class="ad-badge ad-badge-validated">Cliqué</span>' : '<span class="ad-hint">Envoyé</span>') + "</td></tr>";
+        return "<tr><td>" + esc(mlShort(x.sentAt)) + '</td><td><a href="' + clHref(x.email) + '">' + esc(x.email) + "</a></td><td>" + esc(x.subject) + "</td>" +
+          "<td>" + esc(x.kind === "campaign" ? kinds.campaign + " · " + x.campaign : kinds[x.kind] || x.kind) + "</td>" +
+          "<td>" + (x.status === "failed" ? '<span class="ad-badge ad-badge-expired">' + L("Non parti", "Not sent", "Niet verstuurd") + "</span>"
+            : x.status === "skipped" ? '<span class="ad-badge">' + L("Désinscrit", "Unsubscribed", "Uitgeschreven") + "</span>"
+            : x.clicked ? '<span class="ad-badge ad-badge-validated">' + L("Cliqué", "Clicked", "Aangeklikt") + "</span>"
+            : '<span class="ad-hint">' + L("Envoyé", "Sent", "Verstuurd") + "</span>") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
 
@@ -12737,17 +14411,25 @@
   // revoir) : envoyé par Holypixx au nom du studio, au lieu de la messagerie.
   function openDirectMail(email, name, message) {
     var modal = document.getElementById("ad-ml-direct");
+    // Fenêtre créée une fois, recréée si la langue de l'espace a changé depuis.
+    if (modal && modal.mlLang !== LANG) {
+      modal.remove();
+      modal = null;
+    }
     if (!modal) {
       modal = document.createElement("div");
       modal.className = "ad-modal-backdrop";
       modal.id = "ad-ml-direct";
+      modal.mlLang = LANG;
       modal.hidden = true;
-      modal.innerHTML = '<div class="ad-modal ad-ml-direct" role="dialog" aria-modal="true" aria-labelledby="ad-ml-direct-title"><h2 id="ad-ml-direct-title">Écrire</h2>' +
+      modal.innerHTML = '<div class="ad-modal ad-ml-direct" role="dialog" aria-modal="true" aria-labelledby="ad-ml-direct-title"><h2 id="ad-ml-direct-title">' + L("Écrire", "Write", "Schrijven") + "</h2>" +
         '<form id="ad-ml-direct-form" novalidate><p class="ad-hint" id="ad-ml-direct-to"></p>' +
-        '<label class="ad-field"><span>Objet</span><input name="subject" maxlength="160" required /></label>' +
-        '<label class="ad-field"><span>Message</span><textarea name="body" rows="10" maxlength="6000" required></textarea></label>' +
-        '<p class="ad-hint">Envoyé au nom de votre studio, avec un lien de désinscription ; sa réponse arrive dans votre boîte e-mail.</p>' +
-        '<div class="ad-modal-actions"><button type="button" class="ad-btn" data-close-modal>Annuler</button><button type="submit" class="ad-btn ad-btn-primary">Envoyer</button></div></form></div>';
+        '<label class="ad-field"><span>' + L("Objet", "Subject", "Onderwerp") + '</span><input name="subject" maxlength="160" required /></label>' +
+        '<label class="ad-field"><span>' + L("Message", "Message", "Bericht") + '</span><textarea name="body" rows="10" maxlength="6000" required></textarea></label>' +
+        '<p class="ad-hint">' + L("Envoyé au nom de votre studio, avec un lien de désinscription ; sa réponse arrive dans votre boîte e-mail.",
+          "Sent in your studio's name, with an unsubscribe link; the reply arrives in your inbox.", "Verstuurd op naam van je studio, met een uitschrijflink; het antwoord komt in je mailbox terecht.") + "</p>" +
+        '<div class="ad-modal-actions"><button type="button" class="ad-btn" data-close-modal>' + L("Annuler", "Cancel", "Annuleren") + '</button><button type="submit" class="ad-btn ad-btn-primary">' +
+        L("Envoyer", "Send", "Versturen") + "</button></div></form></div>";
       document.body.appendChild(modal);
       document.getElementById("ad-ml-direct-form").addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -12757,7 +14439,7 @@
         try {
           await api("POST", "/mailing/send", { email: f.dataset.email, subject: f.elements.subject.value, body: f.elements.body.value });
           modal.hidden = true;
-          toast("Message envoyé à " + f.dataset.name + ".");
+          toast(L("Message envoyé à ", "Message sent to ", "Bericht verstuurd naar ") + f.dataset.name + ".");
         } catch (err) { toast(err.message, true); }
         btn.disabled = false;
       });
@@ -12765,9 +14447,9 @@
     var form = document.getElementById("ad-ml-direct-form");
     form.dataset.email = email;
     form.dataset.name = name || email;
-    document.getElementById("ad-ml-direct-to").textContent = "À " + (name ? name + " · " : "") + email;
+    document.getElementById("ad-ml-direct-to").textContent = L("À ", "To ", "Aan ") + (name ? name + " · " : "") + email;
     form.elements.subject.value = (message && message.subject) || "";
-    form.elements.body.value = (message && message.body) || "Bonjour " + (name ? name.split(" ")[0] : "") + ",\n\n";
+    form.elements.body.value = (message && message.body) || L("Bonjour ", "Hello ", "Dag ") + (name ? name.split(" ")[0] : "") + ",\n\n";
     modal.hidden = false;
     setTimeout(function () { (form.elements.subject.value ? form.elements.body : form.elements.subject).focus(); }, 30);
   }
@@ -12894,6 +14576,16 @@
       '<label class="ad-check"><input type="checkbox" name="accreditationOpen"' + (ev.accreditationOpen ? " checked" : "") + " /> " + L("Les médias peuvent demander une accréditation en ligne", "Media can request accreditation online", "Media kunnen online een accreditatie aanvragen") + "</label>" +
       '<label class="ad-check"><input type="checkbox" name="aiReservation"' + (ev.aiReservation === false ? "" : " checked") + " /> " + L("Refuser l'entraînement d'IA (écrit dans les fichiers)", "Opt out of AI training (written into the files)", "Weiger AI-training (in de bestanden geschreven)") + "</label>" +
       "</div>" +
+      (isNew ? "" :
+        '<fieldset class="ad-pr-livefields" id="ad-pr-livefields"><legend>' + L("Pendant l'événement", "During the event", "Tijdens het evenement") + "</legend>" +
+        '<label class="ad-field"><span>' + L("Alertes aux médias", "Alerts to the media", "Meldingen aan de media") + ' <small>' + L("un e-mail quand de nouvelles photos arrivent", "an email when new photos arrive", "een e-mail wanneer er nieuwe foto's binnenkomen") + "</small></span>" +
+        '<select name="liveAlertMinutes">' + [[0, L("Aucune", "None", "Geen")], [15, L("Au plus toutes les 15 minutes", "At most every 15 minutes", "Hoogstens om de 15 minuten")], [30, L("Au plus toutes les 30 minutes", "At most every 30 minutes", "Hoogstens om de 30 minuten")], [60, L("Au plus une fois par heure", "At most once an hour", "Hoogstens één keer per uur")]].map(function (o) {
+          return '<option value="' + o[0] + '"' + ((ev.liveAlertMinutes || 0) === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+        }).join("") + "</select></label>" +
+        '<label class="ad-field ad-pr-wide"><span>' + L("Légende par défaut", "Default caption", "Standaardbijschrift") + ' <small>' + L("pour les photos arrivées sans légende", "for photos that arrive without a caption", "voor foto's die zonder bijschrift binnenkomen") + "</small></span>" +
+        '<input name="defaultCaption" maxlength="2000" value="' + esc(ev.defaultCaption || "") + '" placeholder="' + esc(L("{ville}, {date} — {evenement}, {lieu}. © {credit}", "{ville}, {date} — {evenement}, {lieu}. © {credit}", "{ville}, {date} — {evenement}, {lieu}. © {credit}")) + '" />' +
+        '<small class="ad-hint">' + L("{date}, {lieu}, {ville}, {evenement} et {credit} sont remplacés automatiquement.", "{date}, {lieu} (venue), {ville} (city), {evenement} (event) and {credit} are filled in automatically.", "{date}, {lieu} (locatie), {ville} (stad), {evenement} (evenement) en {credit} worden automatisch ingevuld.") + "</small></label>" +
+        "</fieldset>") +
       '<div class="ad-sc-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (isNew ? L("Créer la salle de presse", "Create the press room", "Perskamer aanmaken") : L("Enregistrer", "Save", "Opslaan")) + "</button>" +
       (isNew ? '<button type="button" class="ad-btn" id="ad-pr-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") + "</div></form>";
   }
@@ -12907,6 +14599,8 @@
       approvalRequired: f.approvalRequired.checked, accreditationOpen: f.accreditationOpen.checked, aiReservation: f.aiReservation.checked,
     };
     if (f.description) body.description = f.description.value;
+    if (f.liveAlertMinutes) body.liveAlertMinutes = Number(f.liveAlertMinutes.value);
+    if (f.defaultCaption) body.defaultCaption = f.defaultCaption.value;
     return body;
   }
 
@@ -13095,6 +14789,196 @@
     return bindPressPhotos(d);
   }
 
+  /* --- Envoi en direct : dossier surveillé ---
+   * Chrome et Edge (ordinateur) savent lire un dossier choisi par le
+   * photographe : celui où arrivent les photos pendant l'événement (appareil
+   * en Wi-Fi ou en prise de vue connectée, export de Photo Mechanic ou de
+   * Lightroom). Toutes les 4 secondes, chaque nouveau JPEG complet (même
+   * taille à deux passages, plus modifié depuis 2 s) entre dans la file
+   * d'envoi habituelle. Les fichiers déjà envoyés sont retenus par salle
+   * (stockage du navigateur) : rouvrir le même dossier ne renvoie rien. La
+   * surveillance continue quand on change d'écran, tant que l'onglet reste
+   * ouvert. */
+
+  var LIVE_SCAN_MS = 4000;
+  var LIVE_SEEN_MAX = 5000;
+  var pressLive = { slug: "", title: "", handle: null, timer: null, paused: false, scanning: false, seen: {}, sizes: {}, sent: 0, lastAt: 0, error: "" };
+
+  function liveSupported() { return typeof window.showDirectoryPicker === "function"; }
+  function liveKey(slug) { return "holypixx-direct-" + slug; }
+  function liveLoadSeen(slug) {
+    try { return JSON.parse(localStorage.getItem(liveKey(slug)) || "{}") || {}; } catch (err) { return {}; }
+  }
+  function liveSaveSeen() {
+    try {
+      var keys = Object.keys(pressLive.seen);
+      if (keys.length > LIVE_SEEN_MAX) keys.slice(0, keys.length - LIVE_SEEN_MAX).forEach(function (k) { delete pressLive.seen[k]; });
+      localStorage.setItem(liveKey(pressLive.slug), JSON.stringify(pressLive.seen));
+    } catch (err) { /* stockage indisponible : on garde la liste en mémoire */ }
+  }
+
+  // JPEG du dossier et de ses sous-dossiers (2 niveaux : Photo Mechanic et
+  // les appareils rangent parfois par jour ou par carte).
+  async function liveCollect(dir, path, depth, out) {
+    for await (var entry of dir.values()) {
+      if (entry.kind === "file" && /\.jpe?g$/i.test(entry.name) && entry.name.charAt(0) !== ".") {
+        out.push({ path: path + entry.name, file: await entry.getFile() });
+      } else if (entry.kind === "directory" && depth < 2 && entry.name.charAt(0) !== ".") {
+        await liveCollect(entry, path + entry.name + "/", depth + 1, out);
+      }
+    }
+    return out;
+  }
+  function liveFileKey(x) { return x.path + "|" + x.file.size + "|" + x.file.lastModified; }
+
+  async function liveScan() {
+    if (!pressLive.handle || pressLive.paused || pressLive.scanning) return;
+    pressLive.scanning = true;
+    try {
+      var found = await liveCollect(pressLive.handle, "", 0, []);
+      var fresh = [];
+      var nowMs = Date.now();
+      found.forEach(function (x) {
+        var key = liveFileKey(x);
+        if (pressLive.seen[key]) return;
+        var previous = pressLive.sizes[x.path];
+        pressLive.sizes[x.path] = x.file.size;
+        // Encore en cours d'écriture : on attend le passage suivant.
+        if (!x.file.size || previous !== x.file.size || nowMs - x.file.lastModified < 2000) return;
+        pressLive.seen[key] = 1;
+        fresh.push(x.file);
+      });
+      if (fresh.length) {
+        fresh.sort(function (a, b) { return a.lastModified - b.lastModified; });
+        var start = (pressState.detail && pressState.detail.event.slug === pressLive.slug ? pressState.detail.photos.length : 0) + pendingUploadsFor(pressLive.slug);
+        uploads.titles[pressLive.slug] = pressLive.title;
+        queueUploads(pressLive.slug, fresh, start);
+        pressLive.sent += fresh.length;
+        pressLive.lastAt = Date.now();
+        liveSaveSeen();
+      }
+      pressLive.error = "";
+    } catch (err) {
+      pressLive.paused = true;
+      pressLive.error = err && err.name === "NotAllowedError"
+        ? L("Le navigateur a retiré l'accès au dossier : cliquez sur Reprendre.", "The browser withdrew access to the folder: click Resume.", "De browser heeft de toegang tot de map ingetrokken: klik op Hervatten.")
+        : L("Dossier illisible : ", "Folder unreadable: ", "Map onleesbaar: ") + (err && err.message ? err.message : String(err));
+    }
+    pressLive.scanning = false;
+    livePaint();
+  }
+
+  async function liveStart(includeExisting) {
+    var handle;
+    try {
+      handle = await window.showDirectoryPicker({ id: "holypixx-presse", mode: "read" });
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      toast(err && err.message ? err.message : String(err), true);
+      return;
+    }
+    liveStop(true);
+    pressLive = { slug: pressState.slug, title: pressState.detail ? pressState.detail.event.title : pressState.slug, handle: handle, timer: null, paused: false, scanning: false,
+      seen: liveLoadSeen(pressState.slug), sizes: {}, sent: 0, lastAt: 0, error: "" };
+    if (!includeExisting) {
+      try {
+        (await liveCollect(handle, "", 0, [])).forEach(function (x) { pressLive.seen[liveFileKey(x)] = 1; });
+        liveSaveSeen();
+      } catch (err) { /* lu au premier passage */ }
+    }
+    pressLive.timer = setInterval(liveScan, LIVE_SCAN_MS);
+    toast(L("Dossier « " + handle.name + " » surveillé : chaque nouvelle photo part toute seule.", "Watching “" + handle.name + "”: every new photo is sent automatically.", "Map “" + handle.name + "” wordt gevolgd: elke nieuwe foto wordt automatisch verstuurd."));
+    livePaint();
+    liveScan();
+  }
+
+  function liveStop(silent) {
+    if (pressLive.timer) clearInterval(pressLive.timer);
+    var had = Boolean(pressLive.handle);
+    pressLive = { slug: "", title: "", handle: null, timer: null, paused: false, scanning: false, seen: {}, sizes: {}, sent: 0, lastAt: 0, error: "" };
+    if (had && !silent) toast(L("Envoi en direct arrêté.", "Live sending stopped.", "Live verzenden gestopt."));
+    livePaint();
+  }
+
+  async function liveResume() {
+    if (!pressLive.handle) return;
+    try {
+      var state = pressLive.handle.requestPermission ? await pressLive.handle.requestPermission({ mode: "read" }) : "granted";
+      if (state !== "granted") return;
+    } catch (err) { return; }
+    pressLive.paused = false;
+    pressLive.error = "";
+    livePaint();
+    liveScan();
+  }
+
+  function pressLiveHtml(d) {
+    var ev = d.event;
+    var mine = pressLive.handle && pressLive.slug === pressState.slug;
+    var other = pressLive.handle && !mine;
+    var time = function (ms) { return new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }); };
+    var head = '<div class="ad-pr-live-head"><span class="ad-pr-live-dot' + (mine && !pressLive.paused ? " is-on" : "") + '" aria-hidden="true"></span><h3>' +
+      L("Envoi en direct", "Live sending", "Live verzenden") + "</h3>" +
+      (mine ? '<span class="ad-pr-live-state">' + (pressLive.paused ? L("en pause", "paused", "gepauzeerd") : L("en cours", "on", "actief")) + "</span>" : "") + "</div>";
+    var body;
+    if (mine) {
+      body = '<p class="ad-pr-live-status" id="ad-pr-live-status">' + L("Dossier surveillé : ", "Watched folder: ", "Gevolgde map: ") + "<b>" + esc(pressLive.handle.name) + "</b> · " +
+        L(pressLive.sent + " photo(s) envoyée(s)", pressLive.sent + (pressLive.sent === 1 ? " photo sent" : " photos sent"), pressLive.sent + " foto('s) verstuurd") +
+        (pressLive.lastAt ? " · " + L("dernière à ", "last at ", "laatste om ") + time(pressLive.lastAt) : "") + "</p>" +
+        (pressLive.error ? '<p class="ad-hint ad-acc-warn">' + esc(pressLive.error) + "</p>" : "") +
+        '<div class="ad-sc-actions">' + (pressLive.paused
+          ? '<button type="button" class="ad-btn ad-btn-primary ad-btn-small" data-pr-live="resume">' + L("Reprendre", "Resume", "Hervatten") + "</button>"
+          : '<button type="button" class="ad-btn ad-btn-small" data-pr-live="pause">' + L("Pause", "Pause", "Pauze") + "</button>") +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-pr-live="stop">' + L("Arrêter", "Stop", "Stoppen") + "</button></div>" +
+        '<p class="ad-hint">' + L("Gardez cet onglet ouvert pendant l'événement ; vous pouvez travailler ailleurs dans Holypixx.", "Keep this tab open during the event; you can work elsewhere in Holypixx.", "Laat dit tabblad open tijdens het evenement; je kunt elders in Holypixx verder werken.") + "</p>";
+    } else if (other) {
+      body = '<p class="ad-hint">' + L("Un dossier est déjà surveillé pour « " + pressLive.title + " ». Arrêtez-le pour en surveiller un ici.", "A folder is already being watched for “" + pressLive.title + "”. Stop it to watch one here.", "Er wordt al een map gevolgd voor “" + pressLive.title + "”. Stop die om hier een map te volgen.") + "</p>" +
+        '<button type="button" class="ad-btn ad-btn-small" data-pr-live="stop">' + L("Arrêter l'autre surveillance", "Stop the other one", "De andere stoppen") + "</button>";
+    } else if (liveSupported()) {
+      body = '<p class="ad-hint">' + L("Pendant l'événement, choisissez le dossier où arrivent vos photos : appareil en Wi-Fi ou en prise de vue connectée, export de Photo Mechanic ou de Lightroom. Chaque nouveau JPEG part tout seul, avec ses légendes, tant que cet onglet reste ouvert.",
+          "During the event, choose the folder where your photos land: camera over Wi-Fi or tethered, Photo Mechanic or Lightroom export. Every new JPEG is sent on its own, with its captions, as long as this tab stays open.",
+          "Kies tijdens het evenement de map waar je foto's binnenkomen: camera via wifi of tethered, export uit Photo Mechanic of Lightroom. Elke nieuwe JPEG wordt vanzelf verstuurd, met bijschriften, zolang dit tabblad open blijft.") + "</p>" +
+        '<div class="ad-pr-live-start"><button type="button" class="ad-btn ad-btn-primary" data-pr-live="start">' + L("Surveiller un dossier", "Watch a folder", "Een map volgen") + "</button>" +
+        '<label class="ad-check"><input type="checkbox" id="ad-pr-live-existing" /> ' + L("Envoyer aussi les photos déjà dans le dossier", "Also send the photos already in the folder", "Ook de foto's verzenden die al in de map staan") + "</label></div>";
+    } else {
+      body = '<p class="ad-hint">' + L("Sur ordinateur, ouvrez cette page dans Chrome ou Edge pour surveiller un dossier : chaque nouvelle photo partira toute seule. Sur téléphone ou tablette, ajoutez vos photos avec la zone ci-dessus, depuis la pellicule.",
+        "On a computer, open this page in Chrome or Edge to watch a folder: every new photo will be sent on its own. On a phone or tablet, add your photos with the area above, from your camera roll.",
+        "Open deze pagina op een computer in Chrome of Edge om een map te volgen: elke nieuwe foto wordt dan vanzelf verstuurd. Op een telefoon of tablet voeg je je foto's toe via het vak hierboven, uit je filmrol.") + "</p>";
+    }
+    var alerts = ev.liveAlertMinutes
+      ? L("Alertes aux médias : au plus toutes les " + ev.liveAlertMinutes + " min.", "Media alerts: at most every " + ev.liveAlertMinutes + " min.", "Meldingen aan de media: hoogstens om de " + ev.liveAlertMinutes + " min.")
+      : L("Alertes aux médias désactivées.", "Media alerts are off.", "Meldingen aan de media staan uit.");
+    var stateNote = ev.state === "live" ? "" : " " + L("Les médias verront les photos une fois la salle publiée.", "The media will see the photos once the room is published.", "De media zien de foto's zodra de perskamer gepubliceerd is.");
+    return head + body + '<p class="ad-pr-live-foot">' + esc(alerts + stateNote) + ' <button type="button" class="ad-link-btn" data-pr-live="settings">' + L("Régler", "Settings", "Instellen") + "</button></p>";
+  }
+
+  function livePaint() {
+    var host = document.getElementById("ad-pr-live");
+    if (!host || !pressState.detail || pressState.tab !== "photos") return;
+    host.innerHTML = pressLiveHtml(pressState.detail);
+    bindPressLive();
+  }
+
+  function bindPressLive() {
+    var host = document.getElementById("ad-pr-live");
+    if (!host) return;
+    host.querySelectorAll("[data-pr-live]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var action = b.getAttribute("data-pr-live");
+        if (action === "start") liveStart(Boolean((document.getElementById("ad-pr-live-existing") || {}).checked));
+        else if (action === "pause") { pressLive.paused = true; livePaint(); }
+        else if (action === "resume") liveResume();
+        else if (action === "stop") liveStop();
+        else if (action === "settings") {
+          pressState.tab = "settings";
+          paintPressEvent(pressState.detail);
+          var fields = document.getElementById("ad-pr-livefields");
+          if (fields) fields.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    });
+  }
+
   /* --- Photos --- */
 
   function pressPhotosHtml(d) {
@@ -13110,6 +14994,7 @@
         "JPEG's in volle resolutie: IPTC-bijschriften en -vermeldingen (Photo Mechanic, Lightroom) worden automatisch overgenomen. Voorbeelden krijgen een watermerk “perspreview”.") +
       "</span></label>" +
       '<div id="ad-upload-queue" class="ad-upload-queue" data-slug="' + esc(pressState.slug) + '"></div></section>' +
+      '<section class="ad-pr-live" id="ad-pr-live">' + pressLiveHtml(d) + "</section>" +
       (d.photos.length
         ? '<div class="ad-pr-toolbar"><div class="ad-pr-filters">' +
           [["all", L("Toutes", "All", "Alle"), d.photos.length], ["pending", L("À valider", "To approve", "Goed te keuren"), count("pending")], ["approved", L("Validées", "Approved", "Goedgekeurd"), count("approved")], ["rejected", L("Refusées", "Rejected", "Afgekeurd"), count("rejected")]].map(function (x) {
@@ -13172,6 +15057,7 @@
   }
 
   function bindPressPhotos(d) {
+    bindPressLive();
     var fileInput = document.getElementById("ad-file-input");
     if (fileInput) {
       wireUploads(pressState.slug, d.photos.length);

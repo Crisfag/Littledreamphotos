@@ -30,7 +30,9 @@ import { createCheckoutSession, retrieveCheckoutSession } from "./stripe.js";
 import { paymentFeeCents } from "./fees.js";
 // QR code du lien de la page de réservation (même générateur que les bons
 // cadeaux ; import circulaire sans risque : appelé seulement à la demande).
-import { qrMatrix, qrSvgPath } from "./giftcards.js";
+import {
+  qrMatrix, qrSvgPath, giftForBooking, giftForBookingOut, giftNoteFor, linkGiftToBooking, releaseGiftForBooking,
+} from "./giftcards.js";
 import {
   sendBookingConfirmation,
   sendBookingPhotographerNotice,
@@ -496,6 +498,13 @@ export async function handleBookingPublic(request, env, path) {
         miniSite: row.published ? urls.studio || urls.site : "",
       };
     }
+    // Réserver avec un bon cadeau (?cadeau=… depuis la page du bon).
+    const giftCode = new URL(request.url).searchParams.get("cadeau");
+    if (giftCode) {
+      const gift = await giftForBooking(env, photographer.id, giftCode);
+      if (gift.error) out.giftError = gift.error;
+      else out.gift = giftForBookingOut(gift.card);
+    }
     const token = new URL(request.url).searchParams.get("creneau");
     if (token) {
       const priv = await privateSlotFor(env, photographer, token);
@@ -538,6 +547,23 @@ function returnUrl(base, params) {
   return url.toString().replace(encodeURIComponent("{CHECKOUT_SESSION_ID}"), "{CHECKOUT_SESSION_ID}");
 }
 
+// Tarif d'une formule correspondant à un bon cadeau (même nombre de photos,
+// même nom) ; -1 si le bon ne précise pas de tarif ou ne correspond à aucun.
+export function tierIndexForCard(tiers, card) {
+  if (!card || !tiers.length || (card.tier_photos == null && !card.tier_label)) return -1;
+  let index = tiers.findIndex((t) => t.photos === card.tier_photos && (t.label || "") === (card.tier_label || ""));
+  if (index < 0 && card.tier_photos != null) index = tiers.findIndex((t) => t.photos === card.tier_photos);
+  return index;
+}
+
+// Un bon lié à une formule ne réserve que cette formule.
+function giftOfferError(card, offerId) {
+  if (card.offer_id && card.offer_id !== offerId) {
+    return `Ce bon cadeau est valable pour la séance « ${card.offer_title} » : choisissez un créneau de cette séance.`;
+  }
+  return "";
+}
+
 async function book(request, env, row, photographer) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return fail(400, "Requête invalide");
@@ -573,16 +599,28 @@ async function book(request, env, row, photographer) {
   const privateOk = Boolean(slot && slot.private_token) && String(body.privateToken || "") === slot.private_token;
   if (!slot || (slot.private_token ? !privateOk : !slot.active)) return fail(404, "Ce créneau n'existe plus");
   if (slot.starts_at <= ts + MIN_NOTICE_SECONDS) return fail(409, "Ce créneau est trop proche pour être réservé en ligne. Contactez directement le studio.");
-  if (slot.deposit_cents > 0 && !stripeReady(photographer)) return fail(409, "Le paiement en ligne de ce studio n'est pas disponible pour le moment.");
+
+  // Réservé avec un bon cadeau : la séance est déjà offerte, sans acompte.
+  let gift = null;
+  if (body.giftCode) {
+    const found = await giftForBooking(env, photographer.id, body.giftCode);
+    if (found.error) return fail(409, found.error);
+    gift = found.card;
+    const offerError = giftOfferError(gift, slot.offer_id);
+    if (offerError) return fail(409, offerError);
+  }
+  if (!gift && slot.deposit_cents > 0 && !stripeReady(photographer)) return fail(409, "Le paiement en ligne de ce studio n'est pas disponible pour le moment.");
 
   // Formule à plusieurs tarifs : le client choisit le sien (une page plus
   // ancienne qui n'envoie pas de choix réserve le premier, le moins cher).
+  // Un bon cadeau pour un tarif précis réserve ce tarif.
   const tiers = parseTiers(slot.tiers);
   let priceCents = slot.price_cents;
   let photos = null;
   let tierLabel = "";
   if (tiers.length) {
-    const index = body.tier === undefined || body.tier === null || body.tier === "" ? 0 : Number(body.tier);
+    const giftTier = tierIndexForCard(tiers, gift);
+    const index = giftTier >= 0 ? giftTier : body.tier === undefined || body.tier === null || body.tier === "" ? 0 : Number(body.tier);
     const tier = Number.isInteger(index) ? tiers[index] : null;
     if (!tier) return fail(400, "Choisissez votre formule");
     priceCents = tier.priceCents;
@@ -595,18 +633,19 @@ async function book(request, env, row, photographer) {
     return fail(409, "Ce créneau vient d'être réservé. Choisissez-en un autre.");
   }
   const id = newId("bkg");
-  const withDeposit = slot.deposit_cents > 0;
-  const feeCents = withDeposit ? paymentFeeCents(env, photographer, slot.deposit_cents) : 0;
+  const depositCents = gift ? 0 : slot.deposit_cents;
+  const withDeposit = depositCents > 0;
+  const feeCents = withDeposit ? paymentFeeCents(env, photographer, depositCents) : 0;
   try {
     await env.DB.prepare(
       `INSERT INTO bookings (id, photographer_id, slot_id, offer_id, offer_title, location, starts_at, duration_min,
          price_cents, deposit_cents, fee_cents, photos, tier_label, included, dress_code, client_name, client_email, client_phone, message, status, hold_until,
-         ip_hash, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         ip_hash, gift_card_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       id, photographer.id, slot.id, slot.offer_id, slot.title, slot.location, slot.starts_at, slot.duration_min,
-      priceCents, slot.deposit_cents, feeCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message,
-      withDeposit ? "pending" : "confirmed", withDeposit ? ts + HOLD_SECONDS : null, ipHash, ts
+      priceCents, depositCents, feeCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message,
+      withDeposit ? "pending" : "confirmed", withDeposit ? ts + HOLD_SECONDS : null, ipHash, gift ? gift.id : "", ts
     ).run();
     // Case « recevoir les offres du studio » cochée en réservant.
     if (body.marketingConsent === true) await recordConsent(env, photographer.id, email, { source: "booking", name }).catch(() => {});
@@ -616,10 +655,16 @@ async function book(request, env, row, photographer) {
     throw err;
   }
 
+  // Le bon est relié à la séance une seule fois (deux onglets ouverts…).
+  if (gift && !(await linkGiftToBooking(env, gift, id, email))) {
+    await env.DB.prepare("DELETE FROM bookings WHERE id = ?").bind(id).run();
+    return fail(409, "Une séance vient d'être réservée avec ce bon cadeau. Pour la déplacer, contactez le studio.");
+  }
+
   if (!withDeposit) {
     const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
     await notifyConfirmed(env, row, photographer, booking);
-    return json({ bookingId: id, status: "confirmed" }, { status: 201 });
+    return json({ bookingId: id, status: "confirmed", gift: Boolean(gift) }, { status: 201 });
   }
 
   let session;
@@ -659,6 +704,7 @@ function reservationOut(b) {
     tierLabel: b.tier_label || "",
     included: b.included || "",
     dressCode: b.dress_code || "",
+    gift: Boolean(b.gift_card_id),
   };
 }
 
@@ -713,9 +759,17 @@ export async function markBookingPaid(env, session) {
   await notifyConfirmed(env, portfolio, photographer, confirmed);
 }
 
-function emailParams(env, portfolio, photographer, booking) {
+// Ligne « bon cadeau » des e-mails d'une séance réservée avec un bon.
+async function giftNoteOf(env, booking) {
+  if (!booking?.gift_card_id) return "";
+  const card = await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(booking.gift_card_id).first();
+  return giftNoteFor(card);
+}
+
+function emailParams(env, portfolio, photographer, booking, giftNote = "") {
   const studioName = displayName(photographer || {});
   return {
+    giftNote,
     studioName,
     studioEmail: photographer?.email || "",
     studioPhone: portfolio?.phone || "",
@@ -755,7 +809,7 @@ function icsAttachment(booking, studioName, cancelled = false) {
 
 async function notifyConfirmed(env, portfolio, photographer, booking) {
   await ensureClientRecord(env, booking.photographer_id, { email: booking.client_email, name: booking.client_name, phone: booking.client_phone });
-  const params = emailParams(env, portfolio, photographer, booking);
+  const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
   await sendBookingConfirmation(env, { ...params, to: booking.client_email, replyTo: photographer?.email, attachment: icsAttachment(booking, params.studioName) });
   await sendBookingPhotographerNotice(env, { ...params, to: photographer?.email, replyTo: booking.client_email, attachment: icsAttachment(booking, booking.client_name) });
 }
@@ -775,7 +829,7 @@ export async function runBookingReminders(env) {
     if (!claim.meta?.changes) continue;
     const photographer = await photographerById(env, booking.photographer_id);
     const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(booking.photographer_id).first();
-    await sendBookingReminder(env, { ...emailParams(env, portfolio, photographer, booking), to: booking.client_email, replyTo: photographer?.email });
+    await sendBookingReminder(env, { ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking)), to: booking.client_email, replyTo: photographer?.email });
     sent++;
   }
   return sent;
@@ -934,7 +988,20 @@ async function inviteToPrivateSlot(env, photographer, slotId, body) {
 /* ---------- Photographe : réserver un créneau pour un client ---------- */
 
 async function bookForClient(env, photographer, slotId, body) {
-  if (!body || typeof body !== "object") return fail(400, "Requête invalide");
+  const result = await createManualBooking(env, photographer, slotId, body);
+  if (result.error) return result.error;
+  return json({ ...(await bookingForAdmin(env, photographer)), booked: result.id });
+}
+
+// Séance réservée par le photographe sur un créneau (avec un bon cadeau
+// éventuel) : { id } ou { error: Response }.
+export async function createManualBooking(env, photographer, slotId, body, { gift = null } = {}) {
+  if (!body || typeof body !== "object") return { error: fail(400, "Requête invalide") };
+  const out = await manualBookingCore(env, photographer, slotId, body, gift);
+  return out instanceof Response ? { error: out } : out;
+}
+
+async function manualBookingCore(env, photographer, slotId, body, gift) {
   const name = cleanLine(body.name, 100);
   const email = cleanLine(body.email, 200).toLowerCase();
   const phone = normalizePhone(body.phone);
@@ -951,13 +1018,18 @@ async function bookForClient(env, photographer, slotId, body) {
   ).bind(slotId, photographer.id).first();
   if (!slot) return fail(404, "Créneau introuvable");
   if (slot.starts_at <= ts) return fail(409, "Ce créneau est déjà passé");
+  if (gift) {
+    const offerError = giftOfferError(gift, slot.offer_id);
+    if (offerError) return fail(409, offerError);
+  }
 
   const tiers = parseTiers(slot.tiers);
   let priceCents = slot.price_cents;
   let photos = null;
   let tierLabel = "";
   if (tiers.length) {
-    const index = body.tier === undefined || body.tier === null || body.tier === "" ? 0 : Number(body.tier);
+    const giftTier = tierIndexForCard(tiers, gift);
+    const index = giftTier >= 0 ? giftTier : body.tier === undefined || body.tier === null || body.tier === "" ? 0 : Number(body.tier);
     const tier = Number.isInteger(index) ? tiers[index] : null;
     if (!tier) return fail(400, "Choisissez le tarif");
     priceCents = tier.priceCents;
@@ -974,15 +1046,20 @@ async function bookForClient(env, photographer, slotId, body) {
     await env.DB.prepare(
       `INSERT INTO bookings (id, photographer_id, slot_id, offer_id, offer_title, location, starts_at, duration_min,
          price_cents, deposit_cents, fee_cents, photos, tier_label, included, dress_code, client_name, client_email, client_phone, message, status,
-         created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?)`
+         gift_card_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)`
     ).bind(
       id, photographer.id, slot.id, slot.offer_id, slot.title, slot.location, slot.starts_at, slot.duration_min,
-      priceCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message, ts
+      priceCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message, gift ? gift.id : "", ts
     ).run();
   } catch (err) {
     if (/UNIQUE/i.test(String(err && err.message))) return fail(409, "Ce créneau vient d'être réservé. Choisissez-en un autre.");
     throw err;
+  }
+
+  if (gift && !(await linkGiftToBooking(env, gift, id, email))) {
+    await env.DB.prepare("DELETE FROM bookings WHERE id = ?").bind(id).run();
+    return fail(409, "Une séance est déjà réservée avec ce bon cadeau.");
   }
 
   await ensureClientRecord(env, photographer.id, { email, name, phone: phone.phone });
@@ -991,10 +1068,30 @@ async function bookForClient(env, photographer, slotId, body) {
   if (body.notify !== false) {
     const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
     const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
-    const params = emailParams(env, portfolio, photographer, booking);
+    const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
     await sendBookingConfirmation(env, { ...params, to: email, replyTo: photographer.email, attachment: icsAttachment(booking, params.studioName) });
   }
-  return json({ ...(await bookingForAdmin(env, photographer)), booked: id });
+  return { id };
+}
+
+// Séance à une date choisie par le photographe (bon cadeau « réservé le… ») :
+// un créneau privé est ouvert pour l'occasion, puis réservé.
+export async function openPrivateSlotAt(env, photographer, offerId, date, time) {
+  const offer = await env.DB.prepare("SELECT * FROM booking_offers WHERE id = ? AND photographer_id = ?").bind(offerId, photographer.id).first();
+  if (!offer) return { error: fail(404, "Formule introuvable") };
+  const at = localToEpoch(String(date || ""), String(time || ""));
+  if (at === null) return { error: fail(400, "Date ou heure invalide") };
+  const ts = now();
+  if (at <= ts) return { error: fail(409, "Cette date est déjà passée") };
+  if (at > ts + MAX_AHEAD_SECONDS) return { error: fail(400, "Une séance se réserve au plus un an à l'avance") };
+  await expireHolds(env, photographer.id);
+  if (await clashingBooking(env, photographer.id, at, offer.duration_min)) return { error: fail(409, "Une séance est déjà réservée à cette heure-là.") };
+  const existing = await env.DB.prepare("SELECT id FROM booking_slots WHERE offer_id = ? AND starts_at = ?").bind(offer.id, at).first();
+  if (existing) return { slotId: existing.id };
+  const slotId = newId("bks");
+  await env.DB.prepare("INSERT INTO booking_slots (id, photographer_id, offer_id, starts_at, created_at, private_token) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(slotId, photographer.id, offer.id, at, ts, privateToken()).run();
+  return { slotId };
 }
 
 /* ---------- Photographe : /api/admin/booking[/…] ---------- */
@@ -1374,7 +1471,7 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
       if (!prepItems(prep).length) return fail(400, "La liste est vide : ajoutez au moins un point (une ligne par point)");
       const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
       await sendBookingPrep(env, {
-        ...emailParams(env, portfolio, photographer, booking),
+        ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking)),
         prep, note, to: booking.client_email, replyTo: photographer.email,
       });
       await env.DB.prepare("UPDATE bookings SET prep_sent_at = ? WHERE id = ?").bind(ts, booking.id).run();
@@ -1405,9 +1502,11 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
     if (!booking) return fail(404, "Réservation introuvable");
     if (!["confirmed", "pending", "conflict"].includes(booking.status)) return fail(409, "Cette réservation n'est plus active");
     await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ?").bind(ts, id).run();
+    // Séance réservée avec un bon cadeau : le bon redevient utilisable.
+    await releaseGiftForBooking(env, booking);
     if (booking.status !== "pending") {
       const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
-      const params = emailParams(env, portfolio, photographer, booking);
+      const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
       await sendBookingCancelled(env, {
         ...params,
         to: booking.client_email,

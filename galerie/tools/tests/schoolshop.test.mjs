@@ -149,7 +149,7 @@ const site = createServer(async (req, res) => {
 });
 await new Promise((resolve) => site.listen(SITE_PORT, "localhost", resolve));
 
-const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, acceptDownloads: true });
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, acceptDownloads: true, locale: "fr-BE" });
 page.on("pageerror", (err) => exceptions.push("famille: " + String(err)));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await page.route(/workers\.dev\/api\//, async (route) => {
@@ -299,7 +299,59 @@ const unknownSession = await fetch(`${API}/api/family/checkout/sync`, {
 });
 check("une session de paiement inconnue n'est rattachée à rien", unknownSession.status === 404);
 
-const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+/* ---------- Espace famille en anglais et en néerlandais ---------- */
+
+// Restes de français, hors données saisies par le photographe (noms et
+// descriptions des articles, établissement) et prénoms des enfants.
+// (« é » s'écrit aussi en néerlandais : « één ».)
+const FRENCH_WORDS = /\b(votre|vos|les|des|avec|pour|une|sont|Ajouter|Choisir|Commander|Retirer|panier|Livraison|Télécharger|enfants?|Aucun|Offerte|commandes?)\b|[àâèêçùô«»]/i;
+const DATA_STRINGS = [
+  ...Object.values(familyShop.shops)[0].products.flatMap((p) => [p.name, p.description]),
+  "École de la boutique", "Léa", "Tom",
+].filter(Boolean).sort((a, b) => b.length - a.length);
+function frenchLeftovers(text, lang) {
+  let rest = text;
+  for (const s of DATA_STRINGS) rest = rest.split(s).join("");
+  return rest.split("\n").filter((line) => FRENCH_WORDS.test(line) || (lang === "en" && /é/.test(line))).slice(0, 6);
+}
+const EXPECT = {
+  en: { view: ["Your orders", "Another child?", "Remove"], cart: ["Your basket", "Pay €71.00 online", "Free"], pick: ["Add to basket", "Add · €"] },
+  nl: { view: ["Je bestellingen", "Nog een kind?", "verwijderen"], cart: ["Je winkelmandje", "€ 71,00 online betalen", "Gratis"], pick: ["In winkelmandje", "Toevoegen · €"] },
+};
+for (const lang of ["en", "nl"]) {
+  await page.click(`#ec-app .ec-langs [data-lang="${lang}"]`);
+  await page.waitForFunction((l) => document.documentElement.lang === l, lang);
+  const viewText = [await page.innerText(".ec-top"), await page.innerText("#ec-view"), await page.innerText("#ec-cartbar")].join("\n").replace(/\u00a0/g, " ");
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: join(process.env.SCREENSHOT_DIR, `famille-${lang}.png`), fullPage: true });
+  await page.click("#ec-cartbar-open");
+  await page.waitForSelector("#ec-sheet:not([hidden]) .ec-cart-total");
+  const cartText = (await page.innerText("#ec-sheet")).replace(/\u00a0/g, " ");
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: join(process.env.SCREENSHOT_DIR, `famille-panier-${lang}.png`) });
+  await page.keyboard.press("Escape");
+  await page.click(".ec-product [data-pick]");
+  await page.waitForSelector("#ec-sheet:not([hidden]) .ec-pick-photo");
+  const pickText = (await page.innerText("#ec-sheet")).replace(/\u00a0/g, " ");
+  await page.keyboard.press("Escape");
+  const leftovers = [...frenchLeftovers(viewText, lang), ...frenchLeftovers(cartText, lang), ...frenchLeftovers(pickText, lang)];
+  check(`espace famille en ${lang === "en" ? "anglais" : "néerlandais"} : aucun reste de français (écran, panier, choix d'un article)`,
+        leftovers.length === 0, leftovers.join(" | "));
+  const missing = [
+    ...EXPECT[lang].view.filter((s) => !viewText.includes(s)),
+    ...EXPECT[lang].cart.filter((s) => !cartText.includes(s)),
+    ...EXPECT[lang].pick.filter((s) => !pickText.includes(s)),
+  ];
+  check(`espace famille en ${lang === "en" ? "anglais" : "néerlandais"} : libellés, montants et noms d'articles (non traduits) en place`,
+        missing.length === 0 && viewText.includes("Pochette Classique"), missing.join(" | "));
+}
+const savedLang = await page.evaluate(() => localStorage.getItem("holypixx-famille-langue"));
+await page.reload({ waitUntil: "domcontentloaded" });
+await page.waitForSelector(".ec-orders");
+check("la langue choisie est gardée au retour sur la page", savedLang === "nl" && (await page.textContent(".ec-orders h3")) === "Je bestellingen");
+await page.click('#ec-app .ec-langs [data-lang="fr"]');
+await page.waitForFunction(() => document.documentElement.lang === "fr");
+check("…et FR remet l'espace en français", (await page.textContent(".ec-orders h3")) === "Vos commandes");
+
+const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "fr-BE" });
 await mobile.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await mobile.route(/workers\.dev\/api\//, async (route) => {
   const url = route.request().url().replace(/^https:\/\/[^/]+/, API);

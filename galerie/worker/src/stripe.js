@@ -162,7 +162,7 @@ export function expireCheckoutSession(env, sessionId) {
 // Commande d'une famille (module scolaire) : plusieurs articles, charge de
 // destination vers le photographe comme pour les tirages, adresse de
 // livraison demandée par Stripe seulement pour un envoi à domicile.
-export function createSchoolCheckout(env, connectedAccountId, { lineItems, email, collectShipping, successUrl, cancelUrl, metadata, applicationFeeCents = 0 }) {
+export function createSchoolCheckout(env, connectedAccountId, { lineItems, email, collectShipping, successUrl, cancelUrl, metadata, applicationFeeCents = 0, locale }) {
   return stripeRequest(env, "POST", "/checkout/sessions", {
     mode: "payment",
     line_items: lineItems.map((item) => ({
@@ -180,6 +180,8 @@ export function createSchoolCheckout(env, connectedAccountId, { lineItems, email
     success_url: successUrl,
     cancel_url: cancelUrl,
     metadata,
+    // Langue de la page de paiement : celle de l'espace famille.
+    ...(locale ? { locale } : {}),
   });
 }
 

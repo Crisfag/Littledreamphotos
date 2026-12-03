@@ -100,6 +100,13 @@ const TRANSLATED = [
   ["shop", "Shop"],
   ["subscription", "Subscription"],
   ["settings", "Settings"],
+  ["booking", "Bookings"],
+  ["clients", "Clients"],
+  ["contracts", "Quotes"],
+  ["mailing", "Emails"],
+  ["giftcards", "Gift"],
+  ["sales", "Sales"],
+  ["portfolio", "Portfolio"],
 ];
 for (const [tab, label] of TRANSLATED) {
   await page.click(`#ad-tab-${tab}`);
@@ -112,11 +119,6 @@ for (const [tab, label] of TRANSLATED) {
   await shot(`02-${tab}`);
 }
 
-await page.click("#ad-tab-booking");
-await page.waitForTimeout(700);
-check("onglet pas encore traduit : bandeau en anglais",
-      /still in French/.test(await page.getAttribute("#ad-view", "data-untranslated") || ""));
-await shot("03-booking-banner");
 
 /* ---------- Création d'une galerie ---------- */
 

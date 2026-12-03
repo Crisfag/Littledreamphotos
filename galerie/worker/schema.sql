@@ -755,6 +755,13 @@ CREATE TABLE IF NOT EXISTS school_years (
   -- Rappels par e-mail aux familles sans commande (schoolreminders.js),
   -- 7 et 2 jours avant la date limite : 1 oui, 0 non.
   family_reminders INTEGER NOT NULL DEFAULT 1,
+  -- Part de l'établissement (schoolshare.js) : '' aucune, percent (share_value
+  -- en points de base, 1000 = 10 %) ou per_item (share_value en centimes par
+  -- article vendu) ; versement noté par le photographe.
+  share_mode     TEXT NOT NULL DEFAULT '',
+  share_value    INTEGER NOT NULL DEFAULT 0,
+  share_paid_at  INTEGER,
+  share_paid_cents INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_school_years_school ON school_years(school_id, created_at);
@@ -800,6 +807,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_school_children_code ON school_children(ac
 --   ALTER TABLE photos ADD COLUMN school_role TEXT NOT NULL DEFAULT '';
 --   ALTER TABLE school_children ADD COLUMN access_code TEXT NOT NULL DEFAULT '';
 --   ALTER TABLE school_years ADD COLUMN home_shipping_cents INTEGER NOT NULL DEFAULT 0;
+--   puis migrations/2026-12-part-etablissement.sql (part de l'établissement).
 
 -- Espace famille (family.js, page ecole.html) : une famille = une adresse
 -- e-mail ; ses enfants y sont rattachés par le code de leur fiche. Pas de
@@ -811,7 +819,8 @@ CREATE TABLE IF NOT EXISTS families (
   email         TEXT NOT NULL UNIQUE,
   created_at    INTEGER NOT NULL,
   last_login_at INTEGER,
-  reminders_off INTEGER NOT NULL DEFAULT 0  -- 1 : ne veut plus de rappels de commande
+  reminders_off INTEGER NOT NULL DEFAULT 0, -- 1 : ne veut plus de rappels de commande
+  language      TEXT NOT NULL DEFAULT ''    -- fr, en ou nl : langue de l'espace famille et des e-mails ('' : français)
 );
 
 CREATE TABLE IF NOT EXISTS family_children (
@@ -1017,6 +1026,16 @@ CREATE TABLE IF NOT EXISTS gift_cards (
   redeemed_note     TEXT NOT NULL DEFAULT '',
   cancelled_at      INTEGER,
   ip_hash           TEXT NOT NULL DEFAULT '',
+  -- Bon ouvert par le bénéficiaire (page du bon, QR code) : la première
+  -- ouverture prévient le photographe (Planning, e-mail).
+  first_opened_at   INTEGER,
+  last_opened_at    INTEGER,
+  open_count        INTEGER NOT NULL DEFAULT 0,
+  -- Séance réservée avec le bon (en ligne ou par le photographe) ; le bon
+  -- est marqué utilisé après la séance, libéré si elle est annulée.
+  booking_id        TEXT NOT NULL DEFAULT '',
+  booked_at         INTEGER,
+  holder_email      TEXT NOT NULL DEFAULT '',   -- qui l'utilise, si ce n'est pas l'adresse du bénéficiaire
   created_at        INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_gift_cards_photographer ON gift_cards(photographer_id, created_at);
@@ -1091,6 +1110,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   contract_reminded_at INTEGER,
   prep_sent_at      INTEGER,
   gallery_id        TEXT NOT NULL DEFAULT '',
+  gift_card_id      TEXT NOT NULL DEFAULT '', -- séance réservée avec un bon cadeau (sans acompte)
   created_at        INTEGER NOT NULL
 );
 -- Un créneau ne peut porter qu'une réservation en cours ou confirmée : deux
@@ -1545,6 +1565,11 @@ CREATE TABLE IF NOT EXISTS press_events (
   accreditation_open INTEGER NOT NULL DEFAULT 0,
   -- Refus de l'entraînement d'IA écrit dans les fichiers (0/1).
   ai_reservation     INTEGER NOT NULL DEFAULT 1,
+  -- Envoi en direct : alertes « nouvelles photos » aux médias toutes les N
+  -- minutes (0 = aucune) ; légende des photos arrivées sans légende IPTC
+  -- ({date}, {lieu}, {ville}, {evenement}, {credit} remplacés).
+  live_alert_minutes INTEGER NOT NULL DEFAULT 0,
+  default_caption    TEXT NOT NULL DEFAULT '',
   review_opened_at   INTEGER,                      -- validation ouverte au commanditaire
   published_at       INTEGER,                      -- ouvert aux médias et sponsors
   closed_at          INTEGER,                      -- plus aucun téléchargement
@@ -1632,6 +1657,7 @@ CREATE TABLE IF NOT EXISTS press_recipients (
   ip_hash          TEXT NOT NULL DEFAULT '',
   invited_at       INTEGER,
   last_seen_at     INTEGER,
+  alerted_at       INTEGER,                        -- dernière alerte « nouvelles photos »
   revoked_at       INTEGER,
   created_at       INTEGER NOT NULL
 );

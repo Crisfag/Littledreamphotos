@@ -154,7 +154,7 @@ const site = createServer(async (req, res) => {
 });
 await new Promise((resolve) => site.listen(SITE_PORT, "localhost", resolve));
 
-const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, acceptDownloads: true });
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, acceptDownloads: true, locale: "fr-BE" });
 page.on("pageerror", (err) => exceptions.push("famille: " + String(err)));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await page.route(/workers\.dev\/api\//, async (route) => {
@@ -212,7 +212,7 @@ const meta = await sharp(await readFile(await download.path())).metadata().catch
 check("chaque photo du pack se télécharge en pleine définition", meta.width === 800 && meta.height === 1000, `${meta.width}×${meta.height}`);
 if (SHOTS) await page.screenshot({ path: join(SHOTS, "pack-04-commande.png"), fullPage: true });
 
-const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "fr-BE" });
 const token = await page.evaluate(() => JSON.parse(localStorage.getItem("holypixx-famille")).token);
 await mobile.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await mobile.route(/workers\.dev\/api\//, async (route) => {

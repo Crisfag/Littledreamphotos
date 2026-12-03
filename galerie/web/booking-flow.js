@@ -20,7 +20,14 @@
     var BOOKING_ZONE = "Europe/Brussels";
     // Créneau privé : lien secret envoyé par le photographe (?creneau=…), qui
     // n'affiche que ce créneau et pré-remplit les coordonnées du client.
-    var booking = { offers: [], offer: null, slot: null, tier: 0, filter: "", date: "", month: "", privateToken: new URLSearchParams(location.search).get("creneau") || "", private: null };
+    // Bon cadeau : lien « Réserver ma séance » de la page du bon (?cadeau=… ;
+    // ?bon= est le retour d'un achat de bon, voir portfolio.js).
+    var startParams = new URLSearchParams(location.search);
+    var booking = {
+      offers: [], offer: null, slot: null, tier: 0, filter: "", date: "", month: "",
+      privateToken: startParams.get("creneau") || "", private: null,
+      giftCode: startParams.get("cadeau") || "", gift: null,
+    };
 
     function euros(cents) {
       return (cents / 100).toLocaleString("fr-BE", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
@@ -228,6 +235,20 @@
     }
 
     // Formule à plusieurs tarifs : « 10 photos · 120 € », au choix du client.
+    // Tarif offert par le bon cadeau (même nombre de photos et même nom), ou -1.
+    function giftTierIndex(o) {
+      var g = booking.gift;
+      var tiers = o.tiers || [];
+      if (!g || !tiers.length || (g.tierPhotos === null && !g.tierLabel)) return -1;
+      var exact = -1;
+      var photos = -1;
+      tiers.forEach(function (t, i) {
+        if (t.photos === g.tierPhotos && (t.label || "") === (g.tierLabel || "") && exact < 0) exact = i;
+        if (t.photos === g.tierPhotos && photos < 0) photos = i;
+      });
+      return exact >= 0 ? exact : photos;
+    }
+
     function renderTiers(o) {
       var tiers = o.tiers || [];
       var box = $("pf-bk-tiers");
@@ -235,9 +256,12 @@
       $("pf-bk-tier-step").hidden = !tiers.length;
       $("pf-bk-step-contact").textContent = (tiers.length ? "4" : "3") + ". Vos coordonnées";
       if (booking.tier >= tiers.length) booking.tier = 0;
+      var locked = giftTierIndex(o);
+      if (locked >= 0) booking.tier = locked;
       tiers.forEach(function (t, i) {
         var b = el("button", "pf-bk-tier");
         b.type = "button";
+        if (locked >= 0 && i !== locked) b.disabled = true;
         b.setAttribute("aria-pressed", String(i === booking.tier));
         b.appendChild(el("strong", "", photosText(t.photos)));
         b.appendChild(el("span", "pf-bk-tier-price", euros(t.priceCents)));
@@ -256,7 +280,8 @@
       var slot = booking.slot;
       var tier = o.tiers && o.tiers.length ? o.tiers[booking.tier] : null;
       $("pf-bk-summary").textContent = o.title + " · " + slotDay(slot.startsAt) + " à " + slotTime(slot.startsAt) + " · " + duration(o.durationMin) +
-        (tier ? " · " + photosText(tier.photos) + ", " + euros(tier.priceCents) : "") +
+        // Séance offerte par un bon cadeau : pas de prix.
+        (tier ? " · " + photosText(tier.photos) + (booking.gift ? "" : ", " + euros(tier.priceCents)) : "") +
         (o.location ? " · " + o.location : "");
       $("pf-bk-dress-text").textContent = o.dressCode || "";
       $("pf-bk-dress").hidden = !o.dressCode;
@@ -268,7 +293,8 @@
       var o = booking.offer;
       renderTiers(o);
       updateSummary();
-      $("pf-bk-submit").textContent = o.depositCents ? "Réserver et payer l'acompte (" + euros(o.depositCents) + ")" : "Confirmer la réservation";
+      $("pf-bk-submit").textContent = booking.gift ? "Réserver avec mon bon cadeau"
+        : o.depositCents ? "Réserver et payer l'acompte (" + euros(o.depositCents) + ")" : "Confirmer la réservation";
       $("pf-bk-error").hidden = true;
       $("pf-bk-form").hidden = false;
       $("pf-bk-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -296,7 +322,8 @@
       var rest = r.priceCents > r.depositCents ? r.priceCents - r.depositCents : 0;
       return [
         r.offerTitle + ", " + slotDay(r.startsAt) + " à " + slotTime(r.startsAt) + " (" + duration(r.durationMin) + ")" + (r.location ? ", " + r.location : "") + ".",
-        r.photos ? "Votre formule : " + photosText(r.photos) + " retouchée" + (r.photos > 1 ? "s" : "") + (r.tierLabel ? " (" + r.tierLabel + ")" : "") + ", " + euros(r.priceCents) + "." : "",
+        r.photos ? "Votre formule : " + photosText(r.photos) + " retouchée" + (r.photos > 1 ? "s" : "") + (r.tierLabel ? " (" + r.tierLabel + ")" : "") + (r.giftCode ? "." : ", " + euros(r.priceCents) + ".") : "",
+        r.giftCode ? "Bon cadeau " + r.giftCode + " utilisé pour cette séance." : "",
         r.depositCents ? "Acompte réglé : " + euros(r.depositCents) + (rest ? " ; reste à régler : " + euros(rest) + "." : ".") : "",
         r.dressCode ? "Conseil vestimentaire : " + r.dressCode : "",
         "Un e-mail de confirmation vient de partir, avec l'invitation pour votre agenda.",
@@ -360,13 +387,60 @@
       note.hidden = !text;
     }
 
+    // Bon cadeau : seules les séances qu'il offre, et une note qui le dit.
+    function applyGift(json, offers) {
+      booking.gift = json.gift || null;
+      if (json.giftError) {
+        booking.giftCode = "";
+        showPrivateNote(json.giftError + (offers.length ? " Voici les disponibilités du studio." : ""), true);
+        return offers;
+      }
+      var g = booking.gift;
+      if (!g) return offers;
+      var from = g.fromName ? ", offert par " + g.fromName : "";
+      if (g.offerId) {
+        offers = offers.filter(function (o) { return o.id === g.offerId; });
+        if (!offers.length) {
+          showPrivateNote("Bon cadeau " + g.code + from + " : aucune date n'est ouverte en ligne pour votre séance « " + g.offerTitle + " » pour le moment. Contactez le studio en indiquant le code de votre bon.", false);
+          return offers;
+        }
+        showPrivateNote("Bon cadeau " + g.code + from + " : choisissez la date de votre séance « " + g.offerTitle + " ». Votre bon est appliqué automatiquement, sans rien à payer en ligne.", false);
+      } else {
+        showPrivateNote("Bon cadeau " + g.code + " de " + euros(g.amountCents) + from + " : choisissez votre séance et votre date. Votre bon est appliqué automatiquement, sans acompte en ligne ; un éventuel complément se règle avec le studio.", false);
+      }
+      return offers;
+    }
+
+    function prefillFromGift() {
+      var g = booking.gift;
+      if (!g) return;
+      var form = $("pf-bk-form");
+      if (!form.elements.name.value) form.elements.name.value = g.toName || "";
+      if (!form.elements.email.value) form.elements.email.value = g.recipientEmail || "";
+    }
+
     function loadBooking() {
       var token = booking.privateToken;
-      return fetch(bookingApi(token ? "?creneau=" + encodeURIComponent(token) : ""))
+      var query = [];
+      if (token) query.push("creneau=" + encodeURIComponent(token));
+      if (booking.giftCode) query.push("cadeau=" + encodeURIComponent(booking.giftCode));
+      return fetch(bookingApi(query.length ? "?" + query.join("&") : ""))
         .then(function (res) { return res.ok ? res.json() : { offers: [] }; })
         .then(function (json) {
           var offers = json.offers || [];
           if (options.onData) options.onData(json);
+          var hadGift = Boolean(booking.giftCode);
+          if (hadGift && !json.private) {
+            offers = applyGift(json, offers);
+            if (!offers.length) {
+              $("pf-bk-flow").hidden = true;
+              $("reserver").hidden = false;
+              $("reserver").scrollIntoView();
+              return true;
+            }
+          } else if (hadGift) {
+            booking.gift = json.gift || null;
+          }
           booking.private = json.private || null;
           if (booking.private) {
             var studio = (options.studioName && options.studioName()) || json.studioName || "Le studio";
@@ -377,6 +451,7 @@
             var form = $("pf-bk-form");
             if (!form.elements.name.value) form.elements.name.value = booking.private.clientName || "";
             if (!form.elements.email.value) form.elements.email.value = booking.private.clientEmail || "";
+            prefillFromGift();
             $("reserver").hidden = false;
             if (options.onAvailable) options.onAvailable({ private: true, data: json });
             $("reserver").scrollIntoView();
@@ -394,7 +469,8 @@
           }
           if (!offers.length) return false;
           renderOffers(offers);
-          if (json.privateError) $("reserver").scrollIntoView();
+          prefillFromGift();
+          if (json.privateError || booking.gift) $("reserver").scrollIntoView();
           $("reserver").hidden = false;
           if (options.onAvailable) options.onAvailable({ private: false, data: json });
           return true;
@@ -453,6 +529,7 @@
       var fields = {
         slotId: booking.slot && booking.slot.id,
         privateToken: booking.private ? booking.privateToken : undefined,
+        giftCode: booking.gift ? booking.giftCode : undefined,
         tier: booking.offer && booking.offer.tiers && booking.offer.tiers.length ? booking.tier : undefined,
         name: form.elements.name.value.trim(),
         email: form.elements.email.value.trim(),
@@ -495,8 +572,10 @@
         showBookingResult("Votre séance est réservée", confirmedLines({
           offerTitle: o.title, startsAt: booking.slot.startsAt, durationMin: o.durationMin, location: o.location, depositCents: 0,
           priceCents: chosen ? chosen.priceCents : o.priceCents, photos: chosen ? chosen.photos : null, tierLabel: chosen ? chosen.label : "",
-          dressCode: o.dressCode || "",
+          dressCode: o.dressCode || "", giftCode: booking.gift ? booking.gift.code : "",
         }), "hide");
+        booking.gift = null;
+        booking.giftCode = "";
         $("reserver").scrollIntoView();
       } catch (err) {
         error.textContent = err.message || "La réservation n'a pas pu aboutir. Réessayez dans un instant.";

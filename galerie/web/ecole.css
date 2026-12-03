@@ -97,6 +97,14 @@ h3 { font-family: var(--serif); font-weight: 600; font-size: 1.35rem; color: var
 .ec-link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--rose-deep); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ec-switch { margin-top: 1.3rem; font-size: .9rem; }
 
+/* Sélecteur de langue FR / EN / NL */
+.ec-langs { display: inline-flex; flex: none; background: var(--ivory); border-radius: 999px; padding: 3px; box-shadow: 0 0 0 1px var(--line); }
+.ec-langs button { border: 0; background: none; padding: .25rem .6rem; border-radius: 999px; font: inherit; font-size: .76rem; font-weight: 500; letter-spacing: .04em; color: var(--muted); cursor: pointer; }
+.ec-langs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.ec-langs button:focus-visible { outline: 2px solid var(--rose-deep); outline-offset: 1px; }
+.ec-shell { position: relative; padding-top: 4rem; }
+.ec-langs-login { position: absolute; top: 1rem; right: clamp(1rem, 4vw, 2.5rem); background: #fff; }
+
 /* ---------- Espace ---------- */
 
 .ec-top {
@@ -106,7 +114,13 @@ h3 { font-family: var(--serif); font-weight: 600; font-size: 1.35rem; color: var
   background: #fff;
   position: sticky; top: 0; z-index: 5;
 }
-.ec-account { font-size: .85rem; color: var(--muted); }
+.ec-account { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.ec-top > div:first-child { min-width: 0; }
+.ec-top-actions { display: flex; align-items: center; gap: .9rem; flex: none; }
+@media (max-width: 420px) {
+  .ec-top-actions { flex-direction: column; align-items: flex-end; gap: .35rem; }
+  .ec-top-actions .ec-link-btn { font-size: .85rem; }
+}
 .ec-main { max-width: 1080px; margin: 0 auto; padding: 1.6rem clamp(1rem, 4vw, 2.5rem) 4rem; display: grid; gap: 1.6rem; }
 
 .ec-kids { display: flex; gap: .6rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: none; }

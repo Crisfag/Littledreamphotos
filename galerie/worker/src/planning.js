@@ -17,9 +17,11 @@ import { json, fail } from "./http.js";
 import { randomBytes, b64url } from "./auth.js";
 import { collect, dateOut, messageFor, bookingPageUrl, mailtoUrl, todayIn, addDays } from "./clients.js";
 import { displayName } from "./portfolio.js";
+import { formatGiftCode } from "./giftcards.js";
 
 const HORIZON_DAYS = 120; // agenda : jusqu'à quatre mois devant
 const PAST_BOOKING_DAYS = 30; // « créer la galerie » : séances du dernier mois
+const GIFT_EXPIRY_DAYS = 30; // bon cadeau pas encore utilisé : prévenir un mois avant la fin
 const MAX_ITEMS = 500;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -45,12 +47,12 @@ export async function planningFor(env, photographer) {
   const today = todayIn();
   const horizon = addDays(today, HORIZON_DAYS);
   const ts = now();
-  const [all, bookingUrl, bookingsRes, galleriesRes, itemsRes, doneRes, contractsRes] = await Promise.all([
+  const [all, bookingUrl, bookingsRes, galleriesRes, itemsRes, doneRes, contractsRes, giftsRes] = await Promise.all([
     collect(env, photographer.id),
     bookingPageUrl(env, photographer),
     env.DB.prepare(
       `SELECT id, offer_title, location, starts_at, duration_min, deposit_cents, paid_at, photos, tier_label,
-              client_name, client_email, client_phone, message
+              client_name, client_email, client_phone, message, gift_card_id
          FROM bookings WHERE photographer_id = ? AND status = 'confirmed' AND starts_at >= ? ORDER BY starts_at ASC`
     ).bind(photographer.id, ts - PAST_BOOKING_DAYS * 86400).all(),
     env.DB.prepare(
@@ -66,6 +68,16 @@ export async function planningFor(env, photographer) {
          FROM contracts WHERE photographer_id = ? AND session_day != '' AND session_day >= ?
           AND status IN ('sent', 'viewed', 'signed', 'paid') ORDER BY session_day ASC`
     ).bind(photographer.id, addDays(today, -PAST_BOOKING_DAYS)).all(),
+    // Bons cadeaux à utiliser, sans séance réservée : ouverts par la
+    // personne qui les a reçus, ou bientôt expirés.
+    env.DB.prepare(
+      `SELECT g.id, g.code, g.amount_cents, g.offer_title, g.tier_label, g.tier_photos, g.from_name, g.to_name,
+              g.recipient_email, g.holder_email, g.buyer_email, g.valid_until, g.first_opened_at, g.open_count
+         FROM gift_cards g
+        WHERE g.photographer_id = ? AND g.status = 'paid' AND g.valid_until >= ?
+          AND (g.first_opened_at IS NOT NULL OR g.valid_until <= ?)
+          AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id = g.booking_id AND b.status IN ('pending', 'confirmed'))`
+    ).bind(photographer.id, ts, ts + GIFT_EXPIRY_DAYS * 86400).all(),
   ]);
   const studioName = displayName(photographer);
   const done = new Set((doneRes.results || []).map((r) => r.item_key));
@@ -79,7 +91,7 @@ export async function planningFor(env, photographer) {
     events.push({
       id: `bkg:${b.id}`, type: "booking", date: dayOf(b.starts_at), startsAt: b.starts_at,
       title: b.offer_title, durationMin: b.duration_min, location: b.location,
-      depositCents: b.deposit_cents, depositPaid: Boolean(b.paid_at),
+      depositCents: b.deposit_cents, depositPaid: Boolean(b.paid_at), gift: Boolean(b.gift_card_id),
       tier: b.tier_label || (b.photos ? `${b.photos} photos` : ""),
       clientName: b.client_name, clientEmail: b.client_email, clientPhone: b.client_phone, message: b.message,
     });
@@ -163,6 +175,26 @@ export async function planningFor(env, photographer) {
       key, type: "gallery", since: k.session_day, at: startTs,
       title: k.title, clientName: k.client_name, clientEmail: k.client_email,
     });
+  }
+
+  // Bon cadeau ouvert par la personne qui l'a reçu, mais pas encore de
+  // séance : la contacter ou noter la date réservée. Bientôt expiré : le
+  // rappeler (même s'il n'a jamais été ouvert).
+  for (const g of giftsRes.results || []) {
+    const expiresSoon = g.valid_until <= ts + GIFT_EXPIRY_DAYS * 86400;
+    const opened = g.first_opened_at !== null && g.first_opened_at !== undefined;
+    const base = {
+      type: "gift", giftId: g.id, code: formatGiftCode(g.code), amountCents: g.amount_cents,
+      title: g.offer_title || "", tier: g.tier_label || (g.tier_photos ? `${g.tier_photos} photos` : ""),
+      fromName: g.from_name, clientName: g.to_name || g.recipient_email || g.holder_email,
+      clientEmail: g.holder_email || g.recipient_email || "", buyerEmail: g.buyer_email || "",
+      validUntil: dayOf(g.valid_until), openCount: g.open_count || 0, expiresSoon,
+    };
+    if (opened && !done.has(`gft:${g.id}`)) {
+      tasks.push({ ...base, key: `gft:${g.id}`, reason: "opened", since: dayOf(g.first_opened_at), at: g.first_opened_at });
+    } else if (expiresSoon && !done.has(`gfx:${g.id}`)) {
+      tasks.push({ ...base, key: `gfx:${g.id}`, reason: "expiring", since: dayOf(g.valid_until - GIFT_EXPIRY_DAYS * 86400) });
+    }
   }
 
   // Tâches et rendez-vous ajoutés à la main.
@@ -268,7 +300,7 @@ export async function handlePlanningAdmin(request, env, photographer, parts) {
   // Tâche calculée (sélection, galerie, client à recontacter) : faite ou non.
   if (parts[0] === "done" && parts.length === 1 && method === "POST") {
     const key = clean(body?.key, 120);
-    if (!/^(sel|gal|cld):[A-Za-z0-9_:-]+$/.test(key)) return fail(400, "Tâche inconnue");
+    if (!/^(sel|gal|cld|gft|gfx):[A-Za-z0-9_:-]+$/.test(key)) return fail(400, "Tâche inconnue");
     if (body.done === false) {
       await env.DB.prepare("DELETE FROM planning_done WHERE photographer_id = ? AND item_key = ?").bind(photographer.id, key).run();
     } else {
