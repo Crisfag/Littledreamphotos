@@ -1304,31 +1304,33 @@ function bookingTierLabel({ photos, tierLabel }) {
   return `${photos} photo${photos > 1 ? "s" : ""} retouchée${photos > 1 ? "s" : ""}${tierLabel ? ` (${tierLabel})` : ""}`;
 }
 
-function bookingDetailsHtml({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel }) {
+function bookingDetailsHtml({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote }) {
   const rest = priceCents > depositCents ? priceCents - depositCents : 0;
   const tier = bookingTierLabel({ photos, tierLabel });
   return [
+    giftNote ? `<strong>Bon cadeau :</strong> ${escapeHtml(giftNote)}` : "",
     `<strong>Séance :</strong> ${escapeHtml(offerTitle)} (${escapeHtml(durationLabel(durationMin))})`,
     tier ? `<strong>Formule :</strong> ${escapeHtml(tier)}, ${escapeHtml(formatEuros(priceCents))}` : "",
     `<strong>Quand :</strong> ${escapeHtml(when)}`,
     location ? `<strong>Où :</strong> ${escapeHtml(location)}` : "",
     depositCents ? `<strong>Acompte réglé :</strong> ${escapeHtml(formatEuros(depositCents))}` : "",
     rest && depositCents ? `<strong>Reste à régler :</strong> ${escapeHtml(formatEuros(rest))}` : "",
-    priceCents && !depositCents ? `<strong>Prix :</strong> ${escapeHtml(formatEuros(priceCents))}` : "",
+    priceCents && !depositCents && !giftNote ? `<strong>Prix :</strong> ${escapeHtml(formatEuros(priceCents))}` : "",
   ].filter(Boolean).join("<br>");
 }
 
-function bookingDetailsText({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel }) {
+function bookingDetailsText({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote }) {
   const rest = priceCents > depositCents ? priceCents - depositCents : 0;
   const tier = bookingTierLabel({ photos, tierLabel });
   return [
+    giftNote ? `Bon cadeau : ${giftNote}` : "",
     `Séance : ${offerTitle} (${durationLabel(durationMin)})`,
     tier ? `Formule : ${tier}, ${formatEuros(priceCents)}` : "",
     `Quand : ${when}`,
     location ? `Où : ${location}` : "",
     depositCents ? `Acompte réglé : ${formatEuros(depositCents)}` : "",
     rest && depositCents ? `Reste à régler : ${formatEuros(rest)}` : "",
-    priceCents && !depositCents ? `Prix : ${formatEuros(priceCents)}` : "",
+    priceCents && !depositCents && !giftNote ? `Prix : ${formatEuros(priceCents)}` : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -1450,6 +1452,43 @@ export function buildGiftCardSoldEmail(p) {
     p.adminUrl ? `\nVos bons cadeaux : ${p.adminUrl}` : "",
   ].join("\n");
   return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+}
+
+// Bon cadeau ouvert pour la première fois par la personne qui l'a reçu :
+// le photographe peut l'inviter à réserver, ou noter la date convenue.
+export function buildGiftCardOpenedEmail(p) {
+  const lang = p.lang === "en" || p.lang === "nl" ? p.lang : "fr";
+  const who = p.toName || pick(lang, "la personne qui l'a reçu", "the recipient", "de ontvanger");
+  const subject = pick(lang, `Bon cadeau ouvert : ${who}`, `Gift card opened: ${who}`, `Cadeaubon geopend: ${who}`);
+  const lines = [
+    `<strong>${escapeHtml(pick(lang, "Bon", "Card", "Bon"))} :</strong> ${escapeHtml(p.code)} · ${escapeHtml(p.amount)}`,
+    p.offerTitle ? `<strong>${escapeHtml(pick(lang, "Séance", "Session", "Shoot"))} :</strong> ${escapeHtml(p.offerTitle)}` : "",
+    p.toName ? `<strong>${escapeHtml(pick(lang, "Pour", "For", "Voor"))} :</strong> ${escapeHtml(p.toName)}` : "",
+    p.fromName ? `<strong>${escapeHtml(pick(lang, "De la part de", "From", "Van"))} :</strong> ${escapeHtml(p.fromName)}` : "",
+    `<strong>${escapeHtml(pick(lang, "Valable jusqu'au", "Valid until", "Geldig tot"))} :</strong> ${escapeHtml(p.validUntil)}`,
+  ].filter(Boolean).join("<br>");
+  const next = p.canBookOnline
+    ? pick(lang, "Sa page propose de réserver une date en ligne, avec le bon. Si vous convenez de la date autrement (téléphone, message), notez-la dans Bons cadeaux : la suite se fait toute seule.",
+      "Their page offers to book a date online with the card. If you agree on the date another way (phone, message), record it under Gift cards: everything else follows.",
+      "Op de pagina kan een datum online geboekt worden met de bon. Spreek je de datum anders af (telefoon, bericht), noteer hem dan bij Cadeaubonnen: de rest volgt vanzelf.")
+    : pick(lang, "Quand vous aurez convenu de la date, notez-la dans Bons cadeaux : confirmation, rappel la veille et fiche client suivent seuls.",
+      "Once you have agreed on the date, record it under Gift cards: confirmation, day-before reminder and client record follow on their own.",
+      "Zodra jullie de datum hebben afgesproken, noteer je hem bij Cadeaubonnen: bevestiging, herinnering de dag ervoor en klantenfiche volgen vanzelf.");
+  const bodyHtml =
+    eyebrow(pick(lang, "Bon cadeau", "Gift card", "Cadeaubon")) +
+    heading(pick(lang, `${escapeHtml(who)} vient d'ouvrir son bon cadeau`, `${escapeHtml(who)} has just opened their gift card`, `${escapeHtml(who)} heeft net de cadeaubon geopend`)) +
+    paragraph(lines) +
+    paragraph(escapeHtml(next)) +
+    (p.adminUrl ? emailButton(p.adminUrl, pick(lang, "Voir le bon cadeau", "See the gift card", "Bekijk de cadeaubon")) : "");
+  const text = [
+    pick(lang, `${who} vient d'ouvrir son bon cadeau.`, `${who} has just opened their gift card.`, `${who} heeft net de cadeaubon geopend.`),
+    "",
+    `${p.code} · ${p.amount}${p.offerTitle ? ` · ${p.offerTitle}` : ""}`,
+    "",
+    next,
+    p.adminUrl ? `\n${p.adminUrl}` : "",
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildBookingConfirmationEmail(params) {
@@ -2227,6 +2266,10 @@ export async function sendGiftCardToBuyer(env, params) {
 
 export async function sendGiftCardToRecipient(env, params) {
   await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildGiftCardRecipientEmail(params), ...withAttachment(params) });
+}
+
+export async function sendGiftCardOpened(env, params) {
+  await sendEmail(env, { to: params.to, ...buildGiftCardOpenedEmail(params) });
 }
 
 export async function sendGiftCardSoldNotice(env, params) {

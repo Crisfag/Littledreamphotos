@@ -12066,7 +12066,9 @@
         : h.type === "contract" ? '<a href="#/contrats">' + esc(h.title) + "</a> <span class=\"ad-hint\">" + L("n° ", "no. ", "nr. ") + esc(h.number) + "</span>"
         : h.type === "payment" ? esc(h.kind === "print" ? L("Tirages", "Prints", "Afdrukken") : L("Suppléments", "Extras", "Extra foto's")) + " · " + (h.slug ? '<a href="#/g/' + encodeURIComponent(h.slug) + '">' + esc(h.title) + "</a>" : esc(h.title || ""))
         : h.type === "message" ? L("« " + esc(h.title) + " »", "“" + esc(h.title) + "”", "‘" + esc(h.title) + "’") + (h.eventDate ? ' <span class="ad-hint">' + L("date souhaitée : ", "preferred date: ", "gewenste datum: ") + esc(h.eventDate) + "</span>" : "")
-        : h.type === "gift" ? '<a href="#/bons-cadeaux">' + esc(h.role === "buyer" ? L("Offert à ", "Given to ", "Geschonken aan ") + h.toName : L("Reçu de ", "Received from ", "Ontvangen van ") + h.fromName) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
+        : h.type === "gift" ? '<a href="#/bons-cadeaux">' + esc(h.role === "buyer" ? L("Offert à ", "Given to ", "Geschonken aan ") + h.toName : L("Reçu de ", "Received from ", "Ontvangen van ") + h.fromName) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "") +
+          (h.bookedFor ? ' <span class="ad-gift-track ad-gift-track-booked">' + esc(L("séance le ", "session on ", "shoot op ") + giftSessionWhen(h.bookedFor)) + "</span>"
+            : h.openedAt && h.status === "paid" ? ' <span class="ad-gift-track ad-gift-track-opened">' + esc(L("ouvert le ", "opened on ", "geopend op ") + formatDate(h.openedAt)) + "</span>" : "")
         : h.type === "invoice" ? '<a href="#/facturation">' + esc((h.kind === "credit" ? L("Note de crédit ", "Credit note ", "Creditnota ") : L("Facture ", "Invoice ", "Factuur ")) + h.number) + "</a>" + (h.title ? ' <span class="ad-hint">' + esc(h.title) + "</span>" : "")
         : esc(h.title);
       var status = h.type === "booking" && h.status === "cancelled" ? ' <span class="ad-badge ad-badge-expired">' + L("Annulée", "Cancelled", "Geannuleerd") + "</span>"
@@ -12713,6 +12715,7 @@
       if (ev.depositCents) meta.push(ev.depositPaid
         ? '<span class="ad-pl-ok">' + L("Acompte réglé", "Deposit paid") + " · " + formatEuros(ev.depositCents) + "</span>"
         : L("Acompte en attente", "Deposit pending"));
+      if (ev.gift) meta.push('<span class="ad-pl-ok">' + L("Bon cadeau", "Gift card", "Cadeaubon") + "</span>");
       if (ev.clientPhone) actions += '<a class="ad-btn ad-btn-sm" href="tel:' + esc(ev.clientPhone.replace(/\s+/g, "")) + '">' + L("Appeler", "Call") + "</a>";
       if (ev.clientEmail) actions += '<a class="ad-btn ad-btn-sm" href="' + clHref(ev.clientEmail) + '">' + L("Fiche client", "Client record") + "</a>";
     } else if (ev.type === "contract") {
@@ -12800,6 +12803,20 @@
       meta.push("<strong>" + esc(t.title) + "</strong>");
       meta.push((t.clientName ? clLink(t.clientName, t.clientEmail) + ", " : "") + L("le ", "on ") + plShortDay(t.since));
       actions = '<button type="button" class="ad-btn ad-btn-sm" data-pl-create="' + esc(t.key) + '">' + L("Nouvelle galerie", "New gallery") + "</button>";
+    } else if (t.type === "gift") {
+      // Bon ouvert par la personne qui l'a reçu (ou bientôt expiré), sans séance réservée.
+      title = t.reason === "opened"
+        ? L("Bon cadeau ouvert : séance à réserver", "Gift card opened: session to book", "Cadeaubon geopend: shoot te boeken")
+        : L("Bon cadeau bientôt expiré, pas encore utilisé", "Gift card expiring soon, not used yet", "Cadeaubon verloopt binnenkort, nog niet gebruikt");
+      meta.push("<strong>" + esc(t.code) + "</strong> · " + esc(t.title || formatEuros(t.amountCents)) + (t.tier ? ", " + esc(t.tier) : ""));
+      if (t.clientName || t.clientEmail) meta.push(L("pour ", "for ", "voor ") + (t.clientEmail ? clLink(t.clientName, t.clientEmail) : esc(t.clientName)) + (t.fromName ? L(", de la part de ", ", from ", ", van ") + esc(t.fromName) : ""));
+      meta.push(t.reason === "opened"
+        ? L("ouvert le ", "opened on ", "geopend op ") + plShortDay(t.since) + (t.expiresSoon ? ' · <span class="ad-pl-due">' + L("valable jusqu'au ", "valid until ", "geldig tot ") + plShortDay(t.validUntil) + "</span>" : "")
+        : '<span class="ad-pl-due">' + L("valable jusqu'au ", "valid until ", "geldig tot ") + plShortDay(t.validUntil) + "</span>");
+      actions = '<button type="button" class="ad-btn ad-btn-sm" data-pl-gift="' + esc(t.giftId) + '">' + L("Réserver une date", "Book a date", "Datum boeken") + "</button>";
+      var giftMail = t.clientEmail || t.buyerEmail;
+      if (giftMail) actions += '<a class="ad-btn ad-btn-sm" href="mailto:' + esc(giftMail) + "?subject=" + encodeURIComponent(L("Votre bon cadeau ", "Your gift card ", "Je cadeaubon ") + t.code) + '">' + L("Écrire", "Write", "Schrijven") + "</a>";
+      if (t.clientEmail) actions += '<a class="ad-btn ad-btn-sm" href="' + clHref(t.clientEmail) + '">' + L("Fiche client", "Client record") + "</a>";
     } else if (t.type === "contact") {
       title = L("Écrire à ", "Get in touch with ") + (t.clientName || t.clientEmail);
       meta.push(esc(plReminderTitle(t)) + L(" le ", " on ") + plShortDay(t.date));
@@ -12969,6 +12986,13 @@
     el.view.querySelectorAll("[data-pl-gallery]").forEach(function (btn) {
       btn.addEventListener("click", function () { renderDetail(btn.getAttribute("data-pl-gallery")); });
     });
+    // Bon cadeau ouvert : l'onglet Bons cadeaux, formulaire de date déjà ouvert.
+    el.view.querySelectorAll("[data-pl-gift]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        giftState.bookingFor = btn.getAttribute("data-pl-gift");
+        location.hash = "#/bons-cadeaux";
+      });
+    });
     // Séance passée : la fenêtre de création s'ouvre déjà remplie.
     el.view.querySelectorAll("[data-pl-create]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -13008,6 +13032,14 @@
     "Ce bon est déjà annulé": "This gift card is already cancelled",
     "Aucune adresse e-mail sur ce bon": "No email address on this gift card",
     "Les bons cadeaux n'ont pas pu répondre": "Gift cards could not respond",
+    "Choisissez la séance réservée": "Choose the session booked",
+    "Date ou heure invalide": "Invalid date or time",
+    "Cette date est déjà passée": "This date has already passed",
+    "Une séance se réserve au plus un an à l'avance": "A session can be booked up to one year ahead",
+    "Une séance est déjà réservée avec ce bon cadeau.": "A session is already booked with this gift card.",
+    "Ce bon cadeau est introuvable chez ce studio. Vérifiez le code.": "This gift card can't be found at this studio. Check the code.",
+    "Ce bon cadeau a déjà été utilisé.": "This gift card has already been used.",
+    "Ce bon cadeau a été annulé.": "This gift card has been cancelled.",
   });
   Object.assign(NL, {
     "Gift card not found": "Cadeaubon niet gevonden",
@@ -13023,6 +13055,29 @@
     "This gift card is already cancelled": "Deze cadeaubon is al geannuleerd",
     "No email address on this gift card": "Geen e-mailadres op deze cadeaubon",
     "Gift cards could not respond": "De cadeaubonnen reageerden niet",
+    "Choose the session booked": "Kies de geboekte shoot",
+    "Invalid date or time": "Ongeldige datum of ongeldig uur",
+    "This date has already passed": "Deze datum is al voorbij",
+    "A session can be booked up to one year ahead": "Een shoot boek je hoogstens een jaar vooruit",
+    "A session is already booked with this gift card.": "Er is al een shoot geboekt met deze cadeaubon.",
+    "This gift card can't be found at this studio. Check the code.": "Deze cadeaubon is niet gevonden bij deze studio. Controleer de code.",
+    "This gift card has already been used.": "Deze cadeaubon is al gebruikt.",
+    "This gift card has been cancelled.": "Deze cadeaubon is geannuleerd.",
+  });
+  // Messages composés (giftcards.js, booking.js) : réserver avec un bon.
+  [
+    [/^Ce bon cadeau a expiré le (.+)\.$/,
+      function (m) { return "This gift card expired on " + m[1] + "."; },
+      function (m) { return "Deze cadeaubon is verlopen op " + m[1] + "."; }],
+    [/^Une séance est déjà réservée avec ce bon \((.+)\)\. Pour la déplacer, contactez le studio\.$/,
+      function (m) { return "A session is already booked with this gift card (" + m[1] + "). To move it, contact the studio."; },
+      function (m) { return "Er is al een shoot geboekt met deze cadeaubon (" + m[1] + "). Neem contact op met de studio om hem te verplaatsen."; }],
+    [/^Ce bon cadeau est valable pour la séance « (.+) » : choisissez un créneau de cette séance\.$/,
+      function (m) { return "This gift card is for the “" + m[1] + "” session: choose a slot for that session."; },
+      function (m) { return "Deze cadeaubon geldt voor de shoot “" + m[1] + "”: kies een moment voor die shoot."; }],
+  ].forEach(function (p) {
+    SERVER_EN_PATTERNS.push([p[0], p[1]]);
+    SERVER_NL_PATTERNS.push(p[2]);
   });
   // Montants rédigés par le serveur (« 1 234,00 € ») → montant de la langue en cours.
   function giftServerAmount(text) {
@@ -13057,7 +13112,7 @@
     var other = GIFT_STATUS_EN[status];
     return other ? L(fr, other[0], other[1]) : fr;
   }
-  var giftState = { data: null, manualOpen: false };
+  var giftState = { data: null, manualOpen: false, bookingFor: "" };
 
   function giftWhatText(c) {
     var what = c.offerTitle || L("Séance au choix", "Session of their choice", "Shoot naar keuze");
@@ -13070,7 +13125,8 @@
     var status = GIFT_STATUS[c.status] || [c.status, ""];
     var actions = '<a class="ad-btn ad-btn-small ad-btn-ghost" href="/local/giftcards/' + encodeURIComponent(c.id) + '/pdf" download>PDF</a>' +
       '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(c.pageUrl) + '" target="_blank" rel="noopener">' + L("Page", "Page", "Pagina") + "</a>";
-    if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small" data-gift-redeem="' + esc(c.id) + '">' + L("Utilisé", "Used", "Gebruikt") + "</button>";
+    if (c.status === "valid" && !c.booking) actions += '<button type="button" class="ad-btn ad-btn-small" data-gift-book="' + esc(c.id) + '">' + L("Réserver une date", "Book a date", "Datum boeken") + "</button>";
+    if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small' + (c.booking ? "" : " ad-btn-ghost") + '" data-gift-redeem="' + esc(c.id) + '">' + L("Utilisé", "Used", "Gebruikt") + "</button>";
     if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">' + L("Pas encore utilisé", "Not used yet", "Nog niet gebruikt") + "</button>";
     if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>";
     if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
@@ -13082,8 +13138,57 @@
       "<td>" + esc(giftWhatText(c)) + (c.redeemedNote ? '<br><span class="ad-hint">' + esc(c.redeemedNote) + "</span>" : "") + "</td>" +
       '<td class="ad-num">' + formatEuros(c.amountCents) + "</td>" +
       "<td>" + esc(formatDate(c.validUntil)) + "</td>" +
-      '<td><span class="ad-badge ' + status[1] + '">' + esc(giftStatusLabel(c.status)) + "</span></td>" +
+      '<td><span class="ad-badge ' + status[1] + '">' + esc(giftStatusLabel(c.status)) + "</span>" + giftTrackHtml(c) + "</td>" +
       '<td class="ad-row-actions">' + actions + "</td></tr>";
+  }
+
+  // Date d'une séance, à l'heure de Bruxelles comme les réservations.
+  function giftSessionWhen(ts) {
+    return new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: BOOKING_ZONE }) +
+      L(" à ", " at ", " om ") + bookingTime(ts);
+  }
+
+  // Suivi du bon : ouvert par la personne qui l'a reçu, séance réservée.
+  function giftTrackHtml(c) {
+    var lines = [];
+    if (c.booking) {
+      lines.push('<span class="ad-gift-track ad-gift-track-booked">' + esc(L("Séance le ", "Session on ", "Shoot op ") + giftSessionWhen(c.booking.startsAt)) + "</span>");
+    } else if (c.firstOpenedAt && c.status === "valid") {
+      lines.push('<span class="ad-gift-track ad-gift-track-opened">' + esc(L("Ouvert le ", "Opened on ", "Geopend op ") + formatDate(c.firstOpenedAt)) + "</span>");
+    }
+    return lines.length ? "<br>" + lines.join("<br>") : "";
+  }
+
+  // « Le client a réservé telle date » : la séance est ajoutée aux
+  // réservations, reliée au bon, et le client reçoit sa confirmation.
+  function giftBookFormHtml(data) {
+    var c = data.cards.find(function (x) { return x.id === giftState.bookingFor; });
+    if (!c || c.status !== "valid" || c.booking) return "";
+    var who = c.toName || c.recipientEmail || "";
+    var needsOffer = !c.offerId;
+    var today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return '<form id="ad-gift-book" class="ad-gift-manual" data-card="' + esc(c.id) + '">' +
+      '<h4 class="ad-gift-book-title">' + esc(L("Réserver la séance du bon ", "Book the session for card ", "De shoot van bon ") + c.code + L("", "", " boeken")) + "</h4>" +
+      '<p class="ad-hint">' + esc(giftWhatText(c) + (who ? " · " + L("pour ", "for ", "voor ") + who : "")) + "</p>" +
+      '<p class="ad-hint">' + L("Indiquez la date convenue avec le client : la séance s'ajoute à vos réservations et à votre planning, le bon y est relié, et il sera marqué « Utilisé » après la séance. Si la séance est annulée, le bon redevient utilisable.",
+        "Enter the date agreed with the client: the session is added to your bookings and planning, the card is linked to it, and it will be marked “Used” after the session. If the session is cancelled, the card can be used again.",
+        "Vul de datum in die je met de klant hebt afgesproken: de shoot komt bij je boekingen en in je planning, de bon wordt eraan gekoppeld en na de shoot als “Gebruikt” gemarkeerd. Wordt de shoot geannuleerd, dan kan de bon opnieuw gebruikt worden.") + "</p>" +
+      (needsOffer
+        ? '<label class="ad-field"><span>' + L("Séance réservée", "Session booked", "Geboekte shoot") + '</span><select name="offerId" required>' +
+          '<option value="">' + L("Choisir…", "Choose…", "Kiezen…") + "</option>" +
+          data.offers.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.title) + "</option>"; }).join("") + "</select></label>"
+        : "") +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Date", "Date", "Datum") + '</span><input type="date" name="date" min="' + today + '" required /></label>' +
+      '<label class="ad-field"><span>' + L("Heure", "Time", "Uur") + '</span><input type="time" name="time" step="300" required /></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Nom du client", "Client name", "Naam van de klant") + '</span><input type="text" name="name" maxlength="100" value="' + esc(c.toName || "") + '" required /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail du client", "Client email", "E-mail van de klant") + '</span><input type="email" name="email" maxlength="200" value="' + esc(c.holderEmail || c.recipientEmail || "") + '" required /></label>' +
+      "</div>" +
+      '<label class="ad-check"><input type="checkbox" name="notify" checked /> ' + L("Envoyer la confirmation au client (avec l'invitation pour son agenda)", "Send the confirmation to the client (with the calendar invitation)", "De bevestiging naar de klant sturen (met de uitnodiging voor de agenda)") + "</label>" +
+      '<div class="ad-gift-book-actions"><button type="submit" class="ad-btn">' + L("Réserver la séance", "Book the session", "Shoot boeken") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-ghost" data-gift-book-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
   }
 
   function giftTableHtml(list) {
@@ -13168,6 +13273,7 @@
           '<section id="ad-gift-list"><div class="ad-section-header"><h3>' + L("Bons à utiliser (", "Cards to use (", "Te gebruiken bonnen (") + open.length + ")</h3>" +
           '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? L("Fermer", "Close", "Sluiten") : L("+ Émettre un bon à la main", "+ Issue a card by hand", "+ Een bon met de hand uitgeven")) + "</button></div>" +
           (giftState.manualOpen ? giftManualFormHtml(data) : "") +
+          giftBookFormHtml(data) +
           (open.length ? giftTableHtml(open) : '<p class="ad-hint">' + L("Aucun bon en cours. À la séance, marquez le bon comme « Utilisé » : il sort de cette liste.",
             "No cards in progress. At the session, mark the card as “Used”: it leaves this list.",
             "Geen lopende bonnen. Markeer de bon bij de shoot als “Gebruikt”: dan verdwijnt hij uit deze lijst.") + "</p>") +
@@ -13268,6 +13374,41 @@
         if (result) {
           giftState.manualOpen = false;
           paintGiftCards(result);
+        }
+      });
+    }
+    el.view.querySelectorAll("[data-gift-book]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        giftState.bookingFor = btn.getAttribute("data-gift-book");
+        paintGiftCards(data);
+        var form = document.getElementById("ad-gift-book");
+        if (form) {
+          form.scrollIntoView({ behavior: "smooth", block: "center" });
+          form.elements.date.focus({ preventScroll: true });
+        }
+      });
+    });
+    var bookForm = document.getElementById("ad-gift-book");
+    if (bookForm) {
+      bookForm.querySelector("[data-gift-book-close]").addEventListener("click", function () {
+        giftState.bookingFor = "";
+        paintGiftCards(data);
+      });
+      bookForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var f = bookForm.elements;
+        var id = bookForm.getAttribute("data-card");
+        var submit = bookForm.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        var body = { date: f.date.value, time: f.time.value, name: f.name.value.trim(), email: f.email.value.trim(), notify: f.notify.checked };
+        if (f.offerId) body.offerId = f.offerId.value;
+        var out = await giftCall("POST", "/" + encodeURIComponent(id) + "/book", body,
+          L("Séance réservée : elle est dans vos réservations et votre planning.", "Session booked: it is in your bookings and planning.", "Shoot geboekt: hij staat bij je boekingen en in je planning."));
+        if (out) {
+          giftState.bookingFor = "";
+          paintGiftCards(out);
+        } else {
+          submit.disabled = false;
         }
       });
     }

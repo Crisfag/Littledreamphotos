@@ -339,7 +339,10 @@ export async function collect(env, photographerId) {
     // Prospects : demandes reçues par le formulaire de contact du portfolio.
     env.DB.prepare("SELECT id, name, email, phone, event_date, message, created_at FROM portfolio_messages WHERE photographer_id = ?").bind(photographerId).all(),
     env.DB.prepare(
-      "SELECT id, code, status, source, amount_cents, offer_title, from_name, to_name, buyer_email, recipient_email, paid_at, created_at FROM gift_cards WHERE photographer_id = ? AND status != 'pending'"
+      `SELECT g.id, g.code, g.status, g.source, g.amount_cents, g.offer_title, g.from_name, g.to_name, g.buyer_email, g.recipient_email,
+              g.holder_email, g.paid_at, g.created_at, g.valid_until, g.first_opened_at, b.starts_at AS booked_for
+         FROM gift_cards g LEFT JOIN bookings b ON b.id = g.booking_id AND g.booking_id != '' AND b.status IN ('pending', 'confirmed')
+        WHERE g.photographer_id = ? AND g.status != 'pending'`
     ).bind(photographerId).all(),
     env.DB.prepare(
       "SELECT id, kind, number, status, source, client_name, client_email, title, total_cents, schedule, issued_at, created_at FROM client_invoices WHERE photographer_id = ? AND issued_at IS NOT NULL AND (client_email != '' OR client_name != '')"
@@ -485,19 +488,28 @@ export async function collect(env, photographerId) {
     seen(c, m.created_at);
   }
   for (const g of rows(gifts)) {
+    // Suivi du bon : ouvert par la personne qui l'a reçu, séance réservée.
+    const track = { openedAt: g.first_opened_at ?? null, bookedFor: g.booked_for ?? null, validUntil: g.valid_until };
     // L'acheteur paie ; le bénéficiaire, s'il a une adresse, devient un contact.
     if (g.buyer_email) {
       const c = get(normEmail(g.buyer_email));
       if (g.from_name) c.name = c.name || g.from_name;
-      c.gifts.push({ id: g.id, role: "buyer", code: g.code, status: g.status, amountCents: g.amount_cents, title: g.offer_title, toName: g.to_name, at: g.paid_at || g.created_at, source: g.source });
+      c.gifts.push({ id: g.id, role: "buyer", code: g.code, status: g.status, amountCents: g.amount_cents, title: g.offer_title, toName: g.to_name, at: g.paid_at || g.created_at, source: g.source, ...track });
       if (g.status !== "cancelled" && g.source === "online") c.paidCents += g.amount_cents;
       seen(c, g.paid_at || g.created_at);
     }
     if (g.recipient_email) {
       const c = get(normEmail(g.recipient_email));
       if (g.to_name) c.name = c.name || g.to_name;
-      c.gifts.push({ id: g.id, role: "recipient", code: g.code, status: g.status, amountCents: g.amount_cents, title: g.offer_title, fromName: g.from_name, at: g.paid_at || g.created_at });
+      c.gifts.push({ id: g.id, role: "recipient", code: g.code, status: g.status, amountCents: g.amount_cents, title: g.offer_title, fromName: g.from_name, at: g.paid_at || g.created_at, ...track });
       seen(c, g.paid_at || g.created_at);
+    }
+    // Utilisé par une autre adresse que celle du bénéficiaire (réservation).
+    const holder = normEmail(g.holder_email);
+    if (holder && holder !== normEmail(g.recipient_email) && holder !== normEmail(g.buyer_email)) {
+      const c = get(holder);
+      if (g.to_name) c.name = c.name || g.to_name;
+      c.gifts.push({ id: g.id, role: "recipient", code: g.code, status: g.status, amountCents: g.amount_cents, title: g.offer_title, fromName: g.from_name, at: g.paid_at || g.created_at, ...track });
     }
   }
   for (const f of rows(invoices)) {
@@ -686,7 +698,10 @@ async function detailForAdmin(env, photographer, email) {
     ...c.contracts.map((k) => ({ type: "contract", at: k.signedAt || k.createdAt, title: k.title, number: k.number, status: k.status, amountCents: k.totalCents })),
     ...c.payments.map((p) => ({ type: "payment", at: p.paidAt || p.createdAt, title: p.gallery, kind: p.kind, amountCents: p.amountCents, slug: p.slug, status: p.status })),
     ...c.messages.map((m) => ({ type: "message", at: m.at, title: m.message.slice(0, 200), eventDate: m.eventDate })),
-    ...c.gifts.map((g) => ({ type: "gift", at: g.at, role: g.role, title: g.title, code: g.code, status: g.status, amountCents: g.amountCents, toName: g.toName || "", fromName: g.fromName || "" })),
+    ...c.gifts.map((g) => ({
+      type: "gift", at: g.at, role: g.role, title: g.title, code: g.code, status: g.status, amountCents: g.amountCents, toName: g.toName || "", fromName: g.fromName || "",
+      openedAt: g.openedAt ?? null, bookedFor: g.bookedFor ?? null,
+    })),
     ...c.invoices.map((f) => ({ type: "invoice", at: f.at, kind: f.kind, number: f.number, title: f.title, status: f.status, amountCents: f.totalCents, paidCents: f.paidCents })),
   ].filter((h) => h.at).sort((a, b) => b.at - a.at);
 

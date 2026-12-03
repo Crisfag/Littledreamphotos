@@ -1026,6 +1026,16 @@ CREATE TABLE IF NOT EXISTS gift_cards (
   redeemed_note     TEXT NOT NULL DEFAULT '',
   cancelled_at      INTEGER,
   ip_hash           TEXT NOT NULL DEFAULT '',
+  -- Bon ouvert par le bénéficiaire (page du bon, QR code) : la première
+  -- ouverture prévient le photographe (Planning, e-mail).
+  first_opened_at   INTEGER,
+  last_opened_at    INTEGER,
+  open_count        INTEGER NOT NULL DEFAULT 0,
+  -- Séance réservée avec le bon (en ligne ou par le photographe) ; le bon
+  -- est marqué utilisé après la séance, libéré si elle est annulée.
+  booking_id        TEXT NOT NULL DEFAULT '',
+  booked_at         INTEGER,
+  holder_email      TEXT NOT NULL DEFAULT '',   -- qui l'utilise, si ce n'est pas l'adresse du bénéficiaire
   created_at        INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_gift_cards_photographer ON gift_cards(photographer_id, created_at);
@@ -1100,6 +1110,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   contract_reminded_at INTEGER,
   prep_sent_at      INTEGER,
   gallery_id        TEXT NOT NULL DEFAULT '',
+  gift_card_id      TEXT NOT NULL DEFAULT '', -- séance réservée avec un bon cadeau (sans acompte)
   created_at        INTEGER NOT NULL
 );
 -- Un créneau ne peut porter qu'une réservation en cours ou confirmée : deux

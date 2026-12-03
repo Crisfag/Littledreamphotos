@@ -2089,6 +2089,11 @@ main section.ad-demo {
 /* Bons cadeaux. */
 .ad-gift-settings, .ad-gift-manual { max-width: 640px; }
 .ad-gift-manual { margin: 0 0 1.4rem; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.ad-gift-book-title { margin: 0 0 .3rem; font-size: 1rem; }
+.ad-gift-book-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.ad-gift-track { display: inline-block; margin-top: .3rem; font-size: .8rem; }
+.ad-gift-track-opened { color: var(--accent-deep); font-weight: 600; }
+.ad-gift-track-booked { color: var(--success); font-weight: 600; }
 .ad-gift-settings .ad-hint { margin-top: .8rem; }
 .ad-gift-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; }
 .ad-gift-table .ad-row-actions { white-space: normal; }

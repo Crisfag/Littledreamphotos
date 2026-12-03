@@ -99,9 +99,15 @@
     });
     $("gc-included").hidden = !included.length;
 
-    $("gc-use-lede").textContent = v.status === "valid"
-      ? "Contactez " + v.studioName + " pour convenir de votre séance, en indiquant le code de votre bon."
-      : "Une question sur ce bon ? Contactez " + v.studioName + ".";
+    // Séance déjà réservée avec ce bon ; sinon, réservation en ligne avec le
+    // bon (appliqué d'office) quand le studio la propose ; sinon, contact.
+    $("gc-use-lede").textContent = v.booked
+      ? "Votre séance « " + v.booked.offerTitle + " » est réservée le " + longDate(v.booked.startsAt) + ". Pour la déplacer, contactez " + v.studioName + "."
+      : v.status !== "valid"
+        ? "Une question sur ce bon ? Contactez " + v.studioName + "."
+        : v.bookWithCardUrl
+          ? "Choisissez votre date en ligne : votre bon est pris en compte automatiquement. Vous pouvez aussi contacter " + v.studioName + " en indiquant le code de votre bon."
+          : "Contactez " + v.studioName + " pour convenir de votre séance, en indiquant le code de votre bon.";
     var contact = $("gc-contact");
     contact.innerHTML = "";
     if (v.studioEmail) {
@@ -116,8 +122,9 @@
       tel.textContent = v.studioPhone;
       contact.appendChild(document.createElement("li")).appendChild(tel);
     }
-    $("gc-book").hidden = !(v.siteUrl && v.status === "valid");
-    if (v.siteUrl) $("gc-book").href = v.siteUrl + "#reserver";
+    var bookUrl = v.bookWithCardUrl || (v.siteUrl ? v.siteUrl + "#reserver" : "");
+    $("gc-book").hidden = !(bookUrl && v.status === "valid" && !v.booked);
+    if (bookUrl) $("gc-book").href = bookUrl;
     $("gc-pdf").href = API + "/api/gift/" + encodeURIComponent(code) + "/pdf";
 
     var qr = $("gc-qr");
@@ -131,7 +138,11 @@
 
   function load(code) {
     show("gc-loading");
-    fetch(API + "/api/gift/" + encodeURIComponent(code), { cache: "no-store" })
+    // Aperçu du photographe, lien de l'acheteur : pas comptés comme une
+    // ouverture par la personne qui a reçu le bon.
+    var params = new URLSearchParams(location.search);
+    var query = params.get("apercu") === "1" ? "?apercu=1" : params.get("de") === "acheteur" ? "?de=acheteur" : "";
+    fetch(API + "/api/gift/" + encodeURIComponent(code) + query, { cache: "no-store" })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, body: body }; });
       })
@@ -147,7 +158,9 @@
     var code = normalize($("gc-code").value);
     if (code.length !== 8) return showError("Le code compte 8 caractères, par exemple ABCD-2345.");
     $("gc-error").hidden = true;
-    history.replaceState(null, "", location.pathname + "?c=" + code);
+    // Code tapé à la main : garder l'éventuel aperçu (?apercu=1).
+    var keep = new URLSearchParams(location.search).get("apercu") === "1" ? "&apercu=1" : "";
+    history.replaceState(null, "", location.pathname + "?c=" + code + keep);
     load(code);
   });
   $("gc-print").addEventListener("click", function () { window.print(); });

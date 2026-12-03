@@ -138,7 +138,7 @@ Un mini-site vitrine : présentation, photos, prestations, formulaire de contact
 
 # Bons cadeaux [[bons-cadeaux]]
 
-Vendre des bons cadeaux (une séance ou un montant) en ligne sur le mini-site, ou en créer à la main ; le bénéficiaire reçoit son bon en PDF avec un code. À la séance, marquer le bon comme utilisé.
+Vendre des bons cadeaux (une séance ou un montant) en ligne sur le mini-site, ou en créer à la main ; le bénéficiaire reçoit son bon en PDF avec un code. Acheteur et bénéficiaire ont leur fiche client. Quand la personne qui a reçu le bon l'ouvre (QR code, lien), la ligne du bon affiche « Ouvert le … », un e-mail prévient le photographe et le Planning propose la tâche « Bon cadeau ouvert : séance à réserver ». Elle peut réserver sa date en ligne depuis la page du bon (« Réserver ma séance » : la séance du bon, sans acompte) ; sinon, le photographe note la date convenue avec « Réserver une date » sur la ligne du bon (ou depuis la tâche du Planning) : la séance s'ajoute aux réservations et le client reçoit sa confirmation. Le bon est marqué « Utilisé » tout seul après la séance ; si la séance est annulée, le bon redevient utilisable.
 
 # Ventes et Statistiques
 
@@ -146,7 +146,7 @@ Ventes [[ventes]] : chiffre d'affaires par mois, marges, ventes par type. Statis
 
 # Langue
 
-Chaque galerie a sa langue (français, anglais ou néerlandais) : le client voit galerie, e-mails, boutique, paiement et factures dans cette langue. L'espace photographe a sa propre langue (Paramètres, ou le sélecteur FR · EN · NL de l'écran de connexion). En néerlandais, les onglets Clients, Réservations, Contrats, Ventes, Portfolio, Bons cadeaux et Scolaire sont encore en français : un bandeau permet de s'inscrire à la newsletter pour être prévenu·e des nouvelles traductions.
+Chaque galerie a sa langue (français, anglais ou néerlandais) : le client voit galerie, e-mails, boutique, paiement et factures dans cette langue. L'espace photographe a sa propre langue (Paramètres, ou le sélecteur FR · EN · NL de l'écran de connexion). Tous les onglets existent en français, anglais et néerlandais. Les e-mails envoyés aux clients des réservations, contrats, factures libres et bons cadeaux restent pour l'instant en français.
 
 # Photo scolaire (Écoles & clubs)
 

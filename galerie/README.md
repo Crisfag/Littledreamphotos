@@ -1225,12 +1225,33 @@ main (vendu au studio, offert) : valable de suite, sans frais, envoyé par
 e-mail si une adresse est donnée. Achats jamais payés effacés après deux
 jours.
 
+**Bon ouvert, séance réservée avec le bon.** L'acheteur et le bénéficiaire
+ont leur fiche client dès la vente (le bon y figure, avec son suivi). La
+page du bon compte les ouvertures (`first_opened_at`, `open_count`) ;
+l'aperçu du photographe (`?apercu=1`) et le lien de l'e-mail de l'acheteur
+(`?de=acheteur`) ne comptent pas. À la première ouverture d'un bon encore
+à utiliser, le photographe reçoit un e-mail dans sa langue, et le Planning
+affiche « Bon cadeau ouvert : séance à réserver » (aussi « bientôt
+expiré » un mois avant la fin d'un bon jamais réservé). La page du bon
+propose « Réserver ma séance » : la page de réservation (ou la section du
+mini-site) avec `?cadeau=CODE` (`?bon=` sert au retour d'un achat). Seule
+la séance du bon est proposée, son forfait est imposé, nom et e-mail sont
+préremplis, et la séance est confirmée sans acompte (`bookings.gift_card_id`,
+`gift_cards.booking_id`, un seul lien actif par bon). Le photographe peut
+aussi noter la date convenue (« Réserver une date » dans Bons cadeaux,
+`POST /api/admin/giftcards/:id/book`) : un créneau privé est ouvert à
+cette heure puis réservé, et le client reçoit sa confirmation. Ensuite tout
+suit comme une réservation (agenda, rappel la veille, galerie à créer) ;
+une séance annulée libère le bon, et la passe quotidienne marque le bon
+« Utilisé » une fois la séance passée.
+
 **Mise en service sur une base existante** :
 
 ```bash
 cd worker
 npm install
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-10-bons-cadeaux.sql
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-reservation.sql
 npm run deploy
 ```
 
@@ -2389,6 +2410,7 @@ node tests/booking-i18n.test.mjs       # Réservations et Bons cadeaux en anglai
 node tests/feedback.test.mjs           # suggestions (envoi, réponse de la propriétaire, pastilles) et installation sur l'écran d'accueil (admin-server.mjs lancé)
 node tests/options.test.mjs           # options payantes : catalogue, cases à cocher dans la galerie, virement, relance, « Marquer comme reçu », autonome (admin-server.mjs lancé)
 node tests/giftcards.test.mjs         # bons cadeaux : vente sur le mini-site, page du bon, suivi et bon à la main, autonome (admin-server.mjs lancé)
+node tests/giftbooking.test.mjs       # bon ouvert (Bons cadeaux, Planning), réservation en ligne avec le bon, « Réserver une date », EN/NL, téléphone (admin-server.mjs lancé)
 node tests/schoolpack.test.mjs        # pack « toutes les photos », ordre de la gamme, liste de prénoms collée, autonome
 node tests/schoolreminders.test.mjs   # rappels de commande aux familles, autonome (npm run dev:local -- --test-scheduled)
 node tests/schoollab.test.mjs         # lots, planches et envoi à un faux BePhoto, autonome (BEPHOTO_API_BASE et BEPHOTO_PREVIEW_BASE=http://127.0.0.1:8791 dans worker/.dev.vars)
