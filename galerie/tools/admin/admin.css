@@ -3251,3 +3251,4 @@ body.ge-open { overflow: hidden; }
   .ge-props { border-left: 0; border-top: 1px solid var(--line); }
   .ge-top { padding: .6rem; }
 }
+.ad-gift-settings .ad-hint + .ad-btn { margin-top: .5rem; }

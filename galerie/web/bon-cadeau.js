@@ -100,7 +100,8 @@
     if (v.durationMin) fact(facts, "Durée", duration(v.durationMin));
     if (v.tierPhotos) fact(facts, "Photos", v.tierPhotos + (v.tierLabel ? " · " + v.tierLabel : ""));
     else if (v.tierLabel) fact(facts, "Forfait", v.tierLabel);
-    fact(facts, "Valeur", euros(v.amountCents));
+    // Valeur masquée par l'acheteur ou le studio : pas affichée.
+    if (v.amountCents != null) fact(facts, "Valeur", euros(v.amountCents));
     fact(facts, "Valable jusqu'au", longDate(v.validUntil));
     var included = String(v.included || "").split(/\n+/).map(function (l) { return l.replace(/^[-•*·\s]+/, "").trim(); }).filter(Boolean);
     $("gc-included-list").innerHTML = "";

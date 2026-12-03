@@ -993,6 +993,7 @@ CREATE TABLE IF NOT EXISTS gift_settings (
   min_cents       INTEGER NOT NULL DEFAULT 5000,
   validity_months INTEGER NOT NULL DEFAULT 12,
   terms           TEXT NOT NULL DEFAULT '',
+  value_display   TEXT NOT NULL DEFAULT 'show', -- valeur sur le bon : show (toujours), hide (jamais), buyer (au choix de l'acheteur)
   updated_at      INTEGER NOT NULL
 );
 
@@ -1036,6 +1037,7 @@ CREATE TABLE IF NOT EXISTS gift_cards (
   booking_id        TEXT NOT NULL DEFAULT '',
   booked_at         INTEGER,
   holder_email      TEXT NOT NULL DEFAULT '',   -- qui l'utilise, si ce n'est pas l'adresse du bénéficiaire
+  hide_value        INTEGER NOT NULL DEFAULT 0, -- valeur absente du bon (PDF, page, e-mail du bénéficiaire)
   design_json       TEXT NOT NULL DEFAULT '',   -- modèle de mise en page recopié à l'émission (giftdesign.js) ; vide : présentation classique
   created_at        INTEGER NOT NULL
 );

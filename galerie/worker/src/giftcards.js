@@ -115,11 +115,15 @@ async function photographerById(env, id) {
 
 /* ---------- Réglages ---------- */
 
+const VALUE_DISPLAYS = ["show", "hide", "buyer"];
+
 async function settingsOf(env, photographerId) {
   const row = await env.DB.prepare("SELECT * FROM gift_settings WHERE photographer_id = ?").bind(photographerId).first();
   return {
     enabled: Boolean(row?.enabled),
     minCents: row?.min_cents ?? DEFAULT_MIN_CENTS,
+    // Valeur sur le bon : « show » toujours, « hide » jamais, « buyer » au choix de l'acheteur.
+    valueDisplay: VALUE_DISPLAYS.includes(row?.value_display) ? row.value_display : "show",
     validityMonths: row?.validity_months ?? DEFAULT_VALIDITY_MONTHS,
     terms: row?.terms || "",
   };
@@ -276,7 +280,7 @@ export async function buildGiftCardPdf(card, { design = null, loadImage } = {}) 
   const details = [
     card.durationMin ? `Séance de ${durationText(card.durationMin)}` : "",
     card.tierPhotos ? `${card.tierPhotos} photo${card.tierPhotos > 1 ? "s" : ""}${card.tierLabel ? ` (${card.tierLabel})` : ""}` : card.tierLabel || "",
-    `Valeur ${formatEuros(card.amountCents)}`,
+    card.hideValue ? "" : `Valeur ${formatEuros(card.amountCents)}`,
   ].filter(Boolean).join("  ·  ");
   text(details, { size: 10 });
   y -= 15;
@@ -332,7 +336,7 @@ export function giftValues(card) {
   const values = {
     to: card.toName || "", from: card.fromName || "", message: card.message || "",
     session: card.offerTitle || "Une séance photo, au choix", package: pkg, duration: card.durationMin ? durationText(card.durationMin) : "",
-    value: formatEuros(card.amountCents), code: formatGiftCode(card.code), validity: card.validUntil ? formatGiftDate(card.validUntil) : "",
+    value: card.hideValue ? "" : formatEuros(card.amountCents), code: formatGiftCode(card.code), validity: card.validUntil ? formatGiftDate(card.validUntil) : "",
     studio: card.studioName || "", website: card.typedUrl || "", email: card.studioEmail || "", phone: card.studioPhone || "",
   };
   for (const key of GIFT_FIELDS) if (!(key in values)) values[key] = "";
@@ -515,6 +519,7 @@ function cardForPdf(env, card, photographer, portfolio) {
     pageUrl: urls.page,
     typedUrl: urls.typed,
     amountCents: card.amount_cents,
+    hideValue: Boolean(card.hide_value),
     offerTitle: card.offer_title,
     durationMin: card.duration_min,
     tierLabel: card.tier_label,
@@ -555,7 +560,8 @@ async function voucherOut(env, card, origin = "") {
     siteUrl: bookingUrl,
     code: formatGiftCode(card.code),
     status: giftStatus(card),
-    amountCents: card.amount_cents,
+    // Valeur masquée : la page ne la reçoit pas du tout.
+    amountCents: card.hide_value ? null : card.amount_cents,
     offerTitle: card.offer_title,
     description: card.offer_description,
     durationMin: card.duration_min,
@@ -712,7 +718,7 @@ export async function giftForBooking(env, photographerId, code) {
 // Ce que la page de réservation montre du bon.
 export function giftForBookingOut(card) {
   return {
-    code: formatGiftCode(card.code), amountCents: card.amount_cents, offerId: card.offer_id || "", offerTitle: card.offer_title || "",
+    code: formatGiftCode(card.code), amountCents: card.hide_value ? null : card.amount_cents, offerId: card.offer_id || "", offerTitle: card.offer_title || "",
     tierLabel: card.tier_label || "", tierPhotos: card.tier_photos ?? null, toName: card.to_name || "", fromName: card.from_name || "",
     recipientEmail: card.recipient_email || "", validUntil: card.valid_until,
   };
@@ -721,7 +727,8 @@ export function giftForBookingOut(card) {
 // Ligne « bon cadeau » des e-mails de réservation.
 export function giftNoteFor(card) {
   if (!card) return "";
-  return `${formatGiftCode(card.code)} (${formatEuros(card.amount_cents)})${card.from_name ? `, offert par ${card.from_name}` : ""}`;
+  const value = card.hide_value ? "" : ` (${formatEuros(card.amount_cents)})`;
+  return `${formatGiftCode(card.code)}${value}${card.from_name ? `, offert par ${card.from_name}` : ""}`;
 }
 
 // Relie le bon à la séance, une seule fois : renvoie faux si une autre
@@ -774,6 +781,8 @@ export async function handleGiftShop(request, env, path) {
       minCents: settings.minCents,
       validityMonths: settings.validityMonths,
       terms: settings.terms,
+      // L'acheteur peut choisir de ne pas indiquer le montant sur le bon.
+      valueChoice: settings.valueDisplay === "buyer",
       offers: (await offersOf(env, photographer.id)).map(({ imageId, ...o }) => ({ ...o, hasImage: Boolean(imageId) })),
     });
   }
@@ -835,12 +844,12 @@ async function insertCard(env, photographerId, f, extra) {
       await env.DB.prepare(
         `INSERT INTO gift_cards (id, photographer_id, code, status, source, amount_cents, fee_cents, offer_id, offer_title, offer_description,
            duration_min, tier_label, tier_photos, included, image_id, from_name, to_name, message, buyer_email, recipient_email,
-           terms, valid_until, paid_at, ip_hash, design_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           terms, valid_until, paid_at, ip_hash, design_json, hide_value, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         id, photographerId, code, extra.status, extra.source, f.amountCents, extra.feeCents || 0, f.offerId, f.offerTitle, f.offerDescription,
         f.durationMin, f.tierLabel, f.tierPhotos, f.included, f.imageId, f.fromName, f.toName, f.message, extra.buyerEmail || "", extra.recipientEmail || "",
-        extra.terms || "", extra.validUntil, extra.paidAt || null, extra.ipHash || "", extra.designJson || "", now()
+        extra.terms || "", extra.validUntil, extra.paidAt || null, extra.ipHash || "", extra.designJson || "", extra.hideValue ? 1 : 0, now()
       ).run();
       return { id, code };
     } catch (err) {
@@ -878,6 +887,7 @@ async function buy(request, env, photographer, settings) {
   const { id } = await insertCard(env, photographer.id, fields, {
     status: "pending", source: "online", feeCents, buyerEmail: email, recipientEmail, terms: settings.terms,
     validUntil: validUntil(ts, settings.validityMonths), ipHash, designJson: await designSnapshot(env, photographer.id),
+    hideValue: settings.valueDisplay === "hide" || (settings.valueDisplay === "buyer" && body.hideValue === true),
   });
   let session;
   try {
@@ -977,8 +987,10 @@ async function deliverCard(env, id, { notifyPhotographer = false } = {}) {
   };
   await linkClientRecords(env, card);
   // Le lien de l'acheteur ne compte pas comme une ouverture par le bénéficiaire.
-  if (card.buyer_email) await sendGiftCardToBuyer(env, { ...params, pageUrl: withParam(params.pageUrl, "de", "acheteur"), to: card.buyer_email, replyTo: photographer.email, attachment });
-  if (card.recipient_email) await sendGiftCardToRecipient(env, { ...params, to: card.recipient_email, replyTo: photographer.email, attachment });
+  // Valeur masquée : rappelée à l'acheteur, absente pour le bénéficiaire.
+  const buyerAmount = card.hide_value ? `${params.amount} (n'apparaît pas sur le bon)` : params.amount;
+  if (card.buyer_email) await sendGiftCardToBuyer(env, { ...params, amount: buyerAmount, pageUrl: withParam(params.pageUrl, "de", "acheteur"), to: card.buyer_email, replyTo: photographer.email, attachment });
+  if (card.recipient_email) await sendGiftCardToRecipient(env, { ...params, amount: card.hide_value ? "" : params.amount, to: card.recipient_email, replyTo: photographer.email, attachment });
   if (notifyPhotographer) await sendGiftCardSoldNotice(env, { ...params, to: photographer.email, replyTo: card.buyer_email });
 }
 
@@ -1021,6 +1033,7 @@ function cardAdminOut(env, photographer, c) {
     cancelledAt: c.cancelled_at,
     createdAt: c.created_at,
     designed: Boolean(c.design_json),
+    hideValue: Boolean(c.hide_value),
     // Aperçu du photographe : ne compte pas comme une ouverture du bon.
     pageUrl: withParam(giftPageUrls(env, photographer, c.code).page, "apercu", "1"),
     offerId: c.offer_id || "",
@@ -1092,11 +1105,12 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
     if (!(months >= 1 && months <= 36)) return fail(400, "Validité de 1 à 36 mois");
     const enabled = body.enabled === undefined ? current.enabled : Boolean(body.enabled);
     const terms = body.terms === undefined ? current.terms : cleanText(body.terms, 300);
+    const valueDisplay = VALUE_DISPLAYS.includes(body.valueDisplay) ? body.valueDisplay : current.valueDisplay;
     await env.DB.prepare(
-      `INSERT INTO gift_settings (photographer_id, enabled, min_cents, validity_months, terms, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO gift_settings (photographer_id, enabled, min_cents, validity_months, terms, value_display, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(photographer_id) DO UPDATE SET enabled = excluded.enabled, min_cents = excluded.min_cents,
-         validity_months = excluded.validity_months, terms = excluded.terms, updated_at = excluded.updated_at`
-    ).bind(photographer.id, enabled ? 1 : 0, minCents, months, terms, ts).run();
+         validity_months = excluded.validity_months, terms = excluded.terms, value_display = excluded.value_display, updated_at = excluded.updated_at`
+    ).bind(photographer.id, enabled ? 1 : 0, minCents, months, terms, valueDisplay, ts).run();
     return json(await giftsForAdmin(env, photographer));
   }
 
@@ -1113,6 +1127,8 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
       status: "paid", source: "manual", buyerEmail: email, terms: settings.terms, validUntil: validUntil(ts, months), paidAt: ts,
       // Modèle choisi ; « » : présentation classique ; absent : modèle par défaut.
       designJson: await designSnapshot(env, photographer.id, body.designId === undefined ? undefined : String(body.designId || "")),
+      // Case « Afficher la valeur sur le bon » ; sans réponse : le réglage.
+      hideValue: body.showValue === undefined ? settings.valueDisplay === "hide" : body.showValue === false,
     });
     if (email) await deliverCard(env, cardId);
     else await linkClientRecords(env, await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(cardId).first());
@@ -1167,10 +1183,16 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
     }
     // Mettre un bon dans un autre modèle (« » : présentation classique),
     // et le renvoyer si demandé.
+    // Afficher ou non la valeur sur ce bon (body.showValue).
     if (parts[1] === "design") {
-      const designJson = await designSnapshot(env, photographer.id, String(body.designId || ""));
-      if (body.designId && !designJson) return fail(404, "Modèle introuvable");
-      await env.DB.prepare("UPDATE gift_cards SET design_json = ? WHERE id = ?").bind(designJson, id).run();
+      if (body.designId !== undefined) {
+        const designJson = await designSnapshot(env, photographer.id, String(body.designId || ""));
+        if (body.designId && !designJson) return fail(404, "Modèle introuvable");
+        await env.DB.prepare("UPDATE gift_cards SET design_json = ? WHERE id = ?").bind(designJson, id).run();
+      }
+      if (typeof body.showValue === "boolean") {
+        await env.DB.prepare("UPDATE gift_cards SET hide_value = ? WHERE id = ?").bind(body.showValue ? 0 : 1, id).run();
+      }
       if (body.resend === true && (card.buyer_email || card.recipient_email)) await deliverCard(env, id);
       return json(await giftsForAdmin(env, photographer));
     }

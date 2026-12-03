@@ -13147,7 +13147,7 @@
     if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small' + (c.booking ? "" : " ad-btn-ghost") + '" data-gift-redeem="' + esc(c.id) + '">' + L("Utilisé", "Used", "Gebruikt") + "</button>";
     if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">' + L("Pas encore utilisé", "Not used yet", "Nog niet gebruikt") + "</button>";
     if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>";
-    if (c.status === "valid" && giftState.data && giftState.data.designs && giftState.data.designs.length) {
+    if (c.status === "valid") {
       actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-design="' + esc(c.id) + '">' + L("Mise en page", "Layout", "Lay-out") + "</button>";
     }
     if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
@@ -13157,7 +13157,7 @@
       "<td><strong>" + esc(c.toName) + '</strong><br><span class="ad-hint">' + L("de ", "from ", "van ") + esc(c.fromName) + "</span>" +
       (c.buyerEmail ? '<br><a class="ad-acc-sub" href="mailto:' + esc(c.buyerEmail) + '">' + esc(c.buyerEmail) + "</a>" : "") + "</td>" +
       "<td>" + esc(giftWhatText(c)) + (c.redeemedNote ? '<br><span class="ad-hint">' + esc(c.redeemedNote) + "</span>" : "") + "</td>" +
-      '<td class="ad-num">' + formatEuros(c.amountCents) + "</td>" +
+      '<td class="ad-num">' + formatEuros(c.amountCents) + (c.hideValue ? '<br><span class="ad-hint">' + L("masquée sur le bon", "hidden on the card", "verborgen op de bon") + "</span>" : "") + "</td>" +
       "<td>" + esc(formatDate(c.validUntil)) + "</td>" +
       '<td><span class="ad-badge ' + status[1] + '">' + esc(giftStatusLabel(c.status)) + "</span>" + giftTrackHtml(c) + "</td>" +
       '<td class="ad-row-actions">' + actions + "</td></tr>";
@@ -13248,11 +13248,13 @@
   // Changer le modèle d'un bon déjà émis (et le renvoyer).
   function giftDesignFormHtml(data) {
     var c = data.cards.find(function (x) { return x.id === giftState.designFor; });
-    if (!c || !data.designs || !data.designs.length) return "";
+    if (!c) return "";
+    var hasDesigns = Boolean(data.designs && data.designs.length);
     var hasEmail = Boolean(c.buyerEmail || c.recipientEmail);
     return '<form id="ad-gift-design" class="ad-gift-manual" data-card="' + esc(c.id) + '">' +
       '<h4 class="ad-gift-book-title">' + esc(L("Mise en page du bon ", "Layout of card ", "Lay-out van bon ") + c.code) + "</h4>" +
-      '<label class="ad-field"><span>' + L("Modèle", "Design", "Ontwerp") + '</span><select name="designId">' + giftDesignOptions(data.designs, c.designed ? undefined : "") + "</select></label>" +
+      (hasDesigns ? '<label class="ad-field"><span>' + L("Modèle", "Design", "Ontwerp") + '</span><select name="designId">' + giftDesignOptions(data.designs, c.designed ? undefined : "") + "</select></label>" : "") +
+      '<label class="ad-check"><input type="checkbox" name="showValue"' + (c.hideValue ? "" : " checked") + " /> " + L("Afficher la valeur sur le bon", "Show the value on the card", "De waarde op de bon tonen") + "</label>" +
       (hasEmail ? '<label class="ad-check"><input type="checkbox" name="resend" /> ' + L("Renvoyer le bon par e-mail avec cette mise en page", "Send the card again by email with this layout", "De bon opnieuw per e-mail sturen met deze lay-out") + "</label>" : "") +
       '<div class="ad-gift-book-actions"><button type="submit" class="ad-btn">' + L("Appliquer", "Apply", "Toepassen") + "</button>" +
       '<button type="button" class="ad-btn ad-btn-ghost" data-gift-design-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
@@ -13326,7 +13328,7 @@
         e.preventDefault();
         var f = designForm.elements;
         var resend = Boolean(f.resend && f.resend.checked);
-        var out = await giftCall("POST", "/" + encodeURIComponent(designForm.getAttribute("data-card")) + "/design", { designId: f.designId.value, resend: resend },
+        var out = await giftCall("POST", "/" + encodeURIComponent(designForm.getAttribute("data-card")) + "/design", { designId: f.designId ? f.designId.value : undefined, showValue: f.showValue.checked, resend: resend },
           resend ? L("Mise en page appliquée, bon renvoyé.", "Layout applied, card sent again.", "Lay-out toegepast, bon opnieuw verstuurd.")
             : L("Mise en page appliquée : PDF et page du bon sont à jour.", "Layout applied: the card's PDF and page are up to date.", "Lay-out toegepast: pdf en pagina van de bon zijn bijgewerkt."));
         if (out) { giftState.designFor = ""; paintGiftCards(out); }
@@ -13409,6 +13411,15 @@
           "</div>" +
           '<label class="ad-field"><span>' + L("Conditions imprimées sur le bon <em>(facultatif)</em>", "Terms printed on the card <em>(optional)</em>", "Voorwaarden op de bon <em>(optioneel)</em>") + '</span><textarea name="terms" rows="2" maxlength="300" placeholder="' +
           esc(L("Bon non remboursable, à utiliser en une fois, sur rendez-vous.", "Non-refundable, to be used in one go, by appointment.", "Niet terugbetaalbaar, in één keer te gebruiken, op afspraak.")) + '">' + esc(s.terms) + "</textarea></label>" +
+          '<label class="ad-field"><span>' + L("Valeur du bon", "Card value", "Waarde van de bon") + '</span><select name="valueDisplay">' +
+          [["show", L("Afficher la valeur sur le bon", "Show the value on the card", "De waarde op de bon tonen")],
+            ["hide", L("Ne pas afficher la valeur sur le bon", "Don't show the value on the card", "De waarde niet op de bon tonen")],
+            ["buyer", L("Au choix de l'acheteur (case à cocher en ligne)", "Buyer's choice (checkbox online)", "Naar keuze van de koper (vinkje online)")]].map(function (o) {
+            return '<option value="' + o[0] + '"' + (s.valueDisplay === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+          }).join("") + "</select></label>" +
+          '<p class="ad-hint">' + L("Valeur masquée : elle n'apparaît ni sur le PDF, ni sur la page du bon, ni dans l'e-mail de la personne gâtée. Vous et l'acheteur la voyez toujours.",
+            "Hidden value: it doesn't appear on the PDF, the card's page or the recipient's email. You and the buyer still see it.",
+            "Verborgen waarde: ze staat niet op de pdf, niet op de pagina van de bon en niet in de e-mail van de ontvanger. Jij en de koper zien ze wel.") + "</p>" +
           '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
           '<p class="ad-hint">' + L("Les séances proposées sont vos formules actives (onglet Réservations), avec leurs forfaits ; le client peut aussi offrir un montant libre. Le paiement arrive sur votre compte Stripe, aux mêmes frais que les acomptes.",
             "The sessions offered are your active session types (Bookings tab), with their packages; the client can also give a free amount. The payment goes to your Stripe account, with the same fees as deposits.",
@@ -13451,6 +13462,8 @@
       (data.designs && data.designs.length
         ? '<label class="ad-field"><span>' + L("Mise en page", "Layout", "Lay-out") + '</span><select name="designId">' + giftDesignOptions(data.designs) + "</select></label>"
         : "") +
+      '<label class="ad-check"><input type="checkbox" name="showValue"' + (data.settings.valueDisplay === "hide" ? "" : " checked") + " /> " +
+        L("Afficher la valeur sur le bon", "Show the value on the card", "De waarde op de bon tonen") + "</label>" +
       '<button type="submit" class="ad-btn">' + L("Émettre le bon", "Issue the card", "Bon uitgeven") + "</button></form>";
   }
 
@@ -13481,6 +13494,7 @@
       var f = settings.elements;
       giftCall("POST", "/settings", {
         enabled: f.enabled.checked, min: f.min.value, validityMonths: Number(f.validityMonths.value), terms: f.terms.value,
+        valueDisplay: f.valueDisplay.value,
       }, f.enabled.checked
         ? L("Réglages enregistrés : les bons sont proposés sur votre mini-site.", "Settings saved: gift cards are offered on your mini-site.", "Instellingen opgeslagen: de cadeaubonnen worden aangeboden op je minisite.")
         : L("Réglages enregistrés.", "Settings saved.", "Instellingen opgeslagen."));
@@ -13518,6 +13532,7 @@
           amount: f.amount.value, validityMonths: Number(f.validityMonths.value),
           fromName: f.fromName.value, toName: f.toName.value, message: f.message.value, email: f.email.value,
           designId: f.designId ? f.designId.value : undefined,
+          showValue: f.showValue.checked,
         }, f.email.value.trim()
           ? L("Bon émis et envoyé par e-mail.", "Card issued and sent by email.", "Bon uitgegeven en per e-mail verstuurd.")
           : L("Bon émis : téléchargez-le en PDF dans la liste.", "Card issued: download it as a PDF from the list.", "Bon uitgegeven: download hem als pdf uit de lijst."));
