@@ -73,6 +73,18 @@
     $("gc-message").textContent = v.message || "";
     $("gc-message").hidden = !v.message;
 
+    // Mise en page du studio : le bon tel qu'il est imprimé (SVG préparé
+    // par le serveur, textes échappés). Le petit mot y figure déjà.
+    var design = $("gc-design");
+    design.innerHTML = v.design ? v.design.svg : "";
+    design.className = "gc-design" + (v.design ? " gc-design-" + v.design.orientation : "");
+    design.hidden = !v.design;
+    if (v.design) {
+      var svg = design.querySelector("svg");
+      if (svg) svg.setAttribute("aria-label", "Bon cadeau pour " + v.toName);
+      $("gc-message").hidden = true;
+    }
+
     if (v.hasImage) {
       $("gc-image").src = API + "/api/gift/" + encodeURIComponent(code) + "/image";
       $("gc-image").alt = v.offerTitle;

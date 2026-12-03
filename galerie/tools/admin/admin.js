@@ -13040,6 +13040,15 @@
     "Ce bon cadeau est introuvable chez ce studio. Vérifiez le code.": "This gift card can't be found at this studio. Check the code.",
     "Ce bon cadeau a déjà été utilisé.": "This gift card has already been used.",
     "Ce bon cadeau a été annulé.": "This gift card has been cancelled.",
+    "Donnez un nom au modèle": "Give the design a name",
+    "Modèle introuvable": "Design not found",
+    "Mise en page illisible": "Unreadable layout",
+    "Image trop lourde (4 Mo maximum)": "Image too large (4 MB maximum)",
+    "Image illisible (JPEG ou PNG attendu)": "Unreadable image (JPEG or PNG expected)",
+    "L'aperçu n'a pas pu être préparé": "The preview could not be prepared",
+    "30 modèles au plus : supprimez-en un d'abord": "30 designs at most: delete one first",
+    "200 images au plus pour les modèles de bons": "200 images at most for card designs",
+    "60 éléments au plus par modèle": "60 elements at most per design",
   });
   Object.assign(NL, {
     "Gift card not found": "Cadeaubon niet gevonden",
@@ -13063,6 +13072,15 @@
     "This gift card can't be found at this studio. Check the code.": "Deze cadeaubon is niet gevonden bij deze studio. Controleer de code.",
     "This gift card has already been used.": "Deze cadeaubon is al gebruikt.",
     "This gift card has been cancelled.": "Deze cadeaubon is geannuleerd.",
+    "Give the design a name": "Geef het ontwerp een naam",
+    "Design not found": "Ontwerp niet gevonden",
+    "Unreadable layout": "Onleesbare lay-out",
+    "Image too large (4 MB maximum)": "Afbeelding te groot (maximaal 4 MB)",
+    "Unreadable image (JPEG or PNG expected)": "Onleesbare afbeelding (JPEG of PNG verwacht)",
+    "The preview could not be prepared": "Het voorbeeld kon niet worden voorbereid",
+    "30 designs at most: delete one first": "Maximaal 30 ontwerpen: verwijder er eerst een",
+    "200 images at most for card designs": "Maximaal 200 afbeeldingen voor bonontwerpen",
+    "60 elements at most per design": "Maximaal 60 elementen per ontwerp",
   });
   // Messages composés (giftcards.js, booking.js) : réserver avec un bon.
   [
@@ -13112,7 +13130,7 @@
     var other = GIFT_STATUS_EN[status];
     return other ? L(fr, other[0], other[1]) : fr;
   }
-  var giftState = { data: null, manualOpen: false, bookingFor: "" };
+  var giftState = { data: null, manualOpen: false, bookingFor: "", designFor: "" };
 
   function giftWhatText(c) {
     var what = c.offerTitle || L("Séance au choix", "Session of their choice", "Shoot naar keuze");
@@ -13129,6 +13147,9 @@
     if (c.status === "valid") actions += '<button type="button" class="ad-btn ad-btn-small' + (c.booking ? "" : " ad-btn-ghost") + '" data-gift-redeem="' + esc(c.id) + '">' + L("Utilisé", "Used", "Gebruikt") + "</button>";
     if (c.status === "redeemed") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-undo="' + esc(c.id) + '">' + L("Pas encore utilisé", "Not used yet", "Nog niet gebruikt") + "</button>";
     if (c.status !== "cancelled") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-invoice-from="gift" data-invoice-id="' + esc(c.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>";
+    if (c.status === "valid" && giftState.data && giftState.data.designs && giftState.data.designs.length) {
+      actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-gift-design="' + esc(c.id) + '">' + L("Mise en page", "Layout", "Lay-out") + "</button>";
+    }
     if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
     return "<tr>" +
       '<td><strong class="ad-gift-code">' + esc(c.code) + "</strong><br>" + '<span class="ad-hint">' +
@@ -13189,6 +13210,129 @@
       '<label class="ad-check"><input type="checkbox" name="notify" checked /> ' + L("Envoyer la confirmation au client (avec l'invitation pour son agenda)", "Send the confirmation to the client (with the calendar invitation)", "De bevestiging naar de klant sturen (met de uitnodiging voor de agenda)") + "</label>" +
       '<div class="ad-gift-book-actions"><button type="submit" class="ad-btn">' + L("Réserver la séance", "Book the session", "Shoot boeken") + "</button>" +
       '<button type="button" class="ad-btn ad-btn-ghost" data-gift-book-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
+  }
+
+  /* Modèles de mise en page (gift-editor.js). */
+  function giftDesignOptions(designs, selected) {
+    var chosen = selected !== undefined ? selected : (designs.filter(function (d) { return d.isDefault; })[0] || {}).id || "";
+    return designs.map(function (d) {
+      return '<option value="' + esc(d.id) + '"' + (d.id === chosen ? " selected" : "") + ">" + esc(d.name) + (d.isDefault ? L(" (par défaut)", " (default)", " (standaard)") : "") + "</option>";
+    }).join("") + '<option value=""' + (chosen === "" ? " selected" : "") + ">" + L("Présentation classique", "Classic layout", "Klassieke lay-out") + "</option>";
+  }
+
+  function giftStudio() {
+    var me = state.me || {};
+    return { name: me.studioName || "", email: me.email || "" };
+  }
+
+  function giftDesignsHtml(data) {
+    var designs = data.designs || [];
+    return '<section id="ad-gift-designs"><div class="ad-section-header"><h3>' + L("Modèles de bon", "Card designs", "Ontwerpen voor bonnen") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Créez la mise en page de vos bons : couleurs, polices, textes, photos, logo, QR code. Le modèle par défaut habille les bons vendus en ligne ; à la main, vous choisissez le modèle. Les noms, la valeur et le code se remplissent tout seuls.",
+        "Create the layout of your cards: colours, fonts, text, photos, logo, QR code. The default design is used for cards sold online; by hand, you choose the design. Names, value and code fill in on their own.",
+        "Maak de lay-out van je bonnen: kleuren, lettertypes, teksten, foto's, logo, QR-code. Het standaardontwerp wordt gebruikt voor online verkochte bonnen; met de hand kies je het ontwerp. Namen, waarde en code vullen zich vanzelf in.") + "</p>" +
+      '<div class="ad-gd-grid">' + designs.map(function (d) {
+        return '<article class="ad-gd-card" data-design-card="' + esc(d.id) + '"><div class="ad-gd-thumb" data-design-thumb="' + esc(d.id) + '"></div>' +
+          '<div class="ad-gd-name"><span>' + esc(d.name) + "</span>" + (d.isDefault ? '<span class="ad-badge ad-badge-validated">' + L("Par défaut", "Default", "Standaard") + "</span>" : "") + "</div>" +
+          '<div class="ad-gd-actions"><button type="button" class="ad-btn ad-btn-small" data-design-edit="' + esc(d.id) + '">' + L("Modifier", "Edit", "Bewerken") + "</button>" +
+          '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-design-dup="' + esc(d.id) + '">' + L("Dupliquer", "Duplicate", "Dupliceren") + "</button>" +
+          (d.isDefault
+            ? '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-design-default="' + esc(d.id) + '" data-off="1">' + L("Ne plus utiliser par défaut", "Stop using as default", "Niet meer als standaard") + "</button>"
+            : '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-design-default="' + esc(d.id) + '">' + L("Par défaut", "Make default", "Als standaard") + "</button>") +
+          '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-design-delete="' + esc(d.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button></div></article>";
+      }).join("") +
+      '<button type="button" class="ad-gd-card ad-gd-new" id="ad-gift-design-new"><strong aria-hidden="true">+</strong>' + L("Nouveau modèle", "New design", "Nieuw ontwerp") + "</button>" +
+      "</div></section>";
+  }
+
+  // Changer le modèle d'un bon déjà émis (et le renvoyer).
+  function giftDesignFormHtml(data) {
+    var c = data.cards.find(function (x) { return x.id === giftState.designFor; });
+    if (!c || !data.designs || !data.designs.length) return "";
+    var hasEmail = Boolean(c.buyerEmail || c.recipientEmail);
+    return '<form id="ad-gift-design" class="ad-gift-manual" data-card="' + esc(c.id) + '">' +
+      '<h4 class="ad-gift-book-title">' + esc(L("Mise en page du bon ", "Layout of card ", "Lay-out van bon ") + c.code) + "</h4>" +
+      '<label class="ad-field"><span>' + L("Modèle", "Design", "Ontwerp") + '</span><select name="designId">' + giftDesignOptions(data.designs, c.designed ? undefined : "") + "</select></label>" +
+      (hasEmail ? '<label class="ad-check"><input type="checkbox" name="resend" /> ' + L("Renvoyer le bon par e-mail avec cette mise en page", "Send the card again by email with this layout", "De bon opnieuw per e-mail sturen met deze lay-out") + "</label>" : "") +
+      '<div class="ad-gift-book-actions"><button type="submit" class="ad-btn">' + L("Appliquer", "Apply", "Toepassen") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-ghost" data-gift-design-close>' + L("Fermer", "Close", "Sluiten") + "</button></div></form>";
+  }
+
+  function openGiftEditor(design) {
+    if (!window.HolypixxGiftEditor) return toast(L("L'éditeur n'a pas pu se charger. Rechargez la page.", "The editor could not load. Reload the page.", "De editor kon niet laden. Laad de pagina opnieuw."), true);
+    window.HolypixxGiftEditor.open({
+      L: L, lang: LANG, request: api, toast: toast, serverText: serverText, studio: giftStudio(), design: design || null,
+      onSaved: function () { renderGiftCards(true); },
+    }).catch(function (err) { toast(serverText(err.message), true); });
+  }
+
+  function paintGiftThumbs(data) {
+    if (!window.HolypixxGiftEditor || !data.designs || !data.designs.length) return;
+    window.HolypixxGiftEditor.loadFonts(api).then(function () {
+      data.designs.forEach(function (d) {
+        var box = el.view.querySelector('[data-design-thumb="' + d.id + '"]');
+        if (box) box.innerHTML = window.HolypixxGiftEditor.thumbnail(d.doc, L, giftStudio());
+      });
+    }).catch(function () { /* aperçus indisponibles : la liste reste utilisable */ });
+  }
+
+  function bindGiftDesigns(data) {
+    var neu = document.getElementById("ad-gift-design-new");
+    if (neu) neu.addEventListener("click", function () { openGiftEditor(null); });
+    el.view.querySelectorAll("[data-design-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openGiftEditor(data.designs.find(function (d) { return d.id === btn.getAttribute("data-design-edit"); }));
+      });
+    });
+    var designCall = async function (path, body, message) {
+      try {
+        await api("POST", "/giftcards/designs/" + path, body || {});
+        if (message) toast(message);
+        renderGiftCards(true);
+      } catch (err) {
+        toast(serverText(err.message), true);
+      }
+    };
+    el.view.querySelectorAll("[data-design-dup]").forEach(function (btn) {
+      btn.addEventListener("click", function () { designCall(encodeURIComponent(btn.getAttribute("data-design-dup")) + "/duplicate", {}, L("Modèle dupliqué.", "Design duplicated.", "Ontwerp gedupliceerd.")); });
+    });
+    el.view.querySelectorAll("[data-design-default]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var off = btn.getAttribute("data-off") === "1";
+        designCall(encodeURIComponent(btn.getAttribute("data-design-default")) + "/default", { off: off },
+          off ? L("Les bons vendus en ligne reprennent la présentation classique.", "Cards sold online go back to the classic layout.", "Online verkochte bonnen krijgen weer de klassieke lay-out.")
+            : L("Modèle utilisé pour les bons vendus en ligne.", "Design used for cards sold online.", "Ontwerp gebruikt voor online verkochte bonnen."));
+      });
+    });
+    el.view.querySelectorAll("[data-design-delete]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        confirmAction(L("Supprimer ce modèle ? Les bons déjà émis gardent leur mise en page.", "Delete this design? Cards already issued keep their layout.", "Dit ontwerp verwijderen? Al uitgegeven bonnen behouden hun lay-out."), function () {
+          designCall(encodeURIComponent(btn.getAttribute("data-design-delete")) + "/delete", {}, L("Modèle supprimé.", "Design deleted.", "Ontwerp verwijderd."));
+        });
+      });
+    });
+    el.view.querySelectorAll("[data-gift-design]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        giftState.designFor = btn.getAttribute("data-gift-design");
+        paintGiftCards(data);
+        var form = document.getElementById("ad-gift-design");
+        if (form) form.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    var designForm = document.getElementById("ad-gift-design");
+    if (designForm) {
+      designForm.querySelector("[data-gift-design-close]").addEventListener("click", function () { giftState.designFor = ""; paintGiftCards(data); });
+      designForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var f = designForm.elements;
+        var resend = Boolean(f.resend && f.resend.checked);
+        var out = await giftCall("POST", "/" + encodeURIComponent(designForm.getAttribute("data-card")) + "/design", { designId: f.designId.value, resend: resend },
+          resend ? L("Mise en page appliquée, bon renvoyé.", "Layout applied, card sent again.", "Lay-out toegepast, bon opnieuw verstuurd.")
+            : L("Mise en page appliquée : PDF et page du bon sont à jour.", "Layout applied: the card's PDF and page are up to date.", "Lay-out toegepast: pdf en pagina van de bon zijn bijgewerkt."));
+        if (out) { giftState.designFor = ""; paintGiftCards(out); }
+      });
+    }
+    paintGiftThumbs(data);
   }
 
   function giftTableHtml(list) {
@@ -13270,10 +13414,12 @@
             "The sessions offered are your active session types (Bookings tab), with their packages; the client can also give a free amount. The payment goes to your Stripe account, with the same fees as deposits.",
             "De aangeboden shoots zijn je actieve soorten shoots (tabblad Boekingen), met hun pakketten; de klant kan ook een vrij bedrag schenken. De betaling komt op je Stripe-account, met dezelfde kosten als de voorschotten.") + "</p>" +
           "</form></section>" +
+          giftDesignsHtml(data) +
           '<section id="ad-gift-list"><div class="ad-section-header"><h3>' + L("Bons à utiliser (", "Cards to use (", "Te gebruiken bonnen (") + open.length + ")</h3>" +
           '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? L("Fermer", "Close", "Sluiten") : L("+ Émettre un bon à la main", "+ Issue a card by hand", "+ Een bon met de hand uitgeven")) + "</button></div>" +
           (giftState.manualOpen ? giftManualFormHtml(data) : "") +
           giftBookFormHtml(data) +
+          giftDesignFormHtml(data) +
           (open.length ? giftTableHtml(open) : '<p class="ad-hint">' + L("Aucun bon en cours. À la séance, marquez le bon comme « Utilisé » : il sort de cette liste.",
             "No cards in progress. At the session, mark the card as “Used”: it leaves this list.",
             "Geen lopende bonnen. Markeer de bon bij de shoot als “Gebruikt”: dan verdwijnt hij uit deze lijst.") + "</p>") +
@@ -13302,6 +13448,9 @@
       "</div>" +
       '<label class="ad-field"><span>' + L("Petit mot <em>(facultatif)</em>", "Short note <em>(optional)</em>", "Kort berichtje <em>(optioneel)</em>") + '</span><textarea name="message" rows="2" maxlength="400"></textarea></label>' +
       '<label class="ad-field"><span>' + L("Envoyer le bon à <em>(facultatif)</em>", "Send the card to <em>(optional)</em>", "De bon versturen naar <em>(optioneel)</em>") + '</span><input type="email" name="email" maxlength="200" placeholder="' + L("adresse@exemple.be", "address@example.com", "adres@voorbeeld.be") + '" /></label>' +
+      (data.designs && data.designs.length
+        ? '<label class="ad-field"><span>' + L("Mise en page", "Layout", "Lay-out") + '</span><select name="designId">' + giftDesignOptions(data.designs) + "</select></label>"
+        : "") +
       '<button type="submit" class="ad-btn">' + L("Émettre le bon", "Issue the card", "Bon uitgeven") + "</button></form>";
   }
 
@@ -13368,6 +13517,7 @@
           offerId: f.offerId.value, tier: offer && offer.tiers.length ? Number(f.tier.value) : undefined,
           amount: f.amount.value, validityMonths: Number(f.validityMonths.value),
           fromName: f.fromName.value, toName: f.toName.value, message: f.message.value, email: f.email.value,
+          designId: f.designId ? f.designId.value : undefined,
         }, f.email.value.trim()
           ? L("Bon émis et envoyé par e-mail.", "Card issued and sent by email.", "Bon uitgegeven en per e-mail verstuurd.")
           : L("Bon émis : téléchargez-le en PDF dans la liste.", "Card issued: download it as a PDF from the list.", "Bon uitgegeven: download hem als pdf uit de lijst."));
@@ -13377,6 +13527,7 @@
         }
       });
     }
+    bindGiftDesigns(data);
     el.view.querySelectorAll("[data-gift-book]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         giftState.bookingFor = btn.getAttribute("data-gift-book");

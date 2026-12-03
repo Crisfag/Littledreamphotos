@@ -946,6 +946,76 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // GET /local/giftfonts/:fichier.ttf — polices des modèles de bons cadeaux
+  // (publiques côté Worker), pour l'éditeur.
+  if (parts[0] === "giftfonts" && parts.length === 2 && req.method === "GET" && /^[a-z]+-(regular|bold|italic)\.ttf$/.test(parts[1])) {
+    try {
+      const upstream = await fetch(`${config.api.replace(/\/$/, "")}/api/giftfonts/${parts[1]}`);
+      if (!upstream.ok) return json(res, upstream.status, { error: "Police introuvable" });
+      res.writeHead(200, { "content-type": "font/ttf", "cache-control": "public, max-age=86400" });
+      return res.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch {
+      return json(res, 502, { error: "Worker injoignable" });
+    }
+  }
+
+  // Modèles de bons cadeaux : images (POST multipart : redressée, réduite à
+  // 2400 px en JPEG, ou à 1200 px en PNG si elle a de la transparence (logo) ;
+  // GET : relecture) et aperçu PDF de la mise en page.
+  if (parts[0] === "giftcards" && parts[1] === "designs" && parts[2] === "images") {
+    try {
+      if (parts.length === 3 && req.method === "POST") {
+        const contentLength = Number(req.headers["content-length"] || 0);
+        if (contentLength > MAX_PORTFOLIO_UPLOAD_BYTES + 64 * 1024) return json(res, 413, { error: "Image trop lourde (40 Mo maximum)" });
+        let form;
+        try {
+          form = await nodeRequestToWebRequest(req, await readBody(req, MAX_PORTFOLIO_UPLOAD_BYTES + 64 * 1024)).formData();
+        } catch (err) {
+          return json(res, err.status || 400, { error: err.status ? err.message : "Formulaire illisible" });
+        }
+        const file = form.get("file");
+        if (!file || typeof file.arrayBuffer !== "function") return json(res, 400, { error: "Aucun fichier reçu" });
+        let output;
+        try {
+          const input = Buffer.from(await file.arrayBuffer());
+          const meta = await sharp(input, { failOn: "error" }).metadata();
+          // PNG (transparence) plus petit : plus lourd à intégrer au PDF.
+          const side = meta.hasAlpha ? 1200 : 2400;
+          const pipeline = sharp(input, { failOn: "error" }).rotate()
+            .resize({ width: side, height: side, fit: "inside", withoutEnlargement: true })
+            .toColourspace("srgb");
+          output = await withProcessingSlot(() => (meta.hasAlpha ? pipeline.png({ compressionLevel: 9 }) : pipeline.jpeg({ quality: 86, mozjpeg: true })).toBuffer());
+        } catch {
+          return json(res, 400, { error: "Image illisible (JPEG, PNG ou WebP attendu)" });
+        }
+        return json(res, 201, await client.request("PUT", "/api/admin/giftcards/designs/images", output, true));
+      }
+      if (parts.length === 4 && req.method === "GET") {
+        const upstream = await client.rawGet("/api/admin/giftcards/designs/images/" + encodeURIComponent(decodeURIComponent(parts[3])));
+        if (!upstream.ok) return json(res, upstream.status, { error: "Image introuvable" });
+        res.writeHead(200, { "content-type": upstream.headers.get("content-type") || "image/jpeg", "cache-control": "private, max-age=3600" });
+        return res.end(Buffer.from(await upstream.arrayBuffer()));
+      }
+    } catch (err) {
+      return relayError(res, err, "L'image n'a pas pu être enregistrée");
+    }
+  }
+  if (parts[0] === "giftcards" && parts[1] === "designs" && parts[2] === "preview" && parts.length === 3 && req.method === "POST") {
+    try {
+      const raw = (await readBody(req)).toString("utf8") || "{}";
+      const upstream = await client.rawPost("/api/admin/giftcards/designs/preview", raw, "application/json");
+      const type = upstream.headers.get("content-type") || "";
+      if (!upstream.ok || !type.includes("pdf")) {
+        res.writeHead(upstream.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+        return res.end(Buffer.from(await upstream.arrayBuffer()));
+      }
+      res.writeHead(200, { "content-type": "application/pdf", "content-disposition": 'inline; filename="apercu-bon-cadeau.pdf"', "cache-control": "no-store" });
+      return res.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch (err) {
+      return relayError(res, err, "L'aperçu n'a pas pu être préparé");
+    }
+  }
+
   // /local/giftcards/… — bons cadeaux : relais JSON vers
   // /api/admin/giftcards/…, sauf le PDF d'un bon, relayé tel quel.
   if (parts[0] === "giftcards" && parts.length === 3 && parts[2] === "pdf" && req.method === "GET") {

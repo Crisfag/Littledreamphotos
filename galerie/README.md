@@ -1245,6 +1245,34 @@ suit comme une réservation (agenda, rappel la veille, galerie à créer) ;
 une séance annulée libère le bon, et la passe quotidienne marque le bon
 « Utilisé » une fois la séance passée.
 
+**Modèles de mise en page (éditeur).** Dans Bons cadeaux, « Modèles de
+bon » : le photographe crée ses mises en page dans un éditeur
+(`tools/admin/gift-editor.js`) à partir de cinq départs (Élégant, Bandeau,
+Minimal, Douceur en portrait, page blanche) : page A5 paysage ou portrait,
+fond (couleur, image), textes (7 familles de polices libres, graisse,
+taille, couleur, alignement, interligne, espacement, majuscules), champs du
+bon dans les textes (`{to}`, `{from}`, `{message}`, `{session}`, `{package}`,
+`{duration}`, `{value}`, `{code}`, `{validity}`, `{studio}`, `{website}`,
+`{email}`, `{phone}`, affichés dans la langue de l'espace : `{pour}`,
+`{voor}`…), images et logo (JPEG/PNG préparés par l'espace photographe),
+rectangles, cercles, traits, QR code ; glisser, poignées, magnétisme,
+annuler/rétablir, clavier. Le modèle est un JSON validé par
+`worker/src/giftdesign.js` (table `gift_designs`) ; le premier enregistré
+devient le modèle par défaut, utilisé pour les bons vendus en ligne ; à la
+main, on choisit le modèle (ou la présentation classique), et « Mise en
+page » change celui d'un bon déjà émis (avec renvoi possible). Le modèle
+est recopié dans le bon (`gift_cards.design_json`) : le modifier ensuite ne
+change pas les bons envoyés. Le PDF (pdf-lib + `@pdf-lib/fontkit`) et la
+page du bon (SVG préparé par le Worker) suivent exactement l'éditeur : la
+coupure des lignes, la réduction des textes trop longs et la position de
+chaque ligne se calculent avec les largeurs des caractères des polices
+embarquées (`src/giftfonts.js`, généré par `scripts/build-giftfonts.py`
+depuis les polices Google Fonts, licence SIL OFL dans
+`assets/giftfonts/OFL.txt`), par le même code des deux côtés (bloc
+« CALCUL PARTAGÉ », vérifié identique par `tests/giftdesign.test.mjs`).
+Polices servies par `/api/giftfonts/:fichier.ttf`, images des modèles sous
+`giftdesign/<photographe>/` dans R2 (effacées avec le compte).
+
 **Mise en service sur une base existante** :
 
 ```bash
@@ -1252,10 +1280,11 @@ cd worker
 npm install
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-10-bons-cadeaux.sql
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-reservation.sql
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-modeles.sql
 npm run deploy
 ```
 
-(`npm install` une fois : le Worker utilise désormais `qrcode`.)
+(`npm install` une fois : le Worker utilise désormais `qrcode` et `@pdf-lib/fontkit`.)
 
 ### Factures libres, échéanciers et relances de paiement
 
@@ -2410,6 +2439,7 @@ node tests/booking-i18n.test.mjs       # Réservations et Bons cadeaux en anglai
 node tests/feedback.test.mjs           # suggestions (envoi, réponse de la propriétaire, pastilles) et installation sur l'écran d'accueil (admin-server.mjs lancé)
 node tests/options.test.mjs           # options payantes : catalogue, cases à cocher dans la galerie, virement, relance, « Marquer comme reçu », autonome (admin-server.mjs lancé)
 node tests/giftcards.test.mjs         # bons cadeaux : vente sur le mini-site, page du bon, suivi et bon à la main, autonome (admin-server.mjs lancé)
+node tests/giftdesign.test.mjs        # éditeur des modèles de bons : modifier, glisser, annuler, images, même mise en page que le PDF, bon émis et sa page, EN/NL, téléphone (admin-server.mjs lancé)
 node tests/giftbooking.test.mjs       # bon ouvert (Bons cadeaux, Planning), réservation en ligne avec le bon, « Réserver une date », EN/NL, téléphone (admin-server.mjs lancé)
 node tests/schoolpack.test.mjs        # pack « toutes les photos », ordre de la gamme, liste de prénoms collée, autonome
 node tests/schoolreminders.test.mjs   # rappels de commande aux familles, autonome (npm run dev:local -- --test-scheduled)

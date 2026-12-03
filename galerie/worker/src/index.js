@@ -25,7 +25,7 @@ import { purgeOldAccessLogs } from "./privacy.js";
 import { runSalesReminders } from "./campaigns.js";
 import { handlePortfolioPublic, purgeOldPortfolioMessages } from "./portfolio.js";
 import { handleBookingPublic, runBookingReminders } from "./booking.js";
-import { handleGiftShop, handleGiftPublic, purgeAbandonedGiftCards, redeemGiftCardsAfterSessions } from "./giftcards.js";
+import { handleGiftShop, handleGiftPublic, purgeAbandonedGiftCards, redeemGiftCardsAfterSessions, serveGiftFont } from "./giftcards.js";
 import { handleInvoicePublic, runPaymentReminders } from "./clientinvoices.js";
 import { handleContractPublic } from "./contracts.js";
 import { runClientReminders } from "./clients.js";
@@ -137,6 +137,9 @@ export default {
       } else if (path.startsWith("/api/giftcard/")) {
         // Bons cadeaux en vente sur le mini-site (achat, retour de Stripe).
         response = await handleGiftShop(request, env, path);
+      } else if (path.startsWith("/api/giftfonts/") && request.method === "GET") {
+        // Polices des bons cadeaux personnalisés (page du bon, éditeur).
+        return serveGiftFont(path);
       } else if (path.startsWith("/api/gift/")) {
         // Page privée d'un bon cadeau (son code), PDF, image de la séance.
         response = await handleGiftPublic(request, env, path);

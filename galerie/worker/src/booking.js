@@ -331,8 +331,14 @@ async function serveImage(env, photographerId, imageId, cacheControl) {
 export const serveOfferImage = serveImage;
 
 // Fichiers R2 des réservations, effacés avec le compte (privacy.js).
+// Avec les images des modèles de bons cadeaux (giftdesign/…).
 export async function deleteBookingFiles(env, photographerId) {
-  const prefix = `booking/${photographerId}/`;
+  let count = 0;
+  for (const prefix of [`booking/${photographerId}/`, `giftdesign/${photographerId}/`]) count += await deletePrefix(env, prefix);
+  return count;
+}
+
+async function deletePrefix(env, prefix) {
   let cursor;
   let count = 0;
   do {
