@@ -1036,8 +1036,20 @@ CREATE TABLE IF NOT EXISTS gift_cards (
   booking_id        TEXT NOT NULL DEFAULT '',
   booked_at         INTEGER,
   holder_email      TEXT NOT NULL DEFAULT '',   -- qui l'utilise, si ce n'est pas l'adresse du bénéficiaire
+  design_json       TEXT NOT NULL DEFAULT '',   -- modèle de mise en page recopié à l'émission (giftdesign.js) ; vide : présentation classique
   created_at        INTEGER NOT NULL
 );
+-- Modèles de mise en page des bons cadeaux (éditeur de l'onglet Bons cadeaux).
+CREATE TABLE IF NOT EXISTS gift_designs (
+  id              TEXT PRIMARY KEY,
+  photographer_id TEXT NOT NULL REFERENCES photographers(id) ON DELETE CASCADE,
+  name            TEXT NOT NULL,
+  doc             TEXT NOT NULL,                -- page, fond et éléments (JSON normalisé)
+  is_default      INTEGER NOT NULL DEFAULT 0,   -- modèle des bons vendus en ligne
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_gift_designs_photographer ON gift_designs(photographer_id);
 CREATE INDEX IF NOT EXISTS idx_gift_cards_photographer ON gift_cards(photographer_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_gift_cards_ip ON gift_cards(ip_hash, created_at);
 

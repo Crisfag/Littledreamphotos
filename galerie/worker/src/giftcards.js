@@ -18,6 +18,8 @@
 //                       /api/giftcard/:handle/order/:id        retour de Stripe
 //   Public (le bon)     /api/gift/:code[/pdf|/image]           page privée, PDF, image de la séance
 //   Photographe         /api/admin/giftcards[/settings|/manual|/:id/redeem|/:id/cancel|/:id/pdf]
+//                       /api/admin/giftcards/designs[…]         modèles de mise en page (giftdesign.js)
+//   Polices des modèles /api/giftfonts/:fichier.ttf
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import QRCodeCore from "qrcode/lib/core/qrcode.js";
@@ -30,6 +32,10 @@ import { createCheckoutSession, retrieveCheckoutSession } from "./stripe.js";
 import { paymentFeeCents } from "./fees.js";
 import { sendGiftCardToBuyer, sendGiftCardToRecipient, sendGiftCardSoldNotice, sendGiftCardOpened } from "./notify.js";
 import { ensureClientRecord } from "./clients.js";
+import {
+  normalizeDesign, parseDesign, designImageIds, buildDesignedPdf, renderDesignSvg, fontsForEditor, fontBytes, layoutText,
+  isDesignImage, isJpeg, IMAGE_ID_RE, GIFT_FIELDS,
+} from "./giftdesign.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -219,7 +225,11 @@ const PDF_MUTED = hex("#7c716a");
 
 // Le bon à imprimer : A5 paysage, une seule page. Fonction pure de ses
 // paramètres (vérifiable sans réseau).
-export async function buildGiftCardPdf(card) {
+export async function buildGiftCardPdf(card, { design = null, loadImage } = {}) {
+  // Modèle du photographe : rendu par giftdesign.js.
+  if (design) {
+    return buildDesignedPdf(design, giftValues(card), { title: pdfSafe(`Bon cadeau ${card.studioName}`), qrMatrix: qrMatrix(card.pageUrl), loadImage });
+  }
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(`Bon cadeau ${card.studioName}`));
   const page = doc.addPage([595.28, 419.53]);
@@ -314,6 +324,179 @@ export async function buildGiftCardPdf(card) {
   return doc.save();
 }
 
+/* ---------- Modèles de mise en page ---------- */
+
+// Valeurs des champs d'un modèle ({to}, {from}…), depuis cardForPdf().
+export function giftValues(card) {
+  const pkg = card.tierPhotos ? `${card.tierPhotos} photo${card.tierPhotos > 1 ? "s" : ""}${card.tierLabel ? ` (${card.tierLabel})` : ""}` : card.tierLabel || "";
+  const values = {
+    to: card.toName || "", from: card.fromName || "", message: card.message || "",
+    session: card.offerTitle || "Une séance photo, au choix", package: pkg, duration: card.durationMin ? durationText(card.durationMin) : "",
+    value: formatEuros(card.amountCents), code: formatGiftCode(card.code), validity: card.validUntil ? formatGiftDate(card.validUntil) : "",
+    studio: card.studioName || "", website: card.typedUrl || "", email: card.studioEmail || "", phone: card.studioPhone || "",
+  };
+  for (const key of GIFT_FIELDS) if (!(key in values)) values[key] = "";
+  return values;
+}
+
+// Exemple affiché dans l'aperçu PDF d'un modèle.
+function sampleCard(env, photographer, portfolio) {
+  const urls = giftPageUrls(env, photographer, "ABCD2345");
+  return {
+    studioName: displayName(photographer), studioEmail: photographer.email || "", studioPhone: portfolio?.phone || "",
+    code: "ABCD2345", pageUrl: urls.page, typedUrl: urls.typed, amountCents: 22000, offerTitle: "Séance naissance", durationMin: 90,
+    tierLabel: "", tierPhotos: 20, fromName: "Mamie Jeanne", toName: "Léa et Tom",
+    message: "Pour garder un souvenir de ces premiers jours.", validUntil: validUntil(now(), 12), terms: "",
+  };
+}
+
+function designImageKey(photographerId, imageId) {
+  return `giftdesign/${photographerId}/${imageId}`;
+}
+
+function designImageLoader(env, photographerId) {
+  return async (imageId) => {
+    const object = await env.TILES.get(designImageKey(photographerId, imageId));
+    return object ? new Uint8Array(await object.arrayBuffer()) : null;
+  };
+}
+
+async function serveDesignImage(env, photographerId, imageId, cacheControl) {
+  const object = IMAGE_ID_RE.test(imageId) ? await env.TILES.get(designImageKey(photographerId, imageId)) : null;
+  if (!object) return fail(404, "Image introuvable");
+  const bytes = new Uint8Array(await object.arrayBuffer());
+  return new Response(bytes, { headers: { "content-type": isJpeg(bytes) ? "image/jpeg" : "image/png", "cache-control": cacheControl } });
+}
+
+// GET /api/giftfonts/:fichier.ttf — polices des modèles (page du bon, éditeur).
+export function serveGiftFont(path) {
+  const match = /^\/api\/giftfonts\/([a-z]+-(?:regular|bold|italic))\.ttf$/.exec(path);
+  const bytes = match ? fontBytes(match[1]) : null;
+  if (!bytes) return fail(404, "Police introuvable");
+  return new Response(bytes, {
+    headers: { "content-type": "font/ttf", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*" },
+  });
+}
+
+const MAX_DESIGNS = 30;
+const MAX_DESIGN_IMAGES = 200;
+const MAX_DESIGN_IMAGE_BYTES = 4 * 1024 * 1024;
+
+function designOut(row) {
+  return { id: row.id, name: row.name, isDefault: Boolean(row.is_default), doc: parseDesign(row.doc), updatedAt: row.updated_at };
+}
+
+async function designsOf(env, photographerId) {
+  const { results } = await env.DB.prepare("SELECT * FROM gift_designs WHERE photographer_id = ? ORDER BY is_default DESC, updated_at DESC")
+    .bind(photographerId).all();
+  return (results || []).map(designOut);
+}
+
+// Le modèle choisi (ou celui par défaut) recopié dans le bon à son émission :
+// modifier le modèle ensuite ne change pas les bons déjà envoyés.
+async function designSnapshot(env, photographerId, designId) {
+  const row = designId === undefined
+    ? await env.DB.prepare("SELECT doc FROM gift_designs WHERE photographer_id = ? AND is_default = 1").bind(photographerId).first()
+    : designId ? await env.DB.prepare("SELECT doc FROM gift_designs WHERE photographer_id = ? AND id = ?").bind(photographerId, String(designId)).first() : null;
+  const doc = row ? parseDesign(row.doc) : null;
+  return doc ? JSON.stringify(doc) : "";
+}
+
+async function readDesignBody(body) {
+  const name = cleanLine(body.name, 80);
+  const { doc, error } = normalizeDesign(body.doc);
+  return { name, doc, error };
+}
+
+// /api/admin/giftcards/designs[/…]
+async function handleDesigns(request, env, photographer, parts, body) {
+  const method = request.method;
+  const ts = now();
+  const list = async (extra = {}) => json({ designs: await designsOf(env, photographer.id), ...extra });
+  if (parts.length === 1 && method === "GET") return list();
+  // Polices et champs, pour que l'éditeur mesure comme le serveur.
+  if (parts[1] === "fonts" && parts.length === 2 && method === "GET") {
+    const m = qrMatrix(giftPageUrls(env, photographer, "ABCD2345").page);
+    return json({ ...fontsForEditor(), qr: { size: m.length, path: qrSvgPath(m) } }, { headers: { "cache-control": "private, max-age=3600" } });
+  }
+  // Images des modèles : JPEG ou PNG (préparées par l'espace photographe).
+  if (parts[1] === "images" && parts.length === 2 && method === "PUT") {
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.length || bytes.length > MAX_DESIGN_IMAGE_BYTES) return fail(413, "Image trop lourde (4 Mo maximum)");
+    if (!isDesignImage(bytes)) return fail(400, "Image illisible (JPEG ou PNG attendu)");
+    const listed = await env.TILES.list({ prefix: `giftdesign/${photographer.id}/`, limit: MAX_DESIGN_IMAGES + 1 });
+    if ((listed.objects || []).length >= MAX_DESIGN_IMAGES) return fail(409, `${MAX_DESIGN_IMAGES} images au plus pour les modèles de bons`);
+    const imageId = "gdi_" + b64url(randomBytes(9));
+    await env.TILES.put(designImageKey(photographer.id, imageId), bytes, { httpMetadata: { contentType: isJpeg(bytes) ? "image/jpeg" : "image/png" } });
+    return json({ imageId }, { status: 201 });
+  }
+  if (parts[1] === "images" && parts[2] && parts.length === 3 && method === "GET") {
+    return serveDesignImage(env, photographer.id, decodeURIComponent(parts[2]), "private, max-age=3600");
+  }
+  // Aperçu : PDF d'un bon d'exemple avec la mise en page en cours.
+  if (parts[1] === "preview" && parts.length === 2 && method === "POST") {
+    const { doc, error } = normalizeDesign(body.doc);
+    if (error) return fail(400, error);
+    const portfolio = await portfolioOf(env, photographer.id);
+    const sample = sampleCard(env, photographer, portfolio);
+    if (body.format === "layout") {
+      const values = giftValues(sample);
+      return json({ values, texts: doc.elements.filter((el) => el.type === "text").map((el) => ({ id: el.id, ...layoutText(el, values) })) });
+    }
+    const bytes = await buildGiftCardPdf(sample, { design: doc, loadImage: designImageLoader(env, photographer.id) });
+    return new Response(bytes, { headers: { "content-type": "application/pdf", "content-disposition": 'inline; filename="apercu-bon-cadeau.pdf"', "cache-control": "no-store" } });
+  }
+  if (parts.length === 1 && method === "POST") {
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM gift_designs WHERE photographer_id = ?").bind(photographer.id).first();
+    if ((count?.n || 0) >= MAX_DESIGNS) return fail(409, `${MAX_DESIGNS} modèles au plus : supprimez-en un d'abord`);
+    const { name, doc, error } = await readDesignBody(body);
+    if (error) return fail(400, error);
+    if (!name) return fail(400, "Donnez un nom au modèle");
+    const id = newId("gdz");
+    const first = !(count?.n);
+    await env.DB.prepare("INSERT INTO gift_designs (id, photographer_id, name, doc, is_default, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, photographer.id, name, JSON.stringify(doc), first || body.isDefault === true ? 1 : 0, ts, ts).run();
+    if (!first && body.isDefault === true) {
+      await env.DB.prepare("UPDATE gift_designs SET is_default = 0 WHERE photographer_id = ? AND id != ?").bind(photographer.id, id).run();
+    }
+    return list({ savedId: id });
+  }
+  const id = parts[1] ? decodeURIComponent(parts[1]) : "";
+  const row = id ? await env.DB.prepare("SELECT * FROM gift_designs WHERE id = ? AND photographer_id = ?").bind(id, photographer.id).first() : null;
+  if (!row) return fail(404, "Modèle introuvable");
+  if (parts.length === 2 && method === "POST") {
+    const name = body.name === undefined ? row.name : cleanLine(body.name, 80);
+    if (!name) return fail(400, "Donnez un nom au modèle");
+    let docJson = row.doc;
+    if (body.doc !== undefined) {
+      const { doc, error } = normalizeDesign(body.doc);
+      if (error) return fail(400, error);
+      docJson = JSON.stringify(doc);
+    }
+    await env.DB.prepare("UPDATE gift_designs SET name = ?, doc = ?, updated_at = ? WHERE id = ?").bind(name, docJson, ts, id).run();
+    return list({ savedId: id });
+  }
+  if (parts[2] === "default" && parts.length === 3 && method === "POST") {
+    // Modèle des bons vendus en ligne ; « aucun » : la présentation classique.
+    await env.DB.prepare("UPDATE gift_designs SET is_default = CASE WHEN id = ? AND ? THEN 1 ELSE 0 END WHERE photographer_id = ?")
+      .bind(id, body.off === true ? 0 : 1, photographer.id).run();
+    return list();
+  }
+  if (parts[2] === "duplicate" && parts.length === 3 && method === "POST") {
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM gift_designs WHERE photographer_id = ?").bind(photographer.id).first();
+    if ((count?.n || 0) >= MAX_DESIGNS) return fail(409, `${MAX_DESIGNS} modèles au plus : supprimez-en un d'abord`);
+    const copyId = newId("gdz");
+    await env.DB.prepare("INSERT INTO gift_designs (id, photographer_id, name, doc, is_default, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)")
+      .bind(copyId, photographer.id, cleanLine(`${row.name} (copie)`, 80), row.doc, ts, ts).run();
+    return list({ savedId: copyId });
+  }
+  if (parts[2] === "delete" && parts.length === 3 && method === "POST") {
+    await env.DB.prepare("DELETE FROM gift_designs WHERE id = ?").bind(id).run();
+    return list();
+  }
+  return fail(404, "Route inconnue");
+}
+
 /* ---------- Lecture d'un bon ---------- */
 
 export function giftStatus(card, at = now()) {
@@ -348,8 +531,9 @@ async function portfolioOf(env, photographerId) {
   return env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographerId).first();
 }
 
-// Ce que voit la personne qui a reçu le bon.
-async function voucherOut(env, card) {
+// Ce que voit la personne qui a reçu le bon. `origin` : adresse du Worker
+// telle que la page l'appelle (polices et images du modèle).
+async function voucherOut(env, card, origin = "") {
   const photographer = await photographerById(env, card.photographer_id);
   const portfolio = await portfolioOf(env, card.photographer_id);
   const urls = giftPageUrls(env, photographer, card.code);
@@ -388,7 +572,23 @@ async function voucherOut(env, card) {
     pageUrl: urls.page,
     typedUrl: urls.typed,
     qr: (() => { const m = qrMatrix(urls.page); return { size: m.length, path: qrSvgPath(m) }; })(),
+    design: designOfCard(env, card, photographer, portfolio, origin),
   };
+}
+
+// Le bon dans son modèle, en SVG (même rendu que le PDF), ou null.
+function designOfCard(env, card, photographer, portfolio, origin) {
+  const doc = parseDesign(card.design_json);
+  if (!doc) return null;
+  const pdfCard = cardForPdf(env, card, photographer, portfolio);
+  const m = qrMatrix(pdfCard.pageUrl);
+  const base = String(origin || "").replace(/\/$/, "");
+  const svg = renderDesignSvg(doc, giftValues(pdfCard), {
+    fontUrl: (key) => `${base}/api/giftfonts/${key}.ttf`,
+    imageUrl: (imageId) => `${base}/api/gift/${card.code}/design-image/${imageId}`,
+    qr: { size: m.length, path: qrSvgPath(m) },
+  });
+  return { orientation: doc.orientation, svg };
 }
 
 async function ipHashOf(request, env) {
@@ -421,9 +621,15 @@ export async function handleGiftPublic(request, env, path, { studioId = "" } = {
     // photographe (?apercu=1) ni le lien de l'acheteur (?de=acheteur).
     const params = new URL(request.url).searchParams;
     if (params.get("apercu") !== "1" && params.get("de") !== "acheteur") await recordOpening(env, card);
-    return json({ voucher: await voucherOut(env, card) }, { headers: { "cache-control": "private, no-store" } });
+    return json({ voucher: await voucherOut(env, card, new URL(request.url).origin) }, { headers: { "cache-control": "private, no-store" } });
   }
   if (parts[3] === "pdf" && parts.length === 4) return pdfResponse(env, card);
+  // Images du modèle de ce bon (et seulement celles-là).
+  if (parts[3] === "design-image" && parts[4] && parts.length === 5) {
+    const imageId = decodeURIComponent(parts[4]);
+    if (!designImageIds(parseDesign(card.design_json)).includes(imageId)) return fail(404, "Image introuvable");
+    return serveDesignImage(env, card.photographer_id, imageId, "public, max-age=86400");
+  }
   if (parts[3] === "image" && parts.length === 4) {
     if (!card.image_id) return fail(404, "Image introuvable");
     return serveOfferImage(env, card.photographer_id, card.image_id, "private, max-age=3600");
@@ -431,10 +637,14 @@ export async function handleGiftPublic(request, env, path, { studioId = "" } = {
   return fail(404, "Route inconnue");
 }
 
+function cardDesign(env, card) {
+  return { design: parseDesign(card.design_json), loadImage: designImageLoader(env, card.photographer_id) };
+}
+
 async function pdfResponse(env, card) {
   const photographer = await photographerById(env, card.photographer_id);
   const portfolio = await portfolioOf(env, card.photographer_id);
-  const bytes = await buildGiftCardPdf(cardForPdf(env, card, photographer, portfolio));
+  const bytes = await buildGiftCardPdf(cardForPdf(env, card, photographer, portfolio), cardDesign(env, card));
   return new Response(bytes, {
     headers: {
       "content-type": "application/pdf",
@@ -625,12 +835,12 @@ async function insertCard(env, photographerId, f, extra) {
       await env.DB.prepare(
         `INSERT INTO gift_cards (id, photographer_id, code, status, source, amount_cents, fee_cents, offer_id, offer_title, offer_description,
            duration_min, tier_label, tier_photos, included, image_id, from_name, to_name, message, buyer_email, recipient_email,
-           terms, valid_until, paid_at, ip_hash, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           terms, valid_until, paid_at, ip_hash, design_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         id, photographerId, code, extra.status, extra.source, f.amountCents, extra.feeCents || 0, f.offerId, f.offerTitle, f.offerDescription,
         f.durationMin, f.tierLabel, f.tierPhotos, f.included, f.imageId, f.fromName, f.toName, f.message, extra.buyerEmail || "", extra.recipientEmail || "",
-        extra.terms || "", extra.validUntil, extra.paidAt || null, extra.ipHash || "", now()
+        extra.terms || "", extra.validUntil, extra.paidAt || null, extra.ipHash || "", extra.designJson || "", now()
       ).run();
       return { id, code };
     } catch (err) {
@@ -667,7 +877,7 @@ async function buy(request, env, photographer, settings) {
   const feeCents = paymentFeeCents(env, photographer, fields.amountCents);
   const { id } = await insertCard(env, photographer.id, fields, {
     status: "pending", source: "online", feeCents, buyerEmail: email, recipientEmail, terms: settings.terms,
-    validUntil: validUntil(ts, settings.validityMonths), ipHash,
+    validUntil: validUntil(ts, settings.validityMonths), ipHash, designJson: await designSnapshot(env, photographer.id),
   });
   let session;
   try {
@@ -742,7 +952,7 @@ async function deliverCard(env, id, { notifyPhotographer = false } = {}) {
   const photographer = await photographerById(env, card.photographer_id);
   const portfolio = await portfolioOf(env, card.photographer_id);
   const pdf = cardForPdf(env, card, photographer, portfolio);
-  const bytes = await buildGiftCardPdf(pdf);
+  const bytes = await buildGiftCardPdf(pdf, cardDesign(env, card));
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   const attachment = { filename: `bon-cadeau-${formatGiftCode(card.code)}.pdf`, content: btoa(binary) };
@@ -810,6 +1020,7 @@ function cardAdminOut(env, photographer, c) {
     redeemedNote: c.redeemed_note || "",
     cancelledAt: c.cancelled_at,
     createdAt: c.created_at,
+    designed: Boolean(c.design_json),
     // Aperçu du photographe : ne compte pas comme une ouverture du bon.
     pageUrl: withParam(giftPageUrls(env, photographer, c.code).page, "apercu", "1"),
     offerId: c.offer_id || "",
@@ -845,6 +1056,7 @@ async function giftsForAdmin(env, photographer) {
     portfolio: { handle: portfolio?.handle || "", published: Boolean(portfolio?.published), shopUrl },
     settings,
     offers: (await offersOf(env, photographer.id)).map(({ imageId, ...o }) => o),
+    designs: await designsOf(env, photographer.id),
     cards,
     totals: {
       sold: cards.filter((c) => c.status !== "cancelled").length,
@@ -859,7 +1071,7 @@ async function giftsForAdmin(env, photographer) {
 export async function handleGiftAdmin(request, env, photographer, parts) {
   const method = request.method;
   if (!parts.length && method === "GET") return json(await giftsForAdmin(env, photographer));
-  const id = parts[0] && !["settings", "manual"].includes(parts[0]) ? decodeURIComponent(parts[0]) : "";
+  const id = parts[0] && !["settings", "manual", "designs"].includes(parts[0]) ? decodeURIComponent(parts[0]) : "";
   if (id && parts[1] === "pdf" && parts.length === 2 && method === "GET") {
     const card = await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ? AND photographer_id = ? AND status != 'pending'").bind(id, photographer.id).first();
     if (!card) return fail(404, "Bon cadeau introuvable");
@@ -868,6 +1080,7 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
   if (!hasFeature(env, photographer, "booking")) return featureRefusal("booking");
   const body = method === "POST" ? await request.json().catch(() => ({})) : {};
   const ts = now();
+  if (parts[0] === "designs") return handleDesigns(request, env, photographer, parts, body);
 
   if (parts[0] === "settings" && parts.length === 1 && method === "POST") {
     const current = await settingsOf(env, photographer.id);
@@ -898,6 +1111,8 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
     if (!(months >= 1 && months <= 36)) return fail(400, "Validité de 1 à 36 mois");
     const { id: cardId } = await insertCard(env, photographer.id, fields, {
       status: "paid", source: "manual", buyerEmail: email, terms: settings.terms, validUntil: validUntil(ts, months), paidAt: ts,
+      // Modèle choisi ; « » : présentation classique ; absent : modèle par défaut.
+      designJson: await designSnapshot(env, photographer.id, body.designId === undefined ? undefined : String(body.designId || "")),
     });
     if (email) await deliverCard(env, cardId);
     else await linkClientRecords(env, await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(cardId).first());
@@ -949,6 +1164,15 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
       }, { gift: usable.card });
       if (result.error) return result.error;
       return json({ ...(await giftsForAdmin(env, photographer)), booked: result.id });
+    }
+    // Mettre un bon dans un autre modèle (« » : présentation classique),
+    // et le renvoyer si demandé.
+    if (parts[1] === "design") {
+      const designJson = await designSnapshot(env, photographer.id, String(body.designId || ""));
+      if (body.designId && !designJson) return fail(404, "Modèle introuvable");
+      await env.DB.prepare("UPDATE gift_cards SET design_json = ? WHERE id = ?").bind(designJson, id).run();
+      if (body.resend === true && (card.buyer_email || card.recipient_email)) await deliverCard(env, id);
+      return json(await giftsForAdmin(env, photographer));
     }
     if (parts[1] === "resend") {
       if (!card.buyer_email && !card.recipient_email) return fail(400, "Aucune adresse e-mail sur ce bon");
