@@ -406,7 +406,7 @@
         }
         showPrivateNote("Bon cadeau " + g.code + from + " : choisissez la date de votre séance « " + g.offerTitle + " ». Votre bon est appliqué automatiquement, sans rien à payer en ligne.", false);
       } else {
-        showPrivateNote("Bon cadeau " + g.code + " de " + euros(g.amountCents) + from + " : choisissez votre séance et votre date. Votre bon est appliqué automatiquement, sans acompte en ligne ; un éventuel complément se règle avec le studio.", false);
+        showPrivateNote("Bon cadeau " + g.code + (g.amountCents != null ? " de " + euros(g.amountCents) : "") + from + " : choisissez votre séance et votre date. Votre bon est appliqué automatiquement, sans acompte en ligne ; un éventuel complément se règle avec le studio.", false);
       }
       return offers;
     }

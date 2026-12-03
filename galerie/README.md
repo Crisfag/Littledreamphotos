@@ -1245,6 +1245,16 @@ suit comme une réservation (agenda, rappel la veille, galerie à créer) ;
 une séance annulée libère le bon, et la passe quotidienne marque le bon
 « Utilisé » une fois la séance passée.
 
+**Valeur affichée ou non.** Réglage « Valeur du bon » : toujours affichée
+(par défaut), jamais, ou au choix de l'acheteur (case « Ne pas indiquer le
+montant sur le bon » sur le mini-site). Un bon émis à la main a sa case
+« Afficher la valeur sur le bon », et « Mise en page » la change sur un bon
+déjà émis (`gift_cards.hide_value`). Valeur masquée : absente du PDF (champ
+`{value}` vide dans un modèle), de la page du bon (non envoyée), de l'e-mail
+du bénéficiaire et des e-mails d'une séance réservée avec le bon ;
+l'acheteur la voit dans son e-mail (« n'apparaît pas sur le bon »), le
+photographe dans sa liste.
+
 **Modèles de mise en page (éditeur).** Dans Bons cadeaux, « Modèles de
 bon » : le photographe crée ses mises en page dans un éditeur
 (`tools/admin/gift-editor.js`) à partir de cinq départs (Élégant, Bandeau,
@@ -1281,6 +1291,7 @@ npm install
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-10-bons-cadeaux.sql
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-reservation.sql
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-modeles.sql
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-bons-valeur.sql
 npm run deploy
 ```
 
@@ -2439,6 +2450,7 @@ node tests/booking-i18n.test.mjs       # Réservations et Bons cadeaux en anglai
 node tests/feedback.test.mjs           # suggestions (envoi, réponse de la propriétaire, pastilles) et installation sur l'écran d'accueil (admin-server.mjs lancé)
 node tests/options.test.mjs           # options payantes : catalogue, cases à cocher dans la galerie, virement, relance, « Marquer comme reçu », autonome (admin-server.mjs lancé)
 node tests/giftcards.test.mjs         # bons cadeaux : vente sur le mini-site, page du bon, suivi et bon à la main, autonome (admin-server.mjs lancé)
+node tests/giftvalue.test.mjs         # valeur du bon affichée ou non : réglage, case de l'acheteur, bon à la main, page du bon, EN/NL (admin-server.mjs lancé)
 node tests/giftdesign.test.mjs        # éditeur des modèles de bons : modifier, glisser, annuler, images, même mise en page que le PDF, bon émis et sa page, EN/NL, téléphone (admin-server.mjs lancé)
 node tests/giftbooking.test.mjs       # bon ouvert (Bons cadeaux, Planning), réservation en ligne avec le bon, « Réserver une date », EN/NL, téléphone (admin-server.mjs lancé)
 node tests/schoolpack.test.mjs        # pack « toutes les photos », ordre de la gamme, liste de prénoms collée, autonome

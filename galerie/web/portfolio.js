@@ -399,6 +399,8 @@
       list.appendChild(b);
     });
     $("pf-gift-min").textContent = "Au moins " + euros(settings.minCents) + ". Vous pouvez offrir plus.";
+    // Le studio laisse l'acheteur cacher le montant sur le bon.
+    $("pf-gift-hide-value").hidden = !settings.valueChoice;
     $("pf-gift-terms").textContent = "Le bon est valable " + settings.validityMonths + " mois à partir de l'achat. Vous le recevez aussitôt par e-mail, en PDF à imprimer." +
       (settings.terms ? " " + settings.terms : "");
     chooseGiftOffer(settings.offers[0] || null, list.firstChild);
@@ -499,6 +501,7 @@
       message: form.elements.message.value.trim(),
       email: form.elements.email.value.trim(),
       recipientEmail: form.elements.recipientEmail.value.trim(),
+      hideValue: Boolean(form.elements.hideValue && form.elements.hideValue.checked && !$("pf-gift-hide-value").hidden),
       website: form.elements.website.value,
       returnUrl: location.origin + location.pathname + (handle && !CONFIG.handle ? "?s=" + encodeURIComponent(handle) : ""),
     };

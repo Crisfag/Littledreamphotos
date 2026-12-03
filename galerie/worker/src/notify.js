@@ -1367,21 +1367,22 @@ function giftSummaryHtml(p) {
     : "<strong>Une séance photo, au choix</strong>";
   return [
     seance,
-    `Valeur : <strong>${escapeHtml(p.amount)}</strong>`,
+    // Valeur masquée sur le bon : absente de l'e-mail du bénéficiaire.
+    p.amount ? `Valeur : <strong>${escapeHtml(p.amount)}</strong>` : "",
     `Pour ${escapeHtml(p.toName)}, de la part de ${escapeHtml(p.fromName)}`,
     `Valable jusqu'au ${escapeHtml(p.validUntil)}`,
     `Code : <strong style="letter-spacing:.06em;">${escapeHtml(p.code)}</strong>`,
-  ].join("<br>");
+  ].filter(Boolean).join("<br>");
 }
 
 function giftSummaryText(p) {
   return [
     p.offerTitle ? `${p.offerTitle}${p.duration ? ` · ${p.duration}` : ""}${p.tierPhotos ? ` · ${p.tierPhotos} photos` : ""}` : "Une séance photo, au choix",
-    `Valeur : ${p.amount}`,
+    p.amount ? `Valeur : ${p.amount}` : "",
     `Pour ${p.toName}, de la part de ${p.fromName}`,
     `Valable jusqu'au ${p.validUntil}`,
     `Code : ${p.code}`,
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 function giftMessageHtml(message) {
