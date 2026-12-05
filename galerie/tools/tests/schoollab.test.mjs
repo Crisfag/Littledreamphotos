@@ -24,7 +24,7 @@ import {
   labFilename, normalizeLabItems, normalizeProducts, BEPHOTO_PLANCHES, plancheSheet, previewForLabItems, envelopeLabel, backprintText,
   parseAddressText, labShippingAddress, summarizePrice, aggregateLabItems,
 } from "../../worker/src/bephoto.js";
-import { buildLabPlan } from "../../worker/src/schoollab.js";
+import { buildLabPlan, cleanApiKey } from "../../worker/src/schoollab.js";
 
 const BASE = process.env.ADMIN_BASE || "http://127.0.0.1:4000";
 const API = process.env.GALERIE_API || "http://127.0.0.1:8788";
@@ -314,7 +314,10 @@ check("le catalogue BePhoto (format actuel, montages compris) se lit, prix en ce
 const wrongKey = await call("POST", "/api/admin/school/lab", { apiKey: "mauvaise-cle" });
 check("une clé d'API refusée par BePhoto ne remplace pas la connexion existante",
       wrongKey.status === 400 && /clé/.test(wrongKey.body.error) && (await call("GET", "/api/admin/school/lab")).body.method === "password", wrongKey.body.error);
-const byKey = await call("POST", "/api/admin/school/lab", { apiKey: LAB_KEY });
+check("clé collée depuis un e-mail : retours à la ligne, espaces, caractères invisibles et guillemets retirés",
+      cleanApiKey(' "ab12\n cd34\u200b\u00a0ef"\n') === "ab12cd34ef" && cleanApiKey("«ab-12»") === "ab-12" && cleanApiKey("") === "");
+// Clé coupée en deux par un retour à la ligne, comme copiée d'un e-mail.
+const byKey = await call("POST", "/api/admin/school/lab", { apiKey: " " + LAB_KEY.slice(0, 4) + "\n  " + LAB_KEY.slice(4) + "\u200b\n" });
 accountView = await call("GET", "/api/admin/school/lab");
 check("connexion par clé d'API : le mot de passe enregistré est effacé, la clé n'est jamais renvoyée",
       byKey.status === 200 && accountView.body.connected && accountView.body.method === "key" && accountView.body.email === "" &&
