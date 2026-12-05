@@ -305,6 +305,14 @@ statique).
     aussi les adresses des studios).
   - Soumettre `https://www.holypixx.com/sitemap.xml`.
   - Importer le site dans Bing Webmaster Tools.
+- **Après chaque mise en ligne du site** : `node tools/indexnow.mjs` (depuis
+  `galerie/`) prévient Bing, Yandex, Seznam et Naver (IndexNow) que les
+  pages du plan du site ont changé. La clé est publique
+  (`web/294a7a29163bc17ea02c0cb78e2a830e.txt`). Google ne suit pas IndexNow :
+  il relit le plan du site déclaré dans la Search Console. Mettre à jour la
+  date `<lastmod>` d'une page dans `web/sitemap.xml` quand elle change.
+- La page de réservation seule sans studio (`reserver.html` sans `?s=`)
+  passe aussi en `noindex`.
 
 ### 3. Les outils
 
