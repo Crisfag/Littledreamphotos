@@ -1793,6 +1793,21 @@ Onglet **Clients** (toutes les formules) : une fiche par adresse e-mail,
 construite toute seule à partir des galeries, réservations, contrats et
 paiements (les établissements scolaires restent à part).
 
+- **Langue du client** (fiche → Coordonnées, « Langue de ses e-mails ») :
+  réservations, contrats, factures libres et bons cadeaux lui sont écrits
+  en français, anglais ou néerlandais (`notify.js`, `lang` des e-mails),
+  et la page ouverte depuis l'e-mail (contrat, facture, bon cadeau) suit la
+  même langue (`web/client-i18n.js`). Ordre : langue choisie sur la page
+  de réservation ou d'achat (`bookings.lang`, `gift_cards.lang`, via
+  `?lang=` dans les liens envoyés au client), puis celle de la fiche, puis
+  celle de sa dernière galerie, sinon le français (`languageForClient`,
+  `mailing.js`). Le navigateur n'est pas suivi : le mini-site reste dans la
+  langue du photographe. Le texte écrit par le photographe (clauses,
+  prestations) n'est pas traduit ; les e-mails au photographe restent en
+  français. Mise en service : `npx wrangler d1 execute galerie-protegee
+  --remote --file=migrations/2026-12-langue-clients.sql`, puis
+  `npm run deploy`.
+
 - **Liste** : séances, montants encaissés, dernière activité, prochaine
   date à retenir ; recherche par nom, e-mail ou téléphone (touche `/`,
   `Échap` pour vider), filtres « Séance prévue » et « Avec date à retenir ».

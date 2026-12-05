@@ -504,6 +504,8 @@ export async function handleInvoicePublic(request, env, path) {
         reminders: undefined,
         seller: { name: row.seller_name, address: row.seller_address, vat: row.seller_vat, iban: row.seller_iban, email: photographer?.email || "" },
         canPayOnline: row.kind === "invoice" && stripeReady(photographer),
+        // Langue de la page : celle du client.
+        lang: row.client_email ? await languageForClient(env, row.photographer_id, row.client_email, "fr") : "fr",
       },
     }, { headers: { "cache-control": "private, no-store" } });
   }

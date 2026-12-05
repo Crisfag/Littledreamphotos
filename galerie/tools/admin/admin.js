@@ -11666,13 +11666,15 @@
 
   // Langue des e-mails du client : réservations, contrats, factures, bons
   // cadeaux. « Automatique » : celle de sa dernière galerie, sinon le français.
-  var CLIENT_LANG_NAMES = { fr: "Français", en: "English", nl: "Nederlands" };
+  function clientLangName(l) {
+    return l === "en" ? L("Anglais", "English", "Engels") : l === "nl" ? L("Néerlandais", "Dutch", "Nederlands") : L("Français", "French", "Frans");
+  }
   function clientLangFieldHtml(c) {
     if (c.noEmail) return "";
-    var auto = L("Automatique", "Automatic", "Automatisch") + " (" + CLIENT_LANG_NAMES[c.mailLang || "fr"] + ")";
+    var auto = L("Automatique", "Automatic", "Automatisch") + " (" + clientLangName(c.mailLang || "fr") + ")";
     return '<label class="ad-field"><span>' + L("Langue de ses e-mails", "Language of their emails", "Taal van de e-mails") + "</span>" +
       '<select name="lang"><option value="">' + esc(auto) + "</option>" +
-      ["fr", "en", "nl"].map(function (l) { return '<option value="' + l + '"' + (c.lang === l ? " selected" : "") + ">" + CLIENT_LANG_NAMES[l] + "</option>"; }).join("") +
+      ["fr", "en", "nl"].map(function (l) { return '<option value="' + l + '"' + (c.lang === l ? " selected" : "") + ">" + clientLangName(l) + "</option>"; }).join("") +
       "</select></label>" +
       '<p class="ad-hint">' + L("Réservations, contrats, factures et bons cadeaux lui sont écrits dans cette langue.",
         "Bookings, contracts, invoices and gift cards are written to this client in this language.",

@@ -10,17 +10,46 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // Langue : celle de la page d'achat du bon (donnée par le Worker), sinon
+  // celle du lien (?lang=…), sinon le français.
+  var I = window.HolypixxLang;
+  var LANG = I.browser();
+  var T = I.t(LANG);
+  var translated = false;
+  function setLang(lang) {
+    if (translated) return;
+    translated = true;
+    LANG = I.norm(lang || I.browser());
+    T = I.t(LANG);
+    I.apply(LANG, DICT);
+  }
+  var DICT = {
+    "Votre bon cadeau": ["Your gift card", "Je cadeaubon"],
+    "Bon cadeau": ["Gift card", "Cadeaubon"],
+    "Ouverture de votre bon cadeau…": ["Opening your gift card…", "Je cadeaubon wordt geopend…"],
+    "Découvrez ce qui vous est offert": ["Discover your gift", "Ontdek wat je krijgt"],
+    "Entrez le code imprimé sur votre bon, sous le QR code.": ["Enter the code printed on your card, under the QR code.", "Vul de code in die op je bon staat, onder de QR-code."],
+    "Code du bon cadeau": ["Gift card code", "Code van de cadeaubon"],
+    "Ouvrir mon bon": ["Open my gift card", "Mijn bon openen"],
+    "Un cadeau pour": ["A gift for", "Een cadeau voor"],
+    "Ce qui vous est offert": ["Your gift", "Wat je krijgt"],
+    "Compris": ["Included", "Inbegrepen"],
+    "Comment en profiter": ["How to use it", "Hoe gebruik je hem"],
+    "Réserver ma séance": ["Book my session", "Mijn shoot boeken"],
+    "Télécharger le bon (PDF)": ["Download the gift card (PDF)", "Bon downloaden (pdf)"],
+    "Imprimer": ["Print", "Afdrukken"],
+    "QR code du bon cadeau": ["Gift card QR code", "QR-code van de cadeaubon"],
+    "Code": ["Code", "Code"],
+    "Bon cadeau propulsé par": ["Gift card powered by", "Cadeaubon mogelijk gemaakt door"],
+  };
+
   function normalize(code) {
     return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
   }
 
-  function euros(cents) {
-    return (cents / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" });
-  }
+  function euros(cents) { return I.money(cents, LANG); }
 
-  function longDate(ts) {
-    return new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" });
-  }
+  function longDate(ts) { return I.day(ts, LANG); }
 
   function duration(minutes) {
     var h = Math.floor(minutes / 60);
@@ -34,16 +63,17 @@
   }
 
   function showError(text) {
+    setLang("");
     show("gc-enter");
     $("gc-error").textContent = text;
     $("gc-error").hidden = !text;
   }
 
   var STATUS = {
-    valid: function (v) { return "Valable jusqu'au " + longDate(v.validUntil); },
-    redeemed: function (v) { return v.redeemedAt ? "Utilisé le " + longDate(v.redeemedAt) : "Déjà utilisé"; },
-    expired: function (v) { return "Périmé depuis le " + longDate(v.validUntil); },
-    cancelled: function () { return "Ce bon a été annulé"; },
+    valid: function (v) { return T("Valable jusqu'au ", "Valid until ", "Geldig tot ") + longDate(v.validUntil); },
+    redeemed: function (v) { return v.redeemedAt ? T("Utilisé le ", "Used on ", "Gebruikt op ") + longDate(v.redeemedAt) : T("Déjà utilisé", "Already used", "Al gebruikt"); },
+    expired: function (v) { return T("Périmé depuis le ", "Expired on ", "Verlopen sinds ") + longDate(v.validUntil); },
+    cancelled: function () { return T("Ce bon a été annulé", "This gift card has been cancelled", "Deze bon werd geannuleerd"); },
   };
 
   function fact(list, label, value) {
@@ -58,14 +88,15 @@
   }
 
   function render(v, code) {
-    document.title = "Bon cadeau pour " + v.toName + " — " + v.studioName;
+    setLang(v.lang);
+    document.title = T("Bon cadeau pour ", "Gift card for ", "Cadeaubon voor ") + v.toName + " — " + v.studioName;
     $("gc-studio").textContent = v.studioName;
     $("gc-status").textContent = (STATUS[v.status] || STATUS.valid)(v);
     $("gc-status").setAttribute("data-status", v.status);
     $("gc-to").textContent = v.toName;
     $("gc-from").innerHTML = "";
     if (v.fromName) {
-      $("gc-from").appendChild(document.createTextNode("De la part de "));
+      $("gc-from").appendChild(document.createTextNode(T("De la part de ", "From ", "Van ")));
       var who = document.createElement("strong");
       who.textContent = v.fromName;
       $("gc-from").appendChild(who);
@@ -81,7 +112,7 @@
     design.hidden = !v.design;
     if (v.design) {
       var svg = design.querySelector("svg");
-      if (svg) svg.setAttribute("aria-label", "Bon cadeau pour " + v.toName);
+      if (svg) svg.setAttribute("aria-label", T("Bon cadeau pour ", "Gift card for ", "Cadeaubon voor ") + v.toName);
       $("gc-message").hidden = true;
     }
 
@@ -92,17 +123,17 @@
       $("gc-figure").hidden = false;
     }
 
-    $("gc-gift-title").textContent = v.offerTitle || "Une séance photo, au choix";
+    $("gc-gift-title").textContent = v.offerTitle || T("Une séance photo, au choix", "A photo session of your choice", "Een fotoshoot naar keuze");
     $("gc-description").textContent = v.description || "";
     $("gc-description").hidden = !v.description;
     var facts = $("gc-facts");
     facts.innerHTML = "";
-    if (v.durationMin) fact(facts, "Durée", duration(v.durationMin));
-    if (v.tierPhotos) fact(facts, "Photos", v.tierPhotos + (v.tierLabel ? " · " + v.tierLabel : ""));
-    else if (v.tierLabel) fact(facts, "Forfait", v.tierLabel);
+    if (v.durationMin) fact(facts, T("Durée", "Duration", "Duur"), duration(v.durationMin));
+    if (v.tierPhotos) fact(facts, T("Photos", "Photos", "Foto's"), v.tierPhotos + (v.tierLabel ? " · " + v.tierLabel : ""));
+    else if (v.tierLabel) fact(facts, T("Forfait", "Package", "Pakket"), v.tierLabel);
     // Valeur masquée par l'acheteur ou le studio : pas affichée.
-    if (v.amountCents != null) fact(facts, "Valeur", euros(v.amountCents));
-    fact(facts, "Valable jusqu'au", longDate(v.validUntil));
+    if (v.amountCents != null) fact(facts, T("Valeur", "Value", "Waarde"), euros(v.amountCents));
+    fact(facts, T("Valable jusqu'au", "Valid until", "Geldig tot"), longDate(v.validUntil));
     var included = String(v.included || "").split(/\n+/).map(function (l) { return l.replace(/^[-•*·\s]+/, "").trim(); }).filter(Boolean);
     $("gc-included-list").innerHTML = "";
     included.forEach(function (line) {
@@ -114,18 +145,25 @@
 
     // Séance déjà réservée avec ce bon ; sinon, réservation en ligne avec le
     // bon (appliqué d'office) quand le studio la propose ; sinon, contact.
+    var s = v.studioName;
     $("gc-use-lede").textContent = v.booked
-      ? "Votre séance « " + v.booked.offerTitle + " » est réservée le " + longDate(v.booked.startsAt) + ". Pour la déplacer, contactez " + v.studioName + "."
+      ? T("Votre séance « " + v.booked.offerTitle + " » est réservée le " + longDate(v.booked.startsAt) + ". Pour la déplacer, contactez " + s + ".",
+        "Your “" + v.booked.offerTitle + "” session is booked for " + longDate(v.booked.startsAt) + ". To move it, contact " + s + ".",
+        "Je shoot ‘" + v.booked.offerTitle + "’ is geboekt op " + longDate(v.booked.startsAt) + ". Wil je hem verplaatsen, neem dan contact op met " + s + ".")
       : v.status !== "valid"
-        ? "Une question sur ce bon ? Contactez " + v.studioName + "."
+        ? T("Une question sur ce bon ? Contactez " + s + ".", "A question about this gift card? Contact " + s + ".", "Een vraag over deze bon? Neem contact op met " + s + ".")
         : v.bookWithCardUrl
-          ? "Choisissez votre date en ligne : votre bon est pris en compte automatiquement. Vous pouvez aussi contacter " + v.studioName + " en indiquant le code de votre bon."
-          : "Contactez " + v.studioName + " pour convenir de votre séance, en indiquant le code de votre bon.";
+          ? T("Choisissez votre date en ligne : votre bon est pris en compte automatiquement. Vous pouvez aussi contacter " + s + " en indiquant le code de votre bon.",
+            "Choose your date online: your gift card is applied automatically. You can also contact " + s + " with your gift card code.",
+            "Kies je datum online: je bon wordt automatisch toegepast. Je kunt ook contact opnemen met " + s + " met de code van je bon.")
+          : T("Contactez " + s + " pour convenir de votre séance, en indiquant le code de votre bon.",
+            "Contact " + s + " to arrange your session, with your gift card code.",
+            "Neem contact op met " + s + " om je shoot af te spreken, met de code van je bon.");
     var contact = $("gc-contact");
     contact.innerHTML = "";
     if (v.studioEmail) {
       var mail = document.createElement("a");
-      mail.href = "mailto:" + v.studioEmail + "?subject=" + encodeURIComponent("Mon bon cadeau " + v.code);
+      mail.href = "mailto:" + v.studioEmail + "?subject=" + encodeURIComponent(T("Mon bon cadeau ", "My gift card ", "Mijn cadeaubon ") + v.code);
       mail.textContent = v.studioEmail;
       contact.appendChild(document.createElement("li")).appendChild(mail);
     }
@@ -137,7 +175,8 @@
     }
     var bookUrl = v.bookWithCardUrl || (v.siteUrl ? v.siteUrl + "#reserver" : "");
     $("gc-book").hidden = !(bookUrl && v.status === "valid" && !v.booked);
-    if (bookUrl) $("gc-book").href = bookUrl;
+    // La réservation s'ouvre dans la même langue.
+    if (bookUrl) $("gc-book").href = LANG === "fr" ? bookUrl : bookUrl.replace(/(#|$)/, (bookUrl.indexOf("?") >= 0 ? "&" : "?") + "lang=" + LANG + "$1");
     $("gc-pdf").href = API + "/api/gift/" + encodeURIComponent(code) + "/pdf";
 
     var qr = $("gc-qr");
@@ -160,16 +199,19 @@
         return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, body: body }; });
       })
       .then(function (r) {
-        if (!r.ok || !r.body.voucher) return showError(r.body.error || "Ce bon cadeau est introuvable.");
+        if (!r.ok || !r.body.voucher) {
+          setLang("");
+          return showError(LANG === "fr" && r.body.error ? r.body.error : T("Ce bon cadeau est introuvable.", "This gift card could not be found.", "Deze cadeaubon werd niet gevonden."));
+        }
         render(r.body.voucher, code);
       })
-      .catch(function () { showError("Connexion impossible. Vérifiez votre réseau et réessayez."); });
+      .catch(function () { setLang(""); showError(T("Connexion impossible. Vérifiez votre réseau et réessayez.", "Can't connect. Check your network and try again.", "Geen verbinding. Controleer je netwerk en probeer opnieuw.")); });
   }
 
   $("gc-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var code = normalize($("gc-code").value);
-    if (code.length !== 8) return showError("Le code compte 8 caractères, par exemple ABCD-2345.");
+    if (code.length !== 8) return showError(T("Le code compte 8 caractères, par exemple ABCD-2345.", "The code has 8 characters, for example ABCD-2345.", "De code telt 8 tekens, bijvoorbeeld ABCD-2345."));
     $("gc-error").hidden = true;
     // Code tapé à la main : garder l'éventuel aperçu (?apercu=1).
     var keep = new URLSearchParams(location.search).get("apercu") === "1" ? "&apercu=1" : "";
@@ -180,5 +222,5 @@
 
   var initial = normalize(new URLSearchParams(location.search).get("c"));
   if (initial) load(initial);
-  else show("gc-enter");
+  else { setLang(""); show("gc-enter"); }
 })();

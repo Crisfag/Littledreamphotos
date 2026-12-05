@@ -268,6 +268,8 @@ async function photographerById(env, id) {
 
 function publicOut(c, photographer) {
   return {
+    // Langue de la page : celle du client (posée par handleContractPublic).
+    lang: photographer?.clientLang || "fr",
     number: c.number,
     status: c.status,
     studioName: c.studio_name,
@@ -341,6 +343,7 @@ export async function handleContractPublic(request, env, path) {
   if (!contract || contract.status === "draft") return fail(404, "Document introuvable");
   const photographer = await photographerById(env, contract.photographer_id);
   if (!photographer) return fail(404, "Document introuvable");
+  photographer.clientLang = await languageForClient(env, contract.photographer_id, contract.client_email, "fr");
   const action = parts[3] || "";
 
   if (!action && request.method === "GET") {

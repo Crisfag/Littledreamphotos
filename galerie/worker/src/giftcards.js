@@ -554,6 +554,8 @@ async function voucherOut(env, card, origin = "") {
   const entry = hasFeature(env, photographer, "booking") ? bookingEntryUrl(env, photographer, portfolio) : "";
   const booked = await bookingOfCard(env, card);
   return {
+    // Langue de la page d'achat ; sinon la page suit le navigateur.
+    lang: ["fr", "en", "nl"].includes(card.lang) ? card.lang : "",
     bookWithCardUrl: entry && giftStatus(card) === "valid" && !booked ? withParam(entry, "cadeau", card.code) : "",
     booked: booked ? { startsAt: booked.starts_at, offerTitle: booked.offer_title } : null,
     studioName: displayName(photographer),

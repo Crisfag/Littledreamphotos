@@ -1005,7 +1005,12 @@ async function inviteToPrivateSlot(env, photographer, slotId, body) {
       priceCents: offer?.price_cents || 0,
       depositCents: offer?.deposit_cents || 0,
       hasTiers: parseTiers(offer?.tiers).length > 0,
-      url: privateSlotUrl(env, photographer, portfolio, token),
+      // La page s'ouvre dans la langue du client (?lang=…).
+      url: lang === "fr" ? privateSlotUrl(env, photographer, portfolio, token) : (() => {
+        const u = new URL(privateSlotUrl(env, photographer, portfolio, token));
+        u.searchParams.set("lang", lang);
+        return u.toString();
+      })(),
     });
   }
   return json({ ...(await bookingForAdmin(env, photographer)), invited: email });
