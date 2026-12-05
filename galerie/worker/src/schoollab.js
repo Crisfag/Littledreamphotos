@@ -77,11 +77,19 @@ function labAccountOut(photographer) {
   return { connected: Boolean(method), method, email: method === "password" ? photographer.bephoto_email || "" : "", papers: PAPERS };
 }
 
+// Clé collée depuis un e-mail ou un PDF : retours à la ligne, espaces (aussi
+// insécables), caractères invisibles et guillemets autour sont retirés.
+export function cleanApiKey(value) {
+  return String(value || "")
+    .replace(/[\s\u00a0\u200b-\u200d\u2060\ufeff]+/g, "")
+    .replace(/^["'«“‘<]+|["'»”’>]+$/g, "");
+}
+
 async function connectAccount(request, env, photographer) {
   const body = await request.json().catch(() => null);
-  const apiKey = String(body?.apiKey || "").trim();
+  const apiKey = cleanApiKey(body?.apiKey);
   if (apiKey) {
-    if (apiKey.length > 500 || /\s/.test(apiKey)) return fail(400, "Clé d'API invalide");
+    if (apiKey.length > 500) return fail(400, "Clé d'API invalide");
     let token;
     try {
       token = await bephotoLoginKey(env, apiKey);
