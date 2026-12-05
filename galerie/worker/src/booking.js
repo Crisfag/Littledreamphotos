@@ -21,7 +21,8 @@
 import { json, fail } from "./http.js";
 import { randomBytes, b64url, hashIp } from "./auth.js";
 import { hasFeature, featureRefusal } from "./subscription.js";
-import { automationOffSql, recordConsent } from "./mailing.js";
+import { automationOffSql, recordConsent, languageForClient } from "./mailing.js";
+import { pick } from "./i18n.js";
 import {
   bookingPortfolioByHandle, bookingPageUrls, bookingEntryUrl, suggestHandle, normalizeHandle, normalizeWebsite,
   cleanLine, cleanText, normalizePhone, displayName, portfolioUrls,
@@ -152,12 +153,22 @@ export function seriesTimes(from, to, every, duration) {
   return times;
 }
 
-// « samedi 6 décembre 2026 à 10 h 20 » (heure de Bruxelles).
-export function formatSlot(ts) {
+// « samedi 6 décembre 2026 à 10 h 20 » (heure de Bruxelles), dans la
+// langue du client : « Saturday 6 December 2026 at 10:20 »,
+// « zaterdag 6 december 2026 om 10:20 ».
+export function formatSlot(ts, lang = "fr") {
   const date = new Date(ts * 1000);
-  const day = date.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: BOOKING_TIME_ZONE });
-  const time = date.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_TIME_ZONE }).replace(":", " h ");
-  return `${day} à ${time}`;
+  const locale = pick(lang, "fr-BE", "en-GB", "nl-BE");
+  const day = date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: BOOKING_TIME_ZONE });
+  const time = date.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_TIME_ZONE });
+  return pick(lang, `${day} à ${time.replace(":", " h ")}`, `${day} at ${time}`, `${day} om ${time}`);
+}
+
+// Langue des e-mails d'une réservation : celle choisie sur la page de
+// réservation, sinon celle de la fiche du client (ou de sa dernière galerie).
+export async function bookingLang(env, booking) {
+  if (["fr", "en", "nl"].includes(booking?.lang)) return booking.lang;
+  return languageForClient(env, booking.photographer_id, booking.client_email, "fr");
 }
 
 // Invitation de calendrier (.ics) jointe aux e-mails de confirmation.
@@ -646,12 +657,13 @@ async function book(request, env, row, photographer) {
     await env.DB.prepare(
       `INSERT INTO bookings (id, photographer_id, slot_id, offer_id, offer_title, location, starts_at, duration_min,
          price_cents, deposit_cents, fee_cents, photos, tier_label, included, dress_code, client_name, client_email, client_phone, message, status, hold_until,
-         ip_hash, gift_card_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         ip_hash, gift_card_id, lang, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       id, photographer.id, slot.id, slot.offer_id, slot.title, slot.location, slot.starts_at, slot.duration_min,
       priceCents, depositCents, feeCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message,
-      withDeposit ? "pending" : "confirmed", withDeposit ? ts + HOLD_SECONDS : null, ipHash, gift ? gift.id : "", ts
+      withDeposit ? "pending" : "confirmed", withDeposit ? ts + HOLD_SECONDS : null, ipHash, gift ? gift.id : "",
+      ["fr", "en", "nl"].includes(body.lang) ? body.lang : "", ts
     ).run();
     // Case « recevoir les offres du studio » cochée en réservant.
     if (body.marketingConsent === true) await recordConsent(env, photographer.id, email, { source: "booking", name }).catch(() => {});
@@ -766,15 +778,18 @@ export async function markBookingPaid(env, session) {
 }
 
 // Ligne « bon cadeau » des e-mails d'une séance réservée avec un bon.
-async function giftNoteOf(env, booking) {
+async function giftNoteOf(env, booking, lang = "fr") {
   if (!booking?.gift_card_id) return "";
   const card = await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(booking.gift_card_id).first();
-  return giftNoteFor(card);
+  return giftNoteFor(card, lang);
 }
 
-function emailParams(env, portfolio, photographer, booking, giftNote = "") {
+// `lang` : langue du client (e-mails au client) ; le photographe reçoit le
+// français.
+function emailParams(env, portfolio, photographer, booking, giftNote = "", lang = "fr") {
   const studioName = displayName(photographer || {});
   return {
+    lang,
     giftNote,
     studioName,
     studioEmail: photographer?.email || "",
@@ -784,7 +799,7 @@ function emailParams(env, portfolio, photographer, booking, giftNote = "") {
     clientPhone: booking.client_phone,
     message: booking.message,
     offerTitle: booking.offer_title,
-    when: formatSlot(booking.starts_at),
+    when: formatSlot(booking.starts_at, lang),
     durationMin: booking.duration_min,
     location: booking.location,
     depositCents: booking.deposit_cents,
@@ -797,27 +812,29 @@ function emailParams(env, portfolio, photographer, booking, giftNote = "") {
   };
 }
 
-function icsAttachment(booking, studioName, cancelled = false) {
+function icsAttachment(booking, studioName, cancelled = false, lang = "fr") {
   const ics = buildIcs({
     uid: booking.id,
     startsAt: booking.starts_at,
     durationMin: booking.duration_min,
     title: `${booking.offer_title} — ${studioName}`,
     location: booking.location,
-    description: cancelled ? "Séance annulée." : `Réservation ${booking.id}`,
+    description: cancelled ? pick(lang, "Séance annulée.", "Session cancelled.", "Shoot geannuleerd.") : `${pick(lang, "Réservation", "Booking", "Boeking")} ${booking.id}`,
     cancelled,
   });
   const bytes = new TextEncoder().encode(ics);
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return { filename: "seance.ics", content: btoa(binary) };
+  return { filename: pick(lang, "seance.ics", "session.ics", "shoot.ics"), content: btoa(binary) };
 }
 
 async function notifyConfirmed(env, portfolio, photographer, booking) {
   await ensureClientRecord(env, booking.photographer_id, { email: booking.client_email, name: booking.client_name, phone: booking.client_phone });
-  const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
-  await sendBookingConfirmation(env, { ...params, to: booking.client_email, replyTo: photographer?.email, attachment: icsAttachment(booking, params.studioName) });
-  await sendBookingPhotographerNotice(env, { ...params, to: photographer?.email, replyTo: booking.client_email, attachment: icsAttachment(booking, booking.client_name) });
+  const lang = await bookingLang(env, booking);
+  const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang);
+  await sendBookingConfirmation(env, { ...params, to: booking.client_email, replyTo: photographer?.email, attachment: icsAttachment(booking, params.studioName, false, lang) });
+  const forStudio = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
+  await sendBookingPhotographerNotice(env, { ...forStudio, to: photographer?.email, replyTo: booking.client_email, attachment: icsAttachment(booking, booking.client_name) });
 }
 
 /* ---------- Rappel la veille (déclencheur planifié) ---------- */
@@ -835,7 +852,8 @@ export async function runBookingReminders(env) {
     if (!claim.meta?.changes) continue;
     const photographer = await photographerById(env, booking.photographer_id);
     const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(booking.photographer_id).first();
-    await sendBookingReminder(env, { ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking)), to: booking.client_email, replyTo: photographer?.email });
+    const lang = await bookingLang(env, booking);
+    await sendBookingReminder(env, { ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang), to: booking.client_email, replyTo: photographer?.email });
     sent++;
   }
   return sent;
@@ -971,7 +989,9 @@ async function inviteToPrivateSlot(env, photographer, slotId, body) {
     .bind(token, name, email, slot.id).run();
   const offer = await env.DB.prepare("SELECT * FROM booking_offers WHERE id = ?").bind(slot.offer_id).first();
   if (body.send !== false) {
+    const lang = await languageForClient(env, photographer.id, email, "fr");
     await sendPrivateSlotInvite(env, {
+      lang,
       to: email,
       replyTo: photographer.email,
       clientName: name,
@@ -979,7 +999,7 @@ async function inviteToPrivateSlot(env, photographer, slotId, body) {
       studioEmail: photographer.email || "",
       studioPhone: portfolio.phone || "",
       offerTitle: offer?.title || "",
-      when: formatSlot(slot.starts_at),
+      when: formatSlot(slot.starts_at, lang),
       durationMin: offer?.duration_min || 0,
       location: offer?.location || "",
       priceCents: offer?.price_cents || 0,
@@ -1074,8 +1094,9 @@ async function manualBookingCore(env, photographer, slotId, body, gift) {
   if (body.notify !== false) {
     const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
     const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
-    const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
-    await sendBookingConfirmation(env, { ...params, to: email, replyTo: photographer.email, attachment: icsAttachment(booking, params.studioName) });
+    const lang = await bookingLang(env, booking);
+    const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang);
+    await sendBookingConfirmation(env, { ...params, to: email, replyTo: photographer.email, attachment: icsAttachment(booking, params.studioName, false, lang) });
   }
   return { id };
 }
@@ -1476,8 +1497,9 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
       const note = cleanText(body.note, 2000);
       if (!prepItems(prep).length) return fail(400, "La liste est vide : ajoutez au moins un point (une ligne par point)");
       const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
+      const lang = await bookingLang(env, booking);
       await sendBookingPrep(env, {
-        ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking)),
+        ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang),
         prep, note, to: booking.client_email, replyTo: photographer.email,
       });
       await env.DB.prepare("UPDATE bookings SET prep_sent_at = ? WHERE id = ?").bind(ts, booking.id).run();
@@ -1512,13 +1534,14 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
     await releaseGiftForBooking(env, booking);
     if (booking.status !== "pending") {
       const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
-      const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking));
+      const lang = await bookingLang(env, booking);
+      const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang);
       await sendBookingCancelled(env, {
         ...params,
         to: booking.client_email,
         replyTo: photographer.email,
         note: cleanText(body.message, 1000),
-        attachment: icsAttachment(booking, params.studioName, true),
+        attachment: icsAttachment(booking, params.studioName, true, lang),
       });
     }
     return json(await bookingForAdmin(env, photographer));

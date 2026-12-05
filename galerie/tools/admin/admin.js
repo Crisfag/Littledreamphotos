@@ -11663,6 +11663,21 @@
   }
 
   function clHref(email) { return "#/clients/" + encodeURIComponent(email); }
+
+  // Langue des e-mails du client : réservations, contrats, factures, bons
+  // cadeaux. « Automatique » : celle de sa dernière galerie, sinon le français.
+  var CLIENT_LANG_NAMES = { fr: "Français", en: "English", nl: "Nederlands" };
+  function clientLangFieldHtml(c) {
+    if (c.noEmail) return "";
+    var auto = L("Automatique", "Automatic", "Automatisch") + " (" + CLIENT_LANG_NAMES[c.mailLang || "fr"] + ")";
+    return '<label class="ad-field"><span>' + L("Langue de ses e-mails", "Language of their emails", "Taal van de e-mails") + "</span>" +
+      '<select name="lang"><option value="">' + esc(auto) + "</option>" +
+      ["fr", "en", "nl"].map(function (l) { return '<option value="' + l + '"' + (c.lang === l ? " selected" : "") + ">" + CLIENT_LANG_NAMES[l] + "</option>"; }).join("") +
+      "</select></label>" +
+      '<p class="ad-hint">' + L("Réservations, contrats, factures et bons cadeaux lui sont écrits dans cette langue.",
+        "Bookings, contracts, invoices and gift cards are written to this client in this language.",
+        "Boekingen, contracten, facturen en cadeaubonnen worden in deze taal naar deze klant gestuurd.") + "</p>";
+  }
   // Lien discret vers la fiche d'un client, depuis les autres écrans.
   function clLink(name, email) {
     return email ? '<a class="ad-cl-link" href="' + clHref(email) + '">' + esc(name || email) + "</a>" : esc(name || "");
@@ -12435,6 +12450,7 @@
       '<section><div class="ad-section-header"><h3>' + L("Coordonnées", "Contact details", "Contactgegevens") + '</h3></div><form id="ad-cl-info" novalidate>' +
       '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="name" maxlength="120" value="' + esc(c.name) + '" /></label>' +
       '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="phone" maxlength="30" value="' + esc(c.phone || "") + '" /></label>' +
+      clientLangFieldHtml(c) +
       '<button type="submit" class="ad-btn">' + L("Enregistrer", "Save", "Opslaan") + "</button></form>" +
       (c.recordId ? '<details class="ad-danger-zone"><summary>' + L("Effacer mes notes sur ce client", "Erase my notes on this client", "Mijn notities over deze klant wissen") + '</summary><p class="ad-hint">' +
         L("Retire le téléphone, les notes et les dates à retenir. Ses galeries, réservations et contrats restent.", "Removes the phone number, notes and dates to remember. Their galleries, bookings and contracts stay.", "Verwijdert het telefoonnummer, de notities en de datums om te onthouden. De galerijen, boekingen en contracten blijven.") + "</p>" +
@@ -12561,7 +12577,9 @@
       e.preventDefault();
       var f = e.currentTarget.elements;
       try {
-        refresh(await api("POST", "/clients", { email: c.email, name: f.name.value, phone: f.phone.value }));
+        var info = { email: c.email, name: f.name.value, phone: f.phone.value };
+        if (f.lang) info.lang = f.lang.value;
+        refresh(await api("POST", "/clients", info));
         toast(L("Coordonnées enregistrées.", "Contact details saved.", "Contactgegevens opgeslagen."));
       } catch (err) {
         toast(err.message, true);

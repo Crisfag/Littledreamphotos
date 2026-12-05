@@ -26,7 +26,7 @@ import { cleanLine, cleanText, displayName } from "./portfolio.js";
 import { createCheckoutSession, retrieveCheckoutSession } from "./stripe.js";
 import { paymentFeeCents } from "./fees.js";
 import { sendClientInvoice, sendClientInvoiceReminder, sendClientInvoicePaidNotice, sendContractDepositReminder } from "./notify.js";
-import { automationOffSql } from "./mailing.js";
+import { automationOffSql, languageForClient } from "./mailing.js";
 
 export const VAT_RATES = [21, 12, 6, 0];
 export const VAT_LABELS = { 21: "21 %", 12: "12 %", 6: "6 % (cession de droits d'auteur)", 0: "0 %" };
@@ -464,6 +464,8 @@ async function mailParams(env, row, photographer) {
   const out = invoiceOut(env, row);
   const bytes = await buildClientInvoicePdf(await pdfData(env, row));
   return {
+    // Langue du client : sa fiche, sinon sa dernière galerie.
+    lang: row.client_email ? await languageForClient(env, row.photographer_id, row.client_email, "fr") : "fr",
     studioName: displayName(photographer),
     studioEmail: photographer.email,
     clientName: row.client_name,
@@ -631,6 +633,7 @@ export async function runPaymentReminders(env, at = now()) {
     if (!claim.meta?.changes) continue;
     const site = (env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, "");
     await sendContractDepositReminder(env, {
+      lang: await languageForClient(env, c.photographer_id, c.client_email, "fr"),
       to: c.client_email,
       replyTo: c.studio_email,
       studioName: c.studio_name,

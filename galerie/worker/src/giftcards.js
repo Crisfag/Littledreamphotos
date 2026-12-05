@@ -32,6 +32,8 @@ import { createCheckoutSession, retrieveCheckoutSession } from "./stripe.js";
 import { paymentFeeCents } from "./fees.js";
 import { sendGiftCardToBuyer, sendGiftCardToRecipient, sendGiftCardSoldNotice, sendGiftCardOpened } from "./notify.js";
 import { ensureClientRecord } from "./clients.js";
+import { languageForClient } from "./mailing.js";
+import { pick } from "./i18n.js";
 import {
   normalizeDesign, parseDesign, designImageIds, buildDesignedPdf, renderDesignSvg, fontsForEditor, fontBytes, layoutText,
   isDesignImage, isJpeg, IMAGE_ID_RE, GIFT_FIELDS,
@@ -82,8 +84,8 @@ function formatEuros(cents) {
   return (cents / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" });
 }
 
-export function formatGiftDate(ts) {
-  return new Date(ts * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: BOOKING_TIME_ZONE });
+export function formatGiftDate(ts, lang = "fr") {
+  return new Date(ts * 1000).toLocaleDateString(pick(lang, "fr-BE", "en-GB", "nl-BE"), { day: "numeric", month: "long", year: "numeric", timeZone: BOOKING_TIME_ZONE });
 }
 
 // Fin de validité : même jour, `months` mois plus tard, à 23 h 59 (heure de
@@ -725,10 +727,19 @@ export function giftForBookingOut(card) {
 }
 
 // Ligne « bon cadeau » des e-mails de réservation.
-export function giftNoteFor(card) {
+export function giftNoteFor(card, lang = "fr") {
   if (!card) return "";
-  const value = card.hide_value ? "" : ` (${formatEuros(card.amount_cents)})`;
-  return `${formatGiftCode(card.code)}${value}${card.from_name ? `, offert par ${card.from_name}` : ""}`;
+  const value = card.hide_value ? "" : ` (${moneyOf(card.amount_cents, lang)})`;
+  const from = card.from_name ? pick(lang, `, offert par ${card.from_name}`, `, from ${card.from_name}`, `, van ${card.from_name}`) : "";
+  return `${formatGiftCode(card.code)}${value}${from}`;
+}
+
+// Montant dans la langue du client : « 180,00 € », « €180.00 », « € 180,00 ».
+function moneyOf(cents, lang) {
+  const n = (Number(cents) || 0) / 100;
+  if (lang === "en") return "€" + n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (lang === "nl") return "€ " + n.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatEuros(cents);
 }
 
 // Relie le bon à la séance, une seule fois : renvoie faux si une autre
@@ -844,12 +855,13 @@ async function insertCard(env, photographerId, f, extra) {
       await env.DB.prepare(
         `INSERT INTO gift_cards (id, photographer_id, code, status, source, amount_cents, fee_cents, offer_id, offer_title, offer_description,
            duration_min, tier_label, tier_photos, included, image_id, from_name, to_name, message, buyer_email, recipient_email,
-           terms, valid_until, paid_at, ip_hash, design_json, hide_value, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           terms, valid_until, paid_at, ip_hash, design_json, hide_value, lang, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         id, photographerId, code, extra.status, extra.source, f.amountCents, extra.feeCents || 0, f.offerId, f.offerTitle, f.offerDescription,
         f.durationMin, f.tierLabel, f.tierPhotos, f.included, f.imageId, f.fromName, f.toName, f.message, extra.buyerEmail || "", extra.recipientEmail || "",
-        extra.terms || "", extra.validUntil, extra.paidAt || null, extra.ipHash || "", extra.designJson || "", extra.hideValue ? 1 : 0, now()
+        extra.terms || "", extra.validUntil, extra.paidAt || null, extra.ipHash || "", extra.designJson || "", extra.hideValue ? 1 : 0,
+        ["fr", "en", "nl"].includes(extra.lang) ? extra.lang : "", now()
       ).run();
       return { id, code };
     } catch (err) {
@@ -888,6 +900,8 @@ async function buy(request, env, photographer, settings) {
     status: "pending", source: "online", feeCents, buyerEmail: email, recipientEmail, terms: settings.terms,
     validUntil: validUntil(ts, settings.validityMonths), ipHash, designJson: await designSnapshot(env, photographer.id),
     hideValue: settings.valueDisplay === "hide" || (settings.valueDisplay === "buyer" && body.hideValue === true),
+    // Langue de la page d'achat : e-mails de l'acheteur et du bénéficiaire.
+    lang: body.lang,
   });
   let session;
   try {
@@ -986,11 +1000,27 @@ async function deliverCard(env, id, { notifyPhotographer = false } = {}) {
     adminUrl: env.ADMIN_URL ? `${String(env.ADMIN_URL).replace(/\/$/, "")}/#/bons-cadeaux` : "",
   };
   await linkClientRecords(env, card);
+  // Langue : celle de la page d'achat, sinon la fiche de chacun.
+  const known = ["fr", "en", "nl"].includes(card.lang) ? card.lang : "";
+  const buyerLang = known || (card.buyer_email ? await languageForClient(env, card.photographer_id, card.buyer_email, "fr") : "fr");
+  const recipientLang = known || (card.recipient_email ? await languageForClient(env, card.photographer_id, card.recipient_email, buyerLang) : buyerLang);
+  const inLang = (lang) => ({
+    ...params, lang,
+    amount: moneyOf(card.amount_cents, lang),
+    validUntil: formatGiftDate(card.valid_until, lang),
+    canBookOnline: Boolean(hasFeature(env, photographer, "booking") && bookingEntryUrl(env, photographer, portfolio)),
+  });
   // Le lien de l'acheteur ne compte pas comme une ouverture par le bénéficiaire.
   // Valeur masquée : rappelée à l'acheteur, absente pour le bénéficiaire.
-  const buyerAmount = card.hide_value ? `${params.amount} (n'apparaît pas sur le bon)` : params.amount;
-  if (card.buyer_email) await sendGiftCardToBuyer(env, { ...params, amount: buyerAmount, pageUrl: withParam(params.pageUrl, "de", "acheteur"), to: card.buyer_email, replyTo: photographer.email, attachment });
-  if (card.recipient_email) await sendGiftCardToRecipient(env, { ...params, amount: card.hide_value ? "" : params.amount, to: card.recipient_email, replyTo: photographer.email, attachment });
+  if (card.buyer_email) {
+    const p = inLang(buyerLang);
+    const amount = card.hide_value ? `${p.amount} ${pick(buyerLang, "(n'apparaît pas sur le bon)", "(not shown on the card)", "(staat niet op de bon)")}` : p.amount;
+    await sendGiftCardToBuyer(env, { ...p, amount, pageUrl: withParam(params.pageUrl, "de", "acheteur"), to: card.buyer_email, replyTo: photographer.email, attachment });
+  }
+  if (card.recipient_email) {
+    const p = inLang(recipientLang);
+    await sendGiftCardToRecipient(env, { ...p, amount: card.hide_value ? "" : p.amount, to: card.recipient_email, replyTo: photographer.email, attachment });
+  }
   if (notifyPhotographer) await sendGiftCardSoldNotice(env, { ...params, to: photographer.email, replyTo: card.buyer_email });
 }
 
@@ -1129,6 +1159,7 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
       designJson: await designSnapshot(env, photographer.id, body.designId === undefined ? undefined : String(body.designId || "")),
       // Case « Afficher la valeur sur le bon » ; sans réponse : le réglage.
       hideValue: body.showValue === undefined ? settings.valueDisplay === "hide" : body.showValue === false,
+      lang: body.lang,
     });
     if (email) await deliverCard(env, cardId);
     else await linkClientRecords(env, await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(cardId).first());
