@@ -11,6 +11,39 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // Texte fixe des pages de réservation (mini-site et page seule) en anglais
+  // et en néerlandais ; le texte du photographe n'y figure pas.
+  var DICT = {
+    "Réserver une séance": ["Book a session", "Een shoot boeken"],
+    "Réserver": ["Book", "Boeken"],
+    "1. Choisissez votre séance": ["1. Choose your session", "1. Kies je shoot"],
+    "2. Choisissez votre date et votre heure": ["2. Choose your date and time", "2. Kies je datum en uur"],
+    "3. Combien de photos ?": ["3. How many photos?", "3. Hoeveel foto's?"],
+    "3. Vos coordonnées": ["3. Your details", "3. Je gegevens"],
+    "Choisissez votre formule": ["Choose your package", "Kies je pakket"],
+    "Conseil vestimentaire": ["What to wear", "Kledingtip"],
+    "Nom": ["Name", "Naam"],
+    "E-mail": ["Email", "E-mail"],
+    "Téléphone": ["Phone", "Telefoon"],
+    "(facultatif)": ["(optional)", "(optioneel)"],
+    "Un mot pour le photographe": ["A word for the photographer", "Een woordje voor de fotograaf"],
+    "Prénoms et âges des enfants, envies, questions…": ["Children's names and ages, wishes, questions…", "Namen en leeftijden van de kinderen, wensen, vragen…"],
+    "J'accepte de recevoir les offres et nouvelles de": ["I'd like to receive offers and news from", "Ik ontvang graag aanbiedingen en nieuws van"],
+    "ce studio": ["this studio", "deze studio"],
+    "(désinscription en un clic).": ["(unsubscribe in one click).", "(uitschrijven met één klik)."],
+    "Vos coordonnées sont transmises uniquement à": ["Your details are only shared with", "Je gegevens worden alleen gedeeld met"],
+    "pour organiser la séance.": ["to organise the session.", "om de shoot te regelen."],
+    "Ou passez directement à l'agenda : il montre toutes les séances, jour par jour.": ["Or go straight to the calendar: it shows every session, day by day.", "Of ga meteen naar de agenda: die toont alle shoots, dag per dag."],
+    "Site web": ["Website", "Website"],
+    "Chargement des disponibilités…": ["Loading availability…", "Beschikbaarheid laden…"],
+    "Aucun créneau n'est ouvert pour le moment. Revenez bientôt, ou contactez directement le studio.": ["No slots are open at the moment. Come back soon, or contact the studio directly.", "Er zijn op dit moment geen tijdsloten open. Kom binnenkort terug, of neem rechtstreeks contact op met de studio."],
+    "Cette page de réservation n'est pas disponible": ["This booking page is not available", "Deze boekingspagina is niet beschikbaar"],
+    "Le studio ne prend pas de réservation en ligne pour le moment. Vérifiez l'adresse reçue, ou contactez-le directement.": ["The studio isn't taking online bookings at the moment. Check the address you received, or contact the studio directly.", "De studio neemt op dit moment geen online boekingen aan. Controleer het adres dat je kreeg, of neem rechtstreeks contact op."],
+    "Le studio": ["The studio", "De studio"],
+    "Retour au site": ["Back to the website", "Terug naar de website"],
+    "Réservation en ligne avec": ["Online booking with", "Online boeken met"],
+  };
+
   function create(options) {
     var API = options.api;
     var handle = options.handle;
@@ -18,6 +51,14 @@
 
 
     var BOOKING_ZONE = "Europe/Brussels";
+    // Langue demandée par le lien (?lang=…, sinon le français) : le parcours,
+    // et les e-mails de sa réservation.
+    var I = window.HolypixxLang;
+    var LANG = I ? I.norm(options.lang || I.browser()) : "fr";
+    var T = I ? I.t(LANG) : function (fr) { return fr; };
+    var LOCALE = I ? I.locale(LANG) : "fr-BE";
+    // Page de réservation seule : toute la page ; mini-site : la section.
+    if (I && LANG !== "fr") I.apply(LANG, DICT, pageMode ? document.body : $("reserver"));
     // Créneau privé : lien secret envoyé par le photographe (?creneau=…), qui
     // n'affiche que ce créneau et pré-remplit les coordonnées du client.
     // Bon cadeau : lien « Réserver ma séance » de la page du bon (?cadeau=… ;
@@ -30,7 +71,8 @@
     };
 
     function euros(cents) {
-      return (cents / 100).toLocaleString("fr-BE", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
+      var n = (cents / 100).toLocaleString(LOCALE, { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
+      return LANG === "en" ? "€" + n : LANG === "nl" ? "€ " + n : n + " €";
     }
     function duration(minutes) {
       if (minutes < 60) return minutes + " min";
@@ -38,10 +80,11 @@
       return Math.floor(minutes / 60) + " h" + (m ? " " + String(m).padStart(2, "0") : "");
     }
     function slotDay(ts) {
-      return new Date(ts * 1000).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: BOOKING_ZONE });
+      return new Date(ts * 1000).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", timeZone: BOOKING_ZONE });
     }
     function slotTime(ts) {
-      return new Date(ts * 1000).toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_ZONE }).replace(":", " h ");
+      var time = new Date(ts * 1000).toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: BOOKING_ZONE });
+      return LANG === "fr" ? time.replace(":", " h ") : time;
     }
     // ?page=1 : appel depuis la page de réservation seule (le Worker vérifie
     // que cette porte d'entrée est ouverte).
@@ -68,7 +111,7 @@
     }
     function keyLabel(key) {
       var p = key.split("-").map(Number);
-      return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+      return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     }
     function monthOf(key) { return key.slice(0, 7); }
     function shiftMonth(month, delta) {
@@ -97,7 +140,7 @@
       var cal = $("pf-bk-cal");
       cal.textContent = "";
       if (!keys.length) {
-        cal.appendChild(el("p", "pf-bk-cal-empty", "Plus aucun créneau libre pour cette séance. Choisissez-en une autre, ou contactez le studio."));
+        cal.appendChild(el("p", "pf-bk-cal-empty", T("Plus aucun créneau libre pour cette séance. Choisissez-en une autre, ou contactez le studio.", "No free slots left for this session. Choose another one, or contact the studio.", "Geen vrije tijdsloten meer voor deze shoot. Kies een andere, of neem contact op met de studio.")));
         $("pf-bk-days").textContent = "";
         return;
       }
@@ -119,7 +162,7 @@
       next.setAttribute("aria-label", "Mois suivant");
       next.disabled = month >= last;
       next.addEventListener("click", function () { booking.month = shiftMonth(month, 1); renderCalendar(); });
-      var title = el("h3", "pf-bk-cal-month", new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }));
+      var title = el("h3", "pf-bk-cal-month", new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString(LOCALE, { month: "long", year: "numeric", timeZone: "UTC" }));
       title.id = "pf-bk-cal-title";
       head.appendChild(prev);
       head.appendChild(title);
@@ -129,7 +172,7 @@
       var grid = el("div", "pf-bk-cal-grid");
       grid.setAttribute("role", "group");
       grid.setAttribute("aria-labelledby", "pf-bk-cal-title");
-      ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].forEach(function (d) {
+      (LANG === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : LANG === "nl" ? ["ma", "di", "wo", "do", "vr", "za", "zo"] : ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]).forEach(function (d) {
         var h = el("span", "pf-bk-cal-wd", d);
         h.setAttribute("aria-hidden", "true");
         grid.appendChild(h);
@@ -156,7 +199,7 @@
         for (var k = 0; k < Math.min(3, list.length); k++) dots.appendChild(el("i"));
         b.appendChild(dots);
         b.setAttribute("aria-pressed", String(key === booking.date));
-        b.setAttribute("aria-label", keyLabel(key) + " : " + list.length + " créneau" + (list.length > 1 ? "x" : "") + " libre" + (list.length > 1 ? "s" : ""));
+        b.setAttribute("aria-label", keyLabel(key) + (LANG === "fr" ? " : " : ": ") + list.length + (list.length > 1 ? T(" créneaux libres", " free slots", " vrije tijdsloten") : T(" créneau libre", " free slot", " vrij tijdslot")));
         b.setAttribute("data-date", key);
         b.addEventListener("click", (function (k) { return function () { chooseDate(k, true); }; })(key));
         grid.appendChild(b);
@@ -176,7 +219,7 @@
       days.textContent = "";
       var label = keyLabel(key);
       var heading = el("h3", "pf-bk-day-title", label.charAt(0).toUpperCase() + label.slice(1));
-      heading.appendChild(el("span", "pf-bk-day-count", list.length + " créneau" + (list.length > 1 ? "x" : "") + " libre" + (list.length > 1 ? "s" : "")));
+      heading.appendChild(el("span", "pf-bk-day-count", list.length + (list.length > 1 ? T(" créneaux libres", " free slots", " vrije tijdsloten") : T(" créneau libre", " free slot", " vrij tijdslot"))));
       days.appendChild(heading);
       var groups = [];
       var index = {};
@@ -190,7 +233,7 @@
         var name = el("p", "pf-bk-day-offer");
         name.appendChild(el("strong", "", o.title));
         var tiers = o.tiers || [];
-        name.appendChild(el("span", "", " · " + [duration(o.durationMin), tiers.length ? "dès " + euros(o.priceCents) : (o.priceCents ? euros(o.priceCents) : "")].filter(Boolean).join(" · ")));
+        name.appendChild(el("span", "", " · " + [duration(o.durationMin), tiers.length ? T("dès ", "from ", "vanaf ") + euros(o.priceCents) : (o.priceCents ? euros(o.priceCents) : "")].filter(Boolean).join(" · ")));
         wrap.appendChild(name);
         var times = el("div", "pf-bk-times");
         g.slots.forEach(function (s) {
@@ -231,7 +274,7 @@
     }
 
     function photosText(n) {
-      return n + " photo" + (n > 1 ? "s" : "");
+      return n + (LANG === "nl" ? (n > 1 ? " foto's" : " foto") : " photo" + (n > 1 ? "s" : ""));
     }
 
     // Formule à plusieurs tarifs : « 10 photos · 120 € », au choix du client.
@@ -254,7 +297,7 @@
       var box = $("pf-bk-tiers");
       box.textContent = "";
       $("pf-bk-tier-step").hidden = !tiers.length;
-      $("pf-bk-step-contact").textContent = (tiers.length ? "4" : "3") + ". Vos coordonnées";
+      $("pf-bk-step-contact").textContent = (tiers.length ? "4" : "3") + T(". Vos coordonnées", ". Your details", ". Je gegevens");
       if (booking.tier >= tiers.length) booking.tier = 0;
       var locked = giftTierIndex(o);
       if (locked >= 0) booking.tier = locked;
@@ -279,7 +322,7 @@
       var o = booking.offer;
       var slot = booking.slot;
       var tier = o.tiers && o.tiers.length ? o.tiers[booking.tier] : null;
-      $("pf-bk-summary").textContent = o.title + " · " + slotDay(slot.startsAt) + " à " + slotTime(slot.startsAt) + " · " + duration(o.durationMin) +
+      $("pf-bk-summary").textContent = o.title + " · " + slotDay(slot.startsAt) + T(" à ", " at ", " om ") + slotTime(slot.startsAt) + " · " + duration(o.durationMin) +
         // Séance offerte par un bon cadeau : pas de prix.
         (tier ? " · " + photosText(tier.photos) + (booking.gift ? "" : ", " + euros(tier.priceCents)) : "") +
         (o.location ? " · " + o.location : "");
@@ -293,8 +336,9 @@
       var o = booking.offer;
       renderTiers(o);
       updateSummary();
-      $("pf-bk-submit").textContent = booking.gift ? "Réserver avec mon bon cadeau"
-        : o.depositCents ? "Réserver et payer l'acompte (" + euros(o.depositCents) + ")" : "Confirmer la réservation";
+      $("pf-bk-submit").textContent = booking.gift ? T("Réserver avec mon bon cadeau", "Book with my gift card", "Boeken met mijn cadeaubon")
+        : o.depositCents ? T("Réserver et payer l'acompte (", "Book and pay the deposit (", "Boeken en voorschot betalen (") + euros(o.depositCents) + ")"
+          : T("Confirmer la réservation", "Confirm the booking", "Boeking bevestigen");
       $("pf-bk-error").hidden = true;
       $("pf-bk-form").hidden = false;
       $("pf-bk-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -306,7 +350,7 @@
       box.appendChild(el("h3", "", title));
       lines.filter(Boolean).forEach(function (line) { box.appendChild(el("p", "", line)); });
       if (retry === true) {
-        var again = el("button", "pf-btn pf-btn-ghost", "Choisir un autre créneau");
+        var again = el("button", "pf-btn pf-btn-ghost", T("Choisir un autre créneau", "Choose another slot", "Een ander tijdslot kiezen"));
         again.type = "button";
         again.addEventListener("click", function () { box.hidden = true; $("pf-bk-flow").hidden = false; loadBooking(); });
         box.appendChild(again);
@@ -321,12 +365,15 @@
     function confirmedLines(r) {
       var rest = r.priceCents > r.depositCents ? r.priceCents - r.depositCents : 0;
       return [
-        r.offerTitle + ", " + slotDay(r.startsAt) + " à " + slotTime(r.startsAt) + " (" + duration(r.durationMin) + ")" + (r.location ? ", " + r.location : "") + ".",
-        r.photos ? "Votre formule : " + photosText(r.photos) + " retouchée" + (r.photos > 1 ? "s" : "") + (r.tierLabel ? " (" + r.tierLabel + ")" : "") + (r.giftCode ? "." : ", " + euros(r.priceCents) + ".") : "",
-        r.giftCode ? "Bon cadeau " + r.giftCode + " utilisé pour cette séance." : "",
-        r.depositCents ? "Acompte réglé : " + euros(r.depositCents) + (rest ? " ; reste à régler : " + euros(rest) + "." : ".") : "",
-        r.dressCode ? "Conseil vestimentaire : " + r.dressCode : "",
-        "Un e-mail de confirmation vient de partir, avec l'invitation pour votre agenda.",
+        r.offerTitle + ", " + slotDay(r.startsAt) + T(" à ", " at ", " om ") + slotTime(r.startsAt) + " (" + duration(r.durationMin) + ")" + (r.location ? ", " + r.location : "") + ".",
+        r.photos ? T("Votre formule : ", "Your package: ", "Je pakket: ") +
+          T(photosText(r.photos) + " retouchée" + (r.photos > 1 ? "s" : ""), r.photos + " edited photo" + (r.photos > 1 ? "s" : ""), r.photos + " bewerkte foto" + (r.photos > 1 ? "'s" : "")) +
+          (r.tierLabel ? " (" + r.tierLabel + ")" : "") + (r.giftCode ? "." : ", " + euros(r.priceCents) + ".") : "",
+        r.giftCode ? T("Bon cadeau ", "Gift card ", "Cadeaubon ") + r.giftCode + T(" utilisé pour cette séance.", " used for this session.", " gebruikt voor deze shoot.") : "",
+        r.depositCents ? T("Acompte réglé : ", "Deposit paid: ", "Voorschot betaald: ") + euros(r.depositCents) +
+          (rest ? T(" ; reste à régler : ", "; balance due: ", "; nog te betalen: ") + euros(rest) + "." : ".") : "",
+        r.dressCode ? T("Conseil vestimentaire : ", "What to wear: ", "Kledingtip: ") + r.dressCode : "",
+        T("Un e-mail de confirmation vient de partir, avec l'invitation pour votre agenda.", "A confirmation email is on its way, with the invitation for your calendar.", "Er is een bevestigingsmail onderweg, met de uitnodiging voor je agenda."),
       ];
     }
 
@@ -353,8 +400,8 @@
         var most = tiers.length ? Math.max.apply(null, tiers.map(function (t) { return t.photos; })) : 0;
         b.appendChild(el("span", "pf-bk-meta", [
           duration(o.durationMin),
-          tiers.length ? (fewest === most ? photosText(fewest) : fewest + " à " + most + " photos") + ", à partir de " + euros(o.priceCents) : (o.priceCents ? euros(o.priceCents) : ""),
-          o.depositCents ? "acompte de " + euros(o.depositCents) + " à la réservation" : "",
+          tiers.length ? (fewest === most ? photosText(fewest) : fewest + T(" à ", " to ", " tot ") + photosText(most)) + T(", à partir de ", ", from ", ", vanaf ") + euros(o.priceCents) : (o.priceCents ? euros(o.priceCents) : ""),
+          o.depositCents ? T("acompte de ", "deposit of ", "voorschot van ") + euros(o.depositCents) + T(" à la réservation", " when booking", " bij het boeken") : "",
           o.location,
         ].filter(Boolean).join(" · ")));
         if (o.description) b.appendChild(el("span", "pf-bk-desc", o.description));
@@ -362,7 +409,7 @@
         var included = String(o.included || "").split(/\n+/).map(function (l) { return l.replace(/^[-•*·\s]+/, "").trim(); }).filter(Boolean);
         if (included.length) {
           var box = el("span", "pf-bk-included");
-          box.appendChild(el("span", "pf-bk-included-title", "Compris dans votre forfait"));
+          box.appendChild(el("span", "pf-bk-included-title", T("Compris dans votre forfait", "Included in your package", "Inbegrepen in je pakket")));
           included.forEach(function (line) { box.appendChild(el("span", "pf-bk-included-item", line)); });
           b.appendChild(box);
         }
@@ -392,21 +439,29 @@
       booking.gift = json.gift || null;
       if (json.giftError) {
         booking.giftCode = "";
-        showPrivateNote(json.giftError + (offers.length ? " Voici les disponibilités du studio." : ""), true);
+        showPrivateNote((LANG === "fr" ? json.giftError : T("", "This gift card can't be used for an online booking.", "Deze cadeaubon kan niet gebruikt worden om online te boeken.")) +
+          (offers.length ? T(" Voici les disponibilités du studio.", " Here is the studio's availability.", " Hier is de beschikbaarheid van de studio.") : ""), true);
         return offers;
       }
       var g = booking.gift;
       if (!g) return offers;
-      var from = g.fromName ? ", offert par " + g.fromName : "";
+      var from = g.fromName ? T(", offert par ", ", from ", ", van ") + g.fromName : "";
       if (g.offerId) {
         offers = offers.filter(function (o) { return o.id === g.offerId; });
         if (!offers.length) {
-          showPrivateNote("Bon cadeau " + g.code + from + " : aucune date n'est ouverte en ligne pour votre séance « " + g.offerTitle + " » pour le moment. Contactez le studio en indiquant le code de votre bon.", false);
+          showPrivateNote(T("Bon cadeau ", "Gift card ", "Cadeaubon ") + g.code + from + T(" : aucune date n'est ouverte en ligne pour votre séance « " + g.offerTitle + " » pour le moment. Contactez le studio en indiquant le code de votre bon.",
+          ": no dates are open online for your “" + g.offerTitle + "” session at the moment. Contact the studio with your gift card code.",
+          ": er zijn op dit moment geen data online open voor je shoot ‘" + g.offerTitle + "’. Neem contact op met de studio met de code van je bon."), false);
           return offers;
         }
-        showPrivateNote("Bon cadeau " + g.code + from + " : choisissez la date de votre séance « " + g.offerTitle + " ». Votre bon est appliqué automatiquement, sans rien à payer en ligne.", false);
+        showPrivateNote(T("Bon cadeau ", "Gift card ", "Cadeaubon ") + g.code + from + T(" : choisissez la date de votre séance « " + g.offerTitle + " ». Votre bon est appliqué automatiquement, sans rien à payer en ligne.",
+          ": choose the date of your “" + g.offerTitle + "” session. Your gift card is applied automatically, with nothing to pay online.",
+          ": kies de datum van je shoot ‘" + g.offerTitle + "’. Je bon wordt automatisch toegepast, je hoeft niets online te betalen."), false);
       } else {
-        showPrivateNote("Bon cadeau " + g.code + (g.amountCents != null ? " de " + euros(g.amountCents) : "") + from + " : choisissez votre séance et votre date. Votre bon est appliqué automatiquement, sans acompte en ligne ; un éventuel complément se règle avec le studio.", false);
+        showPrivateNote(T("Bon cadeau ", "Gift card ", "Cadeaubon ") + g.code + (g.amountCents != null ? T(" de ", " worth ", " van ") + euros(g.amountCents) : "") + from +
+          T(" : choisissez votre séance et votre date. Votre bon est appliqué automatiquement, sans acompte en ligne ; un éventuel complément se règle avec le studio.",
+            ": choose your session and your date. Your gift card is applied automatically, with no deposit online; any balance is settled with the studio.",
+            ": kies je shoot en je datum. Je bon wordt automatisch toegepast, zonder voorschot online; een eventueel verschil regel je met de studio."), false);
       }
       return offers;
     }
@@ -443,8 +498,10 @@
           }
           booking.private = json.private || null;
           if (booking.private) {
-            var studio = (options.studioName && options.studioName()) || json.studioName || "Le studio";
-            showPrivateNote(studio + " a gardé ce créneau pour vous : il n'est visible par personne d'autre. Il ne reste qu'à le confirmer.");
+            var studio = (options.studioName && options.studioName()) || json.studioName || T("Le studio", "The studio", "De studio");
+            showPrivateNote(studio + T(" a gardé ce créneau pour vous : il n'est visible par personne d'autre. Il ne reste qu'à le confirmer.",
+              " has kept this slot for you: nobody else can see it. All that's left is to confirm it.",
+              " heeft dit tijdslot voor jou vrijgehouden: niemand anders ziet het. Je hoeft het alleen nog te bevestigen."));
             renderOffers([booking.private.offer]);
             var only = $("pf-bk-days").querySelector(".pf-bk-time");
             if (only) only.click();
@@ -458,7 +515,8 @@
             return true;
           }
           if (json.privateError) {
-            showPrivateNote(json.privateError + (offers.length ? " Voici les autres disponibilités du studio." : ""), true);
+            showPrivateNote((LANG === "fr" ? json.privateError : T("", "This private slot is no longer available.", "Dit privétijdslot is niet meer beschikbaar.")) +
+              (offers.length ? T(" Voici les autres disponibilités du studio.", " Here is the studio's other availability.", " Hier is de andere beschikbaarheid van de studio.") : ""), true);
             booking.privateToken = "";
             if (!offers.length) {
               $("pf-bk-flow").hidden = true;
@@ -488,7 +546,7 @@
       if (params.get("annule")) {
         fetch(bookingApi("/release/" + encodeURIComponent(id)), { method: "POST" }).finally(function () {
           loadBooking().then(function () {
-            showBookingResult("Paiement interrompu", ["Votre créneau n'a pas été réservé. Vous pouvez en choisir un autre, ou le même s'il est toujours libre."], true);
+            showBookingResult(T("Paiement interrompu", "Payment interrupted", "Betaling onderbroken"), [T("Votre créneau n'a pas été réservé. Vous pouvez en choisir un autre, ou le même s'il est toujours libre.", "Your slot has not been booked. You can choose another one, or the same one if it's still free.", "Je tijdslot werd niet geboekt. Je kunt een ander kiezen, of hetzelfde als het nog vrij is.")], true);
             $("reserver").scrollIntoView();
           });
         });
@@ -503,21 +561,21 @@
             var r = json.reservation;
             if (!r) throw new Error();
             if (r.status === "confirmed") {
-              showBookingResult("Votre séance est réservée", confirmedLines(r), "hide");
+              showBookingResult(T("Votre séance est réservée", "Your session is booked", "Je shoot is geboekt"), confirmedLines(r), "hide");
             } else if (r.status === "pending" && attempts++ < 5) {
-              showBookingResult("Confirmation du paiement…", ["Un instant, nous attendons la confirmation de votre banque."], "hide");
+              showBookingResult(T("Confirmation du paiement…", "Confirming the payment…", "Betaling wordt bevestigd…"), [T("Un instant, nous attendons la confirmation de votre banque.", "One moment, we're waiting for your bank's confirmation.", "Even geduld, we wachten op de bevestiging van je bank.")], "hide");
               setTimeout(poll, 2000);
               return;
             } else if (r.status === "pending") {
-              showBookingResult("Paiement en cours de confirmation", ["Vous recevrez un e-mail dès que votre banque l'aura confirmé."], "hide");
+              showBookingResult(T("Paiement en cours de confirmation", "Payment being confirmed", "Betaling wordt bevestigd"), [T("Vous recevrez un e-mail dès que votre banque l'aura confirmé.", "You'll get an email as soon as your bank confirms it.", "Je krijgt een e-mail zodra je bank de betaling bevestigt.")], "hide");
             } else {
-              showBookingResult("Réservation non aboutie", ["Le délai de paiement est dépassé ou le créneau n'est plus disponible. Choisissez-en un autre."], true);
+              showBookingResult(T("Réservation non aboutie", "Booking not completed", "Boeking niet voltooid"), [T("Le délai de paiement est dépassé ou le créneau n'est plus disponible. Choisissez-en un autre.", "The payment time ran out or the slot is no longer available. Choose another one.", "De betaaltermijn is verstreken of het tijdslot is niet meer beschikbaar. Kies een ander.")], true);
               loadBooking();
             }
             $("reserver").scrollIntoView();
           })
           .catch(function () {
-            showBookingResult("Réservation introuvable", ["Contactez directement le studio si vous avez réglé un acompte."], "hide");
+            showBookingResult(T("Réservation introuvable", "Booking not found", "Boeking niet gevonden"), [T("Contactez directement le studio si vous avez réglé un acompte.", "Contact the studio directly if you paid a deposit.", "Neem rechtstreeks contact op met de studio als je een voorschot betaald hebt.")], "hide");
           });
       })();
     }
@@ -538,17 +596,20 @@
         website: form.elements.website.value,
         marketingConsent: Boolean(form.elements.marketing && form.elements.marketing.checked),
         returnUrl: location.origin + options.basePath(),
+        // Langue demandée par le lien : elle passe avant la fiche du client.
+        // Page en français : la fiche (ou sa dernière galerie) décide.
+        lang: LANG === "fr" ? undefined : LANG,
       };
-      var problem = !fields.slotId ? "Choisissez un créneau."
-        : !fields.name ? "Indiquez votre nom."
-        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email) ? "Indiquez une adresse e-mail valide."
+      var problem = !fields.slotId ? T("Choisissez un créneau.", "Choose a slot.", "Kies een tijdslot.")
+        : !fields.name ? T("Indiquez votre nom.", "Enter your name.", "Vul je naam in.")
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email) ? T("Indiquez une adresse e-mail valide.", "Enter a valid email address.", "Vul een geldig e-mailadres in.")
         : "";
       if (problem) { error.textContent = problem; error.hidden = false; return; }
       error.hidden = true;
       var submit = $("pf-bk-submit");
       var label = submit.textContent;
       submit.disabled = true;
-      submit.textContent = "Un instant…";
+      submit.textContent = T("Un instant…", "One moment…", "Even geduld…");
       try {
         var res = await fetch(bookingApi("/book"), {
           method: "POST",
@@ -558,7 +619,7 @@
         var body = await res.json().catch(function () { return {}; });
         if (!res.ok) {
           if (res.status === 409) loadBooking();
-          throw new Error(body.error || "La réservation n'a pas pu aboutir.");
+          throw new Error(LANG === "fr" && body.error ? body.error : T("La réservation n'a pas pu aboutir.", "The booking could not be completed. Please choose another slot or try again.", "De boeking is niet gelukt. Kies een ander tijdslot of probeer opnieuw."));
         }
         if (body.url) {
           // Page intégrée à un autre site : le paiement Stripe ne s'ouvre
@@ -569,7 +630,7 @@
         }
         var o = booking.offer;
         var chosen = o.tiers && o.tiers.length ? o.tiers[booking.tier] : null;
-        showBookingResult("Votre séance est réservée", confirmedLines({
+        showBookingResult(T("Votre séance est réservée", "Your session is booked", "Je shoot is geboekt"), confirmedLines({
           offerTitle: o.title, startsAt: booking.slot.startsAt, durationMin: o.durationMin, location: o.location, depositCents: 0,
           priceCents: chosen ? chosen.priceCents : o.priceCents, photos: chosen ? chosen.photos : null, tierLabel: chosen ? chosen.label : "",
           dressCode: o.dressCode || "", giftCode: booking.gift ? booking.gift.code : "",
@@ -578,7 +639,7 @@
         booking.giftCode = "";
         $("reserver").scrollIntoView();
       } catch (err) {
-        error.textContent = err.message || "La réservation n'a pas pu aboutir. Réessayez dans un instant.";
+        error.textContent = err.message || T("La réservation n'a pas pu aboutir. Réessayez dans un instant.", "The booking could not be completed. Please try again in a moment.", "De boeking is niet gelukt. Probeer het zo meteen opnieuw.");
         error.hidden = false;
       } finally {
         submit.disabled = false;
@@ -586,8 +647,8 @@
       }
     });
 
-    return { load: loadBooking, handleReturn: handleBookingReturn, euros: euros, duration: duration, el: el, pressOnly: pressOnly, photosText: photosText };
+    return { load: loadBooking, handleReturn: handleBookingReturn, euros: euros, duration: duration, el: el, pressOnly: pressOnly, photosText: photosText, lang: LANG, t: T };
   }
 
-  window.HolypixxBooking = { create: create };
+  window.HolypixxBooking = { create: create, DICT: DICT };
 })();

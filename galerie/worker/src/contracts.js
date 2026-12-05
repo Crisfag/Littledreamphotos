@@ -15,6 +15,7 @@
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { json, fail } from "./http.js";
+import { languageForClient } from "./mailing.js";
 import { randomBytes, b64url, hashIp } from "./auth.js";
 import { hasFeature, featureRefusal } from "./subscription.js";
 import { cleanLine, cleanText, displayName } from "./portfolio.js";
@@ -267,6 +268,8 @@ async function photographerById(env, id) {
 
 function publicOut(c, photographer) {
   return {
+    // Langue de la page : celle du client (posée par handleContractPublic).
+    lang: photographer?.clientLang || "fr",
     number: c.number,
     status: c.status,
     studioName: c.studio_name,
@@ -340,6 +343,7 @@ export async function handleContractPublic(request, env, path) {
   if (!contract || contract.status === "draft") return fail(404, "Document introuvable");
   const photographer = await photographerById(env, contract.photographer_id);
   if (!photographer) return fail(404, "Document introuvable");
+  photographer.clientLang = await languageForClient(env, contract.photographer_id, contract.client_email, "fr");
   const action = parts[3] || "";
 
   if (!action && request.method === "GET") {
@@ -393,8 +397,10 @@ async function pdfResponse(env, contract) {
   });
 }
 
-function mailParams(env, c) {
+// `lang` : langue du client (fiche client, sinon sa dernière galerie).
+function mailParams(env, c, lang = "fr") {
   return {
+    lang,
     studioName: c.studio_name,
     studioEmail: c.studio_email,
     clientName: c.client_name,
@@ -429,7 +435,8 @@ async function storeAndSendSigned(env, contract, photographer) {
   }
   const attachment = { filename: `contrat-${contract.number}.pdf`, content: bytesToBase64(pdf) };
   const params = mailParams(env, contract);
-  await sendContractSigned(env, { ...params, to: contract.client_email, replyTo: photographer.email, attachment, depositDue: contract.status === "signed" && contract.deposit_cents > 0 });
+  const lang = await languageForClient(env, contract.photographer_id, contract.client_email, "fr");
+  await sendContractSigned(env, { ...params, lang, to: contract.client_email, replyTo: photographer.email, attachment, depositDue: contract.status === "signed" && contract.deposit_cents > 0 });
   await sendContractSignedNotice(env, { ...params, to: photographer.email, replyTo: contract.client_email, attachment, signerName: contract.signer_name });
 }
 
@@ -532,7 +539,8 @@ export async function markContractPaid(env, session) {
   } catch (err) {
     console.error("Contrat : mise à jour du PDF impossible :", err);
   }
-  await sendContractDepositPaid(env, { ...mailParams(env, paid), to: paid.client_email, photographerTo: photographer?.email, replyTo: photographer?.email });
+  const lang = await languageForClient(env, paid.photographer_id, paid.client_email, "fr");
+  await sendContractDepositPaid(env, { ...mailParams(env, paid, lang), to: paid.client_email, photographerTo: photographer?.email, replyTo: photographer?.email });
 }
 
 /* ---------- Photographe : /api/admin/contracts[/…] ---------- */
@@ -866,7 +874,8 @@ export async function remindContract(env, photographer, contractId, lastReminded
   if (!["sent", "viewed"].includes(contract.status)) return { error: fail(409, "Ce contrat n'attend plus de signature") };
   const last = Math.max(lastRemindedAt || 0, contract.sent_at || 0);
   if (last && now() - last < CONTRACT_REMIND_EVERY) return { error: fail(429, "Le client a reçu le contrat il y a moins d'un jour : laissez-lui un peu de temps.") };
-  await sendContractToClient(env, { ...mailParams(env, contract), reminder: true, to: contract.client_email, replyTo: photographer.email });
+  const lang = await languageForClient(env, contract.photographer_id, contract.client_email, "fr");
+  await sendContractToClient(env, { ...mailParams(env, contract, lang), reminder: true, to: contract.client_email, replyTo: photographer.email });
   return { ok: true };
 }
 
@@ -874,6 +883,7 @@ async function sendContract(env, photographer, id) {
   const ts = now();
   await env.DB.prepare("UPDATE contracts SET status = 'sent', sent_at = ?, viewed_at = NULL, updated_at = ? WHERE id = ?").bind(ts, ts, id).run();
   const contract = await env.DB.prepare("SELECT * FROM contracts WHERE id = ?").bind(id).first();
-  await sendContractToClient(env, { ...mailParams(env, contract), to: contract.client_email, replyTo: photographer.email });
+  const lang = await languageForClient(env, contract.photographer_id, contract.client_email, "fr");
+  await sendContractToClient(env, { ...mailParams(env, contract, lang), to: contract.client_email, replyTo: photographer.email });
   return json({ ...(await listForAdmin(env, photographer)), sentId: id, url: publicUrl(env, contract.token) });
 }

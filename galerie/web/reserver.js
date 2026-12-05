@@ -27,17 +27,20 @@
     return /^https?:\/\//i.test(String(url || "")) ? url : "";
   }
 
+  // Langue du lien (?lang=…), comme le parcours de réservation.
+  var T = window.HolypixxLang ? window.HolypixxLang.t(window.HolypixxLang.browser()) : function (fr) { return fr; };
+
   function paintStudio(info) {
     if (!info) return;
     studio = info;
     $("pf-resa-studio").textContent = info.name;
-    document.title = "Réserver une séance — " + info.name;
+    document.title = T("Réserver une séance — ", "Book a session — ", "Een shoot boeken — ") + info.name;
     $("pf-resa-city").textContent = info.city || "";
     $("pf-resa-city").hidden = !info.city;
     var website = safeLink(info.website);
     var site = $("pf-resa-website");
     site.hidden = !website;
-    if (website) { site.href = website; site.textContent = "Retour au site"; }
+    if (website) { site.href = website; site.textContent = T("Retour au site", "Back to the website", "Terug naar de website"); }
     var mini = safeLink(info.miniSite);
     var portfolio = $("pf-resa-portfolio");
     portfolio.hidden = !mini;
@@ -88,8 +91,8 @@
     link.href = url;
     link.target = "_top";
     link.className = "pf-btn";
-    link.textContent = "Payer l'acompte";
-    error.appendChild(document.createTextNode("Dernière étape : le paiement s'ouvre dans une nouvelle page. "));
+    link.textContent = T("Payer l'acompte", "Pay the deposit", "Voorschot betalen");
+    error.appendChild(document.createTextNode(T("Dernière étape : le paiement s'ouvre dans une nouvelle page. ", "Last step: the payment opens in a new page. ", "Laatste stap: de betaling opent in een nieuwe pagina. ")));
     error.appendChild(link);
     error.hidden = false;
     postHeight();

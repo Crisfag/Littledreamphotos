@@ -1299,39 +1299,47 @@ function durationLabel(minutes) {
 }
 
 // « 10 photos retouchées (Complète) » pour une formule à plusieurs tarifs.
-function bookingTierLabel({ photos, tierLabel }) {
+function bookingTierLabel({ photos, tierLabel, lang }) {
   if (!photos) return "";
-  return `${photos} photo${photos > 1 ? "s" : ""} retouchée${photos > 1 ? "s" : ""}${tierLabel ? ` (${tierLabel})` : ""}`;
+  const many = photos > 1;
+  const label = pick(lang,
+    `${photos} photo${many ? "s" : ""} retouchée${many ? "s" : ""}`,
+    `${photos} edited photo${many ? "s" : ""}`,
+    `${photos} bewerkte foto${many ? "'s" : ""}`);
+  return `${label}${tierLabel ? ` (${tierLabel})` : ""}`;
 }
 
-function bookingDetailsHtml({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote }) {
-  const rest = priceCents > depositCents ? priceCents - depositCents : 0;
-  const tier = bookingTierLabel({ photos, tierLabel });
-  return [
-    giftNote ? `<strong>Bon cadeau :</strong> ${escapeHtml(giftNote)}` : "",
-    `<strong>Séance :</strong> ${escapeHtml(offerTitle)} (${escapeHtml(durationLabel(durationMin))})`,
-    tier ? `<strong>Formule :</strong> ${escapeHtml(tier)}, ${escapeHtml(formatEuros(priceCents))}` : "",
-    `<strong>Quand :</strong> ${escapeHtml(when)}`,
-    location ? `<strong>Où :</strong> ${escapeHtml(location)}` : "",
-    depositCents ? `<strong>Acompte réglé :</strong> ${escapeHtml(formatEuros(depositCents))}` : "",
-    rest && depositCents ? `<strong>Reste à régler :</strong> ${escapeHtml(formatEuros(rest))}` : "",
-    priceCents && !depositCents && !giftNote ? `<strong>Prix :</strong> ${escapeHtml(formatEuros(priceCents))}` : "",
-  ].filter(Boolean).join("<br>");
+// Langue du client (fr, en, nl) : réservations, contrats, factures et bons.
+function clientLang(p) {
+  return p && (p.lang === "en" || p.lang === "nl") ? p.lang : "fr";
 }
 
-function bookingDetailsText({ offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote }) {
+function bookingLines(params) {
+  const { offerTitle, when, durationMin, location, depositCents, priceCents, photos, tierLabel, giftNote } = params;
+  const lang = clientLang(params);
   const rest = priceCents > depositCents ? priceCents - depositCents : 0;
-  const tier = bookingTierLabel({ photos, tierLabel });
+  const tier = bookingTierLabel({ photos, tierLabel, lang });
+  const m = (c) => moneyIn(c, lang);
   return [
-    giftNote ? `Bon cadeau : ${giftNote}` : "",
-    `Séance : ${offerTitle} (${durationLabel(durationMin)})`,
-    tier ? `Formule : ${tier}, ${formatEuros(priceCents)}` : "",
-    `Quand : ${when}`,
-    location ? `Où : ${location}` : "",
-    depositCents ? `Acompte réglé : ${formatEuros(depositCents)}` : "",
-    rest && depositCents ? `Reste à régler : ${formatEuros(rest)}` : "",
-    priceCents && !depositCents && !giftNote ? `Prix : ${formatEuros(priceCents)}` : "",
-  ].filter(Boolean).join("\n");
+    giftNote ? [pick(lang, "Bon cadeau", "Gift card", "Cadeaubon"), giftNote] : null,
+    [pick(lang, "Séance", "Session", "Shoot"), `${offerTitle} (${durationLabel(durationMin)})`],
+    tier ? [pick(lang, "Formule", "Package", "Formule"), `${tier}, ${m(priceCents)}`] : null,
+    [pick(lang, "Quand", "When", "Wanneer"), when],
+    location ? [pick(lang, "Où", "Where", "Waar"), location] : null,
+    depositCents ? [pick(lang, "Acompte réglé", "Deposit paid", "Voorschot betaald"), m(depositCents)] : null,
+    rest && depositCents ? [pick(lang, "Reste à régler", "Balance due", "Nog te betalen"), m(rest)] : null,
+    priceCents && !depositCents && !giftNote ? [pick(lang, "Prix", "Price", "Prijs"), m(priceCents)] : null,
+  ].filter(Boolean);
+}
+
+function bookingDetailsHtml(params) {
+  const sep = clientLang(params) === "fr" ? " :" : ":";
+  return bookingLines(params).map(([k, v]) => `<strong>${escapeHtml(k)}${sep}</strong> ${escapeHtml(v)}`).join("<br>");
+}
+
+function bookingDetailsText(params) {
+  const sep = clientLang(params) === "fr" ? " :" : ":";
+  return bookingLines(params).map(([k, v]) => `${k}${sep} ${v}`).join("\n");
 }
 
 // Ce que le client doit savoir avant de venir : ce qui est compris dans son
@@ -1341,97 +1349,137 @@ function bookingNoteHtml(title, text) {
     `<strong style="display:block;margin-bottom:4px;">${escapeHtml(title)}</strong><span style="white-space:pre-wrap;">${escapeHtml(text)}</span></div>`;
 }
 
-function bookingNotesHtml({ included, dressCode }, { withIncluded = true } = {}) {
-  return (withIncluded && included ? bookingNoteHtml("Compris dans votre forfait", included) : "") +
-    (dressCode ? bookingNoteHtml("Conseil vestimentaire", dressCode) : "");
+function bookingNotesHtml({ included, dressCode, lang }, { withIncluded = true } = {}) {
+  return (withIncluded && included ? bookingNoteHtml(pick(lang, "Compris dans votre forfait", "Included in your package", "Inbegrepen in je pakket"), included) : "") +
+    (dressCode ? bookingNoteHtml(pick(lang, "Conseil vestimentaire", "What to wear", "Kledingtip"), dressCode) : "");
 }
 
-function bookingNotesText({ included, dressCode }, { withIncluded = true } = {}) {
+function bookingNotesText({ included, dressCode, lang }, { withIncluded = true } = {}) {
+  const sep = clientLang({ lang }) === "fr" ? " :" : ":";
   return [
-    withIncluded && included ? `\n\nCompris dans votre forfait :\n${included}` : "",
-    dressCode ? `\n\nConseil vestimentaire :\n${dressCode}` : "",
+    withIncluded && included ? `\n\n${pick(lang, "Compris dans votre forfait", "Included in your package", "Inbegrepen in je pakket")}${sep}\n${included}` : "",
+    dressCode ? `\n\n${pick(lang, "Conseil vestimentaire", "What to wear", "Kledingtip")}${sep}\n${dressCode}` : "",
   ].join("");
 }
 
-function studioContactLine({ studioName, studioEmail, studioPhone }) {
-  return [studioEmail, studioPhone].filter(Boolean).length
-    ? `Une question ? Répondez simplement à cet e-mail${studioPhone ? ` ou appelez ${escapeHtml(studioName)} au ${escapeHtml(studioPhone)}` : ""}.`
-    : "";
+function studioContactLine({ studioName, studioEmail, studioPhone, lang }) {
+  if (![studioEmail, studioPhone].filter(Boolean).length) return "";
+  const name = escapeHtml(studioName);
+  const phone = escapeHtml(studioPhone || "");
+  return studioPhone
+    ? pick(lang, `Une question ? Répondez simplement à cet e-mail ou appelez ${name} au ${phone}.`,
+      `Any questions? Just reply to this email or call ${name} on ${phone}.`,
+      `Een vraag? Antwoord gewoon op deze e-mail of bel ${name} op ${phone}.`)
+    : pick(lang, "Une question ? Répondez simplement à cet e-mail.", "Any questions? Just reply to this email.", "Een vraag? Antwoord gewoon op deze e-mail.");
 }
 
 /* ---------- Bons cadeaux (giftcards.js) ---------- */
 
-function giftSummaryHtml(p) {
-  const seance = p.offerTitle
-    ? `<strong>${escapeHtml(p.offerTitle)}</strong>${p.duration ? ` · ${escapeHtml(p.duration)}` : ""}${p.tierPhotos ? ` · ${p.tierPhotos} photo${p.tierPhotos > 1 ? "s" : ""}` : ""}`
-    : "<strong>Une séance photo, au choix</strong>";
-  return [
-    seance,
+function giftSummaryLines(p) {
+  const lang = clientLang(p);
+  const photos = p.tierPhotos ? pick(lang, ` · ${p.tierPhotos} photo${p.tierPhotos > 1 ? "s" : ""}`, ` · ${p.tierPhotos} photo${p.tierPhotos > 1 ? "s" : ""}`, ` · ${p.tierPhotos} foto${p.tierPhotos > 1 ? "'s" : ""}`) : "";
+  const sep = lang === "fr" ? " :" : ":";
+  return {
+    seance: p.offerTitle ? { strong: p.offerTitle, rest: `${p.duration ? ` · ${p.duration}` : ""}${photos}` }
+      : { strong: pick(lang, "Une séance photo, au choix", "A photo session of your choice", "Een fotoshoot naar keuze"), rest: "" },
     // Valeur masquée sur le bon : absente de l'e-mail du bénéficiaire.
-    p.amount ? `Valeur : <strong>${escapeHtml(p.amount)}</strong>` : "",
-    `Pour ${escapeHtml(p.toName)}, de la part de ${escapeHtml(p.fromName)}`,
-    `Valable jusqu'au ${escapeHtml(p.validUntil)}`,
-    `Code : <strong style="letter-spacing:.06em;">${escapeHtml(p.code)}</strong>`,
+    value: p.amount ? [pick(lang, "Valeur", "Value", "Waarde") + sep, p.amount] : null,
+    forFrom: pick(lang, `Pour ${p.toName}, de la part de ${p.fromName}`, `For ${p.toName}, from ${p.fromName}`, `Voor ${p.toName}, van ${p.fromName}`),
+    valid: pick(lang, `Valable jusqu'au ${p.validUntil}`, `Valid until ${p.validUntil}`, `Geldig tot ${p.validUntil}`),
+    code: [pick(lang, "Code", "Code", "Code") + sep, p.code],
+  };
+}
+
+function giftSummaryHtml(p) {
+  const s = giftSummaryLines(p);
+  return [
+    `<strong>${escapeHtml(s.seance.strong)}</strong>${escapeHtml(s.seance.rest)}`,
+    s.value ? `${escapeHtml(s.value[0])} <strong>${escapeHtml(s.value[1])}</strong>` : "",
+    escapeHtml(s.forFrom),
+    escapeHtml(s.valid),
+    `${escapeHtml(s.code[0])} <strong style="letter-spacing:.06em;">${escapeHtml(s.code[1])}</strong>`,
   ].filter(Boolean).join("<br>");
 }
 
 function giftSummaryText(p) {
+  const s = giftSummaryLines(p);
   return [
-    p.offerTitle ? `${p.offerTitle}${p.duration ? ` · ${p.duration}` : ""}${p.tierPhotos ? ` · ${p.tierPhotos} photos` : ""}` : "Une séance photo, au choix",
-    p.amount ? `Valeur : ${p.amount}` : "",
-    `Pour ${p.toName}, de la part de ${p.fromName}`,
-    `Valable jusqu'au ${p.validUntil}`,
-    `Code : ${p.code}`,
+    s.seance.strong + s.seance.rest,
+    s.value ? `${s.value[0]} ${s.value[1]}` : "",
+    s.forFrom,
+    s.valid,
+    `${s.code[0]} ${s.code[1]}`,
   ].filter(Boolean).join("\n");
 }
 
-function giftMessageHtml(message) {
+function giftMessageHtml(message, lang) {
+  const [open, close] = clientLang({ lang }) === "fr" ? ["« ", " »"] : ["“", "”"];
   return message
-    ? `<div style="margin:0 0 14px;padding:14px 16px;background:${CREAM};border-radius:10px;font-family:${SERIF};font-style:italic;font-size:16px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">« ${escapeHtml(message)} »</div>`
+    ? `<div style="margin:0 0 14px;padding:14px 16px;background:${CREAM};border-radius:10px;font-family:${SERIF};font-style:italic;font-size:16px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${open}${escapeHtml(message)}${close}</div>`
     : "";
 }
 
 export function buildGiftCardBuyerEmail(p) {
-  const subject = `Votre bon cadeau pour ${p.toName} — ${p.studioName}`;
+  const lang = clientLang(p);
+  const to = escapeHtml(p.toName);
+  const [open, close] = lang === "fr" ? ["« ", " »"] : ["“", "”"];
+  const subject = pick(lang, `Votre bon cadeau pour ${p.toName} — ${p.studioName}`, `Your gift card for ${p.toName} — ${p.studioName}`, `Je cadeaubon voor ${p.toName} — ${p.studioName}`);
   const bodyHtml =
-    eyebrow(p.studioName || "Votre photographe") +
-    heading("Votre bon cadeau est prêt") +
-    paragraph(`Merci ! Voici le bon cadeau offert à ${escapeHtml(p.toName)}, en PDF dans cet e-mail : imprimez-le, ou transférez-le simplement.`) +
+    eyebrow(p.studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(pick(lang, "Votre bon cadeau est prêt", "Your gift card is ready", "Je cadeaubon is klaar")) +
+    paragraph(pick(lang,
+      `Merci ! Voici le bon cadeau offert à ${to}, en PDF dans cet e-mail : imprimez-le, ou transférez-le simplement.`,
+      `Thank you! Here is the gift card for ${to}, as a PDF in this email: print it, or simply forward it.`,
+      `Bedankt! Hier is de cadeaubon voor ${to}, als pdf in deze e-mail: druk hem af of stuur hem gewoon door.`)) +
     paragraph(giftSummaryHtml(p)) +
-    giftMessageHtml(p.message) +
-    paragraph(`En scannant le QR code du bon, ou sur ${escapeHtml(p.typedUrl)} avec le code, ${escapeHtml(p.toName)} découvrira ce qui lui est offert.`) +
-    emailButton(p.pageUrl, "Voir le bon cadeau") +
+    giftMessageHtml(p.message, lang) +
+    paragraph(pick(lang,
+      `En scannant le QR code du bon, ou sur ${escapeHtml(p.typedUrl)} avec le code, ${to} découvrira ce qui lui est offert.`,
+      `By scanning the QR code on the card, or at ${escapeHtml(p.typedUrl)} with the code, ${to} will discover their gift.`,
+      `Door de QR-code op de bon te scannen, of op ${escapeHtml(p.typedUrl)} met de code, ontdekt ${to} het cadeau.`)) +
+    emailButton(p.pageUrl, pick(lang, "Voir le bon cadeau", "See the gift card", "Bekijk de cadeaubon")) +
     (studioContactLine(p) ? paragraph(studioContactLine(p), { small: true }) : "");
   const text = [
-    `Votre bon cadeau pour ${p.toName} est prêt (PDF joint).`,
+    pick(lang, `Votre bon cadeau pour ${p.toName} est prêt (PDF joint).`, `Your gift card for ${p.toName} is ready (PDF attached).`, `Je cadeaubon voor ${p.toName} is klaar (pdf in bijlage).`),
     "",
     giftSummaryText(p),
-    p.message ? `\n« ${p.message} »` : "",
+    p.message ? `\n${open}${p.message}${close}` : "",
     "",
-    `Le bon en ligne : ${p.pageUrl}`,
+    `${pick(lang, "Le bon en ligne :", "The gift card online:", "De bon online:")} ${p.pageUrl}`,
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildGiftCardRecipientEmail(p) {
-  const subject = `${p.fromName} vous offre une séance photo chez ${p.studioName}`;
+  const lang = clientLang(p);
+  const [open, close] = lang === "fr" ? ["« ", " »"] : ["“", "”"];
+  const subject = pick(lang, `${p.fromName} vous offre une séance photo chez ${p.studioName}`, `${p.fromName} is giving you a photo session with ${p.studioName}`, `${p.fromName} geeft je een fotoshoot bij ${p.studioName}`);
   const bodyHtml =
-    eyebrow(p.studioName || "Votre photographe") +
-    heading(`Un cadeau pour vous, ${escapeHtml(p.toName)} !`) +
-    paragraph(`${escapeHtml(p.fromName)} vous offre un bon cadeau chez ${escapeHtml(p.studioName)}.`) +
-    giftMessageHtml(p.message) +
+    eyebrow(p.studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(pick(lang, `Un cadeau pour vous, ${escapeHtml(p.toName)} !`, `A gift for you, ${escapeHtml(p.toName)}!`, `Een cadeau voor jou, ${escapeHtml(p.toName)}!`)) +
+    paragraph(pick(lang,
+      `${escapeHtml(p.fromName)} vous offre un bon cadeau chez ${escapeHtml(p.studioName)}.`,
+      `${escapeHtml(p.fromName)} is giving you a gift card for ${escapeHtml(p.studioName)}.`,
+      `${escapeHtml(p.fromName)} geeft je een cadeaubon bij ${escapeHtml(p.studioName)}.`)) +
+    giftMessageHtml(p.message, lang) +
     paragraph(giftSummaryHtml(p)) +
-    emailButton(p.pageUrl, "Découvrir mon cadeau") +
-    paragraph("Le bon est joint en PDF. Pour réserver votre séance, contactez le studio en indiquant votre code.", { small: true });
+    emailButton(p.pageUrl, pick(lang, "Découvrir mon cadeau", "Discover my gift", "Ontdek mijn cadeau")) +
+    paragraph(p.canBookOnline
+      ? pick(lang, "Le bon est joint en PDF. Réservez votre séance depuis sa page, ou contactez le studio en indiquant votre code.",
+        "The gift card is attached as a PDF. Book your session from its page, or contact the studio with your code.",
+        "De bon zit als pdf in bijlage. Boek je shoot via de pagina van de bon, of neem contact op met de studio met je code.")
+      : pick(lang, "Le bon est joint en PDF. Pour réserver votre séance, contactez le studio en indiquant votre code.",
+        "The gift card is attached as a PDF. To book your session, contact the studio with your code.",
+        "De bon zit als pdf in bijlage. Neem contact op met de studio met je code om je shoot te boeken."), { small: true });
   const text = [
-    `${p.fromName} vous offre un bon cadeau chez ${p.studioName}.`,
-    p.message ? `\n« ${p.message} »` : "",
+    pick(lang, `${p.fromName} vous offre un bon cadeau chez ${p.studioName}.`, `${p.fromName} is giving you a gift card for ${p.studioName}.`, `${p.fromName} geeft je een cadeaubon bij ${p.studioName}.`),
+    p.message ? `\n${open}${p.message}${close}` : "",
     "",
     giftSummaryText(p),
     "",
-    `Votre bon : ${p.pageUrl}`,
+    `${pick(lang, "Votre bon :", "Your gift card:", "Je bon:")} ${p.pageUrl}`,
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildGiftCardSoldEmail(p) {
@@ -1494,22 +1542,28 @@ export function buildGiftCardOpenedEmail(p) {
 
 export function buildBookingConfirmationEmail(params) {
   const { studioName, clientName, offerTitle } = params;
-  const subject = `Votre séance « ${offerTitle} » est réservée`;
+  const lang = clientLang(params);
+  const subject = pick(lang, `Votre séance « ${offerTitle} » est réservée`, `Your “${offerTitle}” session is booked`, `Je shoot ‘${offerTitle}’ is geboekt`);
+  const ics = pick(lang, "L'invitation jointe ajoute la séance à votre agenda. Vous recevrez un petit rappel la veille.",
+    "The attached invitation adds the session to your calendar. You'll get a short reminder the day before.",
+    "Met de uitnodiging in bijlage zet je de shoot in je agenda. De dag ervoor krijg je een herinnering.");
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading(`C'est noté${clientName ? `, ${escapeHtml(clientName)}` : ""} !`) +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(clientName
+      ? pick(lang, `C'est noté, ${escapeHtml(clientName)} !`, `You're booked, ${escapeHtml(clientName)}!`, `Genoteerd, ${escapeHtml(clientName)}!`)
+      : pick(lang, "C'est noté !", "You're booked!", "Genoteerd!")) +
     paragraph(bookingDetailsHtml(params)) +
     bookingNotesHtml(params) +
-    paragraph("L'invitation jointe ajoute la séance à votre agenda. Vous recevrez un petit rappel la veille.") +
+    paragraph(ics) +
     (studioContactLine(params) ? paragraph(studioContactLine(params), { small: true }) : "");
   const text = [
-    `Votre séance avec ${studioName} est réservée.`,
+    pick(lang, `Votre séance avec ${studioName} est réservée.`, `Your session with ${studioName} is booked.`, `Je shoot bij ${studioName} is geboekt.`),
     "",
     bookingDetailsText(params) + bookingNotesText(params),
     "",
-    "L'invitation jointe ajoute la séance à votre agenda. Vous recevrez un rappel la veille.",
+    ics,
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildBookingPhotographerEmail(params) {
@@ -1542,51 +1596,63 @@ export function buildBookingPhotographerEmail(params) {
 
 export function buildBookingReminderEmail(params) {
   const { studioName, offerTitle, when } = params;
-  const subject = `Rappel : votre séance ${when}`;
+  const lang = clientLang(params);
+  const subject = pick(lang, `Rappel : votre séance ${when}`, `Reminder: your session ${when}`, `Herinnering: je shoot ${when}`);
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading("À très vite !") +
-    paragraph(`Petit rappel de votre séance « ${escapeHtml(offerTitle)} ».`) +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(pick(lang, "À très vite !", "See you soon!", "Tot heel binnenkort!")) +
+    paragraph(pick(lang, `Petit rappel de votre séance « ${escapeHtml(offerTitle)} ».`, `A quick reminder of your “${escapeHtml(offerTitle)}” session.`, `Een korte herinnering aan je shoot ‘${escapeHtml(offerTitle)}’.`)) +
     paragraph(bookingDetailsHtml(params)) +
     bookingNotesHtml(params, { withIncluded: false }) +
     (studioContactLine(params) ? paragraph(studioContactLine(params), { small: true }) : "");
-  const text = [`Rappel de votre séance avec ${studioName}.`, "", bookingDetailsText(params) + bookingNotesText(params, { withIncluded: false })].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  const text = [
+    pick(lang, `Rappel de votre séance avec ${studioName}.`, `Reminder of your session with ${studioName}.`, `Herinnering aan je shoot bij ${studioName}.`),
+    "",
+    bookingDetailsText(params) + bookingNotesText(params, { withIncluded: false }),
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 // Créneau privé : le photographe envoie à son client le lien qui lui
 // réserve ce créneau sur le mini-site (booking.js, inviteToPrivateSlot).
 export function buildPrivateSlotInviteEmail(params) {
   const { studioName, clientName, offerTitle, when, durationMin, location, priceCents, depositCents, hasTiers, url } = params;
+  const lang = clientLang(params);
+  const sep = lang === "fr" ? " :" : ":";
   const first = String(clientName || "").trim().split(/\s+/)[0] || "";
-  const subject = `${studioName} vous réserve un créneau : ${when}`;
-  const details = [
-    `<strong>Séance :</strong> ${escapeHtml(offerTitle)}${durationMin ? ` (${escapeHtml(durationLabel(durationMin))})` : ""}`,
-    `<strong>Quand :</strong> ${escapeHtml(when)}`,
-    location ? `<strong>Où :</strong> ${escapeHtml(location)}` : "",
-    priceCents && !hasTiers ? `<strong>Prix :</strong> ${escapeHtml(formatEuros(priceCents))}` : "",
-    depositCents ? `<strong>Acompte à la réservation :</strong> ${escapeHtml(formatEuros(depositCents))}` : "",
-  ].filter(Boolean).join("<br>");
+  const subject = pick(lang, `${studioName} vous réserve un créneau : ${when}`, `${studioName} is holding a slot for you: ${when}`, `${studioName} houdt een tijdslot voor je vrij: ${when}`);
+  const rows = [
+    [pick(lang, "Séance", "Session", "Shoot"), `${offerTitle}${durationMin ? ` (${durationLabel(durationMin)})` : ""}`],
+    [pick(lang, "Quand", "When", "Wanneer"), when],
+    location ? [pick(lang, "Où", "Where", "Waar"), location] : null,
+    priceCents && !hasTiers ? [pick(lang, "Prix", "Price", "Prijs"), moneyIn(priceCents, lang)] : null,
+    depositCents ? [pick(lang, "Acompte à la réservation", "Deposit when booking", "Voorschot bij het boeken"), moneyIn(depositCents, lang)] : null,
+  ].filter(Boolean);
+  const name = escapeHtml(studioName);
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading(first ? `${escapeHtml(first)}, ce créneau est pour vous` : "Ce créneau est pour vous") +
-    paragraph(`${escapeHtml(studioName)} a gardé ce créneau rien que pour vous. Il n'est visible par personne d'autre : confirmez-le en quelques secondes${depositCents ? ", avec le règlement de l'acompte" : ""}.`) +
-    paragraph(details) +
-    emailButton(url, "Réserver ce créneau") +
-    paragraph("Ce lien vous est personnel. Le créneau ne peut être réservé qu'une fois.", { small: true }) +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(first
+      ? pick(lang, `${escapeHtml(first)}, ce créneau est pour vous`, `${escapeHtml(first)}, this slot is for you`, `${escapeHtml(first)}, dit tijdslot is voor jou`)
+      : pick(lang, "Ce créneau est pour vous", "This slot is for you", "Dit tijdslot is voor jou")) +
+    paragraph(depositCents
+      ? pick(lang, `${name} a gardé ce créneau rien que pour vous. Il n'est visible par personne d'autre : confirmez-le en quelques secondes, avec le règlement de l'acompte.`,
+        `${name} has kept this slot just for you. Nobody else can see it: confirm it in a few seconds, with the deposit payment.`,
+        `${name} heeft dit tijdslot speciaal voor jou vrijgehouden. Niemand anders ziet het: bevestig het in een paar seconden, met de betaling van het voorschot.`)
+      : pick(lang, `${name} a gardé ce créneau rien que pour vous. Il n'est visible par personne d'autre : confirmez-le en quelques secondes.`,
+        `${name} has kept this slot just for you. Nobody else can see it: confirm it in a few seconds.`,
+        `${name} heeft dit tijdslot speciaal voor jou vrijgehouden. Niemand anders ziet het: bevestig het in een paar seconden.`)) +
+    paragraph(rows.map(([k, v]) => `<strong>${escapeHtml(k)}${sep}</strong> ${escapeHtml(v)}`).join("<br>")) +
+    emailButton(url, pick(lang, "Réserver ce créneau", "Book this slot", "Dit tijdslot boeken")) +
+    paragraph(pick(lang, "Ce lien vous est personnel. Le créneau ne peut être réservé qu'une fois.", "This link is personal. The slot can only be booked once.", "Deze link is persoonlijk. Het tijdslot kan maar één keer geboekt worden."), { small: true }) +
     (studioContactLine(params) ? paragraph(studioContactLine(params), { small: true }) : "");
   const text = [
-    `${studioName} a gardé ce créneau rien que pour vous.`,
+    pick(lang, `${studioName} a gardé ce créneau rien que pour vous.`, `${studioName} has kept this slot just for you.`, `${studioName} heeft dit tijdslot speciaal voor jou vrijgehouden.`),
     "",
-    `Séance : ${offerTitle}${durationMin ? ` (${durationLabel(durationMin)})` : ""}`,
-    `Quand : ${when}`,
-    location ? `Où : ${location}` : "",
-    priceCents && !hasTiers ? `Prix : ${formatEuros(priceCents)}` : "",
-    depositCents ? `Acompte à la réservation : ${formatEuros(depositCents)}` : "",
+    ...rows.map(([k, v]) => `${k}${sep} ${v}`),
     "",
-    `Réserver ce créneau : ${url}`,
-  ].filter((l, i, all) => l !== "" || all[i - 1] !== "").join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+    `${pick(lang, "Réserver ce créneau", "Book this slot", "Dit tijdslot boeken")}${sep} ${url}`,
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 // Liste récapitulative envoyée avant la séance (booking.js, sendPrep) : ce
@@ -1602,46 +1668,59 @@ export function prepItems(prep) {
 
 export function buildBookingPrepEmail(params) {
   const { studioName, clientName, offerTitle, when, prep, note } = params;
+  const lang = clientLang(params);
   const first = String(clientName || "").trim().split(/\s+/)[0] || "";
   const items = prepItems(prep);
-  const subject = `Préparer votre séance « ${offerTitle} » (${when})`;
+  const subject = pick(lang, `Préparer votre séance « ${offerTitle} » (${when})`, `Getting ready for your “${offerTitle}” session (${when})`, `Je shoot ‘${offerTitle}’ voorbereiden (${when})`);
+  const toBring = pick(lang, "À prévoir", "What to bring", "Mee te brengen");
   const listHtml = items.length
     ? `<ul style="margin:0 0 14px;padding:14px 16px 14px 34px;background:${CREAM};border-radius:10px;font-family:${SANS};font-size:15px;line-height:1.7;color:${CHARCOAL};">` +
       items.map((item) => `<li style="margin:0 0 4px;">${escapeHtml(item)}</li>`).join("") + "</ul>"
     : "";
+  const details = { ...params, depositCents: 0, priceCents: 0, photos: null, tierLabel: "" };
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading(first ? `${escapeHtml(first)}, tout pour préparer votre séance` : "Tout pour préparer votre séance") +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(first
+      ? pick(lang, `${escapeHtml(first)}, tout pour préparer votre séance`, `${escapeHtml(first)}, everything to get ready for your session`, `${escapeHtml(first)}, alles om je shoot voor te bereiden`)
+      : pick(lang, "Tout pour préparer votre séance", "Everything to get ready for your session", "Alles om je shoot voor te bereiden")) +
     (note ? `<div style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${escapeHtml(note)}</div>` : "") +
-    paragraph(bookingDetailsHtml({ ...params, depositCents: 0, priceCents: 0, photos: null, tierLabel: "" })) +
-    (items.length ? paragraph("<strong>À prévoir</strong>") + listHtml : "") +
+    paragraph(bookingDetailsHtml(details)) +
+    (items.length ? paragraph(`<strong>${escapeHtml(toBring)}</strong>`) + listHtml : "") +
     (studioContactLine(params) ? paragraph(studioContactLine(params), { small: true }) : "");
   const text = [
-    first ? `Bonjour ${first},` : "Bonjour,",
+    first ? pick(lang, `Bonjour ${first},`, `Hello ${first},`, `Hallo ${first},`) : pick(lang, "Bonjour,", "Hello,", "Hallo,"),
     note ? `\n${note}` : "",
     "",
-    bookingDetailsText({ ...params, depositCents: 0, priceCents: 0, photos: null, tierLabel: "" }),
-    items.length ? "\nÀ prévoir :\n" + items.map((item) => `- ${item}`).join("\n") : "",
+    bookingDetailsText(details),
+    items.length ? `\n${toBring}${lang === "fr" ? " :" : ":"}\n` + items.map((item) => `- ${item}`).join("\n") : "",
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildBookingCancelledEmail(params) {
   const { studioName, offerTitle, when, depositCents, note } = params;
-  const subject = `Séance annulée : ${offerTitle}, ${when}`;
+  const lang = clientLang(params);
+  const subject = pick(lang, `Séance annulée : ${offerTitle}, ${when}`, `Session cancelled: ${offerTitle}, ${when}`, `Shoot geannuleerd: ${offerTitle}, ${when}`);
+  const cancelled = (esc) => {
+    const e = esc ? escapeHtml : (s) => s;
+    return pick(lang, `${e(studioName)} a annulé la séance « ${e(offerTitle)} » prévue ${e(when)}.`,
+      `${e(studioName)} has cancelled the “${e(offerTitle)}” session planned for ${e(when)}.`,
+      `${e(studioName)} heeft de shoot ‘${e(offerTitle)}’ van ${e(when)} geannuleerd.`);
+  };
+  const refund = (amount) => pick(lang, `L'acompte de ${amount} vous sera remboursé par le studio.`, `The studio will refund your deposit of ${amount}.`, `De studio betaalt je voorschot van ${amount} terug.`);
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading("Votre séance est annulée") +
-    paragraph(`${escapeHtml(studioName)} a annulé la séance « ${escapeHtml(offerTitle)} » prévue ${escapeHtml(when)}.`) +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(pick(lang, "Votre séance est annulée", "Your session is cancelled", "Je shoot is geannuleerd")) +
+    paragraph(cancelled(true)) +
     (note ? `<div style="margin:0 0 14px;padding:14px 16px;background:${CREAM};border-radius:10px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${escapeHtml(note)}</div>` : "") +
-    (depositCents ? paragraph(`L'acompte de ${escapeHtml(formatEuros(depositCents))} vous sera remboursé par le studio.`) : "") +
+    (depositCents ? paragraph(refund(escapeHtml(moneyIn(depositCents, lang)))) : "") +
     (studioContactLine(params) ? paragraph(studioContactLine(params), { small: true }) : "");
   const text = [
-    `${studioName} a annulé la séance « ${offerTitle} » prévue ${when}.`,
+    cancelled(false),
     note ? `\n${note}` : "",
-    depositCents ? `\nL'acompte de ${formatEuros(depositCents)} vous sera remboursé par le studio.` : "",
+    depositCents ? `\n${refund(moneyIn(depositCents, lang))}` : "",
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildBookingConflictEmail(params) {
@@ -1659,49 +1738,80 @@ export function buildBookingConflictEmail(params) {
 
 /* ---------- Devis et contrats (contracts.js) ---------- */
 
-function contractSummaryHtml({ title, sessionDate, totalCents, depositCents }) {
+function contractSummaryHtml(params) {
+  const { title, sessionDate, totalCents, depositCents } = params;
+  const lang = clientLang(params);
+  const sep = lang === "fr" ? " :" : ":";
   return [
     `<strong>${escapeHtml(title)}</strong>`,
-    sessionDate ? `Date prévue : ${escapeHtml(sessionDate)}` : "",
-    `Total : ${escapeHtml(formatEuros(totalCents))}`,
-    depositCents ? `Acompte à la signature : ${escapeHtml(formatEuros(depositCents))}` : "",
+    sessionDate ? `${pick(lang, "Date prévue", "Planned date", "Geplande datum")}${sep} ${escapeHtml(sessionDate)}` : "",
+    `${pick(lang, "Total", "Total", "Totaal")}${sep} ${escapeHtml(moneyIn(totalCents, lang))}`,
+    depositCents ? `${pick(lang, "Acompte à la signature", "Deposit on signing", "Voorschot bij ondertekening")}${sep} ${escapeHtml(moneyIn(depositCents, lang))}` : "",
   ].filter(Boolean).join("<br>");
 }
 
 export function buildContractToClientEmail(params) {
   const { studioName, clientName, number, title, url, validUntil, depositCents, reminder } = params;
-  const subject = reminder ? `Rappel : votre contrat « ${title} » attend votre signature` : `${studioName} : votre devis « ${title} »`;
+  const lang = clientLang(params);
+  const n = escapeHtml(number);
+  const subject = reminder
+    ? pick(lang, `Rappel : votre contrat « ${title} » attend votre signature`, `Reminder: your “${title}” contract is waiting for your signature`, `Herinnering: je contract ‘${title}’ wacht op je handtekening`)
+    : pick(lang, `${studioName} : votre devis « ${title} »`, `${studioName}: your quote “${title}”`, `${studioName}: je offerte ‘${title}’`);
+  const lede = reminder
+    ? (depositCents
+      ? pick(lang, `Petit rappel : votre contrat n° ${n} n'est pas encore signé. Il suffit d'une minute pour le lire et le signer en ligne, puis régler l'acompte, depuis le lien ci-dessous.`,
+        `A quick reminder: your contract no. ${n} isn't signed yet. It only takes a minute to read and sign it online, then pay the deposit, from the link below.`,
+        `Een korte herinnering: je contract nr. ${n} is nog niet ondertekend. Het lezen en online ondertekenen, en daarna het voorschot betalen, duurt maar een minuut, via de link hieronder.`)
+      : pick(lang, `Petit rappel : votre contrat n° ${n} n'est pas encore signé. Il suffit d'une minute pour le lire et le signer en ligne, depuis le lien ci-dessous.`,
+        `A quick reminder: your contract no. ${n} isn't signed yet. It only takes a minute to read and sign it online, from the link below.`,
+        `Een korte herinnering: je contract nr. ${n} is nog niet ondertekend. Het lezen en online ondertekenen duurt maar een minuut, via de link hieronder.`))
+    : (depositCents
+      ? pick(lang, `Voici votre devis n° ${n}. Vous pouvez le lire, puis le signer en ligne et régler l'acompte : tout se fait depuis le lien ci-dessous, sans compte à créer.`,
+        `Here is your quote no. ${n}. You can read it, then sign it online and pay the deposit: everything happens from the link below, with no account to create.`,
+        `Hier is je offerte nr. ${n}. Je kunt ze lezen, online ondertekenen en het voorschot betalen: alles gebeurt via de link hieronder, zonder account.`)
+      : pick(lang, `Voici votre devis n° ${n}. Vous pouvez le lire, puis le signer en ligne : tout se fait depuis le lien ci-dessous, sans compte à créer.`,
+        `Here is your quote no. ${n}. You can read it, then sign it online: everything happens from the link below, with no account to create.`,
+        `Hier is je offerte nr. ${n}. Je kunt ze lezen en online ondertekenen: alles gebeurt via de link hieronder, zonder account.`));
+  const valid = validUntil ? pick(lang, `Ce devis est valable jusqu'au ${dayIn(validUntil, lang)}.`, `This quote is valid until ${dayIn(validUntil, lang)}.`, `Deze offerte is geldig tot ${dayIn(validUntil, lang)}.`) : "";
+  const hello = pick(lang, `Bonjour ${clientName},`, `Hello ${clientName},`, `Hallo ${clientName},`);
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading(`Bonjour ${escapeHtml(clientName)},`) +
-    paragraph(reminder
-      ? `Petit rappel : votre contrat n° ${escapeHtml(number)} n'est pas encore signé. Il suffit d'une minute pour le lire et le signer en ligne${depositCents ? ", puis régler l'acompte" : ""}, depuis le lien ci-dessous.`
-      : `Voici votre devis n° ${escapeHtml(number)}. Vous pouvez le lire, puis le signer en ligne${depositCents ? " et régler l'acompte" : ""} : tout se fait depuis le lien ci-dessous, sans compte à créer.`) +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(escapeHtml(hello)) +
+    paragraph(lede) +
     paragraph(contractSummaryHtml(params)) +
-    emailButton(url, "Consulter et signer") +
-    (validUntil ? paragraph(`Ce devis est valable jusqu'au ${escapeHtml(formatDay(validUntil))}.`, { small: true }) : "") +
-    paragraph("Une question ? Répondez simplement à cet e-mail.", { small: true });
+    emailButton(url, pick(lang, "Consulter et signer", "Read and sign", "Bekijken en ondertekenen")) +
+    (valid ? paragraph(escapeHtml(valid), { small: true }) : "") +
+    paragraph(pick(lang, "Une question ? Répondez simplement à cet e-mail.", "Any questions? Just reply to this email.", "Een vraag? Antwoord gewoon op deze e-mail."), { small: true });
   const text = [
-    `Bonjour ${clientName},`,
+    hello,
     "",
-    reminder ? `Petit rappel : votre contrat n° ${number} (${title}) n'est pas encore signé.` : `Voici votre devis n° ${number} : ${title}.`,
-    `Consulter et signer : ${url}`,
-    validUntil ? `Valable jusqu'au ${formatDay(validUntil)}.` : "",
+    reminder
+      ? pick(lang, `Petit rappel : votre contrat n° ${number} (${title}) n'est pas encore signé.`, `A quick reminder: your contract no. ${number} (${title}) isn't signed yet.`, `Een korte herinnering: je contract nr. ${number} (${title}) is nog niet ondertekend.`)
+      : pick(lang, `Voici votre devis n° ${number} : ${title}.`, `Here is your quote no. ${number}: ${title}.`, `Hier is je offerte nr. ${number}: ${title}.`),
+    `${pick(lang, "Consulter et signer :", "Read and sign:", "Bekijken en ondertekenen:")} ${url}`,
+    validUntil ? pick(lang, `Valable jusqu'au ${dayIn(validUntil, lang)}.`, `Valid until ${dayIn(validUntil, lang)}.`, `Geldig tot ${dayIn(validUntil, lang)}.`) : "",
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildContractSignedEmail(params) {
   const { studioName, number, title, url, depositDue } = params;
-  const subject = `Contrat signé : ${title}`;
+  const lang = clientLang(params);
+  const subject = pick(lang, `Contrat signé : ${title}`, `Contract signed: ${title}`, `Contract ondertekend: ${title}`);
   const bodyHtml =
-    eyebrow(studioName || "Votre photographe") +
-    heading("Merci, votre contrat est signé") +
-    paragraph(`Vous trouverez en pièce jointe le contrat n° ${escapeHtml(number)} signé, à conserver.`) +
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(pick(lang, "Merci, votre contrat est signé", "Thank you, your contract is signed", "Bedankt, je contract is ondertekend")) +
+    paragraph(pick(lang, `Vous trouverez en pièce jointe le contrat n° ${escapeHtml(number)} signé, à conserver.`, `Your signed contract no. ${escapeHtml(number)} is attached: please keep it.`, `Je ondertekende contract nr. ${escapeHtml(number)} zit in bijlage: bewaar het goed.`)) +
     paragraph(contractSummaryHtml(params)) +
-    (depositDue ? paragraph("Il reste à régler l'acompte : si le paiement a été interrompu, reprenez-le depuis le lien ci-dessous.") + emailButton(url, "Régler l'acompte") : "");
-  const text = [`Votre contrat n° ${number} (${title}) est signé : il est joint à cet e-mail.`, depositDue ? `Acompte à régler : ${url}` : ""].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+    (depositDue
+      ? paragraph(pick(lang, "Il reste à régler l'acompte : si le paiement a été interrompu, reprenez-le depuis le lien ci-dessous.", "The deposit is still to be paid: if the payment was interrupted, resume it from the link below.", "Het voorschot moet nog betaald worden: werd de betaling onderbroken, ga dan verder via de link hieronder.")) +
+        emailButton(url, pick(lang, "Régler l'acompte", "Pay the deposit", "Voorschot betalen"))
+      : "");
+  const text = [
+    pick(lang, `Votre contrat n° ${number} (${title}) est signé : il est joint à cet e-mail.`, `Your contract no. ${number} (${title}) is signed: it is attached to this email.`, `Je contract nr. ${number} (${title}) is ondertekend: het zit in bijlage.`),
+    depositDue ? `${pick(lang, "Acompte à régler :", "Deposit to pay:", "Voorschot te betalen:")} ${url}` : "",
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildContractSignedNoticeEmail(params) {
@@ -1720,18 +1830,24 @@ export function buildContractSignedNoticeEmail(params) {
 
 export function buildContractDepositPaidEmail(params, forPhotographer) {
   const { studioName, clientName, number, title, depositCents, adminUrl } = params;
-  const subject = forPhotographer ? `Acompte reçu : ${clientName}, contrat ${number}` : `Acompte reçu, merci : ${title}`;
-  const bodyHtml = forPhotographer
-    ? eyebrow("Devis et contrats") + heading("Acompte reçu") +
+  if (forPhotographer) {
+    const subject = `Acompte reçu : ${clientName}, contrat ${number}`;
+    const bodyHtml = eyebrow("Devis et contrats") + heading("Acompte reçu") +
       paragraph(`${escapeHtml(clientName)} a réglé l'acompte de ${escapeHtml(formatEuros(depositCents))} pour le contrat n° ${escapeHtml(number)} « ${escapeHtml(title)} ».`) +
-      (adminUrl ? emailButton(adminUrl, "Voir mes devis et contrats") : "")
-    : eyebrow(studioName || "Votre photographe") + heading("Acompte bien reçu") +
-      paragraph(`Votre acompte de ${escapeHtml(formatEuros(depositCents))} pour « ${escapeHtml(title)} » est réglé : votre réservation est confirmée.`) +
-      paragraph("Une question ? Répondez simplement à cet e-mail.", { small: true });
-  const text = forPhotographer
-    ? `${clientName} a réglé l'acompte de ${formatEuros(depositCents)} (contrat ${number}).`
-    : `Votre acompte de ${formatEuros(depositCents)} pour « ${title} » est réglé.`;
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+      (adminUrl ? emailButton(adminUrl, "Voir mes devis et contrats") : "");
+    return { subject, html: emailShell({ preheader: subject, bodyHtml }), text: `${clientName} a réglé l'acompte de ${formatEuros(depositCents)} (contrat ${number}).` };
+  }
+  const lang = clientLang(params);
+  const amount = moneyIn(depositCents, lang);
+  const subject = pick(lang, `Acompte reçu, merci : ${title}`, `Deposit received, thank you: ${title}`, `Voorschot ontvangen, bedankt: ${title}`);
+  const line = (e) => pick(lang, `Votre acompte de ${e(amount)} pour « ${e(title)} » est réglé : votre réservation est confirmée.`,
+    `Your deposit of ${e(amount)} for “${e(title)}” is paid: your booking is confirmed.`,
+    `Je voorschot van ${e(amount)} voor ‘${e(title)}’ is betaald: je boeking is bevestigd.`);
+  const bodyHtml = eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(pick(lang, "Acompte bien reçu", "Deposit received", "Voorschot ontvangen")) +
+    paragraph(line(escapeHtml)) +
+    paragraph(pick(lang, "Une question ? Répondez simplement à cet e-mail.", "Any questions? Just reply to this email.", "Een vraag? Antwoord gewoon op deze e-mail."), { small: true });
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text: line((s) => s) };
 }
 
 export function buildContractDeclinedEmail(params) {
@@ -1749,73 +1865,111 @@ export function buildContractDeclinedEmail(params) {
 
 /* ---------- Factures libres et relances de paiement (clientinvoices.js) ---------- */
 
-function invoiceDay(day) {
-  return day ? new Date(day + "T12:00:00Z").toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
+function invoiceDay(day, lang) {
+  return day ? new Date(day + "T12:00:00Z").toLocaleDateString(pick(lang, "fr-BE", "en-GB", "nl-BE"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
 }
 
-function scheduleHtml(schedule) {
+function scheduleHtml(schedule, lang) {
   if (!schedule || schedule.length < 2) return "";
+  const sep = clientLang({ lang }) === "fr" ? " :" : ":";
   return paragraph(schedule.map((s) =>
-    `${escapeHtml(s.label)} : ${escapeHtml(formatEuros(s.amountCents))} — ${s.paidAt ? "réglé" : `pour le ${escapeHtml(invoiceDay(s.dueDate))}`}`
+    `${escapeHtml(s.label)}${sep} ${escapeHtml(moneyIn(s.amountCents, lang))} — ${s.paidAt
+      ? pick(lang, "réglé", "paid", "betaald")
+      : escapeHtml(pick(lang, `pour le ${invoiceDay(s.dueDate, lang)}`, `due ${invoiceDay(s.dueDate, lang)}`, `tegen ${invoiceDay(s.dueDate, lang)}`))}`
   ).join("<br>"));
 }
 
 function howToPayHtml(p) {
+  const lang = clientLang(p);
   return paragraph([
-    p.canPayOnline ? "Réglez en ligne (carte, Bancontact) depuis la facture." : "",
-    p.iban ? `Ou par virement : ${escapeHtml(p.iban)}, communication « facture ${escapeHtml(p.number)} ».` : "",
+    p.canPayOnline ? pick(lang, "Réglez en ligne (carte, Bancontact) depuis la facture.", "Pay online (card, Bancontact) from the invoice.", "Betaal online (kaart, Bancontact) via de factuur.") : "",
+    p.iban ? pick(lang, `Ou par virement : ${escapeHtml(p.iban)}, communication « facture ${escapeHtml(p.number)} ».`,
+      `Or by bank transfer: ${escapeHtml(p.iban)}, reference “invoice ${escapeHtml(p.number)}”.`,
+      `Of via overschrijving: ${escapeHtml(p.iban)}, mededeling ‘factuur ${escapeHtml(p.number)}’.`) : "",
   ].filter(Boolean).join(" "), { small: true });
 }
 
 export function buildClientInvoiceEmail(p) {
+  const lang = clientLang(p);
+  const shellOf = (subject, bodyHtml) => emailShell({ preheader: subject, bodyHtml, lang });
+  const question = pick(lang, "Une question ? Répondez simplement à cet e-mail.", "Any questions? Just reply to this email.", "Een vraag? Antwoord gewoon op deze e-mail.");
+  const studio = p.studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf");
   if (p.credit) {
-    const subject = `Note de crédit ${p.number} — ${p.studioName}`;
-    const bodyHtml = eyebrow(p.studioName || "Votre photographe") + heading("Note de crédit") +
-      paragraph(`Voici la note de crédit n° ${escapeHtml(p.number)}${p.title ? ` (« ${escapeHtml(p.title)} »)` : ""}, en PDF dans cet e-mail.`) +
-      paragraph("Une question ? Répondez simplement à cet e-mail.", { small: true });
-    return { subject, html: emailShell({ preheader: subject, bodyHtml }), text: `Note de crédit n° ${p.number} (PDF joint).` };
+    const subject = pick(lang, `Note de crédit ${p.number} — ${p.studioName}`, `Credit note ${p.number} — ${p.studioName}`, `Creditnota ${p.number} — ${p.studioName}`);
+    const titled = p.title ? pick(lang, ` (« ${escapeHtml(p.title)} »)`, ` (“${escapeHtml(p.title)}”)`, ` (‘${escapeHtml(p.title)}’)`) : "";
+    const bodyHtml = eyebrow(studio) + heading(pick(lang, "Note de crédit", "Credit note", "Creditnota")) +
+      paragraph(pick(lang, `Voici la note de crédit n° ${escapeHtml(p.number)}${titled}, en PDF dans cet e-mail.`, `Here is credit note no. ${escapeHtml(p.number)}${titled}, as a PDF in this email.`, `Hier is creditnota nr. ${escapeHtml(p.number)}${titled}, als pdf in deze e-mail.`)) +
+      paragraph(question, { small: true });
+    return { subject, html: shellOf(subject, bodyHtml), text: pick(lang, `Note de crédit n° ${p.number} (PDF joint).`, `Credit note no. ${p.number} (PDF attached).`, `Creditnota nr. ${p.number} (pdf in bijlage).`) };
   }
-  const subject = `Facture ${p.number} — ${p.studioName}`;
+  const subject = pick(lang, `Facture ${p.number} — ${p.studioName}`, `Invoice ${p.number} — ${p.studioName}`, `Factuur ${p.number} — ${p.studioName}`);
   const due = p.nextDue;
+  const total = moneyIn(p.totalCents, lang);
+  const dueLine = due
+    ? pick(lang, `À régler : ${moneyIn(due.amountCents, lang)} pour le ${invoiceDay(due.dueDate, lang)}.`, `To pay: ${moneyIn(due.amountCents, lang)} by ${invoiceDay(due.dueDate, lang)}.`, `Te betalen: ${moneyIn(due.amountCents, lang)} tegen ${invoiceDay(due.dueDate, lang)}.`)
+    : pick(lang, "Elle est déjà réglée, merci !", "It has already been paid, thank you!", "Ze is al betaald, bedankt!");
+  const head = pick(lang, `Facture n° ${escapeHtml(p.number)}`, `Invoice no. ${escapeHtml(p.number)}`, `Factuur nr. ${escapeHtml(p.number)}`);
   const bodyHtml =
-    eyebrow(p.studioName || "Votre photographe") +
-    heading(`Votre facture${p.clientName ? `, ${escapeHtml(p.clientName)}` : ""}`) +
-    paragraph(`Facture n° ${escapeHtml(p.number)}${p.title ? ` — ${escapeHtml(p.title)}` : ""} : <strong>${escapeHtml(formatEuros(p.totalCents))}</strong>.` +
-      (due ? `<br>À régler : ${escapeHtml(formatEuros(due.amountCents))} pour le ${escapeHtml(invoiceDay(due.dueDate))}.` : "<br>Elle est déjà réglée, merci !")) +
-    scheduleHtml(p.schedule) +
-    emailButton(p.pageUrl, due && p.canPayOnline ? "Voir et régler la facture" : "Voir la facture") +
+    eyebrow(studio) +
+    heading(p.clientName
+      ? pick(lang, `Votre facture, ${escapeHtml(p.clientName)}`, `Your invoice, ${escapeHtml(p.clientName)}`, `Je factuur, ${escapeHtml(p.clientName)}`)
+      : pick(lang, "Votre facture", "Your invoice", "Je factuur")) +
+    paragraph(`${head}${p.title ? ` — ${escapeHtml(p.title)}` : ""}${lang === "fr" ? " :" : ":"} <strong>${escapeHtml(total)}</strong>.<br>${escapeHtml(dueLine)}`) +
+    scheduleHtml(p.schedule, lang) +
+    emailButton(p.pageUrl, due && p.canPayOnline
+      ? pick(lang, "Voir et régler la facture", "View and pay the invoice", "Factuur bekijken en betalen")
+      : pick(lang, "Voir la facture", "View the invoice", "Factuur bekijken")) +
     (due ? howToPayHtml(p) : "") +
-    paragraph("La facture est aussi jointe en PDF.", { small: true });
+    paragraph(pick(lang, "La facture est aussi jointe en PDF.", "The invoice is also attached as a PDF.", "De factuur zit ook als pdf in bijlage."), { small: true });
   const text = [
-    `Facture n° ${p.number} — ${formatEuros(p.totalCents)}.`,
-    due ? `À régler : ${formatEuros(due.amountCents)} pour le ${invoiceDay(due.dueDate)}.` : "Déjà réglée, merci !",
+    pick(lang, `Facture n° ${p.number} — ${total}.`, `Invoice no. ${p.number} — ${total}.`, `Factuur nr. ${p.number} — ${total}.`),
+    due ? dueLine : pick(lang, "Déjà réglée, merci !", "Already paid, thank you!", "Al betaald, bedankt!"),
     "",
-    `La facture : ${p.pageUrl}`,
+    `${pick(lang, "La facture :", "The invoice:", "De factuur:")} ${p.pageUrl}`,
   ].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+  return { subject, html: shellOf(subject, bodyHtml), text };
 }
 
 // Étapes : 1 = trois jours avant l'échéance, 2 = le lendemain, 3 = une semaine après.
 export function buildClientInvoiceReminderEmail(p) {
+  const lang = clientLang(p);
   const i = p.installment;
-  const amount = formatEuros(i.amountCents);
+  const amount = moneyIn(i.amountCents, lang);
+  const day = invoiceDay(i.dueDate, lang);
   const subject = p.stage === 1
-    ? `Rappel : ${amount} à régler le ${invoiceDay(i.dueDate)} — facture ${p.number}`
+    ? pick(lang, `Rappel : ${amount} à régler le ${day} — facture ${p.number}`, `Reminder: ${amount} due on ${day} — invoice ${p.number}`, `Herinnering: ${amount} te betalen op ${day} — factuur ${p.number}`)
     : p.stage === 2
-      ? `Facture ${p.number} : échéance du ${invoiceDay(i.dueDate)} dépassée`
-      : `Second rappel : facture ${p.number} en attente de paiement`;
+      ? pick(lang, `Facture ${p.number} : échéance du ${day} dépassée`, `Invoice ${p.number}: payment due on ${day} is overdue`, `Factuur ${p.number}: vervaldag van ${day} verstreken`)
+      : pick(lang, `Second rappel : facture ${p.number} en attente de paiement`, `Second reminder: invoice ${p.number} awaiting payment`, `Tweede herinnering: factuur ${p.number} wacht op betaling`);
+  const label = escapeHtml(i.label);
+  const num = escapeHtml(p.number);
+  const amt = `<strong>${escapeHtml(amount)}</strong>`;
   const lede = p.stage === 1
-    ? `Petit rappel : l'échéance « ${escapeHtml(i.label)} » de la facture n° ${escapeHtml(p.number)}, soit <strong>${escapeHtml(amount)}</strong>, est à régler le ${escapeHtml(invoiceDay(i.dueDate))}.`
-    : `Sauf erreur de notre part, l'échéance « ${escapeHtml(i.label)} » de la facture n° ${escapeHtml(p.number)}, soit <strong>${escapeHtml(amount)}</strong>, prévue le ${escapeHtml(invoiceDay(i.dueDate))}, n'est pas encore réglée.`;
+    ? pick(lang, `Petit rappel : l'échéance « ${label} » de la facture n° ${num}, soit ${amt}, est à régler le ${escapeHtml(day)}.`,
+      `A quick reminder: the “${label}” instalment of invoice no. ${num}, ${amt}, is due on ${escapeHtml(day)}.`,
+      `Een korte herinnering: de termijn ‘${label}’ van factuur nr. ${num}, ${amt}, moet betaald worden op ${escapeHtml(day)}.`)
+    : pick(lang, `Sauf erreur de notre part, l'échéance « ${label} » de la facture n° ${num}, soit ${amt}, prévue le ${escapeHtml(day)}, n'est pas encore réglée.`,
+      `Unless we are mistaken, the “${label}” instalment of invoice no. ${num}, ${amt}, due on ${escapeHtml(day)}, has not been paid yet.`,
+      `Tenzij we ons vergissen, is de termijn ‘${label}’ van factuur nr. ${num}, ${amt}, met vervaldag ${escapeHtml(day)}, nog niet betaald.`);
   const bodyHtml =
-    eyebrow(p.studioName || "Votre photographe") +
-    heading(p.stage === 1 ? "Petit rappel" : p.stage === 2 ? "Échéance dépassée" : "Second rappel") +
+    eyebrow(p.studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(p.stage === 1 ? pick(lang, "Petit rappel", "A quick reminder", "Een korte herinnering")
+      : p.stage === 2 ? pick(lang, "Échéance dépassée", "Payment overdue", "Vervaldag verstreken")
+        : pick(lang, "Second rappel", "Second reminder", "Tweede herinnering")) +
     paragraph(lede) +
-    emailButton(p.pageUrl, p.canPayOnline ? "Régler en ligne" : "Voir la facture") +
+    emailButton(p.pageUrl, p.canPayOnline ? pick(lang, "Régler en ligne", "Pay online", "Online betalen") : pick(lang, "Voir la facture", "View the invoice", "Factuur bekijken")) +
     howToPayHtml(p) +
-    paragraph("Si le paiement est déjà parti, merci de ne pas tenir compte de ce message. Une question ? Répondez simplement à cet e-mail.", { small: true });
-  const text = [`${p.stage === 1 ? "Rappel" : "Échéance dépassée"} : ${i.label}, ${amount}, facture n° ${p.number}, pour le ${invoiceDay(i.dueDate)}.`, "", `La facture : ${p.pageUrl}`].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+    paragraph(pick(lang, "Si le paiement est déjà parti, merci de ne pas tenir compte de ce message. Une question ? Répondez simplement à cet e-mail.",
+      "If you have already paid, please ignore this message. Any questions? Just reply to this email.",
+      "Heb je al betaald, dan mag je dit bericht negeren. Een vraag? Antwoord gewoon op deze e-mail."), { small: true });
+  const text = [
+    p.stage === 1
+      ? pick(lang, `Rappel : ${i.label}, ${amount}, facture n° ${p.number}, pour le ${day}.`, `Reminder: ${i.label}, ${amount}, invoice no. ${p.number}, due on ${day}.`, `Herinnering: ${i.label}, ${amount}, factuur nr. ${p.number}, te betalen op ${day}.`)
+      : pick(lang, `Échéance dépassée : ${i.label}, ${amount}, facture n° ${p.number}, pour le ${day}.`, `Overdue: ${i.label}, ${amount}, invoice no. ${p.number}, due on ${day}.`, `Vervaldag verstreken: ${i.label}, ${amount}, factuur nr. ${p.number}, te betalen op ${day}.`),
+    "",
+    `${pick(lang, "La facture :", "The invoice:", "De factuur:")} ${p.pageUrl}`,
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
 export function buildClientInvoicePaidEmail(p) {
@@ -1828,14 +1982,21 @@ export function buildClientInvoicePaidEmail(p) {
 }
 
 export function buildContractDepositReminderEmail(p) {
-  const subject = `Rappel : acompte à régler pour « ${p.title} »`;
+  const lang = clientLang(p);
+  const amount = moneyIn(p.depositCents, lang);
+  const subject = pick(lang, `Rappel : acompte à régler pour « ${p.title} »`, `Reminder: deposit to pay for “${p.title}”`, `Herinnering: voorschot te betalen voor ‘${p.title}’`);
+  const t = escapeHtml(p.title);
   const bodyHtml =
-    eyebrow(p.studioName || "Votre photographe") +
-    heading(p.stage === 1 ? "Votre acompte" : "Dernier rappel pour votre acompte") +
-    paragraph(`Merci d'avoir signé le contrat « ${escapeHtml(p.title)} » ! L'acompte de <strong>${escapeHtml(formatEuros(p.depositCents))}</strong> confirme votre date : il n'est pas encore réglé.`) +
-    emailButton(p.url, "Régler l'acompte") +
-    paragraph("Si c'est déjà fait, merci de ne pas tenir compte de ce message. Une question ? Répondez simplement à cet e-mail.", { small: true });
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text: `Acompte de ${formatEuros(p.depositCents)} à régler : ${p.url}` };
+    eyebrow(p.studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(p.stage === 1 ? pick(lang, "Votre acompte", "Your deposit", "Je voorschot") : pick(lang, "Dernier rappel pour votre acompte", "Last reminder for your deposit", "Laatste herinnering voor je voorschot")) +
+    paragraph(pick(lang, `Merci d'avoir signé le contrat « ${t} » ! L'acompte de <strong>${escapeHtml(amount)}</strong> confirme votre date : il n'est pas encore réglé.`,
+      `Thank you for signing the “${t}” contract! The deposit of <strong>${escapeHtml(amount)}</strong> confirms your date: it hasn't been paid yet.`,
+      `Bedankt om het contract ‘${t}’ te ondertekenen! Het voorschot van <strong>${escapeHtml(amount)}</strong> bevestigt je datum: het is nog niet betaald.`)) +
+    emailButton(p.url, pick(lang, "Régler l'acompte", "Pay the deposit", "Voorschot betalen")) +
+    paragraph(pick(lang, "Si c'est déjà fait, merci de ne pas tenir compte de ce message. Une question ? Répondez simplement à cet e-mail.",
+      "If you have already paid, please ignore this message. Any questions? Just reply to this email.",
+      "Heb je al betaald, dan mag je dit bericht negeren. Een vraag? Antwoord gewoon op deze e-mail."), { small: true });
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text: pick(lang, `Acompte de ${amount} à régler : ${p.url}`, `Deposit of ${amount} to pay: ${p.url}`, `Voorschot van ${amount} te betalen: ${p.url}`) };
 }
 
 /* ---------- Fiches clients (clients.js) ---------- */

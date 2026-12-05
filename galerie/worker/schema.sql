@@ -1039,7 +1039,8 @@ CREATE TABLE IF NOT EXISTS gift_cards (
   holder_email      TEXT NOT NULL DEFAULT '',   -- qui l'utilise, si ce n'est pas l'adresse du bénéficiaire
   hide_value        INTEGER NOT NULL DEFAULT 0, -- valeur absente du bon (PDF, page, e-mail du bénéficiaire)
   design_json       TEXT NOT NULL DEFAULT '',   -- modèle de mise en page recopié à l'émission (giftdesign.js) ; vide : présentation classique
-  created_at        INTEGER NOT NULL
+  created_at        INTEGER NOT NULL,
+  lang              TEXT NOT NULL DEFAULT ''   -- fr | en | nl (vide : langue de la fiche client)
 );
 -- Modèles de mise en page des bons cadeaux (éditeur de l'onglet Bons cadeaux).
 CREATE TABLE IF NOT EXISTS gift_designs (
@@ -1125,7 +1126,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   prep_sent_at      INTEGER,
   gallery_id        TEXT NOT NULL DEFAULT '',
   gift_card_id      TEXT NOT NULL DEFAULT '', -- séance réservée avec un bon cadeau (sans acompte)
-  created_at        INTEGER NOT NULL
+  created_at        INTEGER NOT NULL,
+  lang              TEXT NOT NULL DEFAULT ''   -- fr | en | nl (vide : langue de la fiche client)
 );
 -- Un créneau ne peut porter qu'une réservation en cours ou confirmée : deux
 -- clients qui valident en même temps, le second est refusé par la base.

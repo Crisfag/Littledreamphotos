@@ -706,7 +706,7 @@ async function detailForAdmin(env, photographer, email) {
   ].filter((h) => h.at).sort((a, b) => b.at - a.at);
 
   return {
-    client: { ...summaryOut(c, today), notes: c.notes, recordId: c.recordId, noEmail: !c.email },
+    client: { ...summaryOut(c, today), notes: c.notes, recordId: c.recordId, noEmail: !c.email, lang: c.lang || "", mailLang: mailLangOf(c) },
     ...accountOf(c),
     dates,
     history,
@@ -714,6 +714,14 @@ async function detailForAdmin(env, photographer, email) {
     dormantMailto: c.email ? mailtoUrl(c.email, suggestedMessage({ clientName: c.name, studioName, bookingUrl, dormant: true })) : "",
     bookingUrl,
   };
+}
+
+// Langue de ses e-mails : la sienne, sinon celle de sa dernière galerie
+// (comme languageForClient, mailing.js), sinon le français.
+function mailLangOf(c) {
+  if (["fr", "en", "nl"].includes(c.lang)) return c.lang;
+  const last = [...c.galleries].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+  return last && ["en", "nl"].includes(last.language) ? last.language : "fr";
 }
 
 // Le compte du client, rangé : ses séances, ses factures (celles émises
@@ -816,15 +824,15 @@ async function upsertRecord(env, photographerId, email, fields) {
   const existing = await env.DB.prepare("SELECT * FROM clients WHERE photographer_id = ? AND email = ?").bind(photographerId, email).first();
   const tags = fields.tags === undefined ? undefined : JSON.stringify(parseTags(fields.tags));
   if (existing) {
-    await env.DB.prepare("UPDATE clients SET name = ?, phone = ?, notes = ?, tags = ?, updated_at = ? WHERE id = ?").bind(
-      fields.name ?? existing.name, fields.phone ?? existing.phone, fields.notes ?? existing.notes, tags ?? existing.tags, ts, existing.id
+    await env.DB.prepare("UPDATE clients SET name = ?, phone = ?, notes = ?, tags = ?, lang = ?, updated_at = ? WHERE id = ?").bind(
+      fields.name ?? existing.name, fields.phone ?? existing.phone, fields.notes ?? existing.notes, tags ?? existing.tags, fields.lang ?? existing.lang ?? "", ts, existing.id
     ).run();
     return existing.id;
   }
   const id = newId("cli");
   await env.DB.prepare(
-    "INSERT INTO clients (id, photographer_id, email, name, phone, notes, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-  ).bind(id, photographerId, email, fields.name || "", fields.phone || "", fields.notes || "", tags || "", ts, ts).run();
+    "INSERT INTO clients (id, photographer_id, email, name, phone, notes, tags, lang, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(id, photographerId, email, fields.name || "", fields.phone || "", fields.notes || "", tags || "", fields.lang || "", ts, ts).run();
   return id;
 }
 
@@ -855,6 +863,12 @@ export async function handleClientsAdmin(request, env, photographer, parts, url)
       fields.phone = phone.phone;
     }
     if (body.notes !== undefined) fields.notes = cleanText(body.notes, 10000);
+    // Langue de ses e-mails (réservations, contrats, factures, bons) ; « » :
+    // celle de sa dernière galerie, sinon le français.
+    if (body.lang !== undefined) {
+      if (!["", "fr", "en", "nl"].includes(body.lang)) return fail(400, "Langue inconnue");
+      fields.lang = body.lang;
+    }
     if (body.tags !== undefined) {
       if (!Array.isArray(body.tags)) return fail(400, "Tags illisibles");
       fields.tags = body.tags;
