@@ -58,9 +58,9 @@ const HOLD_SECONDS = 32 * 60;
 const MIN_NOTICE_SECONDS = 12 * 3600;
 // Créneaux proposés au plus loin, et nombre de créneaux créés d'un coup.
 const MAX_AHEAD_SECONDS = 400 * 86400;
-const MAX_SLOTS_PER_REQUEST = 400;
-// Période ouverte d'un coup (« tous les samedis de décembre ») : trois mois au plus.
-export const MAX_RANGE_DAYS = 92;
+const MAX_SLOTS_PER_REQUEST = 1500;
+// Période ouverte d'un coup (« tous les samedis jusqu'à l'été ») : six mois au plus.
+export const MAX_RANGE_DAYS = 186;
 const BOOKINGS_PER_VISITOR_PER_HOUR = 6;
 // Séances passées gardées dans l'onglet (suivi jusqu'à la galerie).
 const FOLLOW_UP_DAYS = 180;
@@ -1235,7 +1235,7 @@ async function bookingForAdmin(env, photographer) {
               (SELECT b.id FROM bookings b WHERE b.slot_id = s.id AND b.status IN ('pending', 'confirmed') LIMIT 1) AS booking_id,
               EXISTS (${OVERLAP_SQL}) AS busy
          FROM booking_slots s JOIN booking_offers o ON o.id = s.offer_id
-        WHERE s.photographer_id = ? AND s.starts_at > ? ORDER BY s.starts_at ASC LIMIT 2000`
+        WHERE s.photographer_id = ? AND s.starts_at > ? ORDER BY s.starts_at ASC LIMIT 4000`
     ).bind(photographer.id, ts - 86400).all(),
     // Six mois en arrière : une séance passée reste à suivre jusqu'à la
     // livraison des photos. Les plus récentes d'abord, remises dans l'ordre.

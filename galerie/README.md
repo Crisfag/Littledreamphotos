@@ -1538,9 +1538,14 @@ montre ses horaires, séance par séance. Avec plusieurs formules, l'agenda les
 montre toutes ; cliquer sur une formule le filtre.
 
 Onglet **Réservations**, section **Créneaux** : 1. une ou plusieurs séances,
-2. une date ou une période (« Au », trois mois au plus) avec les jours de la
-semaine voulus, 3. des horaires précis ou une plage découpée ; un aperçu
-annonce le nombre de créneaux avant de les ouvrir (400 au plus d'un coup).
+2. une date ou une période (« Au », six mois au plus ; « Période rapide » :
+1, 2, 3 ou 6 mois) avec les jours de la semaine voulus, 3. des horaires
+précis ou une plage découpée ; un aperçu annonce le nombre de créneaux avant
+de les ouvrir (1 500 au plus d'un coup). Les clients réservent jusqu'à un an
+à l'avance. Le **Planning** résume les disponibilités en ligne : créneaux
+libres et publics, du premier au dernier, mois par mois sur six mois (un mois
+vide avant le dernier créneau est signalé), avec « Ouvrir des
+disponibilités » qui mène au formulaire.
 « Ouvrir des créneaux » sur une formule prépare le formulaire pour elle. Un
 même horaire peut être ouvert pour plusieurs séances : dès que l'une est
 réservée, les créneaux qui la chevauchent (toutes formules) disparaissent de
@@ -1558,7 +1563,13 @@ publié ; les deux peuvent être ouvertes en même temps. Une fois la page
 ouverte : son lien et son QR code, un **bouton** à coller sur son site, et
 l'**agenda intégré** (`reserver-integre.js` : un bloc
 `data-holypixx-reservation` dont le cadre prend la hauteur de son contenu ;
-le paiement de l'acompte s'ouvre en pleine page). Un studio sans mini-site
+`data-langue="en"` ou `"nl"` pour la langue ; le paiement de l'acompte
+s'ouvre en pleine page). Pour les éditeurs qui refusent les scripts : un
+code **sans script** (`<iframe>` de 900 px vers `reserver.html?s=…&integre=1`)
+et l'adresse seule (blocs « Intégrer un site » de Wix, Google Sites…). Une
+liste « Langue de l'agenda sur votre site » règle la langue de tous les
+codes, et « Où coller le code sur votre site ? » donne la marche à suivre
+pour WordPress, Wix, Squarespace, Webflow, Jimdo, Shopify et Google Sites. Un studio sans mini-site
 reçoit une ligne `portfolios` non publiée pour son identifiant. Le parcours
 de réservation est partagé par le mini-site et la page
 (`web/booking-flow.js`) ; les liens des créneaux privés et des relances

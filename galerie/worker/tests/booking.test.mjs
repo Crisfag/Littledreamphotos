@@ -125,7 +125,8 @@ check("période : du lundi au vendredi d'une semaine (1 à 5)", datesBetween("20
 check("période : sans date de fin, la seule date de début", datesBetween("2026-12-05").join() === "2026-12-05");
 check("période invalide, à l'envers, ou trop longue : refusée",
       datesBetween("2026-12-10", "2026-12-01").length === 0 && datesBetween("2026-02-30", "2026-03-02").length === 0 &&
-      datesBetween("2026-01-01", "2026-12-31").length === 0 && datesBetween("2026-01-01", "2026-04-02").length === MAX_RANGE_DAYS);
+      datesBetween("2026-01-01", "2026-12-31").length === 0 && datesBetween("2026-01-01", "2026-07-05").length === MAX_RANGE_DAYS && MAX_RANGE_DAYS >= 180 &&
+      datesBetween("2026-01-01", "2026-07-06").length === 0);
 check("période : le changement d'heure ne décale pas les jours", datesBetween("2027-03-26", "2027-03-30").join(",") === "2027-03-26,2027-03-27,2027-03-28,2027-03-29,2027-03-30");
 
 const failed = checks.filter((c) => !c.ok).length;

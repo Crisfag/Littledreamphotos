@@ -83,9 +83,9 @@ Choisir les produits et formats (tirages, toiles…) et fixer sa marge ; frais d
 # Réservation en ligne [[reservations]] (Pro et Studio)
 
 - **Formules de séance** : nom, durée, prix (ou plusieurs tarifs selon le nombre de photos), acompte payé en ligne (0 = sans acompte), lieu, description, image, « compris dans votre forfait », conseil vestimentaire, liste récapitulative avant la séance, contrat proposé. « Sauvegarder le réglage de cette prestation » la garde pour la recréer d'un clic.
-- **Créneaux** : ouvrir une date ou toute une période (ex. tous les samedis de décembre), plusieurs formules d'un coup, des horaires précis ou une plage découpée en série de mini-séances. Un créneau peut être **privé** : invisible publiquement, réservable seulement par un lien secret envoyé à un client.
+- **Créneaux** : ouvrir une date ou toute une période, jusqu'à six mois d'un coup (ex. tous les samedis jusqu'à l'été ; boutons « Période rapide » 1, 2, 3 ou 6 mois), plusieurs formules d'un coup, des horaires précis ou une plage découpée en série de mini-séances. Un créneau peut être **privé** : invisible publiquement, réservable seulement par un lien secret envoyé à un client.
 - Le bouton « + » d'un créneau libre permet de réserver pour un client (habitué, demande par téléphone).
-- **Où les clients réservent** (« Où vos clients réservent ») : page de réservation à son nom, sans mini-site (lien, QR code, bouton, agenda intégrable dans son propre site WordPress, Wix, Squarespace…), et/ou sur le mini-site Holypixx.
+- **Où les clients réservent** (« Où vos clients réservent ») : page de réservation à son nom, sans mini-site (lien, QR code, bouton, agenda intégrable dans son propre site), et/ou sur le mini-site Holypixx. Pour l'intégrer à son site : cocher « Page de réservation », choisir la langue de l'agenda, puis copier le code « Agenda intégré » (recommandé), ou le code « Sans script » si l'éditeur refuse les scripts, ou l'adresse seule pour un bloc « Intégrer un site » (Wix, Google Sites). « Où coller le code sur votre site ? » explique où le mettre dans WordPress, Wix, Squarespace, Webflow, Jimdo, Shopify et Google Sites. L'agenda suit les créneaux en direct : rien à recoller.
 - Le client voit un petit calendrier mensuel, choisit sa date et son horaire, règle l'acompte (Stripe connecté) et reçoit une confirmation avec l'invitation pour son agenda, puis un rappel la veille. Le photographe reçoit la réservation par e-mail.
 - Annuler une séance : le client est prévenu ; l'acompte se rembourse depuis le tableau de bord Stripe.
 
@@ -126,7 +126,7 @@ Chaque client a sa fiche (créée à la main, ou automatiquement depuis une gale
 
 # Planning [[planning]]
 
-Agenda des séances réservées, contrats datés, et tâches calculées (sélection à retoucher, galerie à créer, client à relancer), plus des tâches et rendez-vous ajoutés à la main.
+Agenda des séances réservées, contrats datés, et tâches calculées (sélection à retoucher, galerie à créer, client à relancer), plus des tâches et rendez-vous ajoutés à la main. En haut de l'agenda, « Disponibilités en ligne » : le nombre de créneaux libres que les clients peuvent réserver, du premier au dernier, mois par mois sur six mois ; un mois vide est signalé ; « Ouvrir des disponibilités » mène directement au formulaire des créneaux dans Réservations.
 
 # Facturation [[facturation]]
 
