@@ -49,7 +49,7 @@ export async function planningFor(env, photographer) {
   const today = todayIn();
   const horizon = addDays(today, HORIZON_DAYS);
   const ts = now();
-  const [all, bookingUrl, bookingsRes, galleriesRes, itemsRes, doneRes, contractsRes, giftsRes] = await Promise.all([
+  const [all, bookingUrl, bookingsRes, galleriesRes, itemsRes, doneRes, contractsRes, giftsRes, availability] = await Promise.all([
     collect(env, photographer.id),
     bookingPageUrl(env, photographer),
     env.DB.prepare(
@@ -81,6 +81,7 @@ export async function planningFor(env, photographer) {
           AND (g.first_opened_at IS NOT NULL OR g.valid_until <= ?)
           AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id = g.booking_id AND b.status IN ('pending', 'confirmed'))`
     ).bind(photographer.id, ts, ts + GIFT_EXPIRY_DAYS * 86400).all(),
+    availabilityFor(env, photographer.id, today, ts),
   ]);
   const studioName = displayName(photographer);
   const done = new Set((doneRes.results || []).map((r) => r.item_key));
@@ -234,7 +235,52 @@ export async function planningFor(env, photographer) {
 
   // Clients connus, pour rattacher une tâche à une fiche.
   const clients = all.map((c) => ({ email: c.email, name: c.name || "" })).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)).slice(0, 1000);
-  return { today, horizon, events, tasks, clients, counts: { todo: tasks.filter((t) => !t.done).length }, bookingUrl };
+  return { today, horizon, events, tasks, clients, counts: { todo: tasks.filter((t) => !t.done).length }, bookingUrl, availability };
+}
+
+// Disponibilités en ligne : les créneaux libres et publics des formules
+// proposées, mois par mois sur les AVAILABILITY_MONTHS prochains mois (un
+// mois vide se voit tout de suite). Un même horaire ouvert pour plusieurs
+// formules compte une fois.
+export const AVAILABILITY_MONTHS = 6;
+
+export function monthsFrom(today, count) {
+  const [y, m] = today.split("-").map(Number);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(Date.UTC(y, m - 1 + i, 1));
+    out.push(d.toISOString().slice(0, 7));
+  }
+  return out;
+}
+
+export function summarizeAvailability(startsList, offers, today) {
+  const starts = [...new Set(startsList)].sort((a, b) => a - b);
+  const counts = {};
+  for (const at of starts) {
+    const key = dayOf(at).slice(0, 7);
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  return {
+    offers,
+    free: starts.length,
+    first: starts.length ? starts[0] : null,
+    last: starts.length ? starts[starts.length - 1] : null,
+    months: monthsFrom(today, AVAILABILITY_MONTHS).map((month) => ({ month, free: counts[month] || 0 })),
+  };
+}
+
+async function availabilityFor(env, photographerId, today, ts) {
+  const [offerRow, { results: slots }] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM booking_offers WHERE photographer_id = ? AND active = 1").bind(photographerId).first(),
+    env.DB.prepare(
+      `SELECT s.starts_at FROM booking_slots s JOIN booking_offers o ON o.id = s.offer_id
+        WHERE s.photographer_id = ? AND s.starts_at > ? AND s.private_token = '' AND o.active = 1
+          AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = s.id AND b.status IN ('pending', 'confirmed'))
+        ORDER BY s.starts_at ASC LIMIT 5000`
+    ).bind(photographerId, ts).all(),
+  ]);
+  return summarizeAvailability((slots || []).map((s) => s.starts_at), offerRow?.n || 0, today);
 }
 
 function timeRank(time) {

@@ -1580,6 +1580,16 @@
     var refresh = function () { ciRefreshTotals(form); };
     form.addEventListener("input", refresh);
     form.addEventListener("change", refresh);
+    // Période rapide : de la date choisie (ou d'aujourd'hui) à N mois plus tard.
+    form.querySelectorAll("[data-bk-span]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var today = new Date().toLocaleDateString("en-CA", { timeZone: BOOKING_ZONE });
+        if (!f.date.value || f.date.value < today) f.date.value = today;
+        f.until.value = spanEnd(f.date.value, Number(btn.getAttribute("data-bk-span")));
+        form.querySelectorAll("[data-bk-span]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+        refresh();
+      });
+    });
     document.getElementById("ad-ci-add-line").addEventListener("click", function () {
       lines.insertAdjacentHTML("beforeend", ciLineRowHtml({ quantity: 1, vatRate: data.hasVat ? 21 : 0 }, data));
       lines.lastElementChild.querySelector(".ad-ci-desc").focus();
@@ -9286,11 +9296,11 @@
     "Formule introuvable": "Session type not found",
     "Des séances à venir sont réservées sur cette formule : annulez-les d'abord, ou désactivez simplement la formule.": "Upcoming sessions are booked on this session type: cancel them first, or simply turn the session type off.",
     "Choisissez au moins une formule": "Choose at least one session type",
-    "Période invalide, ou aucun jour choisi (92 jours au plus d'un coup)": "Invalid period, or no day chosen (92 days at most at once)",
+    "Période invalide, ou aucun jour choisi (186 jours au plus d'un coup)": "Invalid period, or no day chosen (186 days at most at once)",
     "Choisissez une date": "Choose a date",
     "Indiquez une heure": "Enter a time",
     "Les créneaux s'ouvrent au plus un an à l'avance": "Slots can be opened up to one year ahead",
-    "400 créneaux au maximum à la fois : choisissez une période plus courte": "400 slots at most at once: choose a shorter period",
+    "1500 créneaux au maximum à la fois : choisissez une période plus courte": "1500 slots at most at once: choose a shorter period",
     "Aucun créneau choisi": "No slot chosen",
     "Ce créneau est réservé : annulez d'abord la réservation.": "This slot is booked: cancel the booking first.",
     "Réservation introuvable": "Booking not found",
@@ -9342,11 +9352,11 @@
     "Session type not found": "Soort shoot niet gevonden",
     "Upcoming sessions are booked on this session type: cancel them first, or simply turn the session type off.": "Er zijn komende shoots geboekt voor deze soort shoot: annuleer ze eerst, of zet de soort shoot gewoon uit.",
     "Choose at least one session type": "Kies minstens één soort shoot",
-    "Invalid period, or no day chosen (92 days at most at once)": "Ongeldige periode, of geen dag gekozen (maximaal 92 dagen tegelijk)",
+    "Invalid period, or no day chosen (186 days at most at once)": "Ongeldige periode, of geen dag gekozen (maximaal 186 dagen tegelijk)",
     "Choose a date": "Kies een datum",
     "Enter a time": "Vul een uur in",
     "Slots can be opened up to one year ahead": "Momenten kun je tot één jaar vooruit openen",
-    "400 slots at most at once: choose a shorter period": "Maximaal 400 momenten tegelijk: kies een kortere periode",
+    "1500 slots at most at once: choose a shorter period": "Maximaal 1500 momenten tegelijk: kies een kortere periode",
     "No slot chosen": "Geen moment gekozen",
     "This slot is booked: cancel the booking first.": "Dit moment is geboekt: annuleer eerst de boeking.",
     "Booking not found": "Boeking niet gevonden",
@@ -9628,7 +9638,19 @@
       n + (enAdj ? " " + enAdj : "") + " slot" + (many ? "s" : ""),
       n + (many ? (nlAdjMany ? " " + nlAdjMany : "") + " momenten" : (nlAdjOne ? " " + nlAdjOne : "") + " moment"));
   }
-  var MAX_RANGE_DAYS = 92;
+  var MAX_RANGE_DAYS = 186;
+  var MAX_SLOTS = 1500;
+
+  // Fin d'une période de `months` mois commençant le `from` (veille du même
+  // jour N mois plus tard), sans dépasser MAX_RANGE_DAYS.
+  function spanEnd(from, months) {
+    var p = from.split("-").map(Number);
+    var start = Date.UTC(p[0], p[1] - 1, p[2]);
+    var day = Math.min(p[2], new Date(Date.UTC(p[0], p[1] - 1 + months + 1, 0)).getUTCDate());
+    var end = Date.UTC(p[0], p[1] - 1 + months, day) - (day < p[2] ? 0 : 86400000); // 31 janvier + 1 mois → 28 février
+    end = Math.min(end, start + (MAX_RANGE_DAYS - 1) * 86400000);
+    return new Date(end).toISOString().slice(0, 10);
+  }
 
   // Mêmes règles que le Worker (booking.js, datesBetween).
   function slotDates(from, until, weekdays) {
@@ -9690,9 +9712,9 @@
       '<label class="ad-field"><span>' + L("Toutes les <em>(min)</em>", "Every <em>(min)</em>", "Om de <em>(min)</em>") + '</span><input type="number" name="every" min="5" max="720" step="5" placeholder="' + L("durée", "length", "duur") + '" /></label></div>';
     var several = data.offers.length > 1;
     return '<section id="ad-bk-slots"><div class="ad-section-header"><h3>' + L("Créneaux", "Slots", "Momenten") + "</h3></div>" +
-      '<p class="ad-hint">' + L("Vos clients voient vos créneaux dans un agenda : ils cliquent sur une date et choisissent l'heure. Ouvrez une date, ou toute une période d'un coup (par exemple tous les samedis de décembre à 10 h et 14 h). Heure de Bruxelles.",
-        "Your clients see your slots in a calendar: they click a date and choose the time. Open one date, or a whole period at once (for example every Saturday in December at 10:00 and 14:00). Brussels time.",
-        "Je klanten zien je momenten in een agenda: ze klikken op een datum en kiezen het uur. Open één datum, of een hele periode in één keer (bijvoorbeeld elke zaterdag in december om 10:00 en 14:00). Belgische tijd.") + "</p>" +
+      '<p class="ad-hint">' + L("Vos clients voient vos créneaux dans un agenda : ils cliquent sur une date et choisissent l'heure, des semaines ou des mois à l'avance. Ouvrez une date, ou jusqu'à six mois d'un coup (par exemple tous les samedis jusqu'à l'été, à 10 h et 14 h). Heure de Bruxelles.",
+        "Your clients see your slots in a calendar: they click a date and choose the time, weeks or months ahead. Open one date, or up to six months at once (for example every Saturday until summer, at 10:00 and 14:00). Brussels time.",
+        "Je klanten zien je momenten in een agenda: ze klikken op een datum en kiezen het uur, weken of maanden op voorhand. Open één datum, of tot zes maanden in één keer (bijvoorbeeld elke zaterdag tot de zomer, om 10:00 en 14:00). Belgische tijd.") + "</p>" +
       '<form id="ad-bk-slot-form" class="ad-bk-slot-form" novalidate>' +
       "<fieldset class=\"ad-bk-fs\"><legend>" + L("1. Pour quelle" + (several ? "(s) séance(s)" : " séance") + " ?", several ? "1. For which session(s)?" : "1. For which session?", several ? "1. Voor welke shoot(s)?" : "1. Voor welke shoot?") + "</legend>" +
       '<div class="ad-bk-picks">' + data.offers.map(function (o) {
@@ -9707,6 +9729,10 @@
       '<div class="ad-bk-slot-fields">' +
       '<label class="ad-field"><span>' + L("Le <em>(ou du)</em>", "On <em>(or from)</em>", "Op <em>(of van)</em>") + '</span><input type="date" name="date" min="' + today + '" required /></label>' +
       '<label class="ad-field"><span>' + L("Au <em>(facultatif : pour une période)</em>", "To <em>(optional: for a period)</em>", "Tot <em>(optioneel: voor een periode)</em>") + '</span><input type="date" name="until" min="' + today + '" /></label></div>' +
+      '<div class="ad-bk-span" role="group" aria-label="' + L("Période rapide", "Quick period", "Snelle periode") + '"><span class="ad-hint">' + L("Période rapide :", "Quick period:", "Snelle periode:") + "</span>" +
+      [1, 2, 3, 6].map(function (n) {
+        return '<button type="button" class="ad-pl-chip" data-bk-span="' + n + '">' + L(n + " mois", n + (n > 1 ? " months" : " month"), n + (n > 1 ? " maanden" : " maand")) + "</button>";
+      }).join("") + "</div>" +
       '<div class="ad-bk-weekdays" id="ad-bk-weekdays" role="group" aria-label="' + L("Jours de la semaine de la période", "Weekdays of the period", "Weekdagen van de periode") + '" data-off="1">' +
       weekdayLabels().map(function (d, i) {
         return '<label class="ad-bk-wd"><input type="checkbox" name="wd" value="' + (i + 1) + '" checked /><span>' + d + "</span></label>";
@@ -9780,7 +9806,7 @@
       if (!r.body.offerIds.length) { preview.textContent = L("Cochez au moins une séance.", "Tick at least one session.", "Vink minstens één shoot aan."); return; }
       if (!f.date.value) { preview.textContent = ""; return; }
       if (!r.dates.length) {
-        preview.textContent = r.until ? L("Aucun jour dans cette période (" + MAX_RANGE_DAYS + " jours au plus).", "No day in this period (" + MAX_RANGE_DAYS + " days at most).", "Geen enkele dag in deze periode (maximaal " + MAX_RANGE_DAYS + " dagen).") : "";
+        preview.textContent = r.until ? L("Aucun jour dans cette période (six mois au plus d'un coup).", "No day in this period (six months at most at once).", "Geen enkele dag in deze periode (maximaal zes maanden in één keer).") : "";
         return;
       }
       var perDay = r.perOffer.reduce(function (n, k) { return n + k; }, 0);
@@ -9794,10 +9820,20 @@
       parts.push(L(days + " jour" + (days > 1 ? "s" : ""), days + " day" + (days > 1 ? "s" : ""), days + (days > 1 ? " dagen" : " dag")));
       parts.push(L(perDay + " créneau" + (perDay > 1 ? "x" : "") + " par jour", perDay + " slot" + (perDay > 1 ? "s" : "") + " a day", perDay + (perDay > 1 ? " momenten" : " moment") + " per dag"));
       preview.textContent = "→ " + L(r.total + " créneau" + (r.total > 1 ? "x" : "") + " à ouvrir (", r.total + " slot" + (r.total > 1 ? "s" : "") + " to open (", r.total + (r.total > 1 ? " momenten" : " moment") + " te openen (") +
-        parts.join(" × ") + ")" + (r.total > 400 ? L(" : c'est trop d'un coup, 400 au plus.", ": that's too many at once, 400 at most.", ": dat zijn er te veel in één keer, maximaal 400.") : ".");
+        parts.join(" × ") + ")" + (r.total > MAX_SLOTS ? L(" : c'est trop d'un coup, " + MAX_SLOTS + " au plus.", ": that's too many at once, " + MAX_SLOTS + " at most.", ": dat zijn er te veel in één keer, maximaal " + MAX_SLOTS + ".") : ".");
     }
     form.addEventListener("input", refresh);
     form.addEventListener("change", refresh);
+    // Période rapide : de la date choisie (ou d'aujourd'hui) à N mois plus tard.
+    form.querySelectorAll("[data-bk-span]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var today = new Date().toLocaleDateString("en-CA", { timeZone: BOOKING_ZONE });
+        if (!f.date.value || f.date.value < today) f.date.value = today;
+        f.until.value = spanEnd(f.date.value, Number(btn.getAttribute("data-bk-span")));
+        form.querySelectorAll("[data-bk-span]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+        refresh();
+      });
+    });
     form.querySelectorAll("[data-bk-mode]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         bookingState.slotMode = btn.getAttribute("data-bk-mode");
@@ -9917,12 +9953,45 @@
     return data.portfolio.published && page.onSite ? data.portfolio.url : "";
   }
 
-  function bookingButtonCode(url) {
-    return '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;border-radius:999px;' +
-      'background:#a46a57;color:#ffffff;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;text-decoration:none">' + L("Réserver une séance", "Book a session", "Een shoot boeken") + "</a>";
+  // Codes à coller sur le site du photographe, dans la langue de SES
+  // clients (choisie dans la section, pas celle de l'espace photographe).
+  var EMBED_TITLES = { fr: "Réserver une séance", en: "Book a session", nl: "Een shoot boeken" };
+  function withLang(url, lang) {
+    return lang && lang !== "fr" && url ? url + (url.indexOf("?") === -1 ? "?" : "&") + "lang=" + lang : url;
   }
-  function bookingEmbedCode(page) {
-    return '<div data-holypixx-reservation="' + page.handle + '"></div>\n<script src="' + page.scriptUrl + '" async></' + 'script>';
+  function bookingButtonCode(url, lang) {
+    return '<a href="' + withLang(url, lang) + '" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;border-radius:999px;' +
+      'background:#a46a57;color:#ffffff;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;text-decoration:none">' + EMBED_TITLES[lang || "fr"] + "</a>";
+  }
+  function bookingEmbedCode(page, lang) {
+    return '<div data-holypixx-reservation="' + page.handle + '"' + (lang && lang !== "fr" ? ' data-langue="' + lang + '"' : "") + '></div>\n<script src="' + page.scriptUrl + '" async></' + 'script>';
+  }
+  // Sans script, pour les éditeurs qui les refusent : un cadre de hauteur fixe
+  // (l'agenda défile à l'intérieur si besoin).
+  function bookingFrameCode(page, lang) {
+    return '<iframe src="' + withLang(page.embedUrl, lang) + '" title="' + EMBED_TITLES[lang || "fr"] + '" loading="lazy" style="display:block;width:100%;height:900px;border:0"></iframe>';
+  }
+  function embedPlatformTips() {
+    var tips = [
+      ["WordPress", L("bloc « HTML personnalisé ». Sur WordPress.com, le code demande une offre qui accepte les extensions ; sinon, prenez le bouton.",
+        "“Custom HTML” block. On WordPress.com, code needs a plan that allows plugins; otherwise, use the button.",
+        "blok “Aangepaste HTML”. Op WordPress.com vraagt code een abonnement dat plug-ins toelaat; neem anders de knop.")],
+      ["Wix", L("Ajouter › Intégrer du code › « Intégrer un site » : collez l'adresse de l'agenda, puis étirez le bloc à environ 900 px de haut.",
+        "Add › Embed code › “Embed a site”: paste the calendar address, then stretch the block to about 900 px high.",
+        "Toevoegen › Code insluiten › “Een site insluiten”: plak het adres van de agenda en rek het blok uit tot ongeveer 900 px hoog.")],
+      ["Squarespace", L("bloc « Code ». Si l'agenda n'apparaît pas, collez le code sans script.",
+        "“Code” block. If the calendar doesn't show, paste the code without script.",
+        "blok “Code”. Verschijnt de agenda niet, plak dan de code zonder script.")],
+      ["Webflow", L("élément « Code Embed ».", "“Code Embed” element.", "element “Code Embed”.")],
+      ["Jimdo", L("élément « Widget/HTML ».", "“Widget/HTML” element.", "element “Widget/HTML”.")],
+      ["Shopify", L("dans l'éditeur du thème, section « Liquid personnalisé ».", "in the theme editor, “Custom Liquid” section.", "in de thema-editor, sectie “Aangepaste Liquid”.")],
+      ["Google Sites", L("Insérer › Intégrer › « Intégrer le code » : collez le code sans script.", "Insert › Embed › “Embed code”: paste the code without script.", "Invoegen › Insluiten › “Code insluiten”: plak de code zonder script.")],
+    ];
+    return '<details class="ad-advanced ad-bk-tips"><summary>' + L("Où coller le code sur votre site ?", "Where to paste the code on your website?", "Waar plak je de code op je website?") + "</summary><ul>" +
+      tips.map(function (t) { return "<li><strong>" + t[0] + "</strong>" + (LANG === "fr" ? " : " : ": ") + esc(t[1]) + "</li>"; }).join("") + "</ul>" +
+      '<p class="ad-hint">' + L("Ailleurs : cherchez un bloc « HTML », « Code » ou « Intégrer ». L'agenda suit vos créneaux en direct : rien à recoller quand vous en ouvrez de nouveaux.",
+        "Elsewhere: look for an “HTML”, “Code” or “Embed” block. The calendar follows your slots live: nothing to paste again when you open new ones.",
+        "Elders: zoek een blok “HTML”, “Code” of “Insluiten”. De agenda volgt je momenten live: niets opnieuw te plakken als je nieuwe opent.") + "</p></details>";
   }
   function qrSvgString(qr) {
     var size = qr.size + 8;
@@ -9932,6 +10001,7 @@
 
   function shareSectionHtml(data) {
     var page = bookingPage(data);
+    var embedLang = bookingState.embedLang || (LANG === "en" || LANG === "nl" ? LANG : "fr");
     var published = data.portfolio.published;
     var editableAddress = !published;
     var copyRow = function (id, value, label) {
@@ -9956,18 +10026,28 @@
           "<h4>" + L("Votre lien", "Your link", "Je link") + "</h4>" + copyRow("ad-bk-share-url", page.url, L("Lien de votre page de réservation", "Link to your booking page", "Link naar je boekingspagina")) +
           '<p class="ad-bk-share-actions"><a class="ad-link-btn" href="' + esc(page.url) + '" target="_blank" rel="noopener">' + L("Ouvrir la page", "Open the page", "Pagina openen") + "</a></p>" +
           "<h4>" + L("Sur votre site", "On your website", "Op je website") + "</h4>" +
-          '<p class="ad-hint">' + L("Un bouton qui ouvre votre page de réservation :", "A button that opens your booking page:", "Een knop die je boekingspagina opent:") + "</p>" +
-          copyRow("ad-bk-share-button", bookingButtonCode(page.url), L("Code du bouton", "Button code", "Code van de knop")) +
-          '<p class="ad-hint">' + L("Ou votre agenda directement dans une page de votre site (WordPress, Wix, Squarespace… : un bloc « HTML personnalisé » ou « Code ») :",
-            "Or your calendar right inside a page of your website (WordPress, Wix, Squarespace…: a “Custom HTML” or “Code” block):",
-            "Of je agenda rechtstreeks in een pagina van je website (WordPress, Wix, Squarespace…: een blok “Aangepaste HTML” of “Code”):") + "</p>" +
-          copyRow("ad-bk-share-embed", bookingEmbedCode(page), L("Code de l'agenda intégré", "Embedded calendar code", "Code van de ingebouwde agenda")) +
+          '<p class="ad-hint">' + L("Votre agenda dans une page de votre propre site : vos clients réservent sans le quitter, et voient tout de suite les créneaux que vous ouvrez.",
+            "Your calendar inside a page of your own website: your clients book without leaving it, and see the slots you open straight away.",
+            "Je agenda in een pagina van je eigen website: je klanten boeken zonder die te verlaten, en zien meteen de momenten die je opent.") + "</p>" +
+          '<label class="ad-field ad-bk-embed-lang"><span>' + L("Langue de l'agenda sur votre site", "Calendar language on your website", "Taal van de agenda op je website") + '</span><select id="ad-bk-embed-lang">' +
+          ["fr", "en", "nl"].map(function (l) {
+            return '<option value="' + l + '"' + (l === embedLang ? " selected" : "") + ">" + clientLangName(l) + "</option>";
+          }).join("") + "</select></label>" +
+          '<p class="ad-hint"><strong>' + L("Agenda intégré", "Embedded calendar", "Ingebouwde agenda") + "</strong> — " + L("prend la hauteur de son contenu (recommandé) :", "fits the height of its content (recommended):", "past zich aan de hoogte van de inhoud aan (aanbevolen):") + "</p>" +
+          copyRow("ad-bk-share-embed", bookingEmbedCode(page, embedLang), L("Code de l'agenda intégré", "Embedded calendar code", "Code van de ingebouwde agenda")) +
+          '<p class="ad-hint"><strong>' + L("Sans script", "Without script", "Zonder script") + "</strong> — " + L("si votre éditeur refuse le code ci-dessus :", "if your website builder refuses the code above:", "als je website-editor de code hierboven weigert:") + "</p>" +
+          copyRow("ad-bk-share-frame", bookingFrameCode(page, embedLang), L("Code de l'agenda sans script", "Calendar code without script", "Code van de agenda zonder script")) +
+          '<p class="ad-hint"><strong>' + L("Adresse de l'agenda", "Calendar address", "Adres van de agenda") + "</strong> — " + L("pour un bloc « Intégrer un site » (Wix, Google Sites…) :", "for an “Embed a site” block (Wix, Google Sites…):", "voor een blok “Een site insluiten” (Wix, Google Sites…):") + "</p>" +
+          copyRow("ad-bk-share-frame-url", withLang(page.embedUrl, embedLang), L("Adresse de l'agenda à intégrer", "Address of the calendar to embed", "Adres van de agenda om in te sluiten")) +
+          '<p class="ad-hint"><strong>' + L("Bouton", "Button", "Knop") + "</strong> — " + L("ouvre votre page de réservation :", "opens your booking page:", "opent je boekingspagina:") + "</p>" +
+          copyRow("ad-bk-share-button", bookingButtonCode(page.url, embedLang), L("Code du bouton", "Button code", "Code van de knop")) +
+          embedPlatformTips() +
           "</div>" +
           (page.qr ? '<div class="ad-bk-share-qr"><div class="ad-bk-qr" aria-label="' + L("QR code de votre page de réservation", "QR code for your booking page", "QR-code van je boekingspagina") + '" role="img">' + qrSvgString(page.qr) + "</div>" +
             '<button type="button" class="ad-link-btn" id="ad-bk-qr-download">' + L("Télécharger le QR code", "Download the QR code", "QR-code downloaden") + '</button><p class="ad-hint">' +
             L("Pour vos cartes de visite, flyers et réseaux.", "For your business cards, flyers and social media.", "Voor je visitekaartjes, flyers en sociale media.") + "</p></div>" : "") +
           "</div>" +
-          '<details class="ad-advanced"' + (page.hasAddress ? "" : " open") + "><summary>" + L("Adresse, site et téléphone", "Address, website and phone", "Adres, website en telefoon") + "</summary>" +
+          '<details class="ad-advanced ad-bk-address"' + (page.hasAddress ? "" : " open") + "><summary>" + L("Adresse, site et téléphone", "Address, website and phone", "Adres, website en telefoon") + "</summary>" +
           (editableAddress
             ? '<label class="ad-field"><span>' + L("Identifiant de la page <em>(dans le lien : …?s=identifiant)</em>", "Page name <em>(in the link: …?s=name)</em>", "Naam van de pagina <em>(in de link: …?s=naam)</em>") + '</span><div class="ad-subdomain-row"><span class="ad-subdomain-suffix">?s=</span><input name="handle" maxlength="30" value="' + esc(page.handle) + '" autocapitalize="off" autocomplete="off" spellcheck="false" /></div></label>'
             : '<p class="ad-hint">' + L("L'adresse est celle de votre mini-site (", "The address is your mini-site's (", "Het adres is dat van je minisite (") + "<strong>" + esc(page.handle) + "</strong>" +
@@ -10011,6 +10091,17 @@
       if (form.elements.handle) extra.handle = form.elements.handle.value.trim().toLowerCase();
       save(extra, L("Page de réservation enregistrée.", "Booking page saved.", "Boekingspagina opgeslagen."));
     });
+    var embedLang = document.getElementById("ad-bk-embed-lang");
+    if (embedLang) {
+      embedLang.addEventListener("change", function () {
+        var lang = embedLang.value;
+        bookingState.embedLang = lang;
+        document.getElementById("ad-bk-share-embed").value = bookingEmbedCode(page, lang);
+        document.getElementById("ad-bk-share-frame").value = bookingFrameCode(page, lang);
+        document.getElementById("ad-bk-share-frame-url").value = withLang(page.embedUrl, lang);
+        document.getElementById("ad-bk-share-button").value = bookingButtonCode(page.url, lang);
+      });
+    }
     form.querySelectorAll("[data-copy]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var input = document.getElementById(btn.getAttribute("data-copy"));
@@ -10079,6 +10170,12 @@
     }
     if (location.hash !== "#/reservations") return;
     paintBooking(data);
+    // Venu du Planning (« Ouvrir des disponibilités ») : le formulaire des créneaux.
+    if (bookingState.focusSlots) {
+      bookingState.focusSlots = false;
+      var form = document.getElementById("ad-bk-slot-form");
+      if (form) { form.scrollIntoView({ block: "start" }); form.elements.date.focus({ preventScroll: true }); }
+    }
   }
 
   function paintBooking(data) {
@@ -13062,6 +13159,50 @@
         due + (due > 1 ? " taken" : " taak") + " te doen"));
   }
 
+  // Disponibilités en ligne : les créneaux libres que les clients peuvent
+  // réserver, mois par mois. Un mois sans rien d'ouvert est signalé.
+  function plAvailabilityHtml(av) {
+    if (!av) return "";
+    var open = '<button type="button" class="ad-btn ad-btn-small' + (av.free ? "" : " ad-btn-primary") + '" data-pl-open-slots>' +
+      L("Ouvrir des disponibilités", "Open availability", "Beschikbaarheid openen") + "</button>";
+    if (!av.offers) {
+      return '<div class="ad-pl-avail ad-pl-avail-off"><p class="ad-pl-avail-sum">' +
+        L("Réservation en ligne : publiez vos disponibilités pour les semaines et les mois à venir, vos clients réservent seuls, sur votre mini-site ou sur votre propre site.",
+          "Online booking: publish your availability for the coming weeks and months, and your clients book on their own, on your mini-site or on your own website.",
+          "Online boeken: zet je beschikbaarheid voor de komende weken en maanden online, je klanten boeken zelf, op je minisite of op je eigen website.") +
+        ' <a href="#/reservations">' + L("Commencer", "Get started", "Beginnen") + "</a></p></div>";
+    }
+    var short = function (ts) {
+      return new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric", timeZone: BOOKING_ZONE });
+    };
+    var monthName = function (mk, style) {
+      var p = mk.split("-").map(Number);
+      return new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString(locale(), { month: style, timeZone: "UTC" });
+    };
+    var sum = av.free
+      ? L(av.free + " créneau" + (av.free > 1 ? "x" : "") + " libre" + (av.free > 1 ? "s" : "") + ", du " + short(av.first) + " au " + short(av.last),
+          av.free + " free slot" + (av.free > 1 ? "s" : "") + ", from " + short(av.first) + " to " + short(av.last),
+          av.free + (av.free > 1 ? " vrije momenten" : " vrij moment") + ", van " + short(av.first) + " tot " + short(av.last))
+      : L("Aucun créneau libre : vos clients ne peuvent pas réserver en ligne.", "No free slots: your clients can't book online.", "Geen vrije momenten: je klanten kunnen niet online boeken.");
+    // Mois vides entre aujourd'hui et le dernier créneau ouvert : des trous.
+    var lastMonth = av.last ? new Date(av.last * 1000).toLocaleDateString("en-CA", { timeZone: BOOKING_ZONE }).slice(0, 7) : "";
+    var gaps = av.months.filter(function (m, i) { return i > 0 && !m.free && m.month < lastMonth; }).map(function (m) { return monthName(m.month, "long"); });
+    return '<div class="ad-pl-avail' + (av.free ? "" : " ad-pl-avail-none") + '">' +
+      '<div class="ad-pl-avail-head"><div><p class="ad-pl-avail-title">' + L("Disponibilités en ligne", "Online availability", "Online beschikbaarheid") + "</p>" +
+      '<p class="ad-pl-avail-sum">' + esc(sum) + "</p></div>" + open + "</div>" +
+      '<ol class="ad-pl-avail-months">' + av.months.map(function (m) {
+        var label = monthName(m.month, "long");
+        return '<li' + (m.free ? "" : ' class="ad-pl-avail-empty"') + ' title="' + esc(label + " : " + m.free) + '"><span>' + esc(monthName(m.month, "short")) + "</span>" +
+          '<strong aria-label="' + esc(L(m.free + " libre" + (m.free > 1 ? "s" : "") + " en " + label, m.free + " free in " + label, m.free + " vrij in " + label)) + '">' + m.free + "</strong></li>";
+      }).join("") + "</ol>" +
+      (gaps.length
+        ? '<p class="ad-pl-avail-gap">' + esc(L("Rien d'ouvert en " + gaps.join(", ") + " : vos clients ne peuvent pas réserver ce" + (gaps.length > 1 ? "s mois-là." : " mois-là."),
+            "Nothing open in " + gaps.join(", ") + ": your clients can't book " + (gaps.length > 1 ? "those months." : "that month."),
+            "Niets open in " + gaps.join(", ") + ": je klanten kunnen " + (gaps.length > 1 ? "die maanden" : "die maand") + " niet boeken.")) + "</p>"
+        : "") +
+      "</div>";
+  }
+
   function paintPlanning() {
     var data = planningState.data;
     var open = data.tasks.filter(function (t) { return !t.done; });
@@ -13081,6 +13222,7 @@
           "Nothing to do right now. Selections received, galleries to create after a session and clients to get back to will show up here on their own.") + "</p>") +
       "</section>" +
       '<section class="ad-pl-agenda" aria-labelledby="ad-pl-agenda-h"><div class="ad-section-header"><h3 id="ad-pl-agenda-h">' + L("Agenda", "Agenda") + "</h3></div>" +
+      plAvailabilityHtml(data.availability) +
       plAgendaHtml(data) +
       "</section>" +
       "</div>";
@@ -13101,6 +13243,12 @@
 
   function wirePlanning() {
     var data = planningState.data;
+    document.querySelectorAll("[data-pl-open-slots]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        bookingState.focusSlots = true;
+        renderBooking();
+      });
+    });
     var form = document.getElementById("ad-pl-form");
     mountClientPicker(form.querySelector("[data-cpick]"), { form: form, fields: { email: "clientEmail" } });
     document.getElementById("ad-pl-add").addEventListener("click", function () {

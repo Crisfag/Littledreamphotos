@@ -98,7 +98,7 @@ try {
 
   await page.check('#ad-bk-share-form [name="enabled"]');
   await page.waitForSelector("#ad-bk-share-url", { timeout: 10000 });
-  await page.click("#ad-bk-share-form details summary");
+  await page.click("#ad-bk-share-form details.ad-bk-address summary");
   await page.fill('#ad-bk-share-form [name="handle"]', HANDLE);
   await page.fill('#ad-bk-share-form [name="website"]', "https://www.mon-studio-photo.be");
   await page.fill('#ad-bk-share-form [name="phone"]', "0470 11 22 33");
@@ -114,6 +114,19 @@ try {
   await page.click('[data-copy="ad-bk-share-embed"]');
   await page.waitForTimeout(300);
   check("« Copier » met le code dans le presse-papiers", (await page.evaluate(() => navigator.clipboard.readText().catch(() => ""))) === embedCode);
+  const tipsText = await page.textContent(".ad-bk-tips");
+  const frameCode = await page.inputValue("#ad-bk-share-frame");
+  check("code sans script : un simple cadre vers l'agenda intégré",
+        /^<iframe src="[^"]+reserver\.html\?s=[^"]+&integre=1"/.test(frameCode) && !frameCode.includes("<script") && frameCode.includes("height:900px"), frameCode);
+  check("adresse de l'agenda (blocs « Intégrer un site »)", (await page.inputValue("#ad-bk-share-frame-url")).endsWith("&integre=1"));
+  check("mode d'emploi par plateforme (WordPress, Wix, Squarespace…)",
+        ["WordPress", "Wix", "Squarespace", "Webflow", "Shopify"].every((n) => tipsText.includes(n)), tipsText);
+  await page.selectOption("#ad-bk-embed-lang", "nl");
+  const embedNl = await page.inputValue("#ad-bk-share-embed");
+  const frameNl = await page.inputValue("#ad-bk-share-frame");
+  const buttonNl = await page.inputValue("#ad-bk-share-button");
+  check("langue de l'agenda : néerlandais pour tous les codes",
+        embedNl.includes('data-langue="nl"') && frameNl.includes("&integre=1&lang=nl") && buttonNl.includes("lang=nl") && buttonNl.includes("Een shoot boeken"), [embedNl, frameNl, buttonNl].join(" | "));
   check("plus de bandeau : la réservation est ouverte",
         !(await page.locator(".ad-banner").allTextContents()).some((t) => t.includes("ne peuvent pas encore réserver")));
   check("« Voir la page de réservation » mène à la page", (await page.getAttribute(".ad-detail-header a.ad-btn", "href")) === url);
@@ -165,6 +178,16 @@ try {
   const inner = await frame.locator("html").evaluate((n) => n.scrollHeight);
   check("intégré : pas de barre de défilement dans le cadre", Math.abs(inner - h2) <= 4, `${inner} vs ${h2}`);
   if (SHOTS) await host.screenshot({ path: join(SHOTS, "page-resa-integre.png"), fullPage: true });
+
+  // Sans script (éditeurs qui les refusent), en néerlandais.
+  hostHtml = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Mijn studio</title></head>
+<body style="margin:0;background:#eef"><main style="max-width:900px;margin:0 auto;padding:20px">${frameNl.replace(/https?:\/\/[^/"]+\/reserver\.html/, `http://localhost:${SITE_PORT}/reserver.html`)}</main></body></html>`;
+  await host.goto(`http://localhost:${SITE_PORT}/mon-site.html`, { waitUntil: "domcontentloaded" });
+  const plain = host.frameLocator("iframe");
+  await plain.locator(".pf-bk-time").first().waitFor({ timeout: 15000 });
+  const plainText = await plain.locator("body").innerText();
+  check("sans script : l'agenda s'affiche dans le cadre, en néerlandais",
+        (await plain.locator(".pf-bk-time").count()) === 2 && /momenten|tijdslot|Kies/i.test(plainText) && !/Choisissez/.test(plainText), plainText.slice(0, 300));
 
   /* ---------- Créneau privé : son lien mène à la page ---------- */
 

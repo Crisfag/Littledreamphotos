@@ -154,12 +154,12 @@
       var head = el("div", "pf-bk-cal-head");
       var prev = el("button", "pf-bk-cal-nav", "‹");
       prev.type = "button";
-      prev.setAttribute("aria-label", "Mois précédent");
+      prev.setAttribute("aria-label", T("Mois précédent", "Previous month", "Vorige maand"));
       prev.disabled = month <= first;
       prev.addEventListener("click", function () { booking.month = shiftMonth(month, -1); renderCalendar(); });
       var next = el("button", "pf-bk-cal-nav", "›");
       next.type = "button";
-      next.setAttribute("aria-label", "Mois suivant");
+      next.setAttribute("aria-label", T("Mois suivant", "Next month", "Volgende maand"));
       next.disabled = month >= last;
       next.addEventListener("click", function () { booking.month = shiftMonth(month, 1); renderCalendar(); });
       var title = el("h3", "pf-bk-cal-month", new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleDateString(LOCALE, { month: "long", year: "numeric", timeZone: "UTC" }));

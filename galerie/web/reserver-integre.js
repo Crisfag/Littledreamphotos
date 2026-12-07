@@ -3,6 +3,9 @@
 //   <div data-holypixx-reservation="mon-studio"></div>
 //   <script src="https://www.holypixx.com/reserver-integre.js" async></script>
 //
+// « data-langue="en" » (ou "nl") sur le bloc : l'agenda en anglais ou en
+// néerlandais (français par défaut).
+//
 // Chaque bloc reçoit la page de réservation du studio (reserver.html,
 // « &integre=1 ») dans un cadre qui prend la hauteur de son contenu : pas
 // de barre de défilement en plus. Le paiement de l'acompte s'ouvre en
@@ -26,8 +29,10 @@
     if (!/^[a-z0-9][a-z0-9-]*$/.test(handle)) return;
     box.setAttribute("data-holypixx-ready", "1");
     var frame = document.createElement("iframe");
-    frame.src = origin + "/reserver.html?s=" + encodeURIComponent(handle) + "&integre=1";
-    frame.title = box.getAttribute("data-titre") || "Réserver une séance";
+    var lang = String(box.getAttribute("data-langue") || "").trim().toLowerCase();
+    if (lang !== "en" && lang !== "nl") lang = "";
+    frame.src = origin + "/reserver.html?s=" + encodeURIComponent(handle) + "&integre=1" + (lang ? "&lang=" + lang : "");
+    frame.title = box.getAttribute("data-titre") || (lang === "en" ? "Book a session" : lang === "nl" ? "Een shoot boeken" : "Réserver une séance");
     frame.loading = "lazy";
     frame.setAttribute("scrolling", "no");
     frame.style.cssText = "display:block;width:100%;min-height:560px;height:560px;border:0;background:transparent;color-scheme:normal;";

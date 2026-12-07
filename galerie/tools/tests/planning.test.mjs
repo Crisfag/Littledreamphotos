@@ -184,6 +184,39 @@ const fresh = await page.evaluate(async () => (await fetch("/local/planning")).j
 check("galerie créée pour ce client : sa tâche « créer la galerie » disparaît d'elle-même",
       !fresh.tasks.some((t) => t.type === "gallery" && t.title === "Séance nouveau-né") && fresh.tasks.some((t) => t.type === "gallery" && t.title === "Séance mariage"));
 
+/* ---------- Disponibilités en ligne ---------- */
+
+check("pas encore de formule : une ligne propose la réservation en ligne", await page.isVisible(".ad-pl-avail-off"));
+const offerRes = await client.request("POST", "/api/admin/booking/offers", { title: "Portrait", durationMin: 60, priceCents: 12000, depositCents: 0, location: "Studio" });
+const offerId = offerRes.offers[0].id;
+// Deux dates : dans 10 jours et dans 100 jours, rien entre les deux mois.
+await client.request("POST", "/api/admin/booking/slots", { offerId, date: isoDay(10), times: ["10:00", "14:00"] });
+await client.request("POST", "/api/admin/booking/slots", { offerId, date: isoDay(100), times: ["10:00"] });
+const avail = (await page.evaluate(async () => (await fetch("/local/planning")).json())).availability;
+check("Worker : 3 créneaux libres, du premier au dernier, sur six mois", avail.offers === 1 && avail.free === 3 && avail.months.length === 6 &&
+      avail.months.reduce((n, m) => n + m.free, 0) === 3, JSON.stringify(avail));
+await page.click("#ad-tab-galleries").catch(() => {});
+await page.click("#ad-tab-planning");
+await page.waitForSelector(".ad-pl-avail-months", { timeout: 10000 });
+const availText = await page.textContent(".ad-pl-avail");
+check("Planning : le nombre de créneaux libres et la période", availText.includes("3 créneaux libres") && availText.includes(" au "), availText);
+check("Planning : un mois vide avant le dernier créneau est signalé", await page.isVisible(".ad-pl-avail-gap") && (await page.textContent(".ad-pl-avail-gap")).includes("Rien d'ouvert"),
+      await page.textContent(".ad-pl-avail"));
+await shot("04-planning-disponibilites");
+await page.click("[data-pl-open-slots]");
+await page.waitForSelector("#ad-bk-slot-form", { timeout: 10000 });
+check("« Ouvrir des disponibilités » : le formulaire des créneaux, prêt à remplir", (await page.evaluate(() => location.hash)) === "#/reservations" &&
+      (await page.evaluate(() => document.activeElement && document.activeElement.name)) === "date");
+await page.click('[data-bk-span="6"]');
+const span = await page.evaluate(() => ({ from: document.querySelector('#ad-bk-slot-form [name="date"]').value, until: document.querySelector('#ad-bk-slot-form [name="until"]').value }));
+const spanDays = Math.round((Date.parse(span.until) - Date.parse(span.from)) / 86400000) + 1;
+check("période rapide « 6 mois » : d'aujourd'hui à six mois plus tard", span.from === isoDay(0) && spanDays >= 181 && spanDays <= 186, JSON.stringify(span));
+await page.fill('#ad-bk-slot-form [name="times"]', "10:00");
+const previewText = await page.textContent("#ad-bk-slot-preview");
+check("six mois : accepté d'un coup (aperçu sans refus)", /créneaux à ouvrir/.test(previewText) && !previewText.includes("trop"), previewText);
+await page.click("#ad-tab-planning");
+await page.waitForSelector(".ad-pl-layout", { timeout: 10000 });
+
 /* ---------- Mobile ---------- */
 
 await page.setViewportSize({ width: 390, height: 844 });
