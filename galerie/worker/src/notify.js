@@ -1138,6 +1138,42 @@ export function buildGalleryInviteEmail({ studioName, galleryTitle, clientName, 
   return { subject, html: emailShell({ preheader: subject, bodyHtml, lang: en ? "en" : undefined }), text };
 }
 
+// Galerie prolongée par le photographe : le client a plus de temps pour
+// choisir. `expiresAt` null : galerie ouverte sans limite de date.
+export function buildGalleryExtendedEmail({ studioName, galleryTitle, clientName, galleryUrl, expiresAt, note, lang }) {
+  lang = lang === "en" || lang === "nl" ? lang : "fr";
+  const first = String(clientName || "").trim().split(/\s+/)[0] || "";
+  const until = expiresAt
+    ? new Date(expiresAt * 1000).toLocaleDateString(pick(lang, "fr-BE", "en-GB", "nl-BE"), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" })
+    : "";
+  const title = escapeHtml(galleryTitle);
+  const subject = pick(lang, `Votre galerie « ${galleryTitle} » est prolongée`, `Your gallery “${galleryTitle}” has been extended`, `Je galerij ‘${galleryTitle}’ is verlengd`);
+  const lede = until
+    ? pick(lang, `Bonne nouvelle : votre galerie « <strong>${title}</strong> » reste ouverte jusqu'au <strong>${escapeHtml(until)}</strong>. Prenez le temps de choisir vos photos.`,
+      `Good news: your gallery “<strong>${title}</strong>” stays open until <strong>${escapeHtml(until)}</strong>. Take your time to choose your photos.`,
+      `Goed nieuws: je galerij ‘<strong>${title}</strong>’ blijft open tot <strong>${escapeHtml(until)}</strong>. Neem rustig de tijd om je foto's te kiezen.`)
+    : pick(lang, `Bonne nouvelle : votre galerie « <strong>${title}</strong> » reste ouverte, sans date limite. Prenez le temps de choisir vos photos.`,
+      `Good news: your gallery “<strong>${title}</strong>” stays open, with no end date. Take your time to choose your photos.`,
+      `Goed nieuws: je galerij ‘<strong>${title}</strong>’ blijft open, zonder einddatum. Neem rustig de tijd om je foto's te kiezen.`);
+  const bodyHtml =
+    eyebrow(studioName || pick(lang, "Votre photographe", "Your photographer", "Je fotograaf")) +
+    heading(first
+      ? pick(lang, `${escapeHtml(first)}, votre galerie est prolongée`, `${escapeHtml(first)}, your gallery has been extended`, `${escapeHtml(first)}, je galerij is verlengd`)
+      : pick(lang, "Votre galerie est prolongée", "Your gallery has been extended", "Je galerij is verlengd")) +
+    (note ? `<div style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${escapeHtml(note)}</div>` : "") +
+    paragraph(lede) +
+    emailButton(galleryUrl, pick(lang, "Ouvrir ma galerie", "Open my gallery", "Mijn galerij openen")) +
+    paragraph(pick(lang, "Le mot de passe ne change pas. Une question ? Répondez simplement à cet e-mail.",
+      "Your password stays the same. Any questions? Just reply to this email.",
+      "Je wachtwoord blijft hetzelfde. Een vraag? Antwoord gewoon op deze e-mail."), { small: true });
+  const text = [
+    lede.replace(/<[^>]+>/g, ""),
+    note ? `\n${note}\n` : "",
+    `${pick(lang, "Lien :", "Link:", "Link:")} ${galleryUrl}`,
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
+}
+
 export function buildDeliveryReadyEmail({ studioName, galleryTitle, clientName, count, galleryUrl, lang }) {
   if (lang === "nl") return deliveryReadyNl({ studioName, galleryTitle, clientName, count, galleryUrl });
   if (lang === "en") return deliveryReadyEn({ studioName, galleryTitle, clientName, count, galleryUrl });
@@ -2362,6 +2398,10 @@ export async function sendBookingReminder(env, params) {
 
 export async function sendBookingPrep(env, params) {
   await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildBookingPrepEmail(params) });
+}
+
+export async function sendGalleryExtended(env, params) {
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildGalleryExtendedEmail(params) });
 }
 
 export async function sendGalleryInvite(env, params) {

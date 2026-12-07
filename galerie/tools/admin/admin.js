@@ -253,6 +253,10 @@
     "Compte introuvable": "Account not found",
     "Couleur invalide (format #rrggbb)": "Invalid colour (#rrggbb format)",
     "Date d'expiration illisible": "Unreadable expiry date",
+    "Date d'expiration invalide": "Invalid expiry date",
+    "Choisissez une date à venir": "Choose a date in the future",
+    "Impossible de modifier l'expiration": "Could not change the expiry date",
+    "Date d'expiration : 5 ans au plus": "Expiry date: 5 years at most",
     "Dimensions invalides": "Invalid dimensions",
     "Déposez d'abord les photos à livrer": "Upload the photos to deliver first",
     "E-mail du client invalide": "Invalid client email",
@@ -795,6 +799,104 @@
   });
 
   /* ---------- Vue : liste des galeries ---------- */
+
+  /* ---------- Expiration : prolonger une galerie ---------- */
+  // La date d'expiration se prolonge (ou se retire) après coup : quand le
+  // client n'a pas fini de choisir. Raccourcis à partir de la date actuelle
+  // (ou d'aujourd'hui si elle est passée), date au choix, ou sans limite ;
+  // le client peut être prévenu par e-mail, dans la langue de sa galerie.
+  function isoDay(ts) {
+    var d = new Date(ts * 1000);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function endOfDay(iso) {
+    var p = iso.split("-").map(Number);
+    return Math.floor(new Date(p[0], p[1] - 1, p[2], 23, 59, 0).getTime() / 1000);
+  }
+  function expiryBase(gallery) {
+    var nowTs = Math.floor(Date.now() / 1000);
+    return gallery.expires_at && gallery.expires_at > nowTs ? gallery.expires_at : nowTs;
+  }
+  function addToDay(ts, days, months) {
+    var d = new Date(ts * 1000);
+    if (months) d.setMonth(d.getMonth() + months);
+    if (days) d.setDate(d.getDate() + days);
+    return isoDay(Math.floor(d.getTime() / 1000));
+  }
+  function expiryPanelHtml(gallery) {
+    var base = expiryBase(gallery);
+    var start = gallery.expires_at ? addToDay(base, 14) : addToDay(base, 30);
+    var minDay = addToDay(Math.floor(Date.now() / 1000), 1);
+    var expired = gallery.expires_at && gallery.expires_at * 1000 < Date.now();
+    var quick = [[7, 0, L("+ 7 jours", "+ 7 days", "+ 7 dagen")], [14, 0, L("+ 14 jours", "+ 14 days", "+ 14 dagen")], [0, 1, L("+ 1 mois", "+ 1 month", "+ 1 maand")], [0, 3, L("+ 3 mois", "+ 3 months", "+ 3 maanden")]];
+    return '<section class="ad-expiry" id="ad-expiry" hidden><form id="ad-expiry-form" novalidate>' +
+      "<h3>" + (gallery.expires_at ? L("Prolonger la galerie", "Extend the gallery", "De galerij verlengen") : L("Date d'expiration", "Expiry date", "Vervaldatum")) + "</h3>" +
+      '<p class="ad-hint">' + (expired
+        ? L("La galerie est expirée : votre client ne peut plus l'ouvrir. Choisissez une nouvelle date pour la rouvrir.", "The gallery has expired: your client can no longer open it. Choose a new date to reopen it.", "De galerij is verlopen: je klant kan ze niet meer openen. Kies een nieuwe datum om ze opnieuw te openen.")
+        : gallery.expires_at
+          ? L("Votre client a besoin de plus de temps ? Repoussez la date : les rappels à J-7 et J-2 repartent pour la nouvelle date.", "Does your client need more time? Push the date back: the reminders 7 and 2 days before start again for the new date.", "Heeft je klant meer tijd nodig? Schuif de datum op: de herinneringen 7 en 2 dagen vooraf vertrekken opnieuw voor de nieuwe datum.")
+          : L("Avec une date, votre client reçoit un rappel à J-7 et J-2 tant que sa sélection n'est pas validée.", "With a date, your client gets a reminder 7 and 2 days before, as long as their selection isn't confirmed.", "Met een datum krijgt je klant een herinnering 7 en 2 dagen vooraf, zolang de selectie niet bevestigd is.")) + "</p>" +
+      '<div class="ad-expiry-quick" role="group" aria-label="' + esc(L("Raccourcis", "Shortcuts", "Snelkeuzes")) + '">' +
+      quick.map(function (q) { return '<button type="button" class="ad-chip" data-days="' + q[0] + '" data-months="' + q[1] + '">' + esc(q[2]) + "</button>"; }).join("") + "</div>" +
+      '<div class="ad-expiry-row"><label class="ad-field"><span>' + L("Ouverte jusqu'au", "Open until", "Open tot") + '</span><input type="date" name="day" min="' + minDay + '" value="' + start + '" required /></label>' +
+      '<label class="ad-check"><input type="checkbox" name="none" /> <span>' + L("Sans date d'expiration", "No expiry date", "Zonder vervaldatum") + "</span></label></div>" +
+      (gallery.client_email
+        ? '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>' + L("Prévenir le client par e-mail", "Let the client know by email", "De klant per e-mail verwittigen") +
+          ' <em>(' + esc(gallery.client_email) + ")</em></span></label>" +
+          '<label class="ad-field" data-expiry-note><span>' + L("Un mot pour le client", "A note for the client", "Een woordje voor de klant") + " <em>" + L("(facultatif)", "(optional)", "(optioneel)") + '</em></span><textarea name="note" rows="2" maxlength="1000"></textarea></label>'
+        : '<p class="ad-hint">' + L("Aucun e-mail client renseigné : prévenez-le vous-même.", "No client email on file: let them know yourself.", "Geen e-mailadres van de klant: verwittig de klant zelf.") + "</p>") +
+      '<div class="ad-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Enregistrer", "Save", "Opslaan") + '</button> <button type="button" class="ad-link-btn" id="ad-expiry-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div>" +
+      "</form></section>";
+  }
+  function bindExpiryPanel(gallery, slug) {
+    var open = document.getElementById("ad-expiry-open");
+    var panel = document.getElementById("ad-expiry");
+    var form = document.getElementById("ad-expiry-form");
+    if (!open || !panel || !form) return;
+    function toggle(show) {
+      panel.hidden = !show;
+      open.setAttribute("aria-expanded", String(show));
+      if (show) form.elements.day.focus();
+    }
+    open.addEventListener("click", function () { toggle(panel.hidden); });
+    document.getElementById("ad-expiry-cancel").addEventListener("click", function () { toggle(false); open.focus(); });
+    panel.querySelectorAll("[data-days]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        form.elements.none.checked = false;
+        form.elements.day.disabled = false;
+        form.elements.day.value = addToDay(expiryBase(gallery), Number(b.getAttribute("data-days")), Number(b.getAttribute("data-months")));
+      });
+    });
+    form.elements.none.addEventListener("change", function () { form.elements.day.disabled = form.elements.none.checked; });
+    if (form.elements.notify) {
+      form.elements.notify.addEventListener("change", function () {
+        panel.querySelector("[data-expiry-note]").hidden = !form.elements.notify.checked;
+      });
+    }
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var none = form.elements.none.checked;
+      var day = form.elements.day.value;
+      if (!none && !day) { toast(L("Choisissez une date.", "Choose a date.", "Kies een datum."), true); return; }
+      var submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        var res = await api("POST", "/galleries/" + encodeURIComponent(slug) + "/expiry", {
+          expiresAt: none ? null : endOfDay(day),
+          notify: Boolean(form.elements.notify && form.elements.notify.checked),
+          note: form.elements.note ? form.elements.note.value : "",
+        });
+        toast((res.expiresAt
+          ? L("Galerie ouverte jusqu'au ", "Gallery open until ", "Galerij open tot ") + formatDate(res.expiresAt)
+          : L("Galerie ouverte sans date d'expiration", "Gallery open with no expiry date", "Galerij open zonder vervaldatum")) +
+          (res.notified ? L(" · client prévenu.", " · client notified.", " · klant verwittigd.") : "."));
+        renderDetail(slug, true, { keepScroll: true });
+      } catch (err) {
+        toast(err.message, true);
+        submit.disabled = false;
+      }
+    });
+  }
 
   function galleryStatus(gallery) {
     if (gallery.expires_at && gallery.expires_at * 1000 < Date.now()) {
@@ -6344,8 +6446,13 @@
             : L(" — sans date d'expiration, aucune relance automatique ne part", " — with no expiry date, no automatic reminder goes out")) +
           ".</p>") +
       "</div>" +
+      '<div class="ad-expiry-head">' +
       (status.label ? '<span class="ad-badge ' + status.cls + '">' + esc(status.label) + "</span>" : "") +
+      (data.gallery.demo ? "" : '<button type="button" class="ad-link-btn" id="ad-expiry-open" aria-expanded="false" aria-controls="ad-expiry">' +
+        (data.gallery.expires_at ? L("Prolonger", "Extend", "Verlengen") : L("Fixer une date", "Set a date", "Datum instellen")) + "</button>") +
+      "</div>" +
       "</header>" +
+      (data.gallery.demo ? "" : expiryPanelHtml(data.gallery)) +
       (data.gallery.demo ? demoGuideHtml(data) : "") +
       '<section class="ad-share">' +
       '<label class="ad-field"><span>' + L("Lien", "Link") + '</span><div class="ad-copy-row">' +
@@ -6443,6 +6550,7 @@
     document.getElementById("ad-back").addEventListener("click", function () {
       renderList();
     });
+    bindExpiryPanel(data.gallery, slug);
     var filterSelected = document.getElementById("ad-filter-selected");
     if (filterSelected) {
       filterSelected.addEventListener("change", function () {

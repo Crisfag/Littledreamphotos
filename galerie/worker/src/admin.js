@@ -12,7 +12,7 @@ import { handleShopAdmin, listPrintOrders } from "./shop.js";
 import { hashPassword, verifyPassword, randomBytes, b64url, signToken } from "./auth.js";
 import { listLibrary, setMusicChoice, musicForAdmin } from "./music.js";
 import { handleDeliveryAdmin, deliveryForAdmin } from "./delivery.js";
-import { sendDeliveryReady, sendGalleryInvite } from "./notify.js";
+import { sendDeliveryReady, sendGalleryInvite, sendGalleryExtended } from "./notify.js";
 import { studioLinkFor } from "./studio.js";
 import { exportAccount, deleteAccount } from "./privacy.js";
 import { galleryQuotaRefusal, subscriptionForAdmin, startSubscriptionCheckout, openBillingPortal, syncSubscription, setScolairePlan, hasFeature, featureRefusal } from "./subscription.js";
@@ -573,6 +573,58 @@ async function setPresentation(request, env, photographerId, slug) {
   return json({ ok: true, headerVideo: fields.header_video !== undefined ? linkOfEmbed(fields.header_video) : undefined });
 }
 
+// Date d'expiration — prolongée (ou retirée) après coup : la sélection du
+// client prend plus de temps que prévu. Les rappels « J-7 / J-2 » repartent
+// pour la nouvelle date ; une galerie expirée qu'on rouvre recompte dans le
+// quota de la formule ; le client peut être prévenu par e-mail.
+export const MAX_EXPIRY_YEARS = 5;
+async function setExpiry(request, env, photographerId, slug) {
+  const gallery = await ownedGallery(env, photographerId, slug);
+  if (!gallery) return fail(404, "Galerie introuvable");
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return fail(400, "Requête invalide");
+  }
+  const ts = Math.floor(Date.now() / 1000);
+  let expiresAt = null;
+  if (body.expiresAt !== null && body.expiresAt !== undefined && body.expiresAt !== "") {
+    expiresAt = Math.floor(Number(body.expiresAt));
+    if (!Number.isFinite(expiresAt)) return fail(400, "Date d'expiration invalide");
+    if (expiresAt <= ts + 3600) return fail(400, "Choisissez une date à venir");
+    if (expiresAt > ts + MAX_EXPIRY_YEARS * 366 * 86400) return fail(400, `Date d'expiration : ${MAX_EXPIRY_YEARS} ans au plus`);
+  }
+  // Galerie déjà expirée, rouverte : elle redevient active.
+  const wasExpired = gallery.expires_at != null && gallery.expires_at <= ts;
+  if (wasExpired && gallery.kind === "client" && !gallery.demo) {
+    const photographer = await env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(photographerId).first();
+    const refusal = await galleryQuotaRefusal(env, photographer);
+    if (refusal) return refusal;
+  }
+  await env.DB.prepare("UPDATE galleries SET expires_at = ? WHERE id = ?").bind(expiresAt, gallery.id).run();
+  // Rappels d'expiration : à nouveau dus pour la nouvelle date.
+  await env.DB.prepare("DELETE FROM reminders_sent WHERE gallery_id = ? AND kind IN ('client_j7', 'client_j2', 'photographer_j2')").bind(gallery.id).run();
+
+  let notified = false;
+  if (body.notify === true && gallery.client_email) {
+    const photographer = await env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(photographerId).first();
+    await sendGalleryExtended(env, {
+      to: gallery.client_email,
+      replyTo: photographer?.email,
+      studioName: photographer?.studio_name || "",
+      galleryTitle: gallery.title,
+      clientName: gallery.client_name,
+      galleryUrl: galleryUrlFor(env, gallery.slug),
+      expiresAt,
+      note: typeof body.note === "string" ? body.note.trim().slice(0, 1000) : "",
+      lang: languageOf(gallery.language),
+    });
+    notified = true;
+  }
+  return json({ ok: true, expiresAt, notified, reopened: wasExpired });
+}
+
 // Forfait et prix du supplément — modifiables après coup : le photographe ne
 // connaît pas toujours ces chiffres dès la création de la galerie.
 async function setQuota(request, env, photographerId, slug) {
@@ -972,6 +1024,9 @@ export async function handleAdmin(request, env, ctx, path) {
       const gallery = await ownedGallery(env, photographerId, slug);
       if (!gallery) return fail(404, "Galerie introuvable");
       return setMusicChoice(request, env, gallery);
+    }
+    if (parts.length === 5 && parts[4] === "expiry" && request.method === "POST") {
+      return setExpiry(request, env, photographerId, slug);
     }
     if (parts.length === 5 && parts[4] === "quota" && request.method === "POST") {
       return setQuota(request, env, photographerId, slug);

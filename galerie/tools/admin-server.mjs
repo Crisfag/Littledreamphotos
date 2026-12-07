@@ -2018,6 +2018,19 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // POST /local/galleries/:slug/expiry — prolonger (ou retirer) la date
+  // d'expiration, prévenir le client.
+  if (parts.length === 3 && parts[2] === "expiry" && req.method === "POST") {
+    const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+    try {
+      return json(res, 200, await client.request("POST", `/api/admin/galleries/${encodeURIComponent(slug)}/expiry`, {
+        expiresAt: body.expiresAt ?? null, notify: body.notify === true, note: typeof body.note === "string" ? body.note : "",
+      }));
+    } catch (err) {
+      return relayError(res, err, "Impossible de modifier l'expiration");
+    }
+  }
+
   // POST /local/galleries/:slug/quota — forfait et prix du supplément
   if (parts.length === 3 && parts[2] === "quota" && req.method === "POST") {
     const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");

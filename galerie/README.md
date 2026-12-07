@@ -150,6 +150,17 @@ galerie sans date d'expiration n'en déclenche jamais, et le photographe
 peut tout désactiver dans Paramètres. La propriétaire peut lancer la passe
 à la demande depuis l'onglet Admin.
 
+**Prolonger une galerie** (fiche de la galerie, bouton « Prolonger » sous
+le badge d'expiration ; `POST /api/admin/galleries/:slug/expiry`,
+`setExpiry` dans `admin.js`) : raccourcis + 7 jours, + 14 jours, + 1 mois,
++ 3 mois (à partir de la date actuelle, ou d'aujourd'hui si elle est
+passée), date au choix ou « sans date d'expiration » ; 5 ans au plus. Les
+rappels J-7 et J-2 déjà partis sont effacés : ils repartent pour la
+nouvelle date. Une galerie expirée qu'on rouvre recompte dans le quota de
+galeries actives de la formule (refus clair si la formule est pleine). Le
+client peut être prévenu par e-mail, dans la langue de sa galerie, avec un
+mot du photographe (`buildGalleryExtendedEmail`, `notify.js`).
+
 ### Comptes photographes
 
 La plateforme est pensée pour plusieurs photographes, chacun avec son propre

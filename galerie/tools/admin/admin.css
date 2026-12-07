@@ -3252,3 +3252,15 @@ body.ge-open { overflow: hidden; }
   .ge-top { padding: .6rem; }
 }
 .ad-gift-settings .ad-hint + .ad-btn { margin-top: .5rem; }
+
+/* Expiration d'une galerie : badge et bouton « Prolonger », panneau. */
+.ad-expiry-head { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; }
+.ad-expiry { margin: -.5rem 0 1.5rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.ad-expiry h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.ad-expiry-quick { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 .9rem; }
+.ad-expiry-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1.25rem; }
+.ad-expiry-row .ad-field { flex: 0 1 220px; margin-bottom: .8rem; }
+.ad-expiry .ad-actions { display: flex; align-items: center; gap: .75rem; margin-top: .4rem; }
+@media (max-width: 640px) {
+  .ad-expiry-head { flex-direction: row; align-items: center; }
+}
