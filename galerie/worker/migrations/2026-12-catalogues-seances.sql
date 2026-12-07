@@ -37,5 +37,6 @@ CREATE INDEX IF NOT EXISTS idx_bookings_catalog_token ON bookings(catalog_token)
 -- Galerie créée automatiquement après la séance (heure de création).
 ALTER TABLE bookings ADD COLUMN gallery_auto_at INTEGER;
 
--- Réglage du studio : créer la galerie de la séance une fois celle-ci passée.
-ALTER TABLE photographers ADD COLUMN auto_session_gallery INTEGER NOT NULL DEFAULT 1;
+-- Réglage du studio : créer la galerie de la séance une fois celle-ci passée
+-- (désactivé par défaut : le photographe l'active s'il le souhaite).
+ALTER TABLE photographers ADD COLUMN auto_session_gallery INTEGER NOT NULL DEFAULT 0;

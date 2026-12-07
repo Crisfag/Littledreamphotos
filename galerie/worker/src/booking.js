@@ -1314,7 +1314,7 @@ async function bookingForAdmin(env, photographer) {
     contractTerms: hasFeature(env, photographer, "contracts") ? await termsOf(env, photographer.id) : "",
     // Catalogues (robes, accessoires, décors…) joints aux infos de séance.
     catalogs: await catalogsForAdmin(env, photographer.id),
-    autoSessionGallery: photographer.auto_session_gallery !== 0,
+    autoSessionGallery: photographer.auto_session_gallery === 1,
   };
 }
 

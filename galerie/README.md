@@ -1714,7 +1714,7 @@ livraison :
    pour ce client depuis la séance est rattachée à la place. Quota atteint :
    rien n'est créé (la tâche « créer la galerie » reste). Réglage dans
    Réservations › Prochaines séances (`photographers.auto_session_gallery`,
-   activé par défaut). Tâche `gla:` « Galerie prête : personnalisez-la et
+   désactivé par défaut : le photographe l'active). Tâche `gla:` « Galerie prête : personnalisez-la et
    ajoutez les photos », faite d'elle-même à la première photo.
 6. Puis, comme avant : sélection reçue (tâche), envoi de la galerie,
    livraison HD, téléchargements suivis.

@@ -4,7 +4,7 @@
 // réservation. Il n'a plus qu'à la personnaliser et y déposer les photos.
 //
 // Réglage du studio (Réservations › Suivi des séances) :
-// photographers.auto_session_gallery, activé par défaut. Une galerie déjà
+// photographers.auto_session_gallery, désactivé par défaut (à activer). Une galerie déjà
 // créée à la main pour ce client depuis la séance est rattachée au lieu
 // d'en créer une seconde. Quota de galeries atteint : rien n'est créé, la
 // tâche « créer la galerie » du Planning reste.

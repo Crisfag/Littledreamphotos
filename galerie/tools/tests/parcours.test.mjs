@@ -197,6 +197,15 @@ try {
   if (SHOTS) await page.locator(`.ad-pl-event:has([data-pl-booking="${booking.id}"])`).screenshot({ path: `${SHOTS}/parcours-5-case-agenda.png` });
 
   /* ---------- Après la séance : la galerie est prête ---------- */
+  check("réglage : galerie automatique désactivée par défaut", admin.autoSessionGallery === false);
+  await page.goto(`${BASE}/#/reservations`, { waitUntil: "domcontentloaded" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#ad-bk-autogal", { timeout: 15000 });
+  check("case « Créer la galerie automatiquement » décochée au départ", !(await page.isChecked("#ad-bk-autogal")));
+  await page.check("#ad-bk-autogal");
+  check("le photographe l'active", /créée automatiquement/.test(await toastText()));
+  admin = await client.request("GET", "/api/admin/booking");
+  check("réglage enregistré : activé", admin.autoSessionGallery === true);
   await localSql(API, `UPDATE bookings SET starts_at = strftime('%s','now') - 7200 WHERE id = '${booking.id}'`);
   const run = await fetch(`${API}/__scheduled?cron=${encodeURIComponent("*/30 7-18 * * *")}`);
   check("passe planifiée lancée", run.ok, String(run.status));

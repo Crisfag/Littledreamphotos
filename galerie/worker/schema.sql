@@ -108,8 +108,9 @@ CREATE TABLE IF NOT EXISTS photographers (
   signup_source        TEXT NOT NULL DEFAULT '',
   -- Dernière visite des nouveautés de la plateforme (changelog.js).
   changelog_seen_at    INTEGER,
-  -- Réservations : galerie créée d'office une fois la séance passée (1 : oui).
-  auto_session_gallery INTEGER NOT NULL DEFAULT 1,
+  -- Réservations : galerie créée d'office une fois la séance passée (1 : oui ;
+  -- désactivé par défaut, le photographe l'active).
+  auto_session_gallery INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL
 );
 
