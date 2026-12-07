@@ -93,7 +93,7 @@ await page.click("#ad-login-submit");
 await page.waitForSelector("#ad-tab-planning", { timeout: 10000 });
 await page.waitForSelector("#ad-tab-planning .ad-tab-count", { timeout: 10000 });
 check("onglet Planning dans le menu, avec la pastille des choses à faire",
-      (await page.textContent("#ad-tab-planning")).includes("Planning") && (await page.textContent("#ad-tab-planning .ad-tab-count")).trim() === "4",
+      (await page.textContent("#ad-tab-planning")).includes("Planning") && (await page.textContent("#ad-tab-planning .ad-tab-count")).trim() === "5",
       await page.textContent("#ad-tab-planning .ad-tab-count"));
 
 await page.click("#ad-tab-planning");
@@ -107,6 +107,7 @@ check("agenda : l'anniversaire de la cliente (« Léa aura 3 ans ») et le temps
 check("agenda : la séance passée n'y est plus", !agenda.includes("Séance nouveau-né"));
 check("agenda : la séance sous contrat, à son heure, signée", agenda.includes("Séance grossesse") && agenda.includes("Séance sous contrat") && agenda.includes("14:30") && agenda.includes("Signé"));
 check("à faire : séance sous contrat passée, galerie à créer", todo.includes("Séance mariage"));
+check("à faire : séance réservée à préparer (contrat et infos à envoyer)", todo.includes("Nouvelle réservation : contrat et infos à envoyer") && todo.includes("Mini-séance de Noël"), todo.slice(0, 300));
 check("à faire : sélection reçue, séance passée sans galerie, cliente à recontacter",
       todo.includes("Sélection reçue : à retoucher") && todo.includes("Séance famille Bernard") &&
       todo.includes("Séance passée : créer la galerie") && todo.includes("Séance nouveau-né") &&
@@ -175,7 +176,7 @@ await page.check('.ad-pl-task:has-text("Commander les albums") input[type="check
 await page.waitForSelector('.ad-pl-done:has-text("Commander les albums")', { timeout: 10000 });
 check("tâche perso cochée : barrée, toujours visible", await page.isVisible('.ad-pl-done:has-text("Commander les albums")'));
 const badge = (await page.textContent("#ad-tab-planning .ad-tab-count")).trim();
-check("la pastille suit : 3 choses à faire", badge === "3", badge);
+check("la pastille suit : 4 choses à faire", badge === "4", badge);
 await shot("02-planning-done");
 
 // La galerie créée après la séance éteint la tâche d'elle-même.

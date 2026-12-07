@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catalogue de votre séance</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/fonts/geist.css" />
+  <link rel="stylesheet" href="catalogue.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>
+    /* Adresse du Worker ; le lien secret de la séance est lu dans « ?t=… ». */
+    window.CATALOG_CONFIG = {
+      api: "https://galerie-protegee.littledreamphotos-be.workers.dev",
+    };
+  </script>
+</head>
+<body>
+  <main class="cg-shell">
+    <p class="cg-state" id="cg-loading" role="status">Chargement du catalogue…</p>
+    <div class="cg-state" id="cg-missing" hidden>
+      <h1>Catalogue introuvable</h1>
+      <p id="cg-missing-text">Le lien est incomplet, ou le studio l'a retiré. Vérifiez l'adresse reçue par e-mail.</p>
+    </div>
+
+    <div id="cg-page" hidden>
+      <header class="cg-head">
+        <p class="cg-studio" id="cg-studio" data-no-i18n></p>
+        <h1>Choisissez vos préférences</h1>
+        <p class="cg-meta" id="cg-meta"></p>
+        <p class="cg-lead">Touchez ce qui vous plaît, puis envoyez vos choix au studio : tout sera prêt pour le jour J.</p>
+      </header>
+
+      <div class="cg-banner" id="cg-banner" role="status" hidden></div>
+
+      <div id="cg-catalogs"></div>
+
+      <form class="cg-send" id="cg-send" novalidate>
+        <label class="cg-note">
+          <span>Un mot pour le studio <em>(taille, couleur, envie…)</em></span>
+          <textarea name="note" rows="3" maxlength="1000" placeholder="Par exemple : je fais du 38, j'hésite entre les deux robes longues."></textarea>
+        </label>
+        <div class="cg-send-bar">
+          <p class="cg-count" id="cg-count" aria-live="polite"></p>
+          <button type="submit" class="cg-btn" id="cg-submit">Envoyer mes choix</button>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="client-i18n.js"></script>
+  <script src="catalogue.js"></script>
+</body>
+</html>

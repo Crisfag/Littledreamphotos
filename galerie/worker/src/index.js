@@ -25,6 +25,8 @@ import { purgeOldAccessLogs } from "./privacy.js";
 import { runSalesReminders } from "./campaigns.js";
 import { handlePortfolioPublic, purgeOldPortfolioMessages } from "./portfolio.js";
 import { handleBookingPublic, runBookingReminders } from "./booking.js";
+import { handleCatalogPublic } from "./catalogs.js";
+import { runSessionGalleries } from "./sessiongallery.js";
 import { handleGiftShop, handleGiftPublic, purgeAbandonedGiftCards, redeemGiftCardsAfterSessions, serveGiftFont } from "./giftcards.js";
 import { handleInvoicePublic, runPaymentReminders } from "./clientinvoices.js";
 import { handleContractPublic } from "./contracts.js";
@@ -131,6 +133,9 @@ export default {
       } else if (path.startsWith("/api/portfolio/")) {
         // Mini-site public du photographe (lecture, photos, formulaire de contact).
         response = await handlePortfolioPublic(request, env, path);
+      } else if (path.startsWith("/api/booking-catalog/")) {
+        // Catalogues joints aux infos de séance : le client coche ses choix.
+        response = await handleCatalogPublic(request, env, path);
       } else if (path.startsWith("/api/booking/")) {
         // Réservation en ligne depuis le mini-site (formules, créneaux, acompte).
         response = await handleBookingPublic(request, env, path);
@@ -204,6 +209,12 @@ export default {
       ctx.waitUntil(
         runSchoolReminders(env).catch((err) => {
           console.error("Rappels des familles : échec :", err && err.stack ? err.stack : err);
+        })
+      );
+      // Séances passées : leur galerie, prête le soir même (sessiongallery.js).
+      ctx.waitUntil(
+        runSessionGalleries(env).catch((err) => {
+          console.error("Galeries de séance : échec de la passe :", err && err.stack ? err.stack : err);
         })
       );
       // Campagnes e-mail : programmées arrivées à l'heure, files en cours.

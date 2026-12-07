@@ -9306,7 +9306,14 @@
     "Réservation introuvable": "Booking not found",
     "Cette réservation n'est plus active": "This booking is no longer active",
     "Aucun contrat envoyé pour cette séance": "No contract sent for this session",
-    "La liste est vide : ajoutez au moins un point (une ligne par point)": "The list is empty: add at least one item (one line per item)",
+    "La liste est vide : ajoutez au moins un point (une ligne par point), ou joignez un catalogue": "The list is empty: add at least one item (one line per item), or attach a catalogue",
+    "Donnez un nom au catalogue (ex. Robes de grossesse)": "Give the catalogue a name (e.g. Maternity dresses)",
+    "Donnez un nom à l'article": "Give the item a name",
+    "Image introuvable : renvoyez-la": "Image not found: upload it again",
+    "Catalogue introuvable": "Catalogue not found",
+    "Article introuvable": "Item not found",
+    "40 catalogues au plus": "40 catalogues at most",
+    "150 articles au plus par catalogue": "150 items at most per catalogue",
     "40 prestations enregistrées au maximum : supprimez-en une pour enregistrer celle-ci": "40 saved services at most: delete one to save this one",
     "Montant invalide": "Invalid amount",
     "Cette séance a déjà son contrat": "This session already has its contract",
@@ -9362,7 +9369,13 @@
     "Booking not found": "Boeking niet gevonden",
     "This booking is no longer active": "Deze boeking is niet meer actief",
     "No contract sent for this session": "Geen contract verstuurd voor deze shoot",
-    "The list is empty: add at least one item (one line per item)": "De lijst is leeg: voeg minstens één punt toe (één regel per punt)",
+    "The list is empty: add at least one item (one line per item), or attach a catalogue": "De lijst is leeg: voeg minstens één punt toe (één regel per punt), of voeg een catalogus toe",
+    "Give the catalogue a name (e.g. Maternity dresses)": "Geef de catalogus een naam (bv. Zwangerschapsjurken)",
+    "Give the item a name": "Geef het item een naam",
+    "Catalogue not found": "Catalogus niet gevonden",
+    "Item not found": "Item niet gevonden",
+    "40 catalogues at most": "Maximaal 40 catalogi",
+    "150 items at most per catalogue": "Maximaal 150 items per catalogus",
     "40 saved services at most: delete one to save this one": "Maximaal 40 opgeslagen diensten: verwijder er een om deze op te slaan",
     "Invalid amount": "Ongeldig bedrag",
     "This session already has its contract": "Deze shoot heeft al een contract",
@@ -9544,6 +9557,11 @@
         ? '<label class="ad-field"><span>' + L("Contrat proposé <em>(envoyé depuis la réservation)</em>", "Contract to send <em>(sent from the booking)</em>", "Voorgesteld contract <em>(verstuurd vanuit de boeking)</em>") + '</span><select name="contractTemplateId">' +
           contractTemplateOptions(bookingState.data.contractTemplates, o.contractTemplateId || "", L("Conditions par défaut", "Default terms", "Standaardvoorwaarden")) + "</select>" +
           ((bookingState.data.contractTemplates || []).length ? "" : '<span class="ad-hint">' + L("Créez vos modèles (grossesse, mariage…) dans l'onglet Devis et contrats.", "Create your templates (maternity, wedding…) in the Quotes and contracts tab.", "Maak je sjablonen (zwangerschap, huwelijk…) aan in het tabblad Offertes en contracten.") + "</span>") + "</label>"
+        : "") +
+      // Catalogues joints d'office aux infos de séance de cette formule.
+      ((bookingState.data && (bookingState.data.catalogs || []).length)
+        ? '<div class="ad-field"><span>' + L("Catalogues joints aux infos de séance <em>(robes, accessoires…)</em>", "Catalogues attached to the session info <em>(dresses, props…)</em>", "Catalogi bij de shootinfo <em>(jurken, accessoires…)</em>") + "</span>" +
+          catalogPicksHtml(bookingState.data, o.catalogIds || [], "catalogIds") + "</div>"
         : "") +
       '<label class="ad-check ad-bk-save"><input type="checkbox" name="saveTemplate"' + (save ? " checked" : "") + " />" +
       "<span><strong>" + L("Sauvegarder le réglage de cette prestation", "Save this service's settings", "De instellingen van deze dienst bewaren") + "</strong>" +
@@ -10170,6 +10188,17 @@
     }
     if (location.hash !== "#/reservations") return;
     paintBooking(data);
+    // Venu du Planning (« Suivi », « Envoyer le contrat »…) : la carte de la séance.
+    if (bookingState.focusBooking) {
+      var cardBox = document.querySelector('.ad-bk-session[data-booking="' + bookingState.focusBooking + '"]');
+      bookingState.focusBooking = "";
+      if (cardBox) {
+        var panelBox = cardBox.querySelector(".ad-flow-panel");
+        (panelBox || cardBox).scrollIntoView({ block: "center" });
+        var firstField = panelBox && panelBox.querySelector("input, select, textarea");
+        if (firstField) firstField.focus({ preventScroll: true });
+      }
+    }
     // Venu du Planning (« Ouvrir des disponibilités ») : le formulaire des créneaux.
     if (bookingState.focusSlots) {
       bookingState.focusSlots = false;
@@ -10236,6 +10265,10 @@
           "</div>" +
           (todoParts.length ? '<p class="ad-flow-todo"><strong>' + L("À faire", "To do", "Te doen") + "</strong> " + esc(todoParts.join(" · ")) + "</p>" : "") +
           '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3></div>" +
+          '<label class="ad-check ad-bk-autogal"><input type="checkbox" id="ad-bk-autogal"' + (data.autoSessionGallery ? " checked" : "") + " /> <span>" +
+          L("Créer la galerie de chaque séance automatiquement, une fois la séance passée <em>(titre, client et photos comprises déjà remplis : vous n'avez plus qu'à la personnaliser)</em>",
+            "Create each session's gallery automatically once the session is over <em>(title, client and included photos already filled in: you just customise it)</em>",
+            "De galerij van elke shoot automatisch aanmaken zodra de shoot voorbij is <em>(titel, klant en inbegrepen foto's al ingevuld: je hoeft ze alleen nog aan te passen)</em>") + "</span></label>" +
           (upcoming.length ? sessionsHtml(upcoming, data, true) : '<p class="ad-hint">' + L("Aucune séance réservée pour l'instant. Ouvrez des créneaux ci-dessous : ils apparaissent aussitôt sur votre mini-site.",
             "No sessions booked yet. Open slots below: they show up straight away on your mini-site.",
             "Nog geen shoots geboekt. Open hieronder momenten: ze verschijnen meteen op je minisite.") + "</p>") +
@@ -10250,6 +10283,7 @@
           (past.length ? '<details class="ad-advanced ad-bk-past" id="ad-bk-past"' + (bookingState.pastOpen ? " open" : "") + "><summary>" +
             L("Séances passées et annulées (", "Past and cancelled sessions (", "Voorbije en geannuleerde shoots (") + past.length + ")</summary>" + sessionsHtml(past, data, false) + "</details>" : "") +
           offersSectionHtml(data) +
+          catalogsSectionHtml(data) +
           slotsSectionHtml(data) +
           shareSectionHtml(data)
         : "");
@@ -10269,8 +10303,228 @@
     }
   }
 
+  /* ---------- Catalogues : robes, accessoires, décors, fonds ---------- */
+  // Préparés une fois, joints aux infos de séance : le client coche ses
+  // préférences sur sa page (catalogue.html), le photographe les reçoit
+  // dans le suivi de la séance (worker/src/catalogs.js).
+
+  var CATALOG_SUGGESTIONS = [
+    ["Robes de grossesse", "Maternity dresses", "Zwangerschapsjurken"],
+    ["Accessoires nouveau-né", "Newborn props", "Newborn-accessoires"],
+    ["Décors", "Sets", "Decors"],
+    ["Fonds de studio", "Studio backdrops", "Studioachtergronden"],
+    ["Tenues enfants", "Children's outfits", "Kinderoutfits"],
+  ];
+  function catalogImageUrl(imageId) {
+    return "/local/booking/catalog-images/" + encodeURIComponent(imageId);
+  }
+  function catalogTitles(ids, data) {
+    return (ids || []).map(function (id) { return (data.catalogs || []).filter(function (c) { return c.id === id; })[0]; })
+      .filter(Boolean).map(function (c) { return c.title; });
+  }
+  // Cases à cocher « catalogues » (formule, envoi des infos).
+  function catalogPicksHtml(data, chosen, name) {
+    return '<div class="ad-bk-picks ad-bk-catpicks">' + (data.catalogs || []).map(function (c) {
+      return '<label class="ad-bk-pick"><input type="checkbox" name="' + name + '" value="' + esc(c.id) + '"' + (chosen.indexOf(c.id) !== -1 ? " checked" : "") + " />" +
+        "<span>" + esc(c.title) + " <em>(" + c.items.length + ")</em></span></label>";
+    }).join("") + "</div>";
+  }
+  function checkedIn(form, name) {
+    return Array.prototype.filter.call(form.querySelectorAll('[name="' + name + '"]'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+  }
+
+  function catalogItemHtml(c, item) {
+    if (bookingState.catalogEditItem === item.id) {
+      return '<li class="ad-bk-cat-item is-editing"><form class="ad-bk-cat-item-form" data-cat-item-form="' + esc(item.id) + '" data-cat="' + esc(c.id) + '" novalidate>' +
+        '<div class="ad-bk-cat-thumb">' + (item.imageId ? '<img src="' + catalogImageUrl(item.imageId) + '" alt="" loading="lazy" />' : "") + "</div>" +
+        '<label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="title" maxlength="100" value="' + esc(item.title) + '" required /></label>' +
+        '<label class="ad-field"><span>' + L("Note <em>(taille, couleur…)</em>", "Note <em>(size, colour…)</em>", "Notitie <em>(maat, kleur…)</em>") + '</span><input name="note" maxlength="400" value="' + esc(item.note) + '" /></label>' +
+        '<label class="ad-field"><span>' + L("Changer la photo", "Change the photo", "Foto wijzigen") + '</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp" /></label>' +
+        '<input type="hidden" name="imageId" value="' + esc(item.imageId) + '" />' +
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small ad-btn-primary">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-cat-item-cancel>' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form></li>";
+    }
+    return '<li class="ad-bk-cat-item"><div class="ad-bk-cat-thumb">' + (item.imageId ? '<img src="' + catalogImageUrl(item.imageId) + '" alt="" loading="lazy" />' : '<span aria-hidden="true">—</span>') + "</div>" +
+      '<div class="ad-bk-cat-text"><strong>' + esc(item.title) + "</strong>" + (item.note ? "<span>" + esc(item.note) + "</span>" : "") + "</div>" +
+      '<div class="ad-bk-cat-actions"><button type="button" class="ad-link-btn" data-cat-item-edit="' + esc(item.id) + '">' + L("Modifier", "Edit", "Bewerken") + "</button>" +
+      '<button type="button" class="ad-link-btn ad-link-danger" data-cat-item-delete="' + esc(item.id) + '" data-cat="' + esc(c.id) + '" aria-label="' +
+      esc(L("Retirer « " + item.title + " »", "Remove “" + item.title + "”", "“" + item.title + "” verwijderen")) + '">' + L("Retirer", "Remove", "Verwijderen") + "</button></div></li>";
+  }
+
+  function catalogsSectionHtml(data) {
+    if (!data.offers.length && !(data.catalogs || []).length) return "";
+    var cats = data.catalogs || [];
+    var usedBy = function (id) {
+      return data.offers.filter(function (o) { return (o.catalogIds || []).indexOf(id) !== -1; }).map(function (o) { return o.title; });
+    };
+    return '<section id="ad-bk-catalogs"><div class="ad-section-header"><h3>' + L("Catalogues", "Catalogues", "Catalogi") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Vos robes de grossesse, accessoires nouveau-né, décors, fonds de studio… Joignez un catalogue aux infos de séance : votre client coche ses préférences, et vous recevez ses choix avant le jour J.",
+        "Your maternity dresses, newborn props, sets, studio backdrops… Attach a catalogue to the session info: your client ticks their favourites, and you get their choices before the day.",
+        "Je zwangerschapsjurken, newborn-accessoires, decors, studioachtergronden… Voeg een catalogus toe aan de shootinfo: je klant vinkt zijn favorieten aan, en jij krijgt de keuze vóór de grote dag.") + "</p>" +
+      cats.map(function (c) {
+        var used = usedBy(c.id);
+        var open = bookingState.catalogOpen === c.id;
+        return '<details class="ad-bk-cat" data-cat-box="' + esc(c.id) + '"' + (open ? " open" : "") + "><summary><strong>" + esc(c.title) + "</strong>" +
+          ' <span class="ad-hint">' + L(c.items.length + " article" + (c.items.length > 1 ? "s" : ""), c.items.length + " item" + (c.items.length > 1 ? "s" : ""), c.items.length + (c.items.length > 1 ? " items" : " item")) +
+          (used.length ? L(" · proposé avec ", " · offered with ", " · voorgesteld bij ") + esc(used.join(", ")) : "") + "</span></summary>" +
+          '<form class="ad-bk-cat-form" data-cat-form="' + esc(c.id) + '" novalidate><div class="ad-field-row">' +
+          '<label class="ad-field"><span>' + L("Nom du catalogue", "Catalogue name", "Naam van de catalogus") + '</span><input name="title" maxlength="80" value="' + esc(c.title) + '" required /></label></div>' +
+          '<label class="ad-field"><span>' + L("Mot d'introduction <em>(montré au client)</em>", "Introduction <em>(shown to the client)</em>", "Inleiding <em>(zichtbaar voor de klant)</em>") + '</span><textarea name="intro" rows="2" maxlength="1500">' + esc(c.intro) + "</textarea></label>" +
+          '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+          '<button type="button" class="ad-link-btn ad-link-danger" data-cat-delete="' + esc(c.id) + '">' + L("Supprimer le catalogue", "Delete the catalogue", "Catalogus verwijderen") + "</button></div></form>" +
+          (c.items.length ? '<ul class="ad-bk-cat-items">' + c.items.map(function (item) { return catalogItemHtml(c, item); }).join("") + "</ul>"
+            : '<p class="ad-hint">' + L("Aucun article pour l'instant : ajoutez vos photos ci-dessous.", "No items yet: add your photos below.", "Nog geen items: voeg hieronder je foto's toe.") + "</p>") +
+          '<form class="ad-bk-cat-add" data-cat-add="' + esc(c.id) + '" novalidate><h4>' + L("Ajouter des articles", "Add items", "Items toevoegen") + "</h4>" +
+          '<label class="ad-field"><span>' + L("Photo(s) <em>(plusieurs d'un coup : un article par photo, nommé d'après le fichier)</em>", "Photo(s) <em>(several at once: one item per photo, named after the file)</em>", "Foto('s) <em>(meerdere tegelijk: één item per foto, genoemd naar het bestand)</em>") +
+          '</span><input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple /></label>' +
+          '<div class="ad-field-row"><label class="ad-field"><span>' + L("Nom <em>(une seule photo)</em>", "Name <em>(single photo)</em>", "Naam <em>(één foto)</em>") + '</span><input name="title" maxlength="100" placeholder="' +
+          L("ex. Robe longue ivoire", "e.g. Long ivory dress", "bv. Lange ivoorkleurige jurk") + '" /></label>' +
+          '<label class="ad-field"><span>' + L("Note <em>(facultatif)</em>", "Note <em>(optional)</em>", "Notitie <em>(optioneel)</em>") + '</span><input name="note" maxlength="400" placeholder="' +
+          L("ex. Taille 36 à 42", "e.g. Sizes 8 to 14", "bv. Maat 36 tot 42") + '" /></label></div>' +
+          '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small ad-btn-primary">' + L("Ajouter", "Add", "Toevoegen") + '</button><span class="ad-hint" data-cat-progress aria-live="polite"></span></div></form>' +
+          "</details>";
+      }).join("") +
+      '<form class="ad-bk-cat-new" id="ad-bk-cat-new" novalidate><h4>' + L("Nouveau catalogue", "New catalogue", "Nieuwe catalogus") + "</h4>" +
+      '<div class="ad-field-row"><label class="ad-field"><span>' + L("Nom", "Name", "Naam") + '</span><input name="title" maxlength="80" list="ad-bk-cat-suggest" placeholder="' +
+      L("ex. Robes de grossesse", "e.g. Maternity dresses", "bv. Zwangerschapsjurken") + '" required /></label>' +
+      '<datalist id="ad-bk-cat-suggest">' + CATALOG_SUGGESTIONS.map(function (t) { return '<option value="' + esc(L(t[0], t[1], t[2])) + '"></option>'; }).join("") + "</datalist>" +
+      '<label class="ad-field"><span>' + L("Mot d'introduction <em>(facultatif)</em>", "Introduction <em>(optional)</em>", "Inleiding <em>(optioneel)</em>") + '</span><input name="intro" maxlength="1500" placeholder="' +
+      L("Toutes nos robes sont fournies, du 34 au 46.", "All our dresses are provided, sizes 6 to 18.", "Al onze jurken zijn voorzien, maat 34 tot 46.") + '" /></label></div>' +
+      '<button type="submit" class="ad-btn">' + L("Créer le catalogue", "Create the catalogue", "Catalogus aanmaken") + "</button></form>" +
+      "</section>";
+  }
+
+  // « robe-longue_ivoire.jpg » → « Robe longue ivoire ».
+  function titleFromFile(name) {
+    var t = String(name || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : L("Article", "Item", "Item");
+  }
+  async function uploadCatalogImage(file) {
+    if (file.size > 40 * 1024 * 1024) throw new Error(L("Image trop lourde (40 Mo maximum).", "Image too large (40 MB maximum).", "Afbeelding te groot (maximaal 40 MB)."));
+    var body = new FormData();
+    body.append("file", file);
+    var response = await fetch("/local/booking/catalog-images", { method: "POST", body: body });
+    var result = await response.json().catch(function () { return {}; });
+    if (!response.ok) throw new Error(serverText(result.error) || L("L'image n'a pas pu être envoyée.", "The image could not be uploaded.", "De afbeelding kon niet worden geüpload."));
+    return result.imageId;
+  }
+
+  function bindCatalogs(data) {
+    var section = document.getElementById("ad-bk-catalogs");
+    if (!section) return;
+    var path = function (id) { return "/catalogs/" + encodeURIComponent(id); };
+    section.querySelectorAll("[data-cat-box]").forEach(function (box) {
+      box.addEventListener("toggle", function () {
+        if (box.open) bookingState.catalogOpen = box.getAttribute("data-cat-box");
+        else if (bookingState.catalogOpen === box.getAttribute("data-cat-box")) bookingState.catalogOpen = "";
+      });
+    });
+    var create = document.getElementById("ad-bk-cat-new");
+    create.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var title = create.elements.title.value.trim();
+      if (!title) { toast(L("Donnez un nom au catalogue.", "Give the catalogue a name.", "Geef de catalogus een naam."), true); create.elements.title.focus(); return; }
+      try {
+        var res = await api("POST", "/booking/catalogs", { title: title, intro: create.elements.intro.value });
+        bookingState.catalogOpen = res.catalogId;
+        toast(L("Catalogue créé : ajoutez vos photos.", "Catalogue created: add your photos.", "Catalogus aangemaakt: voeg je foto's toe."));
+        paintBooking(res);
+        var added = document.querySelector('[data-cat-add="' + res.catalogId + '"]');
+        if (added) added.scrollIntoView({ block: "center" });
+      } catch (err) { toast(err.message, true); }
+    });
+    section.querySelectorAll("[data-cat-form]").forEach(function (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        bookingCall("POST", path(form.getAttribute("data-cat-form")), { title: form.elements.title.value, intro: form.elements.intro.value },
+          L("Catalogue enregistré.", "Catalogue saved.", "Catalogus opgeslagen."));
+      });
+    });
+    section.querySelectorAll("[data-cat-delete]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-cat-delete");
+        var c = data.catalogs.filter(function (x) { return x.id === id; })[0];
+        confirmAction(L("Supprimer le catalogue « " + c.title + " » et ses " + c.items.length + " articles ?", "Delete the catalogue “" + c.title + "” and its " + c.items.length + " items?",
+          "De catalogus “" + c.title + "” en de " + c.items.length + " items verwijderen?"), function () {
+          bookingCall("DELETE", path(id), null, L("Catalogue supprimé.", "Catalogue deleted.", "Catalogus verwijderd."));
+        });
+      });
+    });
+    section.querySelectorAll("[data-cat-add]").forEach(function (form) {
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var id = form.getAttribute("data-cat-add");
+        var files = Array.prototype.slice.call(form.elements.files.files || []);
+        var title = form.elements.title.value.trim();
+        var note = form.elements.note.value.trim();
+        if (!files.length && !title) { toast(L("Choisissez une ou plusieurs photos, ou donnez un nom à l'article.", "Choose one or more photos, or give the item a name.", "Kies een of meer foto's, of geef het item een naam."), true); return; }
+        var submit = form.querySelector('[type="submit"]');
+        var progress = form.querySelector("[data-cat-progress]");
+        submit.disabled = true;
+        var res = null;
+        var made = 0;
+        try {
+          var list = files.length ? files : [null];
+          for (var i = 0; i < list.length; i++) {
+            if (list.length > 1) progress.textContent = L("Photo " + (i + 1) + " sur " + list.length + "…", "Photo " + (i + 1) + " of " + list.length + "…", "Foto " + (i + 1) + " van " + list.length + "…");
+            var imageId = list[i] ? await uploadCatalogImage(list[i]) : "";
+            res = await api("POST", "/booking" + path(id) + "/items", {
+              title: list.length === 1 && title ? title : list[i] ? titleFromFile(list[i].name) : title,
+              note: note, imageId: imageId,
+            });
+            made++;
+          }
+          toast(L(made + " article" + (made > 1 ? "s ajoutés" : " ajouté") + ".", made + " item" + (made > 1 ? "s" : "") + " added.", made + (made > 1 ? " items" : " item") + " toegevoegd."));
+        } catch (err) {
+          toast(err.message, true);
+        }
+        bookingState.catalogOpen = id;
+        if (res) paintBooking(res);
+        else { submit.disabled = false; progress.textContent = ""; }
+      });
+    });
+    section.querySelectorAll("[data-cat-item-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () { bookingState.catalogEditItem = btn.getAttribute("data-cat-item-edit"); paintBooking(data); });
+    });
+    section.querySelectorAll("[data-cat-item-cancel]").forEach(function (btn) {
+      btn.addEventListener("click", function () { bookingState.catalogEditItem = ""; paintBooking(data); });
+    });
+    section.querySelectorAll("[data-cat-item-form]").forEach(function (form) {
+      var file = form.elements.file;
+      file.addEventListener("change", async function () {
+        if (!file.files || !file.files[0]) return;
+        form.setAttribute("data-uploading", "1");
+        try {
+          form.elements.imageId.value = await uploadCatalogImage(file.files[0]);
+          form.querySelector(".ad-bk-cat-thumb").innerHTML = '<img src="' + catalogImageUrl(form.elements.imageId.value) + '" alt="" />';
+        } catch (err) { toast(err.message, true); }
+        form.removeAttribute("data-uploading");
+      });
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (form.getAttribute("data-uploading")) { toast(L("La photo est encore en cours d'envoi.", "The photo is still uploading.", "De foto wordt nog geüpload."), true); return; }
+        var ok = await bookingCall("POST", path(form.getAttribute("data-cat")) + "/items/" + encodeURIComponent(form.getAttribute("data-cat-item-form")),
+          { title: form.elements.title.value, note: form.elements.note.value, imageId: form.elements.imageId.value }, L("Article enregistré.", "Item saved.", "Item opgeslagen."));
+        if (ok) { bookingState.catalogEditItem = ""; paintBooking(bookingState.data); }
+      });
+    });
+    section.querySelectorAll("[data-cat-item-delete]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        bookingCall("DELETE", path(btn.getAttribute("data-cat")) + "/items/" + encodeURIComponent(btn.getAttribute("data-cat-item-delete")), null,
+          L("Article retiré.", "Item removed.", "Item verwijderd."));
+      });
+    });
+  }
+
   function bindBooking(data) {
     bindShareSection(data);
+    bindCatalogs(data);
+    var autoGal = document.getElementById("ad-bk-autogal");
+    if (autoGal) autoGal.addEventListener("change", function () {
+      bookingCall("POST", "/settings", { autoSessionGallery: autoGal.checked }, autoGal.checked
+        ? L("La galerie de chaque séance sera créée automatiquement.", "Each session's gallery will be created automatically.", "De galerij van elke shoot wordt automatisch aangemaakt.")
+        : L("Galeries des séances : vous les créez vous-même.", "Session galleries: you create them yourself.", "Galerijen van shoots: je maakt ze zelf aan."));
+    });
     bindFollowUp(data);
     // Les séances passées restent dépliées d'un affichage à l'autre.
     var pastBox = document.getElementById("ad-bk-past");
@@ -10318,6 +10572,7 @@
           tiers: tiers, location: f.location.value, description: f.description.value,
           included: f.included.value, dressCode: f.dressCode.value, prep: f.prep.value, imageId: f.imageId.value,
           contractTemplateId: f.contractTemplateId ? f.contractTemplateId.value : undefined,
+          catalogIds: offerForm.querySelector('[name="catalogIds"]') ? checkedIn(offerForm, "catalogIds") : undefined,
           saveTemplate: f.saveTemplate.checked,
         };
         var editing = bookingState.editingOfferId;
@@ -10659,13 +10914,19 @@
     }
     steps.push(contract);
 
-    var prep = { key: "prep", label: L("Liste récapitulative", "Prep list", "Voorbereidingslijst"), actions: [] };
+    var prep = { key: "prep", label: L("Infos de séance", "Session info", "Shootinfo"), actions: [] };
     if (f.prepSentAt) {
-      prep.state = "done"; prep.text = L("Envoyée le ", "Sent on ", "Verstuurd op ") + flowDay(f.prepSentAt);
+      var cats = catalogTitles(f.catalogIds, data);
+      prep.state = "done"; prep.text = L("Envoyées le ", "Sent on ", "Verstuurd op ") + flowDay(f.prepSentAt) +
+        (cats.length ? L(" · catalogue : ", " · catalogue: ", " · catalogus: ") + cats.join(", ") +
+          (f.catalogPickedAt ? L(" · " + f.catalogPicks.length + " choix reçu" + (f.catalogPicks.length > 1 ? "s" : ""), " · " + f.catalogPicks.length + " choice" + (f.catalogPicks.length > 1 ? "s" : "") + " received",
+            " · " + f.catalogPicks.length + (f.catalogPicks.length > 1 ? " keuzes" : " keuze") + " ontvangen") : L(" · choix pas encore reçus", " · choices not received yet", " · nog geen keuze ontvangen")) : "");
+      if (f.catalogPickedAt) prep.picks = { list: f.catalogPicks, note: f.catalogNote };
+      if (f.catalogUrl) prep.actions.push('<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(f.catalogUrl) + '" target="_blank" rel="noopener">' + L("Page du catalogue", "Catalogue page", "Catalogpagina") + "</a>");
       prep.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow="prep" data-flow-id="' + esc(b.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>");
     } else {
-      prep.state = past ? "skip" : "todo"; prep.text = past ? L("Pas envoyée", "Not sent", "Niet verstuurd") : L("Tenues, ambiance, à prévoir", "Outfits, mood, what to bring", "Outfits, sfeer, wat mee te brengen");
-      prep.actions.push(flowBtn(L("Envoyer la liste", "Send the list", "Lijst versturen"), "prep", b.id));
+      prep.state = past ? "skip" : "todo"; prep.text = past ? L("Pas envoyées", "Not sent", "Niet verstuurd") : L("À prévoir, tenues, catalogue", "What to bring, outfits, catalogue", "Mee te brengen, outfits, catalogus");
+      prep.actions.push(flowBtn(L("Envoyer les infos", "Send the info", "Info versturen"), "prep", b.id));
     }
     steps.push(prep);
 
@@ -10680,7 +10941,10 @@
         gallery.state = "done"; gallery.text = L("« " + g.title + " » envoyée le ", "“" + g.title + "” sent on ", "“" + g.title + "” verstuurd op ") + flowDay(g.inviteSentAt);
         gallery.actions.push('<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-flow-send-gallery="' + esc(b.id) + '">' + L("Renvoyer", "Send again", "Opnieuw versturen") + "</button>", open);
       } else if (!g.photoCount) {
-        gallery.state = "wait"; gallery.text = L("« " + g.title + " » : ajoutez les photos", "“" + g.title + "”: add the photos", "“" + g.title + "”: voeg de foto's toe");
+        gallery.state = "wait"; gallery.text = (f.galleryAuto
+          ? L("« " + g.title + " » créée d'office après la séance : personnalisez-la, ajoutez les photos", "“" + g.title + "” created after the session: customise it, add the photos",
+              "“" + g.title + "” aangemaakt na de shoot: pas ze aan, voeg de foto's toe")
+          : L("« " + g.title + " » : ajoutez les photos", "“" + g.title + "”: add the photos", "“" + g.title + "”: voeg de foto's toe"));
         gallery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>' + L("Ajouter les photos", "Add the photos", "Foto's toevoegen") + "</button>");
       } else {
         gallery.state = "todo"; gallery.text = L("« " + g.title + " » · ", "“" + g.title + "” · ", "“" + g.title + "” · ") + bookingPhotos(g.photoCount);
@@ -10712,6 +10976,11 @@
     var offer = data.offers.filter(function (o) { return o.id === b.offerId; })[0];
     var id = offer && offer.contractTemplateId;
     return id && (data.contractTemplates || []).some(function (t) { return t.id === id; }) ? id : "";
+  }
+  // Texte proposé : celui du modèle choisi, sinon les conditions par défaut.
+  function flowTerms(data, templateId) {
+    var t = (data.contractTemplates || []).filter(function (x) { return x.id === templateId; })[0];
+    return (t && t.terms) || data.contractTerms || "";
   }
   // Acompte suggéré par le modèle, moins celui déjà réglé à la réservation.
   function flowDeposit(b, data, templateId, priceCents) {
@@ -10750,6 +11019,8 @@
         '<span class="ad-flow-mark">' + (FLOW_MARK[st.state] || '<span class="ad-flow-num">' + (i + 1) + "</span>") + "</span>" +
         '<span class="ad-flow-body"><span class="ad-flow-label">' + esc(st.label) + '<span class="ad-visually-hidden"> (' + flowStateLabel(st.state) + ")</span></span>" +
         '<span class="ad-flow-text">' + esc(st.text) + "</span>" +
+        (st.picks ? '<span class="ad-flow-picks"><strong>' + L("Choix du client", "Client's choices", "Keuze van de klant") + "</strong> " +
+          esc(st.picks.list.map(function (p) { return p.title; }).join(", ") || "—") + (st.picks.note ? " · " + L("« ", "“", "“") + esc(st.picks.note) + L(" »", "”", "”") : "") + "</span>" : "") +
         (actions ? '<span class="ad-flow-actions">' + actions + "</span>" : "") + "</span></li>";
     }).join("") + "</ol>";
   }
@@ -10779,6 +11050,9 @@
         '<label class="ad-field"><span>' + L("Acompte à la signature <em>(€, 0 = aucun)</em>", "Deposit on signing <em>(€, 0 = none)</em>", "Voorschot bij ondertekening <em>(€, 0 = geen)</em>") + '</span><input name="deposit" inputmode="decimal" value="' +
         esc(bookingEurosInput(flowDeposit(b, data, flowTemplateId(b, data), b.priceCents))) + '" placeholder="0" /></label>' +
         "</div>" +
+        '<label class="ad-field ad-flow-terms"><span>' + L("Texte du contrat <em>(modifiable pour ce client : ajoutez, retirez, précisez)</em>", "Contract text <em>(editable for this client: add, remove, clarify)</em>",
+          "Tekst van het contract <em>(aanpasbaar voor deze klant: toevoegen, schrappen, verduidelijken)</em>") + '</span><textarea name="terms" rows="10" maxlength="20000">' +
+          esc(flowTerms(data, flowTemplateId(b, data))) + "</textarea></label>" +
         (paidDeposit ? '<p class="ad-hint">' + L("L'acompte de " + formatEuros(paidDeposit) + " réglé à la réservation est rappelé dans le contrat : il n'est pas redemandé.",
           "The " + formatEuros(paidDeposit) + " deposit paid at booking is mentioned in the contract: it is not asked for again.",
           "Het voorschot van " + formatEuros(paidDeposit) + " dat bij de boeking betaald is, staat in het contract: het wordt niet opnieuw gevraagd.") + "</p>" : "") +
@@ -10789,7 +11063,7 @@
     if (open.kind === "prep") {
       var offer = data.offers.filter(function (o) { return o.id === b.offerId; })[0];
       return '<form class="ad-flow-panel" data-flow-form="prep" novalidate>' +
-        '<div class="ad-bk-book-head"><h4>' + L("Liste récapitulative pour ", "Prep list for ", "Voorbereidingslijst voor ") + esc(b.clientName) + "</h4>" +
+        '<div class="ad-bk-book-head"><h4>' + L("Infos de séance pour ", "Session info for ", "Shootinfo voor ") + esc(b.clientName) + "</h4>" +
         '<p class="ad-hint">' + L("Envoyée par e-mail avec le jour, l'heure et le lieu de la séance. Modifiez-la librement pour ce client.",
           "Sent by email with the day, time and place of the session. Change it freely for this client.",
           "Verstuurd per e-mail met de dag, het uur en de plaats van de shoot. Pas ze vrij aan voor deze klant.") + "</p></div>" +
@@ -10799,6 +11073,13 @@
           "2 of 3 outfits in zachte kleuren, zonder logo&#10;Sfeer: natuurlijk licht, plaid voorzien&#10;Kom 10 minuten vroeger") + '">' + esc(f.prep) + "</textarea></label>" +
         '<label class="ad-field"><span>' + L("Petit mot <em>(facultatif)</em>", "Short note <em>(optional)</em>", "Kort berichtje <em>(optioneel)</em>") + '</span><textarea name="note" rows="2" maxlength="2000" placeholder="' +
         L("Hâte de vous retrouver samedi !", "Looking forward to seeing you on Saturday!", "Ik kijk ernaar uit je zaterdag te zien!") + '"></textarea></label>' +
+        ((data.catalogs || []).length
+          ? '<div class="ad-field"><span>' + L("Joindre un catalogue <em>(le client coche ses préférences et vous les renvoie)</em>", "Attach a catalogue <em>(the client ticks their favourites and sends them back)</em>",
+              "Een catalogus toevoegen <em>(de klant vinkt zijn favorieten aan en stuurt ze terug)</em>") + "</span>" +
+            catalogPicksHtml(data, f.catalogIds.length ? f.catalogIds : f.offerCatalogIds, "catalogIds") + "</div>"
+          : '<p class="ad-hint">' + L("Astuce : créez vos catalogues (robes, accessoires, décors…) plus bas dans cet onglet pour les joindre ici.",
+              "Tip: create your catalogues (dresses, props, sets…) further down this tab to attach them here.",
+              "Tip: maak je catalogi (jurken, accessoires, decors…) verderop in dit tabblad aan om ze hier toe te voegen.") + "</p>") +
         (offer ? '<label class="ad-check"><input type="checkbox" name="saveToOffer"' + (f.offerPrep ? "" : " checked") + " /> <span>" +
           L("Garder cette liste pour la formule « " + esc(offer.title) + " » <em>(proposée à chaque réservation)</em>",
             "Keep this list for the “" + esc(offer.title) + "” session type <em>(offered with each booking)</em>",
@@ -10942,7 +11223,9 @@
         var price = bookingCents(form.elements.price.value);
         var deposit = bookingCents(form.elements.deposit.value);
         if (isNaN(price) || isNaN(deposit)) { toast(L("Montant illisible : écrivez par exemple 180 ou 180,50.", "Unreadable amount: write for example 180 or 180.50.", "Onleesbaar bedrag: schrijf bijvoorbeeld 180 of 180,50."), true); return null; }
-        return { priceCents: price, depositCents: deposit, templateId: form.elements.template ? form.elements.template.value : "" };
+        var out = { priceCents: price, depositCents: deposit, templateId: form.elements.template ? form.elements.template.value : "" };
+        if (form.elements.terms && form.elements.terms.value.trim()) out.terms = form.elements.terms.value;
+        return out;
       };
       // Changer de modèle (ou de prix) recalcule l'acompte suggéré.
       var refreshDeposit = function () {
@@ -10952,6 +11235,15 @@
         form.elements.deposit.value = bookingEurosInput(flowDeposit(b, data, form.elements.template.value, price));
       };
       if (form.elements.template) form.elements.template.addEventListener("change", refreshDeposit);
+      // Autre modèle : son texte, tant que le photographe n'a rien retouché.
+      if (form.elements.template && form.elements.terms) {
+        form.elements.terms.addEventListener("input", function () { form.elements.terms.setAttribute("data-edited", "1"); });
+        form.elements.template.addEventListener("change", function () {
+          if (form.elements.terms.getAttribute("data-edited") && !window.confirm(L("Remplacer le texte retouché par celui de ce modèle ?", "Replace the edited text with this template's?", "De aangepaste tekst vervangen door die van dit sjabloon?"))) return;
+          form.elements.terms.value = flowTerms(data, form.elements.template.value);
+          form.elements.terms.removeAttribute("data-edited");
+        });
+      }
       form.elements.price.addEventListener("change", refreshDeposit);
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -10983,8 +11275,12 @@
         var submit = form.querySelector('[type="submit"]');
         submit.disabled = true;
         var body = { prep: form.elements.prep.value, note: form.elements.note.value, saveToOffer: Boolean(form.elements.saveToOffer && form.elements.saveToOffer.checked) };
+        if (form.querySelector('[name="catalogIds"]')) body.catalogIds = checkedIn(form, "catalogIds");
+        var withCatalog = body.catalogIds && body.catalogIds.length;
         bookingState.flow = null;
-        var ok = await bookingCall("POST", path + "/prep", body, L("Liste récapitulative envoyée à ", "Prep list sent to ", "Voorbereidingslijst verstuurd naar ") + b.clientEmail + ".");
+        var ok = await bookingCall("POST", path + "/prep", body, withCatalog
+          ? L("Infos de séance et catalogue envoyés à ", "Session info and catalogue sent to ", "Shootinfo en catalogus verstuurd naar ") + b.clientEmail + "."
+          : L("Liste récapitulative envoyée à ", "Prep list sent to ", "Voorbereidingslijst verstuurd naar ") + b.clientEmail + ".");
         if (!ok) { bookingState.flow = { id: b.id, kind: "prep" }; submit.disabled = false; }
       });
     }
@@ -12973,8 +13269,26 @@
     ["item", "Mes rendez-vous", "My appointments"],
   ];
 
+  // Où en est la préparation d'une séance réservée, dans sa case de l'agenda.
+  function plFlowHtml(f) {
+    var chips = [];
+    var chip = function (state, text) { chips.push('<span class="ad-pl-flag is-' + state + '">' + esc(text) + "</span>"); };
+    if (f.contract === "todo") chip("todo", L("Contrat à envoyer", "Contract to send", "Contract te versturen"));
+    else if (f.contract === "sent") chip("wait", L("Contrat envoyé, pas signé", "Contract sent, not signed", "Contract verstuurd, niet ondertekend"));
+    else if (f.contract === "signed" || f.contract === "paid") chip("ok", L("Contrat signé", "Contract signed", "Contract ondertekend"));
+    if (f.deposit === "paid") chip("ok", L("Acompte réglé", "Deposit paid", "Voorschot betaald"));
+    else if (f.deposit === "waiting") chip("wait", L("Acompte en attente", "Deposit pending", "Voorschot in afwachting"));
+    else chip("muted", L("Sans acompte", "No deposit", "Zonder voorschot"));
+    chip(f.infoSentAt ? "ok" : "todo", f.infoSentAt ? L("Infos envoyées", "Info sent", "Info verstuurd") : L("Infos à envoyer", "Info to send", "Info te versturen"));
+    if (f.catalog) chip(f.catalogPickedAt ? "ok" : "wait", f.catalogPickedAt
+      ? L("Catalogue : " + f.catalogPicks + " choix reçu" + (f.catalogPicks > 1 ? "s" : ""), "Catalogue: " + f.catalogPicks + " choice" + (f.catalogPicks > 1 ? "s" : "") + " received", "Catalogus: " + f.catalogPicks + (f.catalogPicks > 1 ? " keuzes" : " keuze") + " ontvangen")
+      : L("Catalogue envoyé, choix attendus", "Catalogue sent, choices awaited", "Catalogus verstuurd, keuze afwachten"));
+    return '<p class="ad-pl-flags">' + chips.join("") + "</p>";
+  }
+
   function plEventHtml(ev, today) {
     var type = PL_TYPES[ev.type] || PL_TYPES.item;
+    var flowRow = "";
     var when = ev.startsAt ? plTime(ev.startsAt) : ev.time ? ev.time : L("Journée", "All day");
     var title = ev.type === "reminder" || ev.type === "season" ? plReminderTitle(ev) : ev.title;
     var meta = [];
@@ -12984,10 +13298,12 @@
       if (ev.durationMin) meta.push(ev.durationMin + " min");
       if (ev.tier) meta.push(esc(ev.tier));
       if (ev.location) meta.push(esc(ev.location));
-      if (ev.depositCents) meta.push(ev.depositPaid
+      if (ev.depositCents && !ev.flow) meta.push(ev.depositPaid
         ? '<span class="ad-pl-ok">' + L("Acompte réglé", "Deposit paid") + " · " + formatEuros(ev.depositCents) + "</span>"
         : L("Acompte en attente", "Deposit pending"));
       if (ev.gift) meta.push('<span class="ad-pl-ok">' + L("Bon cadeau", "Gift card", "Cadeaubon") + "</span>");
+      if (ev.flow) flowRow = plFlowHtml(ev.flow);
+      if (ev.bookingId) actions += '<button type="button" class="ad-btn ad-btn-sm" data-pl-booking="' + esc(ev.bookingId) + '">' + L("Suivi", "Follow-up", "Opvolging") + "</button>";
       if (ev.clientPhone) actions += '<a class="ad-btn ad-btn-sm" href="tel:' + esc(ev.clientPhone.replace(/\s+/g, "")) + '">' + L("Appeler", "Call") + "</a>";
       if (ev.clientEmail) actions += '<a class="ad-btn ad-btn-sm" href="' + clHref(ev.clientEmail) + '">' + L("Fiche client", "Client record") + "</a>";
     } else if (ev.type === "contract") {
@@ -13018,7 +13334,7 @@
       '<div class="ad-pl-body">' +
       '<p class="ad-pl-title"><span class="ad-pl-type">' + L(type.fr, type.en) + "</span>" +
       (href ? '<a href="' + esc(href) + '">' + esc(title) + "</a>" : esc(title)) + "</p>" +
-      (meta.length ? '<p class="ad-pl-meta">' + meta.join(" · ") + "</p>" : "") +
+      (meta.length ? '<p class="ad-pl-meta">' + meta.join(" · ") + "</p>" : "") + flowRow +
       "</div>" +
       (actions ? '<div class="ad-pl-actions">' + actions + "</div>" : "") +
       "</li>"
@@ -13076,6 +13392,20 @@
       meta.push((t.clientName ? clLink(t.clientName, t.clientEmail) + ", " : "") + L("livrées le ", "delivered on ", "geleverd op ") + plShortDay(t.since));
       actions = (t.clientEmail ? '<button type="button" class="ad-btn ad-btn-sm" data-pl-resend="' + esc(t.slug) + '" data-pl-resend-id="' + esc(t.key.slice(4)) + '">' + L("Renvoyer l'e-mail", "Resend the email", "E-mail opnieuw sturen") + "</button>" : "") +
         '<button type="button" class="ad-btn ad-btn-sm" data-pl-gallery="' + esc(t.slug) + '">' + L("Ouvrir la galerie", "Open the gallery") + "</button>";
+    } else if (t.type === "prepare") {
+      // Séance réservée : contrat et infos (liste, catalogue) à envoyer.
+      title = t.needContract && t.needInfo ? L("Nouvelle réservation : contrat et infos à envoyer", "New booking: contract and info to send", "Nieuwe boeking: contract en info te versturen")
+        : t.needContract ? L("Réservation : contrat à envoyer", "Booking: contract to send", "Boeking: contract te versturen")
+        : L("Réservation : infos de séance à envoyer", "Booking: session info to send", "Boeking: shootinfo te versturen");
+      meta.push("<strong>" + esc(t.title) + "</strong>");
+      meta.push((t.clientName ? clLink(t.clientName, t.clientEmail) + ", " : "") + L("séance le ", "session on ", "shoot op ") + plShortDay(t.date));
+      actions = (t.needContract ? '<button type="button" class="ad-btn ad-btn-sm" data-pl-booking="' + esc(t.bookingId) + '" data-pl-flow="contract">' + L("Envoyer le contrat", "Send the contract", "Contract versturen") + "</button>" : "") +
+        (t.needInfo ? '<button type="button" class="ad-btn ad-btn-sm" data-pl-booking="' + esc(t.bookingId) + '" data-pl-flow="prep">' + L("Envoyer les infos", "Send the info", "Info versturen") + "</button>" : "");
+    } else if (t.type === "autogallery") {
+      title = L("Galerie prête : personnalisez-la et ajoutez les photos", "Gallery ready: customise it and add the photos", "Galerij klaar: pas ze aan en voeg de foto's toe");
+      meta.push("<strong>" + esc(t.title) + "</strong>");
+      meta.push((t.clientName ? clLink(t.clientName, t.clientEmail) + ", " : "") + L("séance du ", "session on ", "shoot van ") + plShortDay(t.sessionDay));
+      actions = '<button type="button" class="ad-btn ad-btn-sm" data-pl-gallery="' + esc(t.slug) + '">' + L("Ouvrir la galerie", "Open the gallery", "Galerij openen") + "</button>";
     } else if (t.type === "gallery") {
       title = L("Séance passée : créer la galerie", "Past session: create the gallery");
       meta.push("<strong>" + esc(t.title) + "</strong>");
@@ -13243,6 +13573,16 @@
 
   function wirePlanning() {
     var data = planningState.data;
+    // Suivi d'une séance : Réservations, sur sa carte (et la fenêtre voulue).
+    document.querySelectorAll("[data-pl-booking]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var kind = btn.getAttribute("data-pl-flow");
+        bookingState.flow = kind ? { id: btn.getAttribute("data-pl-booking"), kind: kind } : null;
+        bookingState.focusBooking = btn.getAttribute("data-pl-booking");
+        renderBooking();
+      });
+    });
     document.querySelectorAll("[data-pl-open-slots]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         bookingState.focusSlots = true;

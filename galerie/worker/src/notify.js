@@ -1702,8 +1702,25 @@ export function prepItems(prep) {
     .slice(0, 40);
 }
 
+// Catalogues joints aux infos de séance (robes, accessoires…) : un lien
+// vers la page où le client coche ses préférences.
+function catalogIntro(lang, catalogs) {
+  const names = (catalogs || []).filter(Boolean);
+  const list = names.length ? names.join(", ") : "";
+  return list
+    ? pick(lang, `Choisissez vos préférences dans notre catalogue (${list}) :`, `Choose your favourites in our catalogue (${list}):`, `Kies je favorieten in onze catalogus (${list}):`)
+    : pick(lang, "Choisissez vos préférences dans notre catalogue :", "Choose your favourites in our catalogue:", "Kies je favorieten in onze catalogus:");
+}
+function catalogBlockHtml(lang, catalogs, url) {
+  return paragraph(`<strong>${escapeHtml(catalogIntro(lang, catalogs).replace(/ ?:$/, ""))}</strong>`) +
+    paragraph(pick(lang, "Cochez ce qui vous plaît et envoyez vos choix : nous préparerons tout pour le jour J.",
+      "Tick what you like and send your choices: we'll have everything ready on the day.",
+      "Vink aan wat je mooi vindt en stuur je keuze: we zorgen dat alles klaar is op de dag zelf.")) +
+    emailButton(url, pick(lang, "Voir le catalogue", "See the catalogue", "Bekijk de catalogus"));
+}
+
 export function buildBookingPrepEmail(params) {
-  const { studioName, clientName, offerTitle, when, prep, note } = params;
+  const { studioName, clientName, offerTitle, when, prep, note, catalogs, catalogUrl } = params;
   const lang = clientLang(params);
   const first = String(clientName || "").trim().split(/\s+/)[0] || "";
   const items = prepItems(prep);
@@ -1722,6 +1739,7 @@ export function buildBookingPrepEmail(params) {
     (note ? `<div style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${escapeHtml(note)}</div>` : "") +
     paragraph(bookingDetailsHtml(details)) +
     (items.length ? paragraph(`<strong>${escapeHtml(toBring)}</strong>`) + listHtml : "") +
+    (catalogUrl ? catalogBlockHtml(lang, catalogs, catalogUrl) : "") +
     (studioContactLine(params) ? paragraph(studioContactLine(params), { small: true }) : "");
   const text = [
     first ? pick(lang, `Bonjour ${first},`, `Hello ${first},`, `Hallo ${first},`) : pick(lang, "Bonjour,", "Hello,", "Hallo,"),
@@ -1729,6 +1747,7 @@ export function buildBookingPrepEmail(params) {
     "",
     bookingDetailsText(details),
     items.length ? `\n${toBring}${lang === "fr" ? " :" : ":"}\n` + items.map((item) => `- ${item}`).join("\n") : "",
+    catalogUrl ? `\n${catalogIntro(lang, catalogs)}\n${catalogUrl}` : "",
   ].join("\n");
   return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
@@ -2491,6 +2510,38 @@ export function buildHdDownloadedEmail({ galleryTitle, clientName, how, fileCoun
       "Je krijgt geen andere e-mail voor deze galerij: de details van de downloads blijven zichtbaar bij Levering."), { small: true }) +
     (adminUrl ? emailButton(adminUrl, pick(lang, "Voir la galerie", "See the gallery", "Bekijk de galerij")) : "");
   return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text: line((s) => s) + (adminUrl ? `\n\n${adminUrl}` : "") };
+}
+
+// Choix du client dans le catalogue envoyé avec les infos de séance, au
+// photographe (langue de son espace).
+export function buildCatalogPicksEmail({ clientName, offerTitle, when, picks, note, updated, adminUrl, lang }) {
+  lang = lang === "en" || lang === "nl" ? lang : "fr";
+  const who = clientName || pick(lang, "Votre client", "Your client", "Je klant");
+  const subject = updated
+    ? pick(lang, `Choix modifiés : ${who}, ${offerTitle}`, `Choices updated: ${who}, ${offerTitle}`, `Keuze gewijzigd: ${who}, ${offerTitle}`)
+    : pick(lang, `Choix du catalogue : ${who}, ${offerTitle}`, `Catalogue choices: ${who}, ${offerTitle}`, `Keuze uit de catalogus: ${who}, ${offerTitle}`);
+  const line = (e) => pick(lang, `${e(who)} a ${updated ? "modifié" : "envoyé"} ses choix pour la séance « ${e(offerTitle)} » (${e(when)}).`,
+    `${e(who)} has ${updated ? "updated" : "sent"} their choices for the “${e(offerTitle)}” session (${e(when)}).`,
+    `${e(who)} heeft de keuze voor de shoot ‘${e(offerTitle)}’ (${e(when)}) ${updated ? "gewijzigd" : "doorgestuurd"}.`);
+  const list = (picks || []).map((p) => `${p.title}${p.catalog ? ` (${p.catalog})` : ""}`);
+  const quote = (x) => pick(lang, `« ${x} »`, `“${x}”`, `“${x}”`);
+  const listHtml = list.length
+    ? `<ul style="margin:0 0 14px;padding:14px 16px 14px 34px;background:${CREAM};border-radius:10px;font-family:${SANS};font-size:15px;line-height:1.7;color:${CHARCOAL};">` +
+      list.map((item) => `<li style="margin:0 0 4px;">${escapeHtml(item)}</li>`).join("") + "</ul>"
+    : "";
+  const bodyHtml =
+    eyebrow(pick(lang, "Catalogue", "Catalogue", "Catalogus")) +
+    heading(pick(lang, "Les choix de votre client", "Your client's choices", "De keuze van je klant")) +
+    paragraph(line(escapeHtml)) + listHtml +
+    (note ? `<div style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${quote(escapeHtml(note))}</div>` : "") +
+    (adminUrl ? emailButton(adminUrl, pick(lang, "Voir la séance", "See the session", "Bekijk de shoot")) : "");
+  const text = [line((x) => x), "", ...list.map((x) => `- ${x}`), note ? `\n${quote(note)}` : "", adminUrl ? `\n${adminUrl}` : ""].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
+}
+
+export async function sendCatalogPicks(env, params) {
+  if (!params.to) return;
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildCatalogPicksEmail(params) });
 }
 
 export async function sendHdDownloaded(env, params) {

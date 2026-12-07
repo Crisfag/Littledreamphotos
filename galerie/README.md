@@ -1676,6 +1676,53 @@ Tables : `planning_items` (tâches perso), `planning_done` (tâches
 calculées faites). Test : `tools/tests/planning.test.mjs`. Migration :
 `worker/migrations/2026-10-planning.sql`.
 
+### Parcours d'une séance réservée : contrat, infos, catalogue, galerie
+
+Du moment où un client réserve (mini-site, page de réservation, agenda
+intégré à son site, ou réservation faite par le studio) jusqu'à la
+livraison :
+
+1. **Fiche client** créée à la réservation ; le créneau est bloqué (et les
+   créneaux qui le chevauchent).
+2. **Planning** : la case de la séance dit où en est la préparation
+   (`sessionFlow` : contrat à envoyer / envoyé / signé, acompte réglé /
+   attendu / sans acompte, infos envoyées, catalogue et choix reçus), avec
+   « Suivi ». Tâche `bkp:` « Nouvelle réservation : contrat et infos à
+   envoyer » tant que l'un des deux manque ; ses boutons ouvrent la bonne
+   fenêtre dans Réservations, sur la carte de la séance.
+3. **Contrat** : la fenêtre d'envoi montre le **texte du contrat**
+   (modèle de la formule, sinon conditions par défaut), modifiable pour ce
+   client avant l'envoi (`body.terms` de `createContractForBooking`). Le
+   client signe en ligne, règle l'acompte s'il y en a un (0 = aucun) ; la
+   carte et le Planning passent à « Contrat signé », PDF signé à télécharger.
+4. **Infos de séance** : liste « à prévoir » + **catalogues** joints
+   (`worker/src/catalogs.js`). Le studio prépare ses catalogues dans
+   Réservations › Catalogues (robes de grossesse, accessoires nouveau-né,
+   décors, fonds…) : nom, mot d'introduction, articles avec photo (plusieurs
+   photos d'un coup : un article par photo, nommé d'après le fichier), nom et
+   note. Une formule propose d'office ses catalogues (`booking_offers.catalog_ids`).
+   L'e-mail au client porte un bouton vers `catalogue.html?t=…` (lien
+   secret, `bookings.catalog_token`) : il touche ce qui lui plaît, ajoute un
+   mot et envoie ; il peut modifier jusqu'à la séance. Le studio reçoit un
+   e-mail (`sendCatalogPicks`, langue de son espace) et voit les choix sur
+   la carte de la séance et dans le Planning.
+5. **Galerie créée d'office** (`worker/src/sessiongallery.js`, passe
+   `*/30 7-18`) : une demi-heure après la fin de la séance, la galerie
+   « Formule — Client » est créée (client, e-mail, langue, photos comprises
+   du tarif ; mot de passe provisoire, « Envoyer au client » en crée un
+   nouveau) et rattachée à la réservation ; une galerie déjà créée à la main
+   pour ce client depuis la séance est rattachée à la place. Quota atteint :
+   rien n'est créé (la tâche « créer la galerie » reste). Réglage dans
+   Réservations › Prochaines séances (`photographers.auto_session_gallery`,
+   activé par défaut). Tâche `gla:` « Galerie prête : personnalisez-la et
+   ajoutez les photos », faite d'elle-même à la première photo.
+6. Puis, comme avant : sélection reçue (tâche), envoi de la galerie,
+   livraison HD, téléchargements suivis.
+
+Migration : `worker/migrations/2026-12-catalogues-seances.sql`. Tests :
+`tools/tests/parcours.test.mjs` (navigateur, de bout en bout),
+`worker/tests/parcours.test.mjs` (e-mails, préparation, nom de galerie).
+
 ### Galerie de démonstration à l'inscription
 
 `tools/lib/demo.mjs`. Juste après l'inscription, l'espace photographe crée

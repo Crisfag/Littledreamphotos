@@ -1045,7 +1045,9 @@ async function handleApi(req, res, url) {
   // POST /local/booking/images (multipart) : image d'illustration d'une
   // formule, redressée, réduite à 1600 px et convertie en WebP sans ses
   // métadonnées, comme les photos du portfolio. GET : relecture pour l'aperçu.
-  if (parts[0] === "booking" && parts[1] === "images") {
+  // Même chose pour les photos des catalogues (robes, accessoires…) :
+  // /local/booking/catalog-images.
+  if (parts[0] === "booking" && (parts[1] === "images" || parts[1] === "catalog-images")) {
     try {
       if (parts.length === 2 && req.method === "POST") {
         const contentLength = Number(req.headers["content-length"] || 0);
@@ -1070,10 +1072,10 @@ async function handleApi(req, res, url) {
         } catch {
           return json(res, 400, { error: "Image illisible (JPEG, PNG ou WebP attendu)" });
         }
-        return json(res, 201, await client.request("PUT", "/api/admin/booking/images", output, true));
+        return json(res, 201, await client.request("PUT", "/api/admin/booking/" + parts[1], output, true));
       }
       if (parts.length === 3 && req.method === "GET") {
-        const upstream = await client.rawGet("/api/admin/booking/images/" + encodeURIComponent(decodeURIComponent(parts[2])));
+        const upstream = await client.rawGet("/api/admin/booking/" + parts[1] + "/" + encodeURIComponent(decodeURIComponent(parts[2])));
         if (!upstream.ok) return json(res, upstream.status, { error: "Image introuvable" });
         res.writeHead(200, { "content-type": "image/webp", "cache-control": "private, max-age=300" });
         return res.end(Buffer.from(await upstream.arrayBuffer()));

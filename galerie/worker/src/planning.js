@@ -18,6 +18,8 @@ import { randomBytes, b64url } from "./auth.js";
 import { collect, dateOut, messageFor, bookingPageUrl, mailtoUrl, todayIn, addDays } from "./clients.js";
 import { displayName } from "./portfolio.js";
 import { formatGiftCode } from "./giftcards.js";
+import { hasFeature } from "./subscription.js";
+import { readPicks } from "./catalogs.js";
 
 const HORIZON_DAYS = 120; // agenda : jusqu'à quatre mois devant
 const PAST_BOOKING_DAYS = 30; // « créer la galerie » : séances du dernier mois
@@ -53,9 +55,16 @@ export async function planningFor(env, photographer) {
     collect(env, photographer.id),
     bookingPageUrl(env, photographer),
     env.DB.prepare(
-      `SELECT id, offer_title, location, starts_at, duration_min, deposit_cents, paid_at, photos, tier_label,
-              client_name, client_email, client_phone, message, gift_card_id
-         FROM bookings WHERE photographer_id = ? AND status = 'confirmed' AND starts_at >= ? ORDER BY starts_at ASC`
+      `SELECT b.id, b.offer_title, b.location, b.starts_at, b.duration_min, b.deposit_cents, b.paid_at, b.photos, b.tier_label,
+              b.client_name, b.client_email, b.client_phone, b.message, b.gift_card_id, b.created_at,
+              b.contract_id, b.prep_sent_at, b.catalog_ids, b.catalog_picks, b.catalog_picked_at, b.gallery_id, b.gallery_auto_at,
+              c.status AS contract_status, c.signed_at AS contract_signed_at, c.deposit_cents AS contract_deposit_cents, c.paid_at AS contract_paid_at,
+              g.slug AS gallery_slug, g.title AS gallery_title,
+              (SELECT COUNT(*) FROM photos p WHERE p.gallery_id = b.gallery_id) AS gallery_photos
+         FROM bookings b
+         LEFT JOIN contracts c ON c.id = b.contract_id AND b.contract_id != ''
+         LEFT JOIN galleries g ON g.id = b.gallery_id AND b.gallery_id != ''
+        WHERE b.photographer_id = ? AND b.status = 'confirmed' AND b.starts_at >= ? ORDER BY b.starts_at ASC`
     ).bind(photographer.id, ts - PAST_BOOKING_DAYS * 86400).all(),
     env.DB.prepare(
       `SELECT g.id, g.slug, g.title, g.client_name, g.client_email, g.created_at, g.selection_done_at, g.delivery_open,
@@ -89,15 +98,43 @@ export async function planningFor(env, photographer) {
   const events = [];
   const tasks = [];
 
-  // Séances réservées à venir (confirmées : acompte réglé ou sans acompte).
+  // Séances réservées à venir (confirmées : acompte réglé ou sans acompte),
+  // avec où en est leur préparation : contrat, acompte, infos envoyées,
+  // choix du catalogue.
+  const contractsOn = hasFeature(env, photographer, "contracts");
   for (const b of bookingsRes.results || []) {
     if (b.starts_at < ts - 3600) continue; // passées : voir « créer la galerie »
+    const flow = sessionFlow(b, contractsOn);
     events.push({
       id: `bkg:${b.id}`, type: "booking", date: dayOf(b.starts_at), startsAt: b.starts_at,
       title: b.offer_title, durationMin: b.duration_min, location: b.location,
       depositCents: b.deposit_cents, depositPaid: Boolean(b.paid_at), gift: Boolean(b.gift_card_id),
       tier: b.tier_label || (b.photos ? `${b.photos} photos` : ""),
       clientName: b.client_name, clientEmail: b.client_email, clientPhone: b.client_phone, message: b.message,
+      bookingId: b.id, flow,
+    });
+    // Séance réservée pas encore préparée (contrat, infos) : à faire,
+    // jusqu'à ce que tout soit parti (ou cochée).
+    const key = `bkp:${b.id}`;
+    if ((flow.contract === "todo" || !flow.infoSentAt) && !done.has(key)) {
+      tasks.push({
+        key, type: "prepare", since: dayOf(b.created_at || ts), at: b.created_at || ts, date: dayOf(b.starts_at), startsAt: b.starts_at,
+        bookingId: b.id, title: b.offer_title, clientName: b.client_name, clientEmail: b.client_email,
+        needContract: flow.contract === "todo", needInfo: !flow.infoSentAt,
+      });
+    }
+  }
+
+  // Galerie créée d'office après la séance : à personnaliser, photos à
+  // déposer. Faite d'elle-même dès la première photo.
+  for (const b of bookingsRes.results || []) {
+    if (!b.gallery_auto_at || !b.gallery_slug || b.gallery_photos > 0) continue;
+    const key = `gla:${b.id}`;
+    if (done.has(key)) continue;
+    tasks.push({
+      key, type: "autogallery", since: dayOf(b.gallery_auto_at), at: b.gallery_auto_at,
+      title: b.gallery_title || b.offer_title, slug: b.gallery_slug, sessionTitle: b.offer_title,
+      clientName: b.client_name, clientEmail: b.client_email, sessionDay: dayOf(b.starts_at),
     });
   }
 
@@ -238,6 +275,32 @@ export async function planningFor(env, photographer) {
   return { today, horizon, events, tasks, clients, counts: { todo: tasks.filter((t) => !t.done).length }, bookingUrl, availability };
 }
 
+// Préparation d'une séance réservée, pour sa case dans l'agenda :
+//   contract : "off" (pas de contrats), "todo", "sent", "signed", "paid"
+//   deposit  : "none", "paid" (à la réservation ou au contrat), "waiting"
+export function sessionFlow(b, contractsOn) {
+  let contract = "off";
+  if (contractsOn) {
+    const st = b.contract_id ? b.contract_status : "";
+    if (!st || st === "draft" || st === "cancelled" || st === "declined") contract = "todo";
+    else if (st === "sent" || st === "viewed") contract = "sent";
+    else if (st === "signed" && b.contract_deposit_cents > 0 && !b.contract_paid_at) contract = "signed";
+    else contract = "paid";
+  }
+  const depositDue = (b.deposit_cents > 0 && !b.gift_card_id) || (b.contract_deposit_cents > 0);
+  const depositPaid = (b.deposit_cents > 0 && b.paid_at) || (b.contract_deposit_cents > 0 && b.contract_paid_at);
+  const picks = readPicks(b.catalog_picks);
+  return {
+    contract,
+    contractSignedAt: b.contract_signed_at || null,
+    deposit: !depositDue ? "none" : depositPaid ? "paid" : "waiting",
+    infoSentAt: b.prep_sent_at || null,
+    catalog: Boolean(String(b.catalog_ids || "").trim()),
+    catalogPicks: picks.length,
+    catalogPickedAt: b.catalog_picked_at || null,
+  };
+}
+
 // Disponibilités en ligne : les créneaux libres et publics des formules
 // proposées, mois par mois sur les AVAILABILITY_MONTHS prochains mois (un
 // mois vide se voit tout de suite). Un même horaire ouvert pour plusieurs
@@ -364,7 +427,7 @@ export async function handlePlanningAdmin(request, env, photographer, parts) {
   // Tâche calculée (sélection, galerie, client à recontacter) : faite ou non.
   if (parts[0] === "done" && parts.length === 1 && method === "POST") {
     const key = clean(body?.key, 120);
-    if (!/^(sel|gal|cld|gft|gfx|hdl):[A-Za-z0-9_:-]+$/.test(key)) return fail(400, "Tâche inconnue");
+    if (!/^(sel|gal|cld|gft|gfx|hdl|bkp|gla):[A-Za-z0-9_:-]+$/.test(key)) return fail(400, "Tâche inconnue");
     if (body.done === false) {
       await env.DB.prepare("DELETE FROM planning_done WHERE photographer_id = ? AND item_key = ?").bind(photographer.id, key).run();
     } else {
