@@ -93,9 +93,9 @@ Choisir les produits et formats (tirages, toiles…) et fixer sa marge ; frais d
 
 Chaque réservation confirmée apparaît en carte dans Réservations, avec 5 étapes ; le prochain geste est en bleu :
 1. **Fiche client** : créée automatiquement à la réservation.
-2. **Contrat** : « Envoyer le contrat » le prépare depuis la réservation (formule, tarif, date, conditions du modèle choisi, acompte calculé) ; « Relire dans l'éditeur d'abord » pour le modifier. Tant qu'il n'est pas signé : « Relancer » (une fois par jour au plus).
-3. **Liste récapitulative** : tenues, ambiance, à prévoir, envoyée par e-mail avec le jour, l'heure et le lieu ; modifiable pour ce client, et gardable pour la formule.
-4. **Galerie** : « Créer la galerie » (préremplie et rattachée à la séance) ou « Associer une galerie » existante, puis « Envoyer au client » (lien + mot de passe).
+2. **Contrat** : « Envoyer le contrat » ouvre une fenêtre avec le prix, l'acompte (0 = aucun) et le **texte du contrat**, modifiable pour ce client avant l'envoi (ajouter une clause, retirer une ligne) ; « Relire dans l'éditeur d'abord » pour le voir en entier. Le client le signe en ligne et règle l'acompte s'il y en a un : la carte et le Planning affichent « Contrat signé », avec le PDF signé. Tant qu'il n'est pas signé : « Relancer » (une fois par jour au plus).
+3. **Infos de séance** : liste « à prévoir » (tenues, ambiance…) et, au choix, un ou plusieurs **catalogues** joints (robes de grossesse, accessoires nouveau-né, décors, fonds…). Le client reçoit un e-mail avec le jour, l'heure, le lieu, la liste et un bouton « Voir le catalogue » : il touche ce qui lui plaît, ajoute un mot (taille…) et envoie ; le photographe reçoit un e-mail et voit ses choix sur la carte de la séance et dans le Planning. Les catalogues se préparent dans Réservations › Catalogues (photos en lot : un article par photo) ; une formule peut en proposer d'office.
+4. **Galerie** : option à activer dans Réservations › Prochaines séances (« Créer la galerie de chaque séance automatiquement », désactivée par défaut) : la galerie est alors créée une demi-heure après la séance (titre « Formule — Client », client et photos comprises remplis) ; le Planning propose « Galerie prête : personnalisez-la et ajoutez les photos ». Sinon « Créer la galerie » ou « Associer une galerie » existante. Puis « Envoyer au client » (lien + mot de passe).
 5. **Livraison** : terminée quand la livraison des photos définitives est ouverte.
 En haut de l'onglet, « À faire » résume ce qui attend ; « Séances à finaliser » regroupe les séances passées pas encore livrées.
 
@@ -126,7 +126,7 @@ Chaque client a sa fiche (créée à la main, ou automatiquement depuis une gale
 
 # Planning [[planning]]
 
-Agenda des séances réservées, contrats datés, et tâches calculées (sélection à retoucher, galerie à créer, client à relancer), plus des tâches et rendez-vous ajoutés à la main. En haut de l'agenda, « Disponibilités en ligne » : le nombre de créneaux libres que les clients peuvent réserver, du premier au dernier, mois par mois sur six mois ; un mois vide est signalé ; « Ouvrir des disponibilités » mène directement au formulaire des créneaux dans Réservations.
+Agenda des séances réservées, contrats datés, et tâches calculées (sélection à retoucher, galerie à créer, client à relancer), plus des tâches et rendez-vous ajoutés à la main. Chaque séance réservée montre où en est sa préparation : contrat à envoyer / envoyé / signé, acompte réglé ou sans acompte, infos envoyées, catalogue et choix reçus ; « Suivi » mène à sa carte dans Réservations. Tâches : « Nouvelle réservation : contrat et infos à envoyer » (boutons « Envoyer le contrat », « Envoyer les infos ») et « Galerie prête : personnalisez-la ». En haut de l'agenda, « Disponibilités en ligne » : le nombre de créneaux libres que les clients peuvent réserver, du premier au dernier, mois par mois sur six mois ; un mois vide est signalé ; « Ouvrir des disponibilités » mène directement au formulaire des créneaux dans Réservations.
 
 # Facturation [[facturation]]
 

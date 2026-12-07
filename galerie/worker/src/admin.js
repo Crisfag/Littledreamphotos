@@ -19,6 +19,7 @@ import { galleryQuotaRefusal, subscriptionForAdmin, startSubscriptionCheckout, o
 import { handleSchoolAdmin } from "./school.js";
 import { referralForAdmin } from "./referral.js";
 import { handleBookingAdmin, deleteBookingFiles } from "./booking.js";
+import { deleteCatalogFiles } from "./catalogs.js";
 import { handleGiftAdmin } from "./giftcards.js";
 import { handleClientInvoicesAdmin } from "./clientinvoices.js";
 import { THEMES, themeOf, readPresentation, linkOfEmbed } from "./presentation.js";
@@ -1231,6 +1232,7 @@ export async function handleAdmin(request, env, ctx, path) {
     return deleteAccount(request, env, photographerId, (gallery) => eraseGallery(env, gallery), async () => {
       await deletePortfolioFiles(env, photographerId);
       await deleteBookingFiles(env, photographerId);
+      await deleteCatalogFiles(env, photographerId);
     });
   }
   if (section === "account" && parts[3] === "language" && parts.length === 4 && request.method === "POST") {

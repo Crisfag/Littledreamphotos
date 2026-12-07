@@ -45,7 +45,8 @@ import {
   prepItems,
 } from "./notify.js";
 import { ensureClientRecord } from "./clients.js";
-import { createContractForBooking, remindContract, contractTemplatesOf, CONTRACT_REMIND_EVERY } from "./contracts.js";
+import { createContractForBooking, remindContract, contractTemplatesOf, termsOf, CONTRACT_REMIND_EVERY } from "./contracts.js";
+import { handleCatalogAdmin, catalogsForAdmin, catalogIdList, ownedCatalogIds, catalogToken, catalogUrl, readPicks } from "./catalogs.js";
 
 export const BOOKING_TIME_ZONE = "Europe/Brussels";
 // Le paiement de l'acompte dispose de 30 minutes (minimum imposé par Stripe
@@ -258,6 +259,7 @@ function offerOut(o) {
     dressCode: o.dress_code || "",
     prep: o.prep || "",
     contractTemplateId: o.contract_template_id || "",
+    catalogIds: catalogIdList(o.catalog_ids),
     imageId: o.image_id || "",
     active: Boolean(o.active),
   };
@@ -1160,6 +1162,7 @@ function readOffer(body) {
       dressCode: cleanText(body.dressCode, 1000),
       prep: cleanText(body.prep, 3000),
       contractTemplateId: /^ctt_[A-Za-z0-9_-]{6,20}$/.test(String(body.contractTemplateId || "")) ? String(body.contractTemplateId) : "",
+      catalogIds: catalogIdList(body.catalogIds),
       imageId,
       durationMin,
       priceCents,
@@ -1181,7 +1184,7 @@ export function defaultPrep(offerPrep, dressCode) {
 
 // Suivi d'une séance, de la réservation à la livraison : contrat, liste
 // récapitulative, galerie (associée, envoyée, livraison ouverte).
-function followUpOut(b, { contract, gallery, choices, offer }) {
+function followUpOut(b, { contract, gallery, choices, offer, catalogLink }) {
   const remindAt = contract && ["sent", "viewed"].includes(contract.status)
     ? Math.max(b.contract_reminded_at || 0, contract.sent_at || 0) + CONTRACT_REMIND_EVERY
     : null;
@@ -1197,6 +1200,14 @@ function followUpOut(b, { contract, gallery, choices, offer }) {
     prep: defaultPrep(offer?.prep, b.dress_code),
     offerPrep: Boolean(offer && String(offer.prep || "").trim()),
     prepSentAt: b.prep_sent_at || null,
+    catalogIds: catalogIdList(b.catalog_ids),
+    offerCatalogIds: catalogIdList(offer?.catalog_ids),
+    catalogPicks: readPicks(b.catalog_picks),
+    catalogNote: b.catalog_note || "",
+    catalogPickedAt: b.catalog_picked_at || null,
+    // Page du client (pour la lui renvoyer, ou voir ce qu'il voit).
+    catalogUrl: b.catalog_token && catalogLink ? catalogLink(b.catalog_token) : "",
+    galleryAuto: Boolean(b.gallery_auto_at),
     gallery: gallery
       ? {
           slug: gallery.slug, title: gallery.title, photoCount: gallery.photo_count || 0, createdAt: gallery.created_at,
@@ -1271,6 +1282,7 @@ async function bookingForAdmin(env, photographer) {
       gallery,
       choices: gallery ? [] : (galleryRows || []).filter((g) => g.email === email).slice(0, 8),
       offer: offersById.get(b.offer_id) || null,
+      catalogLink: (token) => catalogUrl(env, token),
     };
   };
   return {
@@ -1297,7 +1309,12 @@ async function bookingForAdmin(env, photographer) {
     bookings: (bookings || []).reverse().map((b) => bookingAdminOut(b, followUpOf(b))),
     contractsEnabled: hasFeature(env, photographer, "contracts"),
     // Modèles de contrat : choix du contrat envoyé, et celui de chaque formule.
-    contractTemplates: (await contractTemplatesOf(env, photographer.id)).map((t) => ({ id: t.id, name: t.name, depositPercent: t.depositPercent })),
+    contractTemplates: (await contractTemplatesOf(env, photographer.id)).map((t) => ({ id: t.id, name: t.name, depositPercent: t.depositPercent, terms: t.terms })),
+    // Conditions par défaut du studio (contrat sans modèle), retouchables à l'envoi.
+    contractTerms: hasFeature(env, photographer, "contracts") ? await termsOf(env, photographer.id) : "",
+    // Catalogues (robes, accessoires, décors…) joints aux infos de séance.
+    catalogs: await catalogsForAdmin(env, photographer.id),
+    autoSessionGallery: photographer.auto_session_gallery === 1,
   };
 }
 
@@ -1312,6 +1329,21 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
   if (parts[0] === "images" && parts.length === 1 && method === "PUT") return addImage(request, env, photographer);
   const body = method === "POST" ? await request.json().catch(() => ({})) : {};
   const ts = now();
+
+  // Réglages du suivi : galerie créée d'office une fois la séance passée.
+  if (parts[0] === "settings" && parts.length === 1 && method === "POST") {
+    if (typeof body.autoSessionGallery === "boolean") {
+      await env.DB.prepare("UPDATE photographers SET auto_session_gallery = ? WHERE id = ?").bind(body.autoSessionGallery ? 1 : 0, photographer.id).run();
+      photographer = { ...photographer, auto_session_gallery: body.autoSessionGallery ? 1 : 0 };
+    }
+    return json(await bookingForAdmin(env, photographer));
+  }
+
+  // Catalogues (robes, accessoires, décors…) : catalogs.js.
+  if (parts[0] === "catalogs" || parts[0] === "catalog-images") {
+    return handleCatalogAdmin(request, env, photographer, parts, body, async (extra, status = 200) =>
+      json({ ...(await bookingForAdmin(env, photographer)), ...extra }, { status }));
+  }
 
   // Prestations enregistrées : seule la suppression passe par ici ; elles
   // s'enregistrent avec la formule (case « Sauvegarder le réglage »).
@@ -1335,10 +1367,11 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
     if ((count?.n || 0) >= 30) return fail(409, "30 formules au maximum");
     const id = newId("bko");
     await env.DB.prepare(
-      `INSERT INTO booking_offers (id, photographer_id, title, description, duration_min, price_cents, deposit_cents, tiers, location, included, dress_code, prep, contract_template_id, image_id, active, position, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO booking_offers (id, photographer_id, title, description, duration_min, price_cents, deposit_cents, tiers, location, included, dress_code, prep, contract_template_id, catalog_ids, image_id, active, position, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(id, photographer.id, offer.title, offer.description, offer.durationMin, offer.priceCents, offer.depositCents, offer.tiers, offer.location,
-      offer.included, offer.dressCode, offer.prep, offer.contractTemplateId, offer.imageId, offer.active, count?.n || 0, ts).run();
+      offer.included, offer.dressCode, offer.prep, offer.contractTemplateId, (await ownedCatalogIds(env, photographer.id, offer.catalogIds)).join(","),
+      offer.imageId, offer.active, count?.n || 0, ts).run();
     const templateError = body.saveTemplate ? await saveTemplate(env, photographer.id, offer) : null;
     return json({ ...(await bookingForAdmin(env, photographer)), createdOfferId: id, templateError }, { status: 201 });
   }
@@ -1355,10 +1388,11 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
       }
       await env.DB.prepare(
         `UPDATE booking_offers SET title = ?, description = ?, duration_min = ?, price_cents = ?, deposit_cents = ?, tiers = ?, location = ?,
-            included = ?, dress_code = ?, prep = ?, contract_template_id = ?, image_id = ?, active = ?
+            included = ?, dress_code = ?, prep = ?, contract_template_id = ?, catalog_ids = ?, image_id = ?, active = ?
           WHERE id = ?`
       ).bind(offer.title, offer.description, offer.durationMin, offer.priceCents, offer.depositCents, offer.tiers, offer.location,
-        offer.included, offer.dressCode, offer.prep, offer.contractTemplateId, offer.imageId, offer.active, id).run();
+        offer.included, offer.dressCode, offer.prep, offer.contractTemplateId, (await ownedCatalogIds(env, photographer.id, offer.catalogIds)).join(","),
+        offer.imageId, offer.active, id).run();
       const templateError = body.saveTemplate ? await saveTemplate(env, photographer.id, offer) : null;
       if (existing.image_id !== offer.imageId) await releaseImage(env, photographer.id, existing.image_id);
       return json({ ...(await bookingForAdmin(env, photographer)), templateError });
@@ -1500,14 +1534,26 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
     if (parts[2] === "prep" && parts.length === 3) {
       const prep = cleanText(body.prep, 3000);
       const note = cleanText(body.note, 2000);
-      if (!prepItems(prep).length) return fail(400, "La liste est vide : ajoutez au moins un point (une ligne par point)");
+      // Catalogues joints (robes, accessoires…) : un lien où le client coche ses choix.
+      const catalogIds = body.catalogIds === undefined ? catalogIdList(booking.catalog_ids) : await ownedCatalogIds(env, photographer.id, body.catalogIds);
+      if (!prepItems(prep).length && !catalogIds.length) return fail(400, "La liste est vide : ajoutez au moins un point (une ligne par point), ou joignez un catalogue");
+      const token = catalogIds.length ? booking.catalog_token || catalogToken() : booking.catalog_token;
+      let catalogs = [];
+      if (catalogIds.length) {
+        const { results } = await env.DB.prepare(
+          `SELECT id, title FROM booking_catalogs WHERE photographer_id = ? AND id IN (${catalogIds.map(() => "?").join(",")})`
+        ).bind(photographer.id, ...catalogIds).all();
+        catalogs = catalogIds.map((id) => (results || []).find((r) => r.id === id)).filter(Boolean).map((r) => r.title);
+      }
       const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
       const lang = await bookingLang(env, booking);
       await sendBookingPrep(env, {
         ...emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang),
         prep, note, to: booking.client_email, replyTo: photographer.email,
+        catalogs, catalogUrl: catalogIds.length ? catalogUrl(env, token) + (lang && lang !== "fr" ? `&lang=${lang}` : "") : "",
       });
-      await env.DB.prepare("UPDATE bookings SET prep_sent_at = ? WHERE id = ?").bind(ts, booking.id).run();
+      await env.DB.prepare("UPDATE bookings SET prep_sent_at = ?, catalog_ids = ?, catalog_token = ? WHERE id = ?")
+        .bind(ts, catalogIds.join(","), token || "", booking.id).run();
       // « Garder cette liste pour la formule » : les prochaines séances la reprennent.
       if (body.saveToOffer === true) {
         await env.DB.prepare("UPDATE booking_offers SET prep = ? WHERE id = ? AND photographer_id = ?").bind(prep, booking.offer_id, photographer.id).run();

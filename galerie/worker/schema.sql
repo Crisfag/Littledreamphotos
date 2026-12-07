@@ -108,6 +108,9 @@ CREATE TABLE IF NOT EXISTS photographers (
   signup_source        TEXT NOT NULL DEFAULT '',
   -- Dernière visite des nouveautés de la plateforme (changelog.js).
   changelog_seen_at    INTEGER,
+  -- Réservations : galerie créée d'office une fois la séance passée (1 : oui ;
+  -- désactivé par défaut, le photographe l'active).
+  auto_session_gallery INTEGER NOT NULL DEFAULT 0,
   created_at     INTEGER NOT NULL
 );
 
@@ -975,6 +978,7 @@ CREATE TABLE IF NOT EXISTS booking_offers (
   contract_template_id TEXT NOT NULL DEFAULT '', -- modèle de contrat proposé (contract_templates.id), vide : conditions par défaut
   prep            TEXT NOT NULL DEFAULT '',   -- liste récapitulative envoyée avant la séance (tenues, ambiance…), une ligne par point
   image_id        TEXT NOT NULL DEFAULT '',   -- image d'illustration (R2 booking/{photographer}/{image}.webp)
+  catalog_ids     TEXT NOT NULL DEFAULT '',   -- catalogues proposés d'office avec les infos de séance (booking_catalogs.id, séparés par des virgules)
   active          INTEGER NOT NULL DEFAULT 1,
   position        INTEGER NOT NULL DEFAULT 0,
   created_at      INTEGER NOT NULL
@@ -1128,8 +1132,38 @@ CREATE TABLE IF NOT EXISTS bookings (
   gallery_id        TEXT NOT NULL DEFAULT '',
   gift_card_id      TEXT NOT NULL DEFAULT '', -- séance réservée avec un bon cadeau (sans acompte)
   created_at        INTEGER NOT NULL,
-  lang              TEXT NOT NULL DEFAULT ''   -- fr | en | nl (vide : langue de la fiche client)
+  lang              TEXT NOT NULL DEFAULT '',  -- fr | en | nl (vide : langue de la fiche client)
+  catalog_ids       TEXT NOT NULL DEFAULT '',  -- catalogues envoyés avec les infos de séance
+  catalog_token     TEXT NOT NULL DEFAULT '',  -- lien du client vers ces catalogues (catalogue.html?t=…)
+  catalog_picks     TEXT NOT NULL DEFAULT '',  -- choix du client, JSON [{id, title, catalog}]
+  catalog_note      TEXT NOT NULL DEFAULT '',  -- mot du client avec ses choix (taille…)
+  catalog_picked_at INTEGER,
+  gallery_auto_at   INTEGER                    -- galerie créée automatiquement après la séance
 );
+CREATE INDEX IF NOT EXISTS idx_bookings_catalog_token ON bookings(catalog_token);
+
+-- Catalogues du studio (robes de grossesse, accessoires nouveau-né, décors,
+-- fonds) : joints aux infos de séance, le client y coche ses préférences.
+CREATE TABLE IF NOT EXISTS booking_catalogs (
+  id              TEXT PRIMARY KEY,           -- bkc_…
+  photographer_id TEXT NOT NULL REFERENCES photographers(id) ON DELETE CASCADE,
+  title           TEXT NOT NULL,
+  intro           TEXT NOT NULL DEFAULT '',
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_booking_catalogs_photographer ON booking_catalogs(photographer_id, title);
+CREATE TABLE IF NOT EXISTS booking_catalog_items (
+  id              TEXT PRIMARY KEY,           -- bci_…
+  catalog_id      TEXT NOT NULL REFERENCES booking_catalogs(id) ON DELETE CASCADE,
+  photographer_id TEXT NOT NULL REFERENCES photographers(id) ON DELETE CASCADE,
+  title           TEXT NOT NULL,
+  note            TEXT NOT NULL DEFAULT '',
+  image_id        TEXT NOT NULL DEFAULT '',   -- R2 catalog/{photographer}/{image}.webp
+  position        INTEGER NOT NULL DEFAULT 0,
+  created_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_booking_catalog_items_catalog ON booking_catalog_items(catalog_id, position);
 -- Un créneau ne peut porter qu'une réservation en cours ou confirmée : deux
 -- clients qui valident en même temps, le second est refusé par la base.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_slot_active ON bookings(slot_id) WHERE status IN ('pending', 'confirmed');

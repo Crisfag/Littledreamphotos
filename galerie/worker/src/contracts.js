@@ -579,7 +579,7 @@ async function contractTemplatesOf(env, photographerId) {
     .all();
   return (results || []).map(contractTemplateOut);
 }
-export { contractTemplatesOf };
+export { contractTemplatesOf, termsOf };
 
 async function termsOf(env, photographerId) {
   const row = await env.DB.prepare("SELECT terms FROM contract_settings WHERE photographer_id = ?").bind(photographerId).first();
@@ -855,7 +855,10 @@ export async function createContractForBooking(env, photographer, bookingId, bod
     ? Math.max(0, suggestedDeposit(priceCents === undefined ? booking.price_cents : priceCents, template?.deposit_percent || 0) -
         (booking.paid_at ? booking.deposit_cents || 0 : 0))
     : Math.round(Number(body.depositCents) || 0);
-  const terms = template ? template.terms : await termsOf(env, photographer.id);
+  // Texte retouché pour ce client dans la fenêtre d'envoi, sinon celui du
+  // modèle, sinon les conditions par défaut du studio.
+  const edited = typeof body.terms === "string" && body.terms.trim() ? body.terms : "";
+  const terms = edited || (template ? template.terms : await termsOf(env, photographer.id));
   const { draft, error } = readDraft(bookingContractDraft(booking, { priceCents, depositCents, terms }));
   if (error) return fail(400, error);
   const id = await insertContract(env, photographer, draft);
