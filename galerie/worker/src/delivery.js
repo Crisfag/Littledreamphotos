@@ -19,6 +19,7 @@
 import { json, fail } from "./http.js";
 import { signToken, verifyToken, randomBytes, b64url } from "./auth.js";
 import { storageRefusal } from "./storage.js";
+import { sendHdDownloaded } from "./notify.js";
 
 export const MAX_DELIVERY_FILE_BYTES = 80 * 1024 * 1024;
 // Au-delà de 4 Go, le format ZIP classique ne suffit plus (ZIP64) : on reste
@@ -210,6 +211,46 @@ export async function deliveryForClient(env, gallery) {
 
 /* ---------- Admin (galerie déjà vérifiée comme appartenant au photographe) ---------- */
 
+// Téléchargements du client : le premier (gardé sur la galerie), puis le
+// détail lu dans le journal d'accès (13 mois) : ZIP lancés, photos
+// téléchargées une par une (sur le total livré), dernier téléchargement.
+export async function downloadsOf(env, gallery, fileCount) {
+  const { results } = await env.DB.prepare(
+    "SELECT detail, ts FROM access_log WHERE gallery_id = ? AND event = 'download' ORDER BY ts ASC LIMIT 2000"
+  ).bind(gallery.id).all();
+  const rows = results || [];
+  const zips = rows.filter((r) => /^ZIP \(/.test(r.detail));
+  const singles = new Set(rows.filter((r) => !/^ZIP \(/.test(r.detail)).map((r) => r.detail));
+  return {
+    firstAt: gallery.hd_downloaded_at || (rows[0] ? rows[0].ts : null),
+    lastAt: rows.length ? rows[rows.length - 1].ts : null,
+    zipCount: zips.length,
+    lastZipAt: zips.length ? zips[zips.length - 1].ts : null,
+    filesDownloaded: Math.min(singles.size, fileCount),
+    fileCount,
+  };
+}
+
+// Premier téléchargement HD : noté sur la galerie, photographe prévenu une
+// fois (sa langue d'espace).
+async function firstDownload(env, gallery, how, fileCount) {
+  if (gallery.hd_downloaded_at) return;
+  const claimed = await env.DB.prepare("UPDATE galleries SET hd_downloaded_at = ? WHERE id = ? AND hd_downloaded_at IS NULL")
+    .bind(now(), gallery.id).run();
+  if (!claimed?.meta?.changes) return;
+  try {
+    const photographer = await env.DB.prepare("SELECT email, ui_language FROM photographers WHERE id = ?").bind(gallery.photographer_id).first();
+    const admin = String(env.ADMIN_URL || "").replace(/\/+$/, "");
+    await sendHdDownloaded(env, {
+      to: photographer?.email, lang: photographer?.ui_language, galleryTitle: gallery.title, clientName: gallery.client_name,
+      how, fileCount, adminUrl: admin ? `${admin}/#/g/${encodeURIComponent(gallery.slug)}` : "",
+    });
+  } catch (err) {
+    // Le téléchargement du client passe avant l'e-mail.
+    console.error("Téléchargement HD : e-mail au photographe impossible :", err && err.message);
+  }
+}
+
 export async function deliveryForAdmin(env, gallery) {
   const files = await listFiles(env, gallery.id);
   const linked = await linkedPhotos(env, gallery.id);
@@ -217,6 +258,7 @@ export async function deliveryForAdmin(env, gallery) {
     open: Boolean(gallery.delivery_open),
     openedAt: gallery.delivery_opened_at || null,
     notifiedAt: gallery.delivery_notified_at || null,
+    downloads: await downloadsOf(env, gallery, files.length),
     files: files.map((f) => fileOut(f, linked)),
     totalBytes: files.reduce((n, f) => n + f.size, 0),
   };
@@ -399,6 +441,7 @@ export async function downloadFile(request, env, gallery, fileId, log) {
   const object = await env.TILES.get(deliveryKey(gallery.id, row.id));
   if (!object) return fail(404, "Fichier introuvable");
   await log?.({ viewerId: payload.v, event: "download", detail: row.name });
+  await firstDownload(env, gallery, "file", 1);
   return new Response(object.body, {
     headers: {
       "content-type": row.content_type || "application/octet-stream",
@@ -447,6 +490,7 @@ export async function downloadZip(request, env, ctx, gallery, log) {
   })();
   ctx?.waitUntil?.(pump);
   await log?.({ viewerId: payload.v, event: "download", detail: `ZIP (${rows.length} fichiers)` });
+  await firstDownload(env, gallery, "zip", rows.length);
 
   const fileName = `${(gallery.title || gallery.slug).replace(/[\\/:*?"<>|]+/g, " ").trim() || "photos"}.zip`;
   return new Response(readable, {

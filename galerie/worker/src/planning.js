@@ -21,6 +21,8 @@ import { formatGiftCode } from "./giftcards.js";
 
 const HORIZON_DAYS = 120; // agenda : jusqu'à quatre mois devant
 const PAST_BOOKING_DAYS = 30; // « créer la galerie » : séances du dernier mois
+// Livraison HD ouverte sans téléchargement : tâche « relancer » après une semaine.
+export const HD_NOT_DOWNLOADED_DAYS = 7;
 const GIFT_EXPIRY_DAYS = 30; // bon cadeau pas encore utilisé : prévenir un mois avant la fin
 const MAX_ITEMS = 500;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,6 +59,7 @@ export async function planningFor(env, photographer) {
     ).bind(photographer.id, ts - PAST_BOOKING_DAYS * 86400).all(),
     env.DB.prepare(
       `SELECT g.id, g.slug, g.title, g.client_name, g.client_email, g.created_at, g.selection_done_at, g.delivery_open,
+              g.delivery_opened_at, g.delivery_notified_at, g.hd_downloaded_at, g.expires_at,
               (SELECT COUNT(*) FROM photos p WHERE p.gallery_id = g.id AND p.selected = 1) AS selected_count
          FROM galleries g WHERE g.photographer_id = ? AND g.kind = 'client' AND g.demo = 0`
     ).bind(photographer.id).all(),
@@ -136,6 +139,21 @@ export async function planningFor(env, photographer) {
       key, type: "selection", since: dayOf(g.selection_done_at), at: g.selection_done_at,
       title: g.title, slug: g.slug, selectedCount: g.selected_count,
       clientName: g.client_name, clientEmail: g.client_email,
+    });
+  }
+
+  // Photos HD livrées depuis une semaine, jamais téléchargées : relancer le
+  // client. Faite d'elle-même au premier téléchargement, ou d'un clic.
+  for (const g of galleries) {
+    if (!g.delivery_open || g.hd_downloaded_at || !g.delivery_opened_at) continue;
+    if (g.delivery_opened_at > ts - HD_NOT_DOWNLOADED_DAYS * 86400) continue;
+    if (g.expires_at && g.expires_at < ts) continue;
+    const key = `hdl:${g.id}`;
+    if (done.has(key)) continue;
+    tasks.push({
+      key, type: "download", since: dayOf(g.delivery_opened_at), at: g.delivery_opened_at,
+      title: g.title, slug: g.slug, clientName: g.client_name, clientEmail: g.client_email,
+      notifiedAt: g.delivery_notified_at || null,
     });
   }
 
@@ -300,7 +318,7 @@ export async function handlePlanningAdmin(request, env, photographer, parts) {
   // Tâche calculée (sélection, galerie, client à recontacter) : faite ou non.
   if (parts[0] === "done" && parts.length === 1 && method === "POST") {
     const key = clean(body?.key, 120);
-    if (!/^(sel|gal|cld|gft|gfx):[A-Za-z0-9_:-]+$/.test(key)) return fail(400, "Tâche inconnue");
+    if (!/^(sel|gal|cld|gft|gfx|hdl):[A-Za-z0-9_:-]+$/.test(key)) return fail(400, "Tâche inconnue");
     if (body.done === false) {
       await env.DB.prepare("DELETE FROM planning_done WHERE photographer_id = ? AND item_key = ?").bind(photographer.id, key).run();
     } else {

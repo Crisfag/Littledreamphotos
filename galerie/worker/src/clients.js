@@ -312,7 +312,7 @@ export function isNameKey(key) {
 export async function collect(env, photographerId) {
   const [galleries, bookings, contracts, payments, records, dates, messages, gifts, invoices, photoCounts] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, slug, title, client_name, client_email, session_type, selection_done_at, delivery_open, included_photos, extra_photo_price_cents, created_at, expires_at, language, shop_enabled
+      `SELECT id, slug, title, client_name, client_email, session_type, selection_done_at, delivery_open, hd_downloaded_at, included_photos, extra_photo_price_cents, created_at, expires_at, language, shop_enabled
          FROM galleries WHERE photographer_id = ? AND kind = 'client' AND demo = 0 AND (client_email != '' OR client_name != '')`
     ).bind(photographerId).all(),
     env.DB.prepare(
@@ -415,7 +415,7 @@ export async function collect(env, photographerId) {
     if (g.client_name) c.name = c.name || g.client_name;
     const item = {
       id: g.id, slug: g.slug, title: g.title, createdAt: g.created_at, expiresAt: g.expires_at, byName: r.byName,
-      sessionType: g.session_type || "", selectionDoneAt: g.selection_done_at || null, deliveryOpen: Boolean(g.delivery_open),
+      sessionType: g.session_type || "", selectionDoneAt: g.selection_done_at || null, deliveryOpen: Boolean(g.delivery_open), hdDownloadedAt: g.hd_downloaded_at || null,
       includedPhotos: g.included_photos, extraPriceCents: g.extra_photo_price_cents || 0,
       photos: (countsOf.get(g.id) || {}).photos || 0, selected: (countsOf.get(g.id) || {}).selected || 0,
       paidExtra: 0, dueExtra: 0, dueCents: 0, language: g.language || "fr", shopEnabled: Boolean(g.shop_enabled),
@@ -736,7 +736,7 @@ function accountOf(c) {
     if (g.dueCents > 0) due.push({ type: "supplement", title: g.title, slug: g.slug, count: g.dueExtra, amountCents: g.dueCents, at: g.selectionDoneAt });
     sessions.push({
       type: "gallery", at: g.createdAt, title: g.title, slug: g.slug, sessionType: g.sessionType, byName: g.byName,
-      photos: g.photos, selected: g.selected, selectionDoneAt: g.selectionDoneAt, deliveryOpen: g.deliveryOpen,
+      photos: g.photos, selected: g.selected, selectionDoneAt: g.selectionDoneAt, deliveryOpen: g.deliveryOpen, hdDownloadedAt: g.hdDownloadedAt,
       expired: Boolean(g.expiresAt && g.expiresAt < ts), dueCents: g.dueCents,
     });
   }
