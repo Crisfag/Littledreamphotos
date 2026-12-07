@@ -187,6 +187,7 @@ CREATE TABLE IF NOT EXISTS galleries (
   delivery_open          INTEGER NOT NULL DEFAULT 0,
   delivery_opened_at     INTEGER,
   delivery_notified_at   INTEGER,
+  hd_downloaded_at       INTEGER,                    -- premier téléchargement HD par le client (photo ou ZIP)
   -- Lien et mot de passe envoyés au client par e-mail depuis Holypixx.
   invite_sent_at         INTEGER,
   -- Promotion sur les tirages : remise en % (0 = aucune), date de fin, et

@@ -1200,7 +1200,7 @@ function followUpOut(b, { contract, gallery, choices, offer }) {
     gallery: gallery
       ? {
           slug: gallery.slug, title: gallery.title, photoCount: gallery.photo_count || 0, createdAt: gallery.created_at,
-          inviteSentAt: gallery.invite_sent_at || null, deliveryOpen: Boolean(gallery.delivery_open), deliveryOpenedAt: gallery.delivery_opened_at || null,
+          inviteSentAt: gallery.invite_sent_at || null, deliveryOpen: Boolean(gallery.delivery_open), deliveryOpenedAt: gallery.delivery_opened_at || null, hdDownloadedAt: gallery.hd_downloaded_at || null,
         }
       : null,
     // Galeries du même client, à associer d'un clic (la plus récente d'abord).
@@ -1251,7 +1251,7 @@ async function bookingForAdmin(env, photographer) {
           AND c.id IN (SELECT contract_id FROM bookings WHERE photographer_id = ? AND contract_id != '' AND starts_at > ?)`
     ).bind(photographer.id, photographer.id, ts - FOLLOW_UP_DAYS * 86400).all(),
     env.DB.prepare(
-      `SELECT g.id, g.slug, g.title, lower(g.client_email) AS email, g.created_at, g.invite_sent_at, g.delivery_open, g.delivery_opened_at,
+      `SELECT g.id, g.slug, g.title, lower(g.client_email) AS email, g.created_at, g.invite_sent_at, g.delivery_open, g.delivery_opened_at, g.hd_downloaded_at,
               (SELECT COUNT(*) FROM photos p WHERE p.gallery_id = g.id) AS photo_count
          FROM galleries g
         WHERE g.photographer_id = ? AND g.kind = 'client'

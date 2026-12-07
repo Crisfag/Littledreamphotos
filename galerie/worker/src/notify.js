@@ -2470,6 +2470,34 @@ export async function sendGiftCardToRecipient(env, params) {
   await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildGiftCardRecipientEmail(params), ...withAttachment(params) });
 }
 
+// Au photographe : son client a téléchargé ses photos HD (une fois par
+// galerie, au premier téléchargement). Langue de son espace.
+export function buildHdDownloadedEmail({ galleryTitle, clientName, how, fileCount, adminUrl, lang }) {
+  lang = lang === "en" || lang === "nl" ? lang : "fr";
+  const who = clientName || pick(lang, "Votre client", "Your client", "Je klant");
+  const subject = pick(lang, `Photos HD téléchargées : ${galleryTitle}`, `HD photos downloaded: ${galleryTitle}`, `HD-foto's gedownload: ${galleryTitle}`);
+  const what = how === "zip"
+    ? pick(lang, `toutes ses photos HD, en ZIP (${fileCount} fichier${fileCount > 1 ? "s" : ""})`, `all their HD photos as a ZIP (${fileCount} file${fileCount > 1 ? "s" : ""})`, `alle HD-foto's als ZIP (${fileCount} bestand${fileCount > 1 ? "en" : ""})`)
+    : pick(lang, "une première photo HD, à l'unité", "a first HD photo, one by one", "een eerste HD-foto, één voor één");
+  const line = (e) => pick(lang, `${e(who)} vient de télécharger ${e(what)} depuis la galerie « ${e(galleryTitle)} ».`,
+    `${e(who)} has just downloaded ${e(what)} from the gallery “${e(galleryTitle)}”.`,
+    `${e(who)} heeft net ${e(what)} gedownload uit de galerij ‘${e(galleryTitle)}’.`);
+  const bodyHtml =
+    eyebrow(pick(lang, "Livraison HD", "HD delivery", "HD-levering")) +
+    heading(pick(lang, "Photos HD bien téléchargées", "HD photos downloaded", "HD-foto's gedownload")) +
+    paragraph(line(escapeHtml)) +
+    paragraph(pick(lang, "Vous ne recevrez pas d'autre e-mail pour cette galerie : le détail des téléchargements reste visible dans sa Livraison.",
+      "You won't get another email for this gallery: the download details stay visible in its Delivery section.",
+      "Je krijgt geen andere e-mail voor deze galerij: de details van de downloads blijven zichtbaar bij Levering."), { small: true }) +
+    (adminUrl ? emailButton(adminUrl, pick(lang, "Voir la galerie", "See the gallery", "Bekijk de galerij")) : "");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text: line((s) => s) + (adminUrl ? `\n\n${adminUrl}` : "") };
+}
+
+export async function sendHdDownloaded(env, params) {
+  if (!params.to) return;
+  await sendEmail(env, { to: params.to, ...buildHdDownloadedEmail(params) });
+}
+
 export async function sendGiftCardOpened(env, params) {
   await sendEmail(env, { to: params.to, ...buildGiftCardOpenedEmail(params) });
 }

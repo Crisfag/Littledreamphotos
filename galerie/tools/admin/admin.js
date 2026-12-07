@@ -1055,6 +1055,11 @@
         (g.selection_done_at
           ? '<span class="ad-badge ad-badge-validated" title="' + L("Sélection validée le ", "Selection confirmed on ") + formatDate(g.selection_done_at) + '">' + L("✓ Validée", "✓ Confirmed") + "</span>"
           : "") +
+        (g.delivery_open
+          ? (g.hd_downloaded_at
+            ? '<span class="ad-badge ad-badge-validated" title="' + esc(L("Premier téléchargement le ", "First downloaded on ", "Eerste download op ") + formatDateTime(g.hd_downloaded_at)) + '">' + L("⬇ HD téléchargées", "⬇ HD downloaded", "⬇ HD gedownload") + "</span>"
+            : '<span class="ad-badge ad-badge-soon">' + L("HD pas encore téléchargées", "HD not downloaded yet", "HD nog niet gedownload") + "</span>")
+          : "") +
         (g.demo ? '<span class="ad-badge ad-badge-demo">' + L("Démo", "Demo") + "</span>" : "") +
         (status.label ? '<span class="ad-badge ' + status.cls + '">' + esc(status.label) + "</span>" : "") +
         "</div>" +
@@ -3492,6 +3497,30 @@
     return '<select class="ad-delivery-link' + (f.photoId ? " ad-delivery-linked" : "") + '" data-link-delivery="' + esc(f.id) + '" aria-label="' +
       L("Photo de la galerie remplacée par ", "Gallery photo replaced by ") + esc(f.name) + '">' + options + "</select>";
   }
+  // Téléchargements HD du client : le premier (gardé sur la galerie), puis le
+  // détail des 13 derniers mois (ZIP complets, photos une par une).
+  function deliveryDownloadsHtml(gallery, d) {
+    var w = d.downloads || {};
+    if (!w.firstAt) {
+      return '<div class="ad-dl ad-dl-wait"><p><span class="ad-badge ad-badge-soon">' + L("Pas encore téléchargées", "Not downloaded yet", "Nog niet gedownload") + "</span> " +
+        '<span class="ad-hint">' + L("Vous recevrez un e-mail au premier téléchargement de votre client.", "You'll get an email the first time your client downloads.", "Je krijgt een e-mail zodra je klant voor het eerst downloadt.") + "</span></p>" +
+        (gallery.client_email
+          ? '<button type="button" class="ad-btn ad-btn-small" id="ad-delivery-resend">' + L("Renvoyer l'e-mail « Vos photos sont prêtes »", "Resend the “Your photos are ready” email", "De e-mail ‘Je foto's zijn klaar’ opnieuw sturen") + "</button>"
+          : "") + "</div>";
+    }
+    var lines = [L("Premier téléchargement le ", "First download on ", "Eerste download op ") + esc(formatDateTime(w.firstAt))];
+    if (w.zipCount) {
+      lines.push(L("Toutes les photos en ZIP : ", "All photos as a ZIP: ", "Alle foto's als ZIP: ") +
+        (w.zipCount > 1 ? L(w.zipCount + " fois, la dernière le ", w.zipCount + " times, last on ", w.zipCount + " keer, laatst op ") : L("le ", "on ", "op ")) + esc(formatDateTime(w.lastZipAt)));
+    }
+    if (w.filesDownloaded) {
+      lines.push(L("Une par une : ", "One by one: ", "Eén voor één: ") + "<strong>" + w.filesDownloaded + " / " + w.fileCount + "</strong>" + L(" photo" + (w.fileCount > 1 ? "s" : ""), " photo" + (w.fileCount > 1 ? "s" : ""), w.fileCount > 1 ? " foto's" : " foto"));
+    }
+    if (w.lastAt && w.lastAt !== w.firstAt) lines.push(L("Dernier téléchargement le ", "Last download on ", "Laatste download op ") + esc(formatDateTime(w.lastAt)));
+    return '<div class="ad-dl"><p><span class="ad-badge ad-badge-validated">' + L("✓ Photos HD téléchargées par le client", "✓ HD photos downloaded by the client", "✓ HD-foto's gedownload door de klant") + "</span></p>" +
+      '<ul class="ad-dl-list">' + lines.map(function (l) { return "<li>" + l + "</li>"; }).join("") + "</ul></div>";
+  }
+
   function deliverySectionHtml(gallery, photos) {
     var d = gallery.delivery || { open: false, files: [], totalBytes: 0 };
     var n = d.files.length;
@@ -3522,6 +3551,7 @@
         "Once delivery is open, your client downloads them from their gallery, one by one or all at once (ZIP). " +
         "These files are deleted 90 days after the gallery expires (reminder email 14 days before): extend it to keep them.") + "</p>" +
       '<p class="ad-delivery-status">' + status + "</p>" +
+      (d.open ? deliveryDownloadsHtml(gallery, d) : "") +
       '<div class="ad-bg-custom"><label class="ad-btn">' + L("Ajouter des photos", "Add photos") +
       '<input type="file" id="ad-delivery-input" accept="image/jpeg,image/png,image/tiff,image/webp,.heic,.tif,.tiff" multiple hidden /></label>' +
       '<span class="ad-hint" id="ad-delivery-progress">' + (n ? n + (n === 1 ? " photo" : " photos") + " · " + esc(formatBytes(d.totalBytes)) : L("Aucune photo déposée.", "No photos uploaded.")) + "</span></div>" +
@@ -3622,6 +3652,20 @@
         }
       });
     });
+    var resendBtn = document.getElementById("ad-delivery-resend");
+    if (resendBtn) {
+      resendBtn.addEventListener("click", async function () {
+        resendBtn.disabled = true;
+        try {
+          var sent = await api("POST", "/galleries/" + encodeURIComponent(slug) + "/delivery", { open: true, notify: true });
+          toast(sent.notified ? L("E-mail renvoyé à votre client.", "Email sent again to your client.", "E-mail opnieuw naar je klant gestuurd.") : L("Livraison ouverte.", "Delivery open."));
+          renderDetail(slug, true, { keepScroll: true });
+        } catch (err) {
+          toast(err.message, true);
+          resendBtn.disabled = false;
+        }
+      });
+    }
     var openBtn = document.getElementById("ad-delivery-open");
     if (openBtn) {
       openBtn.addEventListener("click", function () {
@@ -10550,7 +10594,8 @@
 
     var delivery = { key: "delivery", label: L("Livraison", "Delivery", "Levering"), actions: [] };
     if (g && g.deliveryOpen) {
-      delivery.state = "done"; delivery.text = L("Photos HD livrées", "HD photos delivered", "Hd-foto's geleverd") + (g.deliveryOpenedAt ? L(" le ", " on ", " op ") + flowDay(g.deliveryOpenedAt) : "");
+      delivery.state = "done"; delivery.text = L("Photos HD livrées", "HD photos delivered", "Hd-foto's geleverd") + (g.deliveryOpenedAt ? L(" le ", " on ", " op ") + flowDay(g.deliveryOpenedAt) : "") +
+        (g.hdDownloadedAt ? L(" · téléchargées le ", " · downloaded on ", " · gedownload op ") + flowDay(g.hdDownloadedAt) : L(" · pas encore téléchargées", " · not downloaded yet", " · nog niet gedownload"));
     } else if (g && g.inviteSentAt) {
       delivery.state = "todo"; delivery.text = L("Photos définitives à déposer", "Final photos to upload", "Definitieve foto's te uploaden");
       delivery.actions.push('<button type="button" class="ad-btn ad-btn-small" data-flow-goto-gallery="' + esc(g.slug) + '" data-flow-main>' + L("Préparer la livraison", "Prepare the delivery", "Levering voorbereiden") + "</button>");
@@ -12411,7 +12456,9 @@
           (x.upcoming ? '<span class="ad-badge ad-badge-soon">' + L("À venir", "Upcoming", "Gepland") + "</span>" : '<span class="ad-badge">' + L("Faite", "Done", "Gedaan") + "</span>") + "</li>";
       }
       var state = x.dueCents ? '<span class="ad-badge ad-badge-soon">' + esc(formatEuros(x.dueCents)) + CL_TO_PAY() + "</span>"
-        : x.deliveryOpen ? '<span class="ad-badge ad-badge-validated">' + L("Livrée en HD", "Delivered in HD", "Geleverd in HD") + "</span>"
+        : x.deliveryOpen ? (x.hdDownloadedAt
+          ? '<span class="ad-badge ad-badge-validated" title="' + esc(L("Téléchargées le ", "Downloaded on ", "Gedownload op ") + formatDate(x.hdDownloadedAt)) + '">' + L("HD livrées et téléchargées", "HD delivered and downloaded", "HD geleverd en gedownload") + "</span>"
+          : '<span class="ad-badge ad-badge-soon">' + L("HD livrées, pas encore téléchargées", "HD delivered, not downloaded yet", "HD geleverd, nog niet gedownload") + "</span>")
         : x.selectionDoneAt ? '<span class="ad-badge ad-badge-validated">' + L("Sélection validée", "Selection confirmed", "Selectie bevestigd") + "</span>"
         : x.expired ? '<span class="ad-badge ad-badge-expired">' + L("Expirée", "Expired", "Verlopen") + "</span>"
         : '<span class="ad-badge">' + L("En ligne", "Online", "Online") + "</span>";
@@ -12926,6 +12973,12 @@
           (t.clientName ? L(" par ", " by ") + clLink(t.clientName, t.clientEmail) : "")
         : L("Validée", "Confirmed") + (t.clientName ? L(" par ", " by ") + clLink(t.clientName, t.clientEmail) : "")) + L(", le ", " on ") + plShortDay(t.since));
       actions = '<button type="button" class="ad-btn ad-btn-sm" data-pl-gallery="' + esc(t.slug) + '">' + L("Ouvrir la galerie", "Open the gallery") + "</button>";
+    } else if (t.type === "download") {
+      title = L("Photos HD pas encore téléchargées", "HD photos not downloaded yet", "HD-foto's nog niet gedownload");
+      meta.push("<strong>" + esc(t.title) + "</strong>");
+      meta.push((t.clientName ? clLink(t.clientName, t.clientEmail) + ", " : "") + L("livrées le ", "delivered on ", "geleverd op ") + plShortDay(t.since));
+      actions = (t.clientEmail ? '<button type="button" class="ad-btn ad-btn-sm" data-pl-resend="' + esc(t.slug) + '" data-pl-resend-id="' + esc(t.key.slice(4)) + '">' + L("Renvoyer l'e-mail", "Resend the email", "E-mail opnieuw sturen") + "</button>" : "") +
+        '<button type="button" class="ad-btn ad-btn-sm" data-pl-gallery="' + esc(t.slug) + '">' + L("Ouvrir la galerie", "Open the gallery") + "</button>";
     } else if (t.type === "gallery") {
       title = L("Séance passée : créer la galerie", "Past session: create the gallery");
       meta.push("<strong>" + esc(t.title) + "</strong>");
@@ -13109,6 +13162,21 @@
             toast(err.message, true);
           }
         });
+      });
+    });
+    el.view.querySelectorAll("[data-pl-resend]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        try {
+          await api("POST", "/galleries/" + encodeURIComponent(btn.getAttribute("data-pl-resend")) + "/delivery", { open: true, notify: true });
+          toast(L("E-mail « Vos photos sont prêtes » renvoyé.", "“Your photos are ready” email sent again.", "E-mail ‘Je foto's zijn klaar’ opnieuw verstuurd."));
+          // Relance faite : la tâche est cochée (elle ne revient pas).
+          await api("POST", "/planning/done", { key: "hdl:" + btn.getAttribute("data-pl-resend-id"), done: true }).catch(function () {});
+          reloadPlanning();
+        } catch (err) {
+          toast(err.message, true);
+          btn.disabled = false;
+        }
       });
     });
     el.view.querySelectorAll("[data-pl-gallery]").forEach(function (btn) {

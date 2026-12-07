@@ -465,6 +465,19 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
   propres à un fichier (ou au ZIP) et signés avec une clé distincte des
   sessions ; fermer la livraison les coupe aussitôt. Chaque téléchargement
   est inscrit au journal d'accès. Les fichiers sont effacés avec la galerie.
+  **Suivi des téléchargements** (`delivery.js` : `firstDownload`,
+  `downloadsOf`) : le premier téléchargement HD (ZIP ou photo) est gardé sur
+  la galerie (`galleries.hd_downloaded_at`, le journal n'étant conservé que
+  13 mois) et le photographe reçoit un e-mail, une seule fois par galerie,
+  dans la langue de son espace (`buildHdDownloadedEmail`). La Livraison de
+  la fiche galerie montre le détail (premier et dernier téléchargement, ZIP
+  lancés, photos une par une sur le total) ou « Pas encore téléchargées »
+  avec « Renvoyer l'e-mail Vos photos sont prêtes » ; la liste des galeries,
+  la fiche client et le suivi de séance portent un badge. Planning : tâche
+  « Photos HD pas encore téléchargées » 7 jours après l'ouverture de la
+  livraison (`hdl:`), qui disparaît au premier téléchargement. Mise en
+  service : `npx wrangler d1 execute galerie-protegee --remote
+  --file=migrations/2026-12-telechargements-hd.sql`, puis `npm run deploy`.
 - **Envois de photos en arrière-plan** : l'envoi lancé dans une galerie
   continue pendant qu'on travaille ailleurs dans l'espace photographe (autre
   galerie, réservations…). Une seule file pour tout l'espace, deux photos à

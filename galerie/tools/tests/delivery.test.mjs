@@ -1,6 +1,7 @@
 // Livraison des photos définitives, côté client, dans un vrai navigateur,
 // contre le vrai Worker local : encart « Vos photos sont prêtes », ZIP et
-// téléchargement d'une seule photo. Autonome : crée son compte et sa
+// téléchargement d'une seule photo ; côté photographe, le suivi de ces
+// téléchargements (Livraison, liste des galeries, tâche du Planning). Autonome : crée son compte et sa
 // galerie, nettoie derrière lui.
 //
 //   npm run dev:local                      (depuis worker/)
@@ -14,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { WorkerClient } from "../lib/client.mjs";
 import { processPhoto } from "../lib/pipeline.mjs";
-import { createTestAccount } from "./lib/testAccount.mjs";
+import { createTestAccount, localSql } from "./lib/testAccount.mjs";
 
 const API = process.env.GALERIE_API || "http://127.0.0.1:8788";
 const EXECUTABLE = process.env.CHROMIUM_PATH || undefined;
@@ -87,6 +88,18 @@ await login();
 check("tant que la livraison est fermée, le client ne voit aucun encart", await page.isHidden("#gp-delivery"));
 
 await client.request("POST", `/api/admin/galleries/${slug}/delivery`, { open: true });
+
+// Suivi côté photographe, avant tout téléchargement.
+const deliveryOf = async () => (await client.request("GET", `/api/admin/galleries/${slug}`)).gallery.delivery;
+const listed = async () => (await client.request("GET", "/api/admin/galleries")).galleries.find((g) => g.slug === slug);
+const hdTask = async () => (await client.request("GET", "/api/admin/planning")).tasks.find((t) => t.type === "download" && t.slug === slug);
+let d = await deliveryOf();
+check("photographe : pas encore téléchargées (ni date, ni ZIP, ni photo)", !d.downloads.firstAt && d.downloads.zipCount === 0 && d.downloads.filesDownloaded === 0 && d.downloads.fileCount === 2, JSON.stringify(d.downloads));
+check("liste des galeries : livraison ouverte, pas de téléchargement", (await listed()).delivery_open === 1 && !(await listed()).hd_downloaded_at);
+check("Planning : pas de tâche tant que la livraison a moins d'une semaine", !(await hdTask()));
+await localSql(API, `UPDATE galleries SET delivery_opened_at = delivery_opened_at - 8 * 86400 WHERE slug = '${slug}'`);
+check("Planning : « photos HD pas encore téléchargées » après une semaine", Boolean(await hdTask()));
+
 await login();
 check("une fois ouverte, l'encart « Vos photos sont prêtes » annonce le nombre et le poids",
       await page.isVisible("#gp-delivery") && (await page.textContent("#gp-delivery-summary")).includes("2 photos") &&
@@ -99,11 +112,18 @@ check("« Tout télécharger » enregistre un ZIP nommé d'après la galerie, av
       zipDownload.suggestedFilename() === "Séance Dupont.zip" && zipBytes.length > 420000 && zipBytes.subarray(0, 4).toString("hex") === "504b0304",
       `${zipDownload.suggestedFilename()} ${zipBytes.length}`);
 
+d = await deliveryOf();
+check("photographe : premier téléchargement noté (ZIP de 2 photos)", Boolean(d.downloads.firstAt) && d.downloads.zipCount === 1 && Boolean((await listed()).hd_downloaded_at), JSON.stringify(d.downloads));
+check("Planning : la tâche disparaît dès le téléchargement", !(await hdTask()));
+
 await page.click(".gp-delivery-files summary");
 const [oneDownload] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.locator(".gp-delivery-one").nth(1).click()]);
 const oneBytes = await readFile(await oneDownload.path());
 check("une photo se télécharge seule, à l'identique",
       oneDownload.suggestedFilename() === "final-02.jpg" && oneBytes.equals(finals[1][1]), oneDownload.suggestedFilename());
+
+d = await deliveryOf();
+check("photographe : une photo sur deux téléchargée à l'unité, date du premier inchangée", d.downloads.filesDownloaded === 1 && d.downloads.zipCount === 1 && d.downloads.lastAt >= d.downloads.firstAt, JSON.stringify(d.downloads));
 
 check("aucune exception JavaScript", exceptions.length === 0, exceptions.join(" | "));
 
