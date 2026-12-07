@@ -150,6 +150,17 @@ galerie sans date d'expiration n'en déclenche jamais, et le photographe
 peut tout désactiver dans Paramètres. La propriétaire peut lancer la passe
 à la demande depuis l'onglet Admin.
 
+**Prolonger une galerie** (fiche de la galerie, bouton « Prolonger » sous
+le badge d'expiration ; `POST /api/admin/galleries/:slug/expiry`,
+`setExpiry` dans `admin.js`) : raccourcis + 7 jours, + 14 jours, + 1 mois,
++ 3 mois (à partir de la date actuelle, ou d'aujourd'hui si elle est
+passée), date au choix ou « sans date d'expiration » ; 5 ans au plus. Les
+rappels J-7 et J-2 déjà partis sont effacés : ils repartent pour la
+nouvelle date. Une galerie expirée qu'on rouvre recompte dans le quota de
+galeries actives de la formule (refus clair si la formule est pleine). Le
+client peut être prévenu par e-mail, dans la langue de sa galerie, avec un
+mot du photographe (`buildGalleryExtendedEmail`, `notify.js`).
+
 ### Comptes photographes
 
 La plateforme est pensée pour plusieurs photographes, chacun avec son propre
@@ -305,6 +316,14 @@ statique).
     aussi les adresses des studios).
   - Soumettre `https://www.holypixx.com/sitemap.xml`.
   - Importer le site dans Bing Webmaster Tools.
+- **Après chaque mise en ligne du site** : `node tools/indexnow.mjs` (depuis
+  `galerie/`) prévient Bing, Yandex, Seznam et Naver (IndexNow) que les
+  pages du plan du site ont changé. La clé est publique
+  (`web/294a7a29163bc17ea02c0cb78e2a830e.txt`). Google ne suit pas IndexNow :
+  il relit le plan du site déclaré dans la Search Console. Mettre à jour la
+  date `<lastmod>` d'une page dans `web/sitemap.xml` quand elle change.
+- La page de réservation seule sans studio (`reserver.html` sans `?s=`)
+  passe aussi en `noindex`.
 
 ### 3. Les outils
 

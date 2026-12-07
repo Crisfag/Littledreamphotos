@@ -17,6 +17,11 @@
   function $(id) { return document.getElementById(id); }
 
   function showMissing() {
+    // Page sans studio (ou studio fermé) : rien à indexer.
+    var robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.appendChild(robots);
     $("pf-loading").hidden = true;
     $("pf-page").hidden = true;
     $("pf-missing").hidden = false;
