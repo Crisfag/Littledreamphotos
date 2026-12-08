@@ -699,8 +699,9 @@ async function handleApi(req, res, url) {
       const takenAt = takenAtFromExif(meta.exif);
       const watermarkText = galleryInfo.gallery.watermark_text || (await brandFor(client));
       const position = formPosition(form, galleryInfo.photos.length);
+      const proofMax = await proofMaxFor(client);
       const { photo } = await withProcessingSlot(async () => {
-        const result = await processPhoto(input, { galleryId: galleryInfo.gallery.id, forensicKey: config.forensicKey, watermarkText, position });
+        const result = await processPhoto(input, { galleryId: galleryInfo.gallery.id, forensicKey: config.forensicKey, watermarkText, position, lang: galleryLang(galleryInfo), maxWidth: proofMax });
         await client.addPhoto(slug, { ...result.photo, takenAt, sourceName: String(file.name || "").slice(0, 200) });
         for (const tile of result.tiles) await client.putTile(result.photo.id, tile.level, tile.col, tile.row, tile.buffer);
         return result;
@@ -1507,7 +1508,10 @@ async function handleApi(req, res, url) {
       const defaults = {};
       if (body.defaultLayout !== undefined) defaults.defaultLayout = String(body.defaultLayout || "grille");
       if (body.defaultTheme !== undefined) defaults.defaultTheme = String(body.defaultTheme || "");
+      if (body.proofSize !== undefined) defaults.proofSize = String(body.proofSize || "");
       await client.request("POST", "/api/admin/account/defaults", defaults);
+      // La taille des épreuves est lue dans le profil gardé en cache.
+      profileCache.delete(client.token);
       return json(res, 200, { ok: true });
     } catch (err) {
       return relayError(res, err, "Impossible d'enregistrer la présentation par défaut");
@@ -2119,12 +2123,14 @@ async function handleApi(req, res, url) {
       // Heure de prise de vue : sert à retrouver l'épreuve d'une HD livrée
       // renommée à l'export (voir lib/hdmatch.mjs).
       const takenAt = await sharp(input).metadata().then((m) => takenAtFromExif(m.exif)).catch(() => null);
+      const proofMax = await proofMaxFor(client);
       const { photo, tiles, stats } = await withProcessingSlot(() =>
         processPhoto(input, {
           galleryId: galleryInfo.gallery.id,
           forensicKey: config.forensicKey,
           watermarkText,
-          maxWidth: Number(form.get("maxWidth")) || DEFAULTS.maxWidth,
+          lang: galleryLang(galleryInfo),
+          maxWidth: Number(form.get("maxWidth")) || proofMax,
           quality: Number(form.get("quality")) || DEFAULTS.quality,
           opacity: Number(form.get("opacity")) || DEFAULTS.opacity,
           position,
@@ -2224,10 +2230,12 @@ async function linkDeliveredHd(client, slug, { fileId, name, buffer, photoId }) 
     by = match.by;
   }
   const watermarkText = info.gallery.watermark_text || (await brandFor(client));
+  const proofMax = await proofMaxFor(client);
   const base = `/api/admin/galleries/${encodeURIComponent(slug)}/delivery/files/${encodeURIComponent(fileId)}/link`;
   await withProcessingSlot(async () => {
     const { photo: proof, tiles } = await processPhoto(buffer, {
       galleryId: info.gallery.id, forensicKey: config.forensicKey, watermarkText, position: photo.position, photoId: photo.id,
+      lang: galleryLang(info), maxWidth: proofMax,
     });
     // Dimensions d'abord (les tuiles sont vérifiées contre la grille de la
     // photo), puis les tuiles retouchées, puis le fichier d'impression.
@@ -2274,6 +2282,22 @@ async function startDemo(client, photographer) {
 
 // Marque par défaut du filigrane : celle du studio du compte connecté, avec
 // GALERIE_BRAND comme filet de secours (utile en développement local).
+// Taille des épreuves (côté le plus long), réglée dans Paramètres :
+// standard 1600 px, réduite 1200 px, petite 900 px. Plus l'épreuve est
+// petite, moins une copie « nettoyée » par une IA vaut quelque chose.
+const PROOF_SIZES = { standard: 1600, reduced: 1200, small: 900 };
+async function proofMaxFor(client) {
+  const photographer = await profileFor(client);
+  return PROOF_SIZES[photographer && photographer.proofSize] || DEFAULTS.maxWidth;
+}
+
+// Langue de la galerie (celle que voit le client) : celle de la mention
+// légale du filigrane.
+function galleryLang(info) {
+  const lang = info && info.gallery && info.gallery.presentation && info.gallery.presentation.language;
+  return ["fr", "en", "nl"].includes(lang) ? lang : "fr";
+}
+
 async function brandFor(client) {
   const photographer = await profileFor(client);
   return (photographer && photographer.studioName) || config.brand;

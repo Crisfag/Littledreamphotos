@@ -111,6 +111,8 @@ CREATE TABLE IF NOT EXISTS photographers (
   -- Réservations : galerie créée d'office une fois la séance passée (1 : oui ;
   -- désactivé par défaut, le photographe l'active).
   auto_session_gallery INTEGER NOT NULL DEFAULT 0,
+  -- Taille des épreuves en ligne : standard (1600 px), reduced (1200), small (900).
+  proof_size     TEXT NOT NULL DEFAULT 'standard',
   created_at     INTEGER NOT NULL
 );
 

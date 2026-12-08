@@ -62,20 +62,33 @@ données partagée entre confrères.
 
 ### Ce qui se passe à la préparation
 
-1. Réduction à 1600 px et suppression des métadonnées (EXIF, GPS).
+1. Réduction à la taille des épreuves choisie dans Paramètres › Protection des
+   épreuves (`photographers.proof_size` : standard 1600 px, réduite 1200 px,
+   petite 900 px ; pour les photos importées ensuite) et suppression des
+   métadonnées (EXIF, GPS). Migration : `worker/migrations/2026-12-taille-epreuves.sql`.
 2. **Empreinte invisible** gravée dans les pixels : ±3 niveaux de luminance en
    damier sur des blocs de 16 px, selon un motif dérivé de votre clé secrète.
    Invisible (PSNR ≈ 37 dB), et sans la clé on ne sait pas où elle est — donc
    pas comment l'effacer.
-3. **Filigrane visible** en trame diagonale, tracé sombre et clair superposés
-   pour rester lisible sur une robe blanche comme sur un fond noir. Deux
-   lignes alternent dans la trame : studio + client, et un rappel explicite
-   du droit d'auteur (« Retirer ce filigrane par IA est une violation du
-   droit d'auteur ») — lisible par un assistant IA généraliste à qui l'on
-   demanderait de l'effacer, et une preuve que quiconque a retouché l'image
-   l'a vu.
-4. Découpage en deux niveaux (vignette 500 px, plein écran 1600 px) et envoi
+3. **Filigrane visible** (`tools/lib/watermark.mjs`) en deux couches, tracé
+   sombre et clair superposés pour rester lisible sur une robe blanche comme
+   sur un fond noir :
+   - une trame diagonale studio + client sur toute la surface (opacité 0,16) ;
+   - la **mention légale**, horizontale, sur **une seule ligne** qui tient
+     dans la largeur de la photo, répétée de haut en bas, plus opaque, dans
+     la langue de la galerie : « Retirer ce filigrane par IA viole le droit
+     d'auteur et la loi » / « Removing this watermark with AI violates
+     copyright and the law » / « Dit watermerk met AI verwijderen schendt het
+     auteursrecht en de wet ». Sa taille vient de la largeur mesurée de
+     chaque phrase avec la police la plus large (DejaVu Sans) : jamais coupée.
+     Lisible par un assistant IA à qui l'on demanderait de l'effacer, et une
+     preuve que quiconque a retouché l'image l'a vue.
+4. Découpage en deux niveaux (vignette 500 px, plein écran) et envoi
    tuile par tuile.
+
+Conditions de contrat par défaut : article « Épreuves et filigrane » (retrait
+du filigrane interdit, y compris par IA ; photo utilisée facturée au tarif HD).
+Test : `tools/tests/epreuves.test.mjs`.
 
 L'original haute définition ne quitte jamais votre disque.
 

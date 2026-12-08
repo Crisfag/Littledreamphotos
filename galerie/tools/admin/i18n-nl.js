@@ -133,6 +133,7 @@ window.HOLYPIXX_NL = {
   "Delivery too large (4 GB maximum per gallery)": "Levering te groot (max. 4 GB per galerij)",
   "Please accept the terms of use and the privacy policy": "Aanvaard de gebruiksvoorwaarden en het privacybeleid",
   "Unknown layout": "Onbekende lay-out",
+  "Unknown proof size": "Onbekende grootte van de proefbeelden",
   "Unknown track": "Onbekend nummer",
   "Track not found in the library": "Nummer niet gevonden in de bibliotheek",
   "Current password is incorrect": "Huidig wachtwoord is onjuist",

@@ -482,6 +482,16 @@ main section > p, .ad-share > p { max-width: 75ch; }
 /* ---------- Mise en page de la galerie ---------- */
 
 .ad-layout-options { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: .9rem; }
+.ad-proof-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; margin: .9rem 0 .4rem; }
+.ad-proof-option { position: relative; cursor: pointer; }
+.ad-proof-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ad-proof-option > span { display: grid; gap: .2rem; height: 100%; padding: .75rem .9rem; border: 1px solid var(--line-2); border-radius: 10px; background: var(--paper); transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.ad-proof-option strong { font-size: .92rem; color: var(--ink); }
+.ad-proof-option strong em { font-style: normal; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ad-proof-option small { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.ad-proof-option input:checked + span { border-color: var(--accent); background: var(--accent-soft); }
+.ad-proof-option input:checked + span strong em { color: var(--accent-deep); }
+.ad-proof-option input:focus-visible + span { box-shadow: var(--ring); }
 .ad-layout-option {
   flex: 1 1 180px;
   max-width: 260px;
