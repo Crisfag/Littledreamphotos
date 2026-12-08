@@ -142,6 +142,7 @@
       p("Il accorde au client le droit de les utiliser pour un usage strictement privé : impression, partage avec ses proches, publication sur ses réseaux sociaux personnels, sans les modifier ni en faire un usage commercial. Tout usage commercial demande l'accord écrit du photographe.");
     }
     p("En cas de publication, le client mentionne si possible le nom du photographe.");
+    p("Les photos montrées pour la sélection portent un filigrane. Il est interdit de retirer ou de masquer ce filigrane, par quelque moyen que ce soit, y compris à l'aide d'un outil d'intelligence artificielle, et d'utiliser ces épreuves : toute photo ainsi utilisée est facturée au tarif d'une photo supplémentaire en haute définition.");
 
     h("7. Droit à l'image");
     p("Le client ", BOX, " autorise ", BOX, " n'autorise pas le photographe à publier une sélection de photos de la séance sur son site, son portfolio et ses réseaux sociaux.");

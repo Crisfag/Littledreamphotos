@@ -95,6 +95,7 @@ function profileOf(photographer, env) {
     offlineCashAddress: photographer.offline_cash_address || "",
     offlineTransfer: Boolean(photographer.offline_transfer),
     defaultLayout: photographer.default_layout || "grille",
+    proofSize: ["reduced", "small"].includes(photographer.proof_size) ? photographer.proof_size : "standard",
     defaultTheme: photographer.default_theme || "classique",
     remindersEnabled: photographer.reminders_enabled !== 0,
     unpaidRemindersEnabled: photographer.unpaid_reminders_enabled !== 0,

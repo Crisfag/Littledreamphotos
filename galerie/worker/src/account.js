@@ -204,6 +204,13 @@ export async function updateDefaults(request, env, photographerId) {
       .bind(layout, photographerId)
       .run();
   }
+  // Taille des épreuves (Paramètres) : appliquée aux photos importées ensuite.
+  if (body.proofSize !== undefined) {
+    if (!["standard", "reduced", "small"].includes(body.proofSize)) return fail(400, "Taille d'épreuve inconnue");
+    await env.DB.prepare("UPDATE photographers SET proof_size = ? WHERE id = ?")
+      .bind(body.proofSize, photographerId)
+      .run();
+  }
   if (body.defaultTheme !== undefined) {
     if (!THEMES.includes(body.defaultTheme)) return fail(400, "Style inconnu");
     await env.DB.prepare("UPDATE photographers SET default_theme = ? WHERE id = ?")

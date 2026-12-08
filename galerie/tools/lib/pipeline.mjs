@@ -21,7 +21,7 @@ sharp.concurrency(1);
 export const DEFAULTS = {
   maxWidth: 1600,
   quality: 82,
-  opacity: 0.11,
+  opacity: 0.16,
 };
 
 /**
@@ -34,6 +34,7 @@ export const DEFAULTS = {
  * @param {string} options.galleryId identifiant de la galerie (dérive l'empreinte)
  * @param {string} options.forensicKey clé secrète du photographe
  * @param {string} options.watermarkText texte du filigrane visible
+ * @param {string} [options.lang] langue de la mention légale du filigrane (fr, en, nl)
  * @param {number} [options.maxWidth]
  * @param {number} [options.quality]
  * @param {number} [options.opacity]
@@ -77,7 +78,7 @@ export async function processPhoto(input, options) {
   const watermarkedFull = await sharp(pixels, {
     raw: { width: info.width, height: info.height, channels: info.channels },
   })
-    .composite([{ input: watermarkSvg({ width: info.width, height: info.height, text: options.watermarkText || "", opacity }) }])
+    .composite([{ input: watermarkSvg({ width: info.width, height: info.height, text: options.watermarkText || "", lang: options.lang || "fr", opacity }) }])
     .jpeg({ quality: 95 })
     .toBuffer();
 

@@ -310,6 +310,7 @@
     "Lien de confirmation invalide ou expiré.": "Invalid or expired confirmation link.",
     "Livraison trop volumineuse (4 Go maximum par galerie)": "Delivery too large (4 GB maximum per gallery)",
     "Merci d'accepter les conditions d'utilisation et la politique de confidentialité": "Please accept the terms of use and the privacy policy",
+    "Taille d'épreuve inconnue": "Unknown proof size",
     "Mise en page inconnue": "Unknown layout",
     "Morceau inconnu": "Unknown track",
     "Morceau introuvable dans la bibliothèque": "Track not found in the library",
@@ -1949,6 +1950,21 @@
       '<div class="ad-style-cards" id="ad-default-style-cards">' + styleCardsHtml(photographer.defaultTheme || "classique", "", "") + "</div>" +
       "</section>" +
 
+      '<section id="ad-proof-section"><div class="ad-section-header"><h3>' + L("Protection des épreuves", "Proof protection", "Bescherming van de proefbeelden") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Taille des photos que vos clients voient pendant la sélection. Plus elle est petite, moins une copie « nettoyée » par une IA vaut quelque chose. Chaque photo porte votre filigrane et, sur une ligne répétée, la mention « Retirer ce filigrane par IA viole le droit d'auteur et la loi », dans la langue de la galerie.",
+        "Size of the photos your clients see while choosing. The smaller it is, the less a copy “cleaned” by an AI is worth. Every photo carries your watermark and, on a repeated line, the notice “Removing this watermark with AI violates copyright and the law”, in the gallery's language.",
+        "Grootte van de foto's die je klanten zien tijdens de selectie. Hoe kleiner, hoe minder een kopie die door een AI ‘opgekuist’ is waard is. Elke foto draagt je watermerk en, op een herhaalde regel, de vermelding ‘Dit watermerk met AI verwijderen schendt het auteursrecht en de wet’, in de taal van de galerij.") + "</p>" +
+      '<div class="ad-proof-options" role="radiogroup" aria-label="' + L("Taille des épreuves", "Proof size", "Grootte van de proefbeelden") + '">' +
+      [["standard", L("Standard", "Standard", "Standaard"), "1600 px", L("Confortable sur un grand écran", "Comfortable on a large screen", "Comfortabel op een groot scherm")],
+       ["reduced", L("Réduite", "Reduced", "Verkleind"), "1200 px", L("Le bon compromis : nette à l'écran, inutilisable en tirage", "The right balance: sharp on screen, useless for prints", "Het juiste evenwicht: scherp op het scherm, onbruikbaar voor afdrukken")],
+       ["small", L("Petite", "Small", "Klein"), "900 px", L("Protection maximale, idéale sur téléphone", "Maximum protection, ideal on phones", "Maximale bescherming, ideaal op een telefoon")]].map(function (o) {
+        var on = (photographer.proofSize || "standard") === o[0];
+        return '<label class="ad-proof-option"><input type="radio" name="proofSize" value="' + o[0] + '"' + (on ? " checked" : "") + " />" +
+          "<span><strong>" + o[1] + ' <em>' + o[2] + "</em></strong><small>" + o[3] + "</small></span></label>";
+      }).join("") + "</div>" +
+      '<p class="ad-hint">' + L("S'applique aux photos importées ensuite ; les photos déjà en ligne gardent leur taille.", "Applies to photos uploaded from now on; photos already online keep their size.", "Geldt voor foto's die je hierna uploadt; foto's die al online staan, behouden hun grootte.") + "</p>" +
+      "</section>" +
+
       '<section><div class="ad-section-header"><h3>' + L("Adresse de votre studio", "Your studio's address") + "</h3></div>" +
       '<p class="ad-hint">' + L("Vos clients ouvrent leurs galeries à une adresse à votre nom — <strong>votre-studio.", "Your clients open their galleries at an address in your name — <strong>your-studio.") + esc(state.config.studioDomain || "holypixx.com") + "</strong>" +
       L(" — plutôt que sur le site de la plateforme. Lettres minuscules, chiffres et tirets, 3 à 30 caractères. Laissez vide pour revenir au site principal.",
@@ -2179,6 +2195,18 @@
       } catch (err) {
         toast(err.message, true);
       }
+    });
+
+    document.querySelectorAll('#ad-proof-section [name="proofSize"]').forEach(function (input) {
+      input.addEventListener("change", async function () {
+        try {
+          await api("POST", "/account/defaults", { proofSize: input.value });
+          if (state.me) state.me.proofSize = input.value;
+          toast(L("Taille des épreuves enregistrée : elle s'applique aux prochaines photos importées.", "Proof size saved: it applies to the next photos you upload.", "Grootte van de proefbeelden opgeslagen: ze geldt voor de volgende foto's die je uploadt."));
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
     });
 
     document.getElementById("ad-default-layout-options").querySelectorAll(".ad-layout-option").forEach(function (btn) {

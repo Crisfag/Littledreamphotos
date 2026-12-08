@@ -67,7 +67,8 @@ L'espace photographe s'installe sur l'écran d'accueil du téléphone, de la tab
 
 # Protection des photos
 
-- Pendant la sélection, aucun fichier n'est téléchargeable : les photos sont découpées en tuiles et recomposées à l'écran, avec filigrane.
+- Pendant la sélection, aucun fichier n'est téléchargeable : les photos sont découpées en tuiles et recomposées à l'écran, avec filigrane. Le filigrane porte le nom du studio en diagonale et, sur une ligne répétée de haut en bas, la mention « Retirer ce filigrane par IA viole le droit d'auteur et la loi », dans la langue de la galerie (FR, EN, NL).
+- Taille des épreuves : Paramètres › Protection des épreuves (Standard 1600 px, Réduite 1200 px, Petite 900 px), appliquée aux photos importées ensuite. Plus l'épreuve est petite, moins une copie « nettoyée » par une IA vaut quelque chose. Les conditions de contrat par défaut contiennent un article « Épreuves et filigrane » : retrait interdit, y compris par IA, photo utilisée facturée au tarif HD.
 - Aucun site ne peut empêcher une capture d'écran. Holypixx rend une capture inutile (basse définition, filigrane), prévient le photographe par e-mail quand une capture est probablement tentée (raccourci de capture, perte de focus juste après), et chaque image porte une empreinte invisible.
 - « Vérifier une photo » (en bas du menu) : déposer une image trouvée en ligne retrouve la galerie et le client d'origine grâce à l'empreinte invisible.
 - Les alertes de capture sont des indices, pas des preuves : un client qui change simplement d'onglet n'en déclenche pas, mais aucune détection n'est parfaite.

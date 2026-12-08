@@ -51,10 +51,13 @@ Les photos sont livrées dans une galerie en ligne protégée, dans le délai an
 5. Droits d'auteur et usage des photos
 Le photographe reste titulaire des droits d'auteur. Le client peut utiliser les photos livrées pour un usage privé (impression, partage avec ses proches, réseaux sociaux personnels), sans les modifier ni les utiliser à des fins commerciales.
 
-6. Droit à l'image
+6. Épreuves et filigrane
+Les photos montrées pour la sélection portent un filigrane. Il est interdit de retirer, de masquer ou d'effacer ce filigrane, par quelque moyen que ce soit, y compris à l'aide d'un outil d'intelligence artificielle, ainsi que d'utiliser ou de diffuser ces épreuves : c'est une atteinte au droit d'auteur du photographe. Toute photo ainsi utilisée est facturée au tarif d'une photo supplémentaire en haute définition, sans préjudice de tout autre recours.
+
+7. Droit à l'image
 Le photographe ne publie aucune photo du client (site, réseaux sociaux, portfolio) sans son accord écrit préalable.
 
-7. Données personnelles
+8. Données personnelles
 Les coordonnées du client servent à l'organisation de la séance et à la livraison des photos. Le photographe peut aussi lui proposer par e-mail des séances semblables (étapes de l'enfant, anniversaires, séances de saison) ; le client peut s'y opposer à tout moment en répondant simplement à l'un de ces messages.`;
 
 function now() {
