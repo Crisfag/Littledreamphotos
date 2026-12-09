@@ -8,7 +8,7 @@
 import { handlePressAdmin } from "./press.js";
 import { json, fail } from "./http.js";
 import { parseMarks } from "./marks.js";
-import { handleShopAdmin, listPrintOrders } from "./shop.js";
+import { handleShopAdmin, listPrintOrders, shopState } from "./shop.js";
 import { hashPassword, verifyPassword, randomBytes, b64url, signToken } from "./auth.js";
 import { listLibrary, setMusicChoice, musicForAdmin } from "./music.js";
 import { handleDeliveryAdmin, deliveryForAdmin } from "./delivery.js";
@@ -1018,6 +1018,8 @@ export async function handleAdmin(request, env, ctx, path) {
             clientName: g.client_name,
             count: results[0]?.n || 0,
             galleryUrl: galleryUrlFor(env, g.slug),
+            // La boutique de tirages s'ouvre avec la livraison : on le dit.
+            prints: Boolean(await shopState(env, { ...g, delivery_open: 1 })),
           });
         },
       });

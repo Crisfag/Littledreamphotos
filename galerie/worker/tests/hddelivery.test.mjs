@@ -67,10 +67,18 @@ check("l'outil d'administration relit la HD", res.status === 200 && (await res.a
 await handleDeliveryAdmin(req("DELETE"), env, g1, ["files", "dlv_2"]);
 check("HD supprimée : le lien disparaît, la photo garde ses aperçus retouchés", photo("p0").delivery_file_id === "" && photo("p0").width === 1067);
 
-check("tirages : sans HD livrée, toute photo avec fichier d'impression", isPrintable({ has_original: 1, delivery_file_id: "" }, false));
+check("tirages : jamais une épreuve sans HD livrée, même avec un fichier d'impression", !isPrintable({ has_original: 1, delivery_file_id: "" }));
 check("tirages : HD livrées → seulement les photos reliées",
       isPrintable({ has_original: 1, delivery_file_id: "dlv_1" }, true) && !isPrintable({ has_original: 1, delivery_file_id: "" }, true));
 check("tirages : jamais sans fichier d'impression", !isPrintable({ has_original: 0, delivery_file_id: "dlv_1" }, true));
+// « Vos photos sont prêtes » : la boutique s'ouvre avec la livraison, l'e-mail le dit.
+{
+  const { buildDeliveryReadyEmail } = await import("../src/notify.js");
+  const mail = (lang, prints) => buildDeliveryReadyEmail({ studioName: "Studio", galleryTitle: "Séance", clientName: "Léa", count: 12, galleryUrl: "https://x", lang, prints }).text;
+  check("e-mail de livraison : les tirages annoncés quand la boutique s'ouvre (FR, EN, NL)",
+        /Envie d'un tirage/.test(mail("fr", true)) && /Fancy a print/.test(mail("en", true)) && /Zin in een afdruk/.test(mail("nl", true)));
+  check("e-mail de livraison : rien sur les tirages sans boutique", !/tirage/.test(mail("fr", false)) && !/print,/.test(mail("en", false)));
+}
 
 const failed = checks.filter((c) => !c.ok);
 console.log(`\n${checks.length} vérifications, ${failed.length ? failed.length + " en échec" : "toutes passent"}.`);

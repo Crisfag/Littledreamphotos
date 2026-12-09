@@ -139,8 +139,13 @@ celui-ci reçoit un e-mail de confirmation avec sa facture, puis un autre
 avec le lien de suivi à l'expédition, et retrouve ses commandes et leur
 statut en tête de galerie. Le labo ne reçoit jamais les épreuves
 filigranées : il télécharge, par un lien signé valable pour cette seule
-commande, un fichier d'impression en pleine définition conservé à part et
-jamais montré au client.
+commande, un fichier d'impression tiré de la **photo HD livrée**, conservé à
+part et jamais montré au client. La boutique ne s'ouvre au client qu'avec
+la livraison des photos HD (`galleries.delivery_open`, `shopState`), et ne
+propose que les photos dont la HD est livrée et reliée (`isPrintable`) :
+jamais une épreuve basse définition de la galerie. L'e-mail « Vos photos
+sont prêtes » annonce alors les tirages (FR, EN, NL), et l'offre de
+bienvenue sur les tirages démarre à la première connexion qui suit.
 
 **Une adresse au nom du studio** : chaque photographe peut choisir un
 sous-domaine dans Paramètres (`julie` → `julie.holypixx.com`), et tous ses
@@ -510,10 +515,10 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
   pour les HD déposées avant cette fonction (`tools/lib/hdmatch.mjs`). Une
   HD reliée remplace l'épreuve : aperçus filigranés refaits à partir de la
   retouche (même identifiant, donc sélection, commentaires et empreinte
-  gardés — `photos.delivery_file_id`), et fichier d'impression = la HD. Dès
-  qu'une HD est reliée, la boutique ne propose plus que les photos reliées
-  (`isPrintable`, shop.js) : on n'imprime pas une épreuve brute à côté des
-  retouches. Mise en service :
+  gardés — `photos.delivery_file_id`), et fichier d'impression = la HD. La
+  boutique ne propose que les photos reliées (`isPrintable`, shop.js), et
+  seulement une fois la livraison ouverte : on n'imprime jamais une épreuve
+  brute. Mise en service :
   `npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-11-hd-boutique.sql`.
 - **Volet légal (RGPD)** : pages *Conditions d'utilisation*,
   *Politique de confidentialité* et *Mentions légales* (`web/conditions.html`,
@@ -898,9 +903,11 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
   commandes, leur statut, le lien de suivi, et « Relancer au labo » pour une
   commande que le labo a refusée.
 - **Boutique sur la fiche galerie** : « Proposer des tirages sur cette
-  galerie », le nombre de photos commandables, et les commandes de cette
-  galerie. Seules les photos importées pendant que la boutique est ouverte
-  gardent un fichier d'impression : ouvrez-la avant l'import.
+  galerie », le nombre de photos HD commandables, et les commandes de cette
+  galerie. Les tirages sont imprimés uniquement à partir des photos HD
+  livrées ; tant que la livraison n'est pas ouverte, la fiche indique que
+  la boutique est fermée pour le client. Plus de fichier d'impression tiré
+  de l'épreuve importée.
 - **Sélection validée** : badge « ✓ Validée » sur la carte de la galerie et
   date de validation sur sa fiche ; tant que le client n'a pas validé, la
   fiche rappelle où en sont les relances automatiques.

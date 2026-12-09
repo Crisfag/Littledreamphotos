@@ -66,6 +66,10 @@ for (const [position, file] of PHOTOS.entries()) {
   if (position === 0) await client.putOriginal(photo.id, input); // seule la première est disponible en tirage
   photoIds.push(photo.id);
 }
+// La boutique ne s'ouvre qu'avec la livraison HD, et ne propose que les
+// photos dont la HD est livrée et reliée : la première, ici.
+await d1(`UPDATE galleries SET delivery_open = 1, delivery_opened_at = strftime('%s','now') WHERE slug = '${slug}'`);
+await d1(`UPDATE photos SET delivery_file_id = 'dlv_boutique' WHERE id = '${photoIds[0]}'`);
 
 /* ---------- Site statique local ---------- */
 

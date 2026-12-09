@@ -38,11 +38,12 @@ function newId(prefix) {
   return `${prefix}_${b64url(randomBytes(9))}`;
 }
 
-// Photos proposées en tirage : celles qui ont un fichier d'impression — et,
-// dès qu'une HD retouchée a été livrée et reliée à son épreuve, seulement
-// celles-là : on n'imprime pas une épreuve brute à côté des retouches.
-export function isPrintable(photo, deliveredInGallery) {
-  return Boolean(photo.has_original) && (!deliveredInGallery || Boolean(photo.delivery_file_id));
+// Photos proposées en tirage : seulement les HD retouchées livrées, reliées
+// à leur photo (leur fichier d'impression est alors tiré de la HD livrée,
+// voir admin-server.mjs). Jamais une épreuve brute de la galerie. Le second
+// argument n'est plus utilisé (gardé pour les appels existants).
+export function isPrintable(photo) {
+  return Boolean(photo.has_original) && Boolean(photo.delivery_file_id);
 }
 
 // Clé R2 du fichier d'impression : définie avec la mesure du stockage.
@@ -506,7 +507,9 @@ export async function handleShopAdmin(request, env, photographerId, parts, helpe
    ================================================================= */
 
 export async function shopState(env, gallery) {
-  if (!gallery.shop_enabled) return null;
+  // La boutique ne s'ouvre au client qu'avec la livraison des photos HD :
+  // avant, la galerie ne contient que des épreuves basse définition.
+  if (!gallery.shop_enabled || !gallery.delivery_open) return null;
   const photographer = await photographerRow(env, gallery.photographer_id);
   if (!photographer?.prodigi_api_key_enc) return null;
   // Boutique réservée aux formules qui l'incluent : fermée côté client dès
@@ -579,9 +582,8 @@ export async function handlePrintOrder(request, env, gallery) {
   const { results: photos } = await env.DB.prepare("SELECT id, position, has_original, delivery_file_id FROM photos WHERE gallery_id = ?")
     .bind(gallery.id)
     .all();
-  const delivered = photos.some((p) => p.delivery_file_id);
   const built = buildOrderLines(body.lines, {
-    photosById: new Map(photos.map((p) => [p.id, { ...p, has_original: isPrintable(p, delivered) ? 1 : 0 }])),
+    photosById: new Map(photos.map((p) => [p.id, { ...p, has_original: isPrintable(p) ? 1 : 0 }])),
     // Libellés figés dans la langue de la galerie : ceux que le client a vus.
     productsById: new Map(state.products.map((p) => [p.id, { ...p, label: productLabelFor(p, lang) }])),
   });
