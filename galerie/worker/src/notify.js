@@ -364,7 +364,8 @@ function printOrderConfirmationEn({ studioName, galleryTitle, recipientName, lin
   return enMail(subject, bodyHtml, text);
 }
 
-function deliveryReadyEn({ studioName, galleryTitle, clientName, count, galleryUrl }) {
+function deliveryReadyEn({ studioName, galleryTitle, clientName, count, galleryUrl, prints }) {
+  const printsText = "Fancy a print, a canvas or a frame? Order them from your gallery: they are printed from your high-resolution photos and delivered to your door.";
   const subject = `Your photos “${galleryTitle}” are ready`;
   const countText = `${count} photo${count > 1 ? "s" : ""}`;
   const bodyHtml =
@@ -372,10 +373,12 @@ function deliveryReadyEn({ studioName, galleryTitle, clientName, count, galleryU
     heading("Your photos are ready") +
     paragraph(greetingEn(clientName, `Your final photos from “<strong>${escapeHtml(galleryTitle)}</strong>” are waiting for you: ${escapeHtml(countText)} in high resolution, to download one by one or all at once.`)) +
     (galleryUrl ? emailButton(galleryUrl, "Download my photos") : "") +
+    (prints ? paragraph(printsText) : "") +
     paragraph("Sign in with your gallery's usual password. Remember to save your photos before the gallery closes.", { small: true });
   const text = [
     `Your final photos from “${galleryTitle}” are ready: ${countText} in high resolution.`,
     galleryUrl ? `\nDownload my photos: ${galleryUrl}` : "",
+    prints ? `\n${printsText}` : "",
     "\nSign in with your gallery's usual password.",
   ].join("\n");
   return enMail(subject, bodyHtml, text);
@@ -535,7 +538,8 @@ function printOrderConfirmationNl({ studioName, galleryTitle, recipientName, lin
   return nlMail(subject, bodyHtml, text);
 }
 
-function deliveryReadyNl({ studioName, galleryTitle, clientName, count, galleryUrl }) {
+function deliveryReadyNl({ studioName, galleryTitle, clientName, count, galleryUrl, prints }) {
+  const printsText = "Zin in een afdruk, een canvas of een kader? Bestel ze vanuit je galerij: ze worden afgedrukt op basis van je foto's in hoge resolutie en bij je thuis geleverd.";
   const subject = `Je foto's van “${galleryTitle}” zijn klaar`;
   const countText = `${count} foto${count > 1 ? "'s" : ""}`;
   const bodyHtml =
@@ -543,10 +547,12 @@ function deliveryReadyNl({ studioName, galleryTitle, clientName, count, galleryU
     heading("Je foto's zijn klaar") +
     paragraph(greetingNl(clientName, `Je definitieve foto's van “<strong>${escapeHtml(galleryTitle)}</strong>” staan voor je klaar: ${escapeHtml(countText)} in hoge resolutie, om één voor één of allemaal tegelijk te downloaden in HD.`)) +
     (galleryUrl ? emailButton(galleryUrl, "Mijn foto's downloaden") : "") +
+    (prints ? paragraph(printsText) : "") +
     paragraph("Log in met het gewone wachtwoord van je galerij. Vergeet je foto's niet te bewaren voordat de galerij sluit.", { small: true });
   const text = [
     `Je definitieve foto's van “${galleryTitle}” zijn klaar: ${countText} in hoge resolutie.`,
     galleryUrl ? `\nMijn foto's downloaden: ${galleryUrl}` : "",
+    prints ? `\n${printsText}` : "",
     "\nLog in met het gewone wachtwoord van je galerij.",
   ].join("\n");
   return nlMail(subject, bodyHtml, text);
@@ -1174,9 +1180,10 @@ export function buildGalleryExtendedEmail({ studioName, galleryTitle, clientName
   return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
 }
 
-export function buildDeliveryReadyEmail({ studioName, galleryTitle, clientName, count, galleryUrl, lang }) {
-  if (lang === "nl") return deliveryReadyNl({ studioName, galleryTitle, clientName, count, galleryUrl });
-  if (lang === "en") return deliveryReadyEn({ studioName, galleryTitle, clientName, count, galleryUrl });
+export function buildDeliveryReadyEmail({ studioName, galleryTitle, clientName, count, galleryUrl, lang, prints = false }) {
+  if (lang === "nl") return deliveryReadyNl({ studioName, galleryTitle, clientName, count, galleryUrl, prints });
+  if (lang === "en") return deliveryReadyEn({ studioName, galleryTitle, clientName, count, galleryUrl, prints });
+  const printsText = "Envie d'un tirage, d'une toile ou d'un cadre ? Commandez-les depuis votre galerie : ils sont imprimés à partir de vos photos haute définition et livrés chez vous.";
   const subject = `Vos photos « ${galleryTitle} » sont prêtes`;
   const countText = `${count} photo${count > 1 ? "s" : ""}`;
   const bodyHtml =
@@ -1184,10 +1191,12 @@ export function buildDeliveryReadyEmail({ studioName, galleryTitle, clientName, 
     heading("Vos photos sont prêtes") +
     paragraph(`${clientName ? escapeHtml(clientName) + ", v" : "V"}os photos définitives de « <strong>${escapeHtml(galleryTitle)}</strong> » vous attendent : ${escapeHtml(countText)} en haute définition, à télécharger une par une ou toutes d'un coup.`) +
     (galleryUrl ? emailButton(galleryUrl, "Télécharger mes photos") : "") +
+    (prints ? paragraph(printsText) : "") +
     paragraph("Connectez-vous avec le mot de passe habituel de votre galerie. Pensez à enregistrer vos photos avant la fermeture de la galerie.", { small: true });
   const text = [
     `Vos photos définitives de « ${galleryTitle} » sont prêtes : ${countText} en haute définition.`,
     galleryUrl ? `\nTélécharger mes photos : ${galleryUrl}` : "",
+    prints ? `\n${printsText}` : "",
     "\nConnectez-vous avec le mot de passe habituel de votre galerie.",
   ].join("\n");
   return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };

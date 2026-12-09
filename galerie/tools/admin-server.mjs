@@ -2143,13 +2143,10 @@ async function handleApi(req, res, url) {
       for (const tile of tiles) {
         await client.putTile(photo.id, tile.level, tile.col, tile.row, tile.buffer);
       }
-      // Boutique de tirages ouverte : on garde aussi un fichier d'impression
-      // (pleine définition, sans filigrane ni empreinte), jamais montré au
-      // client — seul le labo le reçoit, pour une commande payée.
-      if (galleryInfo.gallery.shop_enabled) {
-        const printMaster = await withProcessingSlot(() => makePrintMaster(input));
-        await client.putOriginal(photo.id, printMaster);
-      }
+      // Pas de fichier d'impression à partir de l'épreuve importée : la
+      // boutique de tirages n'imprime que les photos HD livrées (le fichier
+      // du labo est tiré de la HD quand elle est reliée à sa photo, voir
+      // linkDelivered plus bas).
       // Salle de presse : l'original HD est gardé tel quel (crédit, licence et
       // refus de l'IA y sont écrits au téléchargement, pour chaque
       // destinataire), avec les légendes déjà saisies dans le fichier et la

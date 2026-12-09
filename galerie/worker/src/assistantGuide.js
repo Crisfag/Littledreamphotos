@@ -79,7 +79,7 @@ Dans Facturation [[facturation]], « Suppléments en attente de règlement » r�
 
 # Boutique de tirages [[boutique]] (Essentiel et plus)
 
-Choisir les produits et formats (tirages, toiles…) et fixer sa marge ; frais de port réglables (Europe, et hors Europe si un port est fixé). Le client commande depuis sa galerie et paie en ligne sur le compte Stripe du photographe ; le laboratoire Prodigi imprime et livre chez lui avec suivi. Option : envoi au labo BePhoto (compte BePhoto à connecter). Campagnes (Pro) : promotion en % sur les tirages, annoncée par e-mail au client.
+Choisir les produits et formats (tirages, toiles…) et fixer sa marge ; frais de port réglables (Europe, et hors Europe si un port est fixé). Sur la fiche d'une galerie, « Proposer des tirages sur cette galerie ». La boutique s'ouvre pour le client seulement quand les photos HD sont livrées (« Ouvrir la livraison au client ») : seules les photos HD livrées se commandent en tirage, jamais les épreuves de la galerie, et l'e-mail « Vos photos sont prêtes » annonce les tirages. Le client commande depuis sa galerie et paie en ligne sur le compte Stripe du photographe ; le laboratoire Prodigi imprime et livre chez lui avec suivi. Option : envoi au labo BePhoto (compte BePhoto à connecter). Campagnes (Pro) : promotion en % sur les tirages, annoncée par e-mail au client.
 
 # Réservation en ligne [[reservations]] (Pro et Studio)
 

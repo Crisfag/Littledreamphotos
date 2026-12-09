@@ -926,9 +926,9 @@ await page.locator(".ad-card").first().click();
 await page.waitForSelector("#ad-gallery-shop-toggle", { timeout: 10000 });
 check("la fiche galerie propose d'ouvrir la boutique, fermée par défaut", !(await page.isChecked("#ad-gallery-shop-toggle")));
 await page.check("#ad-gallery-shop-toggle");
-await page.waitForFunction(() => (document.getElementById("ad-shop-printable") || {}).textContent?.includes("tant que la boutique est ouverte"), { timeout: 10000 });
-check("ouvrir la boutique l'enregistre et explique quelles photos sont commandables",
-      await page.isChecked("#ad-gallery-shop-toggle") && (await page.textContent("#ad-shop-printable")).includes("disponible"));
+await page.waitForFunction(() => (document.getElementById("ad-shop-printable") || {}).textContent?.includes("livraison HD pas encore ouverte"), { timeout: 10000 });
+check("ouvrir la boutique l'enregistre et explique : HD livrées seulement, fermée pour le client avant la livraison",
+      await page.isChecked("#ad-gallery-shop-toggle") && (await page.textContent("#ad-shop-printable")).includes("uniquement à partir des photos HD que vous livrez"));
 
 check("une fois la boutique ouverte, la fiche propose une promotion à durée limitée", await page.isVisible("#ad-promo-start"));
 await page.selectOption("#ad-promo-percent", "25");

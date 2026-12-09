@@ -1,7 +1,8 @@
 // HD retouchées livrées, de bout en bout : déposées dans la livraison d'une
 // galerie, elles remplacent leur épreuve (même nom de fichier, ou choix à
 // la main) — aperçus refaits à partir de la retouche, fichier d'impression
-// = la HD — et la boutique de tirages ne propose plus que ces photos-là.
+// = la HD — et la boutique de tirages, ouverte avec la livraison, ne propose
+// que ces photos-là (jamais les épreuves brutes).
 //
 //   npm run dev:local                                         (depuis worker/)
 //   GALERIE_API=http://127.0.0.1:8788 GALERIE_FORENSIC_KEY=… \
@@ -59,7 +60,7 @@ async function clientPhotos() {
   return (await res.json()).photos;
 }
 let photos = await clientPhotos();
-check("avant livraison : les 3 épreuves sont proposées en tirage", photos.length === 3 && photos.every((p) => p.printable));
+check("avant livraison : aucune épreuve proposée en tirage (boutique fermée)", photos.length === 3 && photos.every((p) => !p.printable));
 
 // HD « retouchées » : une autre image (portrait), sous le nom de l'épreuve
 // n° 2 avec le suffixe d'export Lightroom, et une autre renommée.
@@ -102,6 +103,10 @@ try {
   const linkedSelect = admin.locator(`[data-link-delivery] >> nth=0`);
   check("le menu de la HD reliée affiche la photo n° 2", /n° 2/.test(await linkedSelect.locator("option:checked").textContent()));
 
+  photos = await clientPhotos();
+  check("HD déposées, livraison pas encore ouverte : toujours rien en tirage", photos.every((p) => !p.printable));
+  // La livraison s'ouvre (comme « Ouvrir la livraison au client ») : la boutique aussi.
+  await localSql(API, `UPDATE galleries SET delivery_open = 1, delivery_opened_at = strftime('%s','now') WHERE slug = '${slug}'`);
   photos = await clientPhotos();
   check("boutique : seule la photo retouchée est proposée en tirage",
         photos.filter((p) => p.printable).map((p) => p.id).join() === proofIds[1]);

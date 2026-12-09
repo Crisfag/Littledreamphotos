@@ -2113,6 +2113,10 @@ check("sans paiement en ligne Stripe actif, la boutique reste fermée côté cli
 const meShop = await (await admin("GET", "/api/auth/me")).json();
 await d1(`UPDATE photographers SET stripe_account_id = 'acct_test_boutique', stripe_charges_enabled = 1 WHERE id = '${meShop.photographer.id}'`);
 shopSession = await shopLogin();
+check("tout est prêt, mais pas de livraison HD : la boutique reste fermée pour le client", shopSession.gallery?.shop === null);
+// La boutique s'ouvre avec la livraison des photos HD.
+await d1(`UPDATE galleries SET delivery_open = 1 WHERE slug = '${shopSlug}'`);
+shopSession = await shopLogin();
 check("clé Prodigi + Stripe actif + formats : le client voit les formats actifs, prix et frais de port",
       shopSession.gallery?.shop?.products?.length === 6 && shopSession.gallery.shop.shippingCents === 590 &&
       shopSession.gallery.shop.products.find((p) => p.id === tirage.id)?.priceCents === 450 &&
@@ -2134,7 +2138,11 @@ check("un autre compte ne peut pas déposer de fichier d'impression (404)", peer
 const putOriginal = await admin("PUT", `/api/admin/photos/${shopPhoto}/original`, ORIGINAL, true);
 check("le fichier d'impression d'une photo est enregistré", putOriginal.ok);
 shopSession = await shopLogin();
-check("seule la photo qui a un fichier d'impression devient commandable",
+check("fichier d'impression sans HD livrée (épreuve brute) : pas commandable", shopSession.photos.every((p) => p.printable === false));
+// HD livrée et reliée à la photo (comme le fait la livraison).
+await d1(`UPDATE photos SET delivery_file_id = 'dlv_test_${RUN}' WHERE id = '${shopPhoto}'`);
+shopSession = await shopLogin();
+check("seule la photo HD livrée, avec son fichier d'impression, devient commandable",
       shopSession.photos.find((p) => p.id === shopPhoto)?.printable === true && shopSession.photos.find((p) => p.id === shopPhoto2)?.printable === false);
 const tileRouteOriginal = await fetch(`${BASE}/api/gallery/${shopSlug}/tile/${shopPhoto}/1/original/x`, {
   headers: { authorization: `Bearer ${shopSession.token}` },

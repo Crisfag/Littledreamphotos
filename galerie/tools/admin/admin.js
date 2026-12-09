@@ -5027,8 +5027,10 @@
 
   function gallerySectionShopHtml(data) {
     var photos = data.photos || [];
-    var printable = photos.filter(function (p) { return Number(p.has_original) === 1; }).length;
+    // Seules les HD livrées, reliées à leur photo, se commandent en tirage.
+    var printable = photos.filter(function (p) { return Number(p.has_original) === 1 && p.delivery_file_id; }).length;
     var on = Boolean(data.gallery.shop_enabled);
+    var deliveryOpen = Boolean(data.gallery.delivery && data.gallery.delivery.open);
     return (
       '<section class="ad-gallery-shop"><div class="ad-section-header"><h3>' + L("Boutique de tirages", "Print shop") + "</h3></div>" +
       '<p class="ad-hint">' + L("Le client commande tirages, toiles ou cadres depuis sa galerie ; le paiement arrive sur votre compte Stripe et la commande part automatiquement au laboratoire Prodigi. Réglages et formats dans l'onglet ",
@@ -5036,14 +5038,15 @@
       '<button type="button" class="ad-link-btn" id="ad-goto-shop">' + L("Boutique", "Shop") + "</button>" + L(".", " tab.") + "</p>" +
       '<label class="ad-toggle"><input type="checkbox" id="ad-gallery-shop-toggle"' + (on ? " checked" : "") + " />" +
       "<span>" + L("Proposer des tirages sur cette galerie", "Offer prints on this gallery") + "</span></label>" +
-      '<p class="ad-hint" id="ad-shop-printable">' + L(printable + " photo" + (printable > 1 ? "s" : "") + " sur " + photos.length + " disponible" + (printable > 1 ? "s" : "") + " en tirage. ",
-        printable + " of " + photos.length + " photo" + (photos.length === 1 ? "" : "s") + " available as prints. ",
-        printable + " van " + photos.length + (photos.length === 1 ? " foto" : " foto's") + " beschikbaar als afdruk. ") +
-      (on
-        ? L("Les photos importées tant que la boutique est ouverte gardent un fichier d'impression en pleine définition (jamais montré au client) ; réimportez les plus anciennes pour les proposer aussi.",
-          "Photos uploaded while the shop is open keep a full-resolution print file (never shown to the client); re-upload older ones to offer them too.")
-        : L("Ouvrez la boutique avant d'importer les photos : seules celles importées ensuite pourront être commandées.",
-          "Open the shop before uploading the photos: only those uploaded afterwards can be ordered.")) +
+      '<p class="ad-hint" id="ad-shop-printable">' + L("Les tirages sont imprimés uniquement à partir des photos HD que vous livrez, jamais des épreuves de la galerie. La boutique s'ouvre pour votre client avec la livraison des photos HD. ",
+        "Prints are made only from the HD photos you deliver, never from the gallery proofs. The shop opens for your client when you deliver the HD photos. ",
+        "Afdrukken worden alleen gemaakt van de HD-foto's die je levert, nooit van de proefbeelden van de galerij. De winkel gaat voor je klant open met de levering van de HD-foto's. ") +
+      (!on ? ""
+        : !deliveryOpen
+          ? "<strong>" + L("Pour l'instant fermée pour le client : livraison HD pas encore ouverte.", "Closed for the client for now: HD delivery not open yet.", "Voorlopig gesloten voor de klant: HD-levering nog niet geopend.") + "</strong>"
+          : "<strong>" + L(printable + " photo" + (printable > 1 ? "s" : "") + " HD sur " + photos.length + " disponible" + (printable > 1 ? "s" : "") + " en tirage.",
+            printable + " of " + photos.length + " HD photo" + (photos.length === 1 ? "" : "s") + " available as prints.",
+            printable + " van " + photos.length + " HD-foto" + (photos.length === 1 ? "" : "'s") + " beschikbaar als afdruk.") + "</strong>") +
       "</p>" +
       (on ? promoBlockHtml(data.gallery) : "") +
       "<h4>" + L("Commandes de cette galerie", "Orders from this gallery") + "</h4>" +

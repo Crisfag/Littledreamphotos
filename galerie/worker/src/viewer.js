@@ -144,11 +144,11 @@ async function handleLogin(request, env, slug) {
     exp: now() + SESSION_TTL_SECONDS,
   });
 
-  // Première ouverture par le client : l'offre de bienvenue sur les tirages
-  // démarre (si le studio l'a activée, voir automations.js).
-  const opened = await env.DB.prepare("SELECT 1 FROM access_log WHERE gallery_id = ? AND event = 'login' LIMIT 1").bind(gallery.id).first();
+  // Offre de bienvenue sur les tirages (si le studio l'a activée, voir
+  // automations.js) : à la première connexion où la boutique est ouverte,
+  // c'est-à-dire une fois les photos HD livrées. Une seule fois par galerie.
   await logAccess(env, { galleryId: gallery.id, viewerId, event: "login", ipHash, userAgent });
-  const fresh = opened ? gallery : await startEarlyBird(env, gallery, shopState);
+  const fresh = gallery.delivery_open && gallery.shop_enabled ? await startEarlyBird(env, gallery, shopState) : gallery;
 
   return openSession(env, fresh, token, SESSION_TTL_SECONDS, false);
 }
@@ -179,7 +179,6 @@ async function openSession(env, gallery, token, expiresIn, preview) {
     .all();
 
   const { shop, printOrders } = await shopForClient(env, gallery);
-  const delivered = photos.some((p) => p.delivery_file_id);
   const music = musicForClient(gallery, gallery.music_track_id ? await getTrack(env, gallery.music_track_id) : null);
 
   return json({
@@ -227,7 +226,7 @@ async function openSession(env, gallery, token, expiresIn, preview) {
       comment: p.comment || "",
       tag: p.tag || "",
       marks: parseMarks(p.marks),
-      printable: Boolean(shop) && isPrintable(p, delivered),
+      printable: Boolean(shop) && isPrintable(p),
     })),
   });
 }
