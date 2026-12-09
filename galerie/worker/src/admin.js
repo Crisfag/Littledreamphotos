@@ -20,6 +20,7 @@ import { handleSchoolAdmin } from "./school.js";
 import { referralForAdmin } from "./referral.js";
 import { handleBookingAdmin, deleteBookingFiles } from "./booking.js";
 import { deleteCatalogFiles } from "./catalogs.js";
+import { consentsByEmail, currentConsent, consentOut } from "./imageconsent.js";
 import { handleGiftAdmin } from "./giftcards.js";
 import { handleClientInvoicesAdmin } from "./clientinvoices.js";
 import { THEMES, themeOf, readPresentation, linkOfEmbed } from "./presentation.js";
@@ -215,7 +216,7 @@ async function createGallery(request, env, photographerId) {
 
 async function listGalleries(env, photographerId) {
   const { results } = await env.DB.prepare(
-    `SELECT g.id, g.slug, g.title, g.client_name, g.expires_at, g.created_at,
+    `SELECT g.id, g.slug, g.title, g.client_name, g.client_email, g.expires_at, g.created_at,
             g.included_photos, g.extra_photo_price_cents, g.selection_done_at, g.demo,
             g.delivery_open, g.delivery_opened_at, g.hd_downloaded_at,
             (SELECT COUNT(*) FROM photos p WHERE p.gallery_id = g.id) AS photo_count,
@@ -228,11 +229,15 @@ async function listGalleries(env, photographerId) {
     .all();
 
   const optionsDue = await unpaidOptionsByGallery(env, photographerId);
+  // Droit à l'image : décision en vigueur du client de chaque galerie.
+  const consents = await consentsByEmail(env, photographerId);
   const galleries = results.map((g) => {
     const supplement = supplementFor(g.included_photos, g.extra_photo_price_cents, g.selected_count, g.paid_extra_count);
     const options = optionsDue.get(g.id) || { cents: 0, count: 0 };
+    const consent = consents.get(String(g.client_email || "").toLowerCase());
     return {
       ...g,
+      image_consent: consent ? consent.scopes : null,
       extra_count: supplement.extraCount,
       extra_total_cents: supplement.extraTotalCents,
       due_extra_count: supplement.dueExtraCount,
@@ -313,6 +318,8 @@ async function getGallery(env, photographerId, slug) {
         headerVideo: linkOfEmbed(gallery.header_video),
         language: languageOf(gallery.language),
       },
+      // Droit à l'image : décision en vigueur du client de cette galerie.
+      image_consent: consentOut(await currentConsent(env, gallery.photographer_id, { email: gallery.client_email, galleryId: gallery.id })),
       music_name: gallery.music_name || "",
       music: await musicForAdmin(env, gallery),
       delivery: await deliveryForAdmin(env, gallery),

@@ -311,6 +311,7 @@
     "Livraison trop volumineuse (4 Go maximum par galerie)": "Delivery too large (4 GB maximum per gallery)",
     "Merci d'accepter les conditions d'utilisation et la politique de confidentialité": "Please accept the terms of use and the privacy policy",
     "Taille d'épreuve inconnue": "Unknown proof size",
+    "Précisez d'où vient l'accord (ex. formulaire papier signé le 12 mars)": "Say where the consent comes from (e.g. paper form signed on 12 March)",
     "Mise en page inconnue": "Unknown layout",
     "Morceau inconnu": "Unknown track",
     "Morceau introuvable dans la bibliothèque": "Track not found in the library",
@@ -1060,6 +1061,10 @@
           ? (g.hd_downloaded_at
             ? '<span class="ad-badge ad-badge-validated" title="' + esc(L("Premier téléchargement le ", "First downloaded on ", "Eerste download op ") + formatDateTime(g.hd_downloaded_at)) + '">' + L("⬇ HD téléchargées", "⬇ HD downloaded", "⬇ HD gedownload") + "</span>"
             : '<span class="ad-badge ad-badge-soon">' + L("HD pas encore téléchargées", "HD not downloaded yet", "HD nog niet gedownload") + "</span>")
+          : "") +
+        // Droit à l'image : le client autorise la diffusion (réseaux, site…).
+        (g.image_consent
+          ? '<span class="ad-badge ad-badge-share" title="' + esc(L("Diffusion autorisée : ", "Publication allowed: ", "Publicatie toegestaan: ") + g.image_consent.split(",").map(imageScopeLabel).join(", ")) + '">' + L("📷 Diffusion OK", "📷 Can share", "📷 Delen OK") + "</span>"
           : "") +
         (g.demo ? '<span class="ad-badge ad-badge-demo">' + L("Démo", "Demo") + "</span>" : "") +
         (status.label ? '<span class="ad-badge ' + status.cls + '">' + esc(status.label) + "</span>" : "") +
@@ -1964,6 +1969,7 @@
       }).join("") + "</div>" +
       '<p class="ad-hint">' + L("S'applique aux photos importées ensuite ; les photos déjà en ligne gardent leur taille.", "Applies to photos uploaded from now on; photos already online keep their size.", "Geldt voor foto's die je hierna uploadt; foto's die al online staan, behouden hun grootte.") + "</p>" +
       "</section>" +
+      imageRightsSettingsHtml(photographer) +
 
       '<section><div class="ad-section-header"><h3>' + L("Adresse de votre studio", "Your studio's address") + "</h3></div>" +
       '<p class="ad-hint">' + L("Vos clients ouvrent leurs galeries à une adresse à votre nom — <strong>votre-studio.", "Your clients open their galleries at an address in your name — <strong>your-studio.") + esc(state.config.studioDomain || "holypixx.com") + "</strong>" +
@@ -2197,6 +2203,20 @@
       }
     });
 
+    var consentToggle = document.getElementById("ad-consent-gallery");
+    if (consentToggle) consentToggle.addEventListener("change", async function () {
+      try {
+        await api("POST", "/account/defaults", { consentInGallery: consentToggle.checked });
+        if (state.me) state.me.consentInGallery = consentToggle.checked;
+        toast(consentToggle.checked ? L("La question « Partager vos photos ? » est posée dans les galeries.", "The “Share your photos?” question is asked in galleries.", "De vraag ‘Je foto's delen?’ wordt gesteld in de galerijen.")
+          : L("La question n'est plus posée dans les galeries (elle reste à la signature du contrat).", "The question is no longer asked in galleries (it stays when signing the contract).", "De vraag wordt niet meer gesteld in de galerijen (ze blijft bij het ondertekenen van het contract)."));
+      } catch (err) { toast(err.message, true); }
+    });
+    if (location.hash === "#/parametres" && sessionStorage.getItem("ad-open-law") === "1") {
+      try { sessionStorage.removeItem("ad-open-law"); } catch (e) { /* rien */ }
+      var law = document.getElementById("ad-image-law");
+      if (law) { law.open = true; law.scrollIntoView({ block: "start" }); }
+    }
     document.querySelectorAll('#ad-proof-section [name="proofSize"]').forEach(function (input) {
       input.addEventListener("change", async function () {
         try {
@@ -6519,6 +6539,7 @@
       "<div>" +
       "<h2>" + esc(data.gallery.title) + "</h2>" +
       '<p class="ad-card-sub">' + (data.gallery.client_name ? clLink(data.gallery.client_name, data.gallery.client_email) + " · " : "") + esc(data.gallery.slug) + "</p>" +
+      galleryImageRightsHtml(data.gallery) +
       (data.gallery.demo ? "" : '<label class="ad-session-type">' + L("Type de séance", "Session type") +
         '<select id="ad-session-type">' + sessionTypeOptions(data.gallery.session_type || "", data.gallery.session_type_guess
           ? L("Deviné : ", "Guessed: ") + sessionTypeLabel(data.gallery.session_type_guess) : L("À classer", "To classify")) + "</select></label>") +
@@ -12983,6 +13004,96 @@
       '<button type="submit" class="ad-btn ad-btn-primary">' + L("Rattacher", "Link", "Koppelen") + "</button></form></section>";
   }
 
+  /* ---------- Droit à l'image (autorisation de diffusion) ---------- */
+  // Fiche galerie : peut-on partager les photos de cette séance ?
+  function galleryImageRightsHtml(g) {
+    var ic = g.image_consent;
+    var text = ic && ic.granted
+      ? '<span class="ad-badge ad-badge-share">' + L("📷 Diffusion autorisée", "📷 Publication allowed", "📷 Publicatie toegestaan") + "</span> " + esc(ic.scopes.map(imageScopeLabel).join(", "))
+      : ic
+        ? L("Droit à l'image : pas de diffusion (refusée ou retirée).", "Image rights: no publication (declined or withdrawn).", "Portretrecht: geen publicatie (geweigerd of ingetrokken).")
+        : L("Droit à l'image : pas encore de réponse du client.", "Image rights: no answer from the client yet.", "Portretrecht: nog geen antwoord van de klant.");
+    return '<p class="ad-hint ad-ic-gallery">' + text + "</p>";
+  }
+
+  // Paramètres : la question dans les galeries, et ce que dit la loi.
+  function imageRightsSettingsHtml(photographer) {
+    var on = photographer.consentInGallery !== false;
+    return '<section id="ad-image-rights"><div class="ad-section-header"><h3>' + L("Droit à l'image", "Image rights", "Portretrecht") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Vos clients vous autorisent (ou non) à utiliser des photos de leur séance pour présenter votre travail : réseaux sociaux, site web et portfolio, supports imprimés, concours. La question est posée à la signature du contrat (cases facultatives) et, si vous le souhaitez, dans leur galerie. Chaque réponse est gardée avec sa date et le texte montré, sur la fiche du client.",
+        "Your clients allow you (or not) to use photos from their session to showcase your work: social media, website and portfolio, printed materials, contests. The question is asked when they sign the contract (optional boxes) and, if you wish, in their gallery. Each answer is kept with its date and the text shown, on the client's record.",
+        "Je klanten geven je (of niet) toestemming om foto's van hun shoot te gebruiken om je werk te tonen: sociale media, website en portfolio, drukwerk, wedstrijden. De vraag wordt gesteld bij het ondertekenen van het contract (optionele vakjes) en, als je dat wilt, in hun galerij. Elk antwoord wordt bewaard met de datum en de getoonde tekst, op de fiche van de klant.") + "</p>" +
+      '<label class="ad-toggle"><input type="checkbox" id="ad-consent-gallery"' + (on ? " checked" : "") + " /><span>" +
+      L("Poser la question dans les galeries <em>(« Partager vos photos ? », une fois la sélection validée)</em>", "Ask the question in galleries <em>(“Share your photos?”, once the selection is confirmed)</em>", "De vraag stellen in de galerijen <em>(‘Je foto's delen?’, zodra de selectie bevestigd is)</em>") + "</span></label>" +
+      '<details class="ad-advanced ad-law" id="ad-image-law"><summary>' + L("Ce que dit la loi (Belgique, France, Union européenne)", "What the law says (Belgium, France, European Union)", "Wat de wet zegt (België, Frankrijk, Europese Unie)") + "</summary>" +
+      "<h4>" + L("Union européenne : RGPD", "European Union: GDPR", "Europese Unie: AVG") + "</h4><p>" +
+      L("Une photo où l'on reconnaît quelqu'un est une donnée personnelle (règlement (UE) 2016/679). Pour la publier afin de faire votre promotion, il faut son consentement : libre (jamais une condition de la séance ou du contrat, art. 7.4), spécifique (usage par usage), éclairé et univoque (une case que le client coche lui-même, jamais précochée), et aussi facile à retirer qu'à donner (art. 7.3). Vous devez pouvoir prouver ce consentement (art. 7.1).",
+        "A photo in which someone can be recognised is personal data (Regulation (EU) 2016/679). To publish it for your promotion, you need their consent: freely given (never a condition of the session or the contract, art. 7(4)), specific (use by use), informed and unambiguous (a box the client ticks themselves, never pre-ticked), and as easy to withdraw as to give (art. 7(3)). You must be able to prove this consent (art. 7(1)).",
+        "Een foto waarop iemand herkenbaar is, is een persoonsgegeven (Verordening (EU) 2016/679). Om ze te publiceren voor je promotie heb je toestemming nodig: vrij gegeven (nooit een voorwaarde van de shoot of het contract, art. 7.4), specifiek (per gebruik), geïnformeerd en ondubbelzinnig (een vakje dat de klant zelf aanvinkt, nooit vooraf aangevinkt), en even makkelijk in te trekken als te geven (art. 7.3). Je moet deze toestemming kunnen bewijzen (art. 7.1).") + "</p>" +
+      "<h4>" + L("Belgique", "Belgium", "België") + "</h4><p>" +
+      L("Article XI.174 du Code de droit économique : ni l'auteur ni le propriétaire d'un portrait ne peut le reproduire ou le communiquer au public sans l'accord de la personne représentée. S'y ajoutent le RGPD et la loi du 30 juillet 2018 sur la protection des données. Pour un enfant, l'accord vient des parents ; demandez celui des deux.",
+        "Article XI.174 of the Code of Economic Law: neither the author nor the owner of a portrait may reproduce it or communicate it to the public without the consent of the person portrayed. The GDPR and the Act of 30 July 2018 on data protection also apply. For a child, consent comes from the parents; ask for both.",
+        "Artikel XI.174 van het Wetboek van economisch recht: noch de auteur noch de eigenaar van een portret mag het verveelvoudigen of openbaar maken zonder toestemming van de afgebeelde persoon. Daarnaast gelden de AVG en de wet van 30 juli 2018 betreffende de bescherming van persoonsgegevens. Voor een kind komt de toestemming van de ouders; vraag die van beiden.") + "</p>" +
+      "<h4>" + L("France", "France", "Frankrijk") + "</h4><p>" +
+      L("Article 9 du Code civil : chacun a droit au respect de sa vie privée, dont découle le droit à l'image ; l'article 226-1 du Code pénal sanctionne la diffusion de l'image d'une personne dans un lieu privé sans son consentement. Pour les enfants, la loi du 19 février 2024 (n° 2024-120) rappelle que les deux parents protègent ensemble le droit à l'image de leur enfant (article 372-1 du Code civil), en l'associant selon son âge.",
+        "Article 9 of the Civil Code: everyone has the right to respect for their private life, from which the right to one's image derives; article 226-1 of the Criminal Code punishes publishing a person's image taken in a private place without their consent. For children, the Act of 19 February 2024 (no. 2024-120) states that both parents protect their child's image rights together (article 372-1 of the Civil Code), involving the child according to their age.",
+        "Artikel 9 van het Burgerlijk Wetboek: iedereen heeft recht op eerbiediging van zijn privéleven, waaruit het portretrecht voortvloeit; artikel 226-1 van het Strafwetboek bestraft het verspreiden van het beeld van iemand op een privéplaats zonder toestemming. Voor kinderen bepaalt de wet van 19 februari 2024 (nr. 2024-120) dat beide ouders samen het portretrecht van hun kind beschermen (artikel 372-1 van het Burgerlijk Wetboek), en het kind betrekken naargelang zijn leeftijd.") + "</p>" +
+      "<h4>" + L("En pratique", "In practice", "In de praktijk") + "</h4><ul>" +
+      "<li>" + L("Usage par usage : l'accord pour Instagram ne vaut pas pour une exposition.", "Use by use: consent for Instagram doesn't cover an exhibition.", "Per gebruik: toestemming voor Instagram geldt niet voor een tentoonstelling.") + "</li>" +
+      "<li>" + L("Jamais le nom, l'adresse ou le lieu exact sans accord explicite, surtout pour un enfant.", "Never the name, address or exact location without explicit consent, especially for a child.", "Nooit de naam, het adres of de exacte plaats zonder uitdrukkelijke toestemming, zeker niet bij een kind.") + "</li>" +
+      "<li>" + L("Retrait : retirez les photos de vos publications ; ce qui a déjà été imprimé n'a pas à être détruit.", "Withdrawal: remove the photos from your publications; what has already been printed doesn't have to be destroyed.", "Intrekking: haal de foto's uit je publicaties; wat al gedrukt is, hoeft niet vernietigd te worden.") + "</li>" +
+      "<li>" + L("Holypixx garde chaque réponse (date, texte montré, origine) : c'est votre preuve.", "Holypixx keeps each answer (date, text shown, source): that is your proof.", "Holypixx bewaart elk antwoord (datum, getoonde tekst, herkomst): dat is je bewijs.") + "</li></ul>" +
+      '<p class="ad-hint">' + L("Information générale, pas un avis juridique : en cas de doute, demandez à un juriste.", "General information, not legal advice: if in doubt, ask a lawyer.", "Algemene informatie, geen juridisch advies: vraag bij twijfel raad aan een jurist.") + "</p></details></section>";
+  }
+  var IMAGE_SCOPES = ["social", "website", "print", "contest"];
+  function imageScopeLabel(s) {
+    return {
+      social: L("Réseaux sociaux", "Social media", "Sociale media"),
+      website: L("Site web et portfolio", "Website and portfolio", "Website en portfolio"),
+      print: L("Supports imprimés", "Printed materials", "Drukwerk"),
+      contest: L("Concours et publications", "Contests and publications", "Wedstrijden en publicaties"),
+    }[s] || s;
+  }
+  function imageSourceLabel(x) {
+    return x.source === "contract" ? L("à la signature du contrat", "when signing the contract", "bij het ondertekenen van het contract")
+      : x.source === "gallery" ? L("dans sa galerie", "in their gallery", "in de galerij")
+      : L("noté par vous", "recorded by you", "door jou genoteerd") + (x.note ? " (" + x.note + ")" : "");
+  }
+  function clImageRightsHtml(data) {
+    var ic = data.imageConsent || { current: null, history: [] };
+    var cur = ic.current;
+    var day = function (ts) { return new Date(ts * 1000).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }); };
+    var status = cur && cur.granted
+      ? '<p class="ad-ic-status ad-ic-ok"><strong>' + L("Diffusion autorisée", "Publication allowed", "Publicatie toegestaan") + "</strong> · " +
+        esc(L("depuis le ", "since ", "sinds ") + day(cur.createdAt) + ", " + imageSourceLabel(cur)) + "</p>" +
+        '<p class="ad-ic-scopes">' + cur.scopes.map(function (s) { return '<span class="ad-ic-chip">' + esc(imageScopeLabel(s)) + "</span>"; }).join("") +
+        (cur.minors ? '<span class="ad-ic-chip ad-ic-chip-soft">' + L("Enfants : accord des parents", "Children: parents' consent", "Kinderen: akkoord van de ouders") + "</span>" : "") + "</p>"
+      : cur
+        ? '<p class="ad-ic-status ad-ic-no"><strong>' + L("Pas de diffusion", "No publication", "Geen publicatie") + "</strong> · " +
+          esc(L("refusé ou retiré le ", "declined or withdrawn on ", "geweigerd of ingetrokken op ") + day(cur.createdAt) + ", " + imageSourceLabel(cur)) + "</p>"
+        : '<p class="ad-ic-status"><strong>' + L("Pas encore de réponse", "No answer yet", "Nog geen antwoord") + "</strong> · " +
+          L("la question lui est posée à la signature du contrat et dans sa galerie.", "the question is asked when signing the contract and in their gallery.", "de vraag wordt gesteld bij het ondertekenen van het contract en in de galerij.") + "</p>";
+    var proofs = ic.history.length
+      ? '<details class="ad-ic-proofs"><summary>' + L("Preuves (", "Records (", "Bewijzen (") + ic.history.length + ")</summary><ul>" + ic.history.map(function (x) {
+          return "<li><strong>" + esc(day(x.createdAt)) + "</strong> · " + esc(imageSourceLabel(x)) +
+            (x.statement ? '<q class="ad-ic-quote">' + esc(x.statement) + "</q>" : "") + "</li>";
+        }).join("") + "</ul></details>"
+      : "";
+    return '<section class="ad-ic"><div class="ad-section-header"><h3>' + L("Droit à l'image", "Image rights", "Portretrecht") + "</h3></div>" +
+      status + proofs +
+      '<details class="ad-ic-record"><summary>' + L("Noter un accord papier ou un retrait", "Record a paper consent or a withdrawal", "Een papieren toestemming of intrekking noteren") + "</summary>" +
+      '<form id="ad-ic-form" novalidate><div class="ad-bk-picks">' + IMAGE_SCOPES.map(function (s) {
+        return '<label class="ad-bk-pick"><input type="checkbox" name="scope" value="' + s + '" /><span>' + esc(imageScopeLabel(s)) + "</span></label>";
+      }).join("") + "</div>" +
+      '<label class="ad-check"><input type="checkbox" name="minors" /> <span>' + L("Des enfants figurent sur les photos : accord des deux parents", "Children appear in the photos: both parents' consent", "Er staan kinderen op de foto's: akkoord van beide ouders") + "</span></label>" +
+      '<label class="ad-field"><span>' + L("D'où vient l'accord ?", "Where does the consent come from?", "Waar komt de toestemming vandaan?") + '</span><input name="note" maxlength="500" placeholder="' +
+      esc(L("ex. formulaire papier signé le 12 mars", "e.g. paper form signed on 12 March", "bv. papieren formulier ondertekend op 12 maart")) + '" /></label>' +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small ad-btn-primary">' + L("Enregistrer l'accord", "Save the consent", "Toestemming opslaan") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-small" id="ad-ic-withdraw">' + L("Noter un retrait", "Record a withdrawal", "Intrekking noteren") + "</button></div></form>" +
+      '<p class="ad-hint">' + L("Retrait demandé par le client : retirez aussi les photos déjà publiées.", "Withdrawal requested by the client: also remove the photos already published.", "Intrekking gevraagd door de klant: haal ook de foto's weg die al gepubliceerd zijn.") +
+      ' <a href="#/parametres" data-ic-law>' + L("Ce que dit la loi", "What the law says", "Wat de wet zegt") + "</a></p></details></section>";
+  }
+
   function paintClientDetail(data) {
     var c = data.client;
     var key = c.key || c.email;
@@ -13017,6 +13128,7 @@
       '<div class="ad-cl-col">' +
       (c.noEmail ? clAttachHtml(c) :
       clConsentHtml(c) +
+      clImageRightsHtml(data) +
       '<section><div class="ad-section-header"><h3>' + L("Tags", "Tags", "Tags") + "</h3></div>" +
       '<div class="ad-cl-tags ad-cl-tags-edit" id="ad-cl-tags">' + (c.tags || []).map(function (t) {
         return '<span class="ad-cl-tag">' + esc(t) + '<button type="button" data-cl-untag="' + esc(t) + '" aria-label="' + esc(L("Retirer le tag ", "Remove the tag ", "Tag verwijderen: ") + t) + '">×</button></span>';
@@ -13078,6 +13190,31 @@
         else go();
       });
     });
+    // « Ce que dit la loi » : Paramètres, section dépliée.
+    el.view.querySelectorAll("[data-ic-law]").forEach(function (a) {
+      a.addEventListener("click", function () { try { sessionStorage.setItem("ad-open-law", "1"); } catch (e) { /* rien */ } });
+    });
+    // Droit à l'image : accord papier noté par le studio, ou retrait.
+    var icForm = byId("ad-ic-form");
+    if (icForm) {
+      var sendIc = async function (scopes) {
+        try {
+          await api("POST", "/clients/image-consent", { email: c.email, name: c.name, scopes: scopes, minors: icForm.elements.minors.checked, note: icForm.elements.note.value });
+          clientsState.data = null;
+          refresh(await api("GET", "/clients/detail?email=" + encodeURIComponent(c.email)));
+          toast(scopes.length ? L("Accord de diffusion noté.", "Publication consent recorded.", "Toestemming voor publicatie genoteerd.") : L("Retrait noté : ne publiez plus ses photos.", "Withdrawal recorded: don't publish their photos any more.", "Intrekking genoteerd: publiceer de foto's niet meer."));
+        } catch (err) { toast(err.message, true); }
+      };
+      icForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var scopes = Array.prototype.filter.call(icForm.querySelectorAll('[name="scope"]'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+        if (!scopes.length) { toast(L("Cochez au moins un usage autorisé.", "Tick at least one allowed use.", "Vink minstens één toegestaan gebruik aan."), true); return; }
+        sendIc(scopes);
+      });
+      byId("ad-ic-withdraw").addEventListener("click", function () {
+        confirmAction(L("Noter que " + c.name + " retire son accord de diffusion ?", "Record that " + c.name + " withdraws their publication consent?", "Noteren dat " + c.name + " de toestemming voor publicatie intrekt?"), function () { sendIc([]); });
+      });
+    }
     // Fiche sans e-mail : rattacher une adresse.
     if (byId("ad-cl-attach")) byId("ad-cl-attach").addEventListener("submit", async function (e) {
       e.preventDefault();

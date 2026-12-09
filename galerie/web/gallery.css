@@ -281,6 +281,20 @@ h1 { font-family: var(--title, var(--serif)); font-weight: 500; font-size: clamp
   cursor: pointer;
 }
 
+/* « Partager vos photos ? » : droit à l'image, facultatif. */
+.gp-consent { margin-top: 1rem; max-width: 36rem; font-size: .9rem; color: var(--charcoal); }
+.gp-consent-title { font-family: var(--serif); font-size: 1.15rem; color: var(--ink); margin: 0 0 .25rem; }
+.gp-consent-line, .gp-consent-lead, .gp-consent-fine, .gp-consent-status { margin: 0 0 .5rem; line-height: 1.55; }
+.gp-consent-fine { font-size: .8rem; color: var(--muted); }
+.gp-consent-status { min-height: 1em; font-size: .85rem; color: var(--rose-deep); }
+.gp-consent-open { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ivory); }
+.gp-consent-list { display: grid; gap: .4rem; margin: .2rem 0 .6rem; }
+.gp-consent-check { display: flex; gap: .55rem; align-items: flex-start; cursor: pointer; line-height: 1.45; }
+.gp-consent-check input { width: 1.05rem; height: 1.05rem; margin-top: .15rem; accent-color: var(--rose-deep); flex: none; }
+.gp-consent-minors { padding-top: .5rem; margin-bottom: .6rem; border-top: 1px dashed var(--line); }
+.gp-consent-actions { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; }
+.gp-consent-link { font: inherit; font-size: .85rem; color: var(--rose-deep); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
 /* « Valider ma sélection » : le client signale que son choix est fait. */
 .gp-validate { margin-top: .6rem; }
 .gp-validate-btn {

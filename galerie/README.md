@@ -1696,6 +1696,38 @@ Tables : `planning_items` (tâches perso), `planning_done` (tâches
 calculées faites). Test : `tools/tests/planning.test.mjs`. Migration :
 `worker/migrations/2026-10-planning.sql`.
 
+### Droit à l'image : autorisation de diffusion
+
+`worker/src/imageconsent.js`. Le client autorise (ou non) le studio à utiliser
+des photos de sa séance pour présenter son travail, **usage par usage** :
+réseaux sociaux, site web et portfolio, supports imprimés (salons,
+expositions, cartes), concours et publications. Trois portes :
+
+- **Signature du contrat** (`contrat.html`) : bloc « Droit à l'image
+  (facultatif) », rien de coché par défaut ; un usage coché fait apparaître
+  la mention « enfants » (accord donné en tant que parent, avec l'accord de
+  l'autre parent), obligatoire pour accorder. Le choix est figé sur le
+  contrat (`contracts.image_consent`) et écrit dans son PDF signé.
+- **Galerie** (`gallery.js`) : « Partager vos photos ? » ; une ligne
+  discrète avant la validation, la question ouverte après ; « Enregistrer
+  mon choix » ou « Je préfère ne rien partager », modifiable à tout moment.
+  Réglage Paramètres › Droit à l'image (`photographers.consent_in_gallery`,
+  activé par défaut).
+- **Studio** : fiche client › « Noter un accord papier ou un retrait »
+  (origine obligatoire pour un accord).
+
+Chaque décision est une ligne `image_consents` (usages, mention enfants,
+**texte exact montré au client**, langue, source, date, empreinte d'IP) :
+la plus récente fait foi, l'historique sert de preuve (« Preuves » sur la
+fiche client). Badge « 📷 Diffusion OK » sur la carte de la galerie, ligne
+sur sa fiche. Paramètres › Droit à l'image › « Ce que dit la loi » : RGPD
+(art. 6, 7), Belgique (CDE art. XI.174, loi du 30 juillet 2018), France
+(C. civ. art. 9 et 372-1, C. pén. art. 226-1, loi n° 2024-120). Conditions
+par défaut, article 7 « Droit à l'image » réécrit en conséquence.
+
+Migration : `worker/migrations/2026-12-droit-image.sql`. Test :
+`tools/tests/droitimage.test.mjs`.
+
 ### Parcours d'une séance réservée : contrat, infos, catalogue, galerie
 
 Du moment où un client réserve (mini-site, page de réservation, agenda

@@ -96,6 +96,7 @@ function profileOf(photographer, env) {
     offlineTransfer: Boolean(photographer.offline_transfer),
     defaultLayout: photographer.default_layout || "grille",
     proofSize: ["reduced", "small"].includes(photographer.proof_size) ? photographer.proof_size : "standard",
+    consentInGallery: photographer.consent_in_gallery !== 0,
     defaultTheme: photographer.default_theme || "classique",
     remindersEnabled: photographer.reminders_enabled !== 0,
     unpaidRemindersEnabled: photographer.unpaid_reminders_enabled !== 0,

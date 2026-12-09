@@ -134,6 +134,7 @@ window.HOLYPIXX_NL = {
   "Please accept the terms of use and the privacy policy": "Aanvaard de gebruiksvoorwaarden en het privacybeleid",
   "Unknown layout": "Onbekende lay-out",
   "Unknown proof size": "Onbekende grootte van de proefbeelden",
+  "Say where the consent comes from (e.g. paper form signed on 12 March)": "Geef aan waar de toestemming vandaan komt (bv. papieren formulier ondertekend op 12 maart)",
   "Unknown track": "Onbekend nummer",
   "Track not found in the library": "Nummer niet gevonden in de bibliotheek",
   "Current password is incorrect": "Huidig wachtwoord is onjuist",
