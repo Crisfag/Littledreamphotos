@@ -1,6 +1,7 @@
 // Droit à l'image : l'autorisation, donnée par le client, que le studio
 // utilise des photos de sa séance pour présenter son travail (réseaux
-// sociaux, site et portfolio, supports imprimés, concours).
+// sociaux, site et portfolio, supports imprimés, concours, publicité
+// payante, presse).
 //
 // Trois portes, une seule règle :
 //  - cases à cocher en signant le contrat (contrat.html) ;
@@ -20,7 +21,7 @@ import { randomBytes, b64url } from "./auth.js";
 import { cleanLine, cleanText } from "./portfolio.js";
 import { pick } from "./i18n.js";
 
-export const CONSENT_SCOPES = ["social", "website", "print", "contest"];
+export const CONSENT_SCOPES = ["social", "website", "print", "contest", "ads", "press"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function now() {
@@ -43,6 +44,8 @@ export function scopeLabel(scope, lang = "fr") {
     website: pick(lang, "site web et portfolio", "website and portfolio", "website en portfolio"),
     print: pick(lang, "supports imprimés (salons, expositions, cartes)", "printed materials (fairs, exhibitions, cards)", "drukwerk (beurzen, tentoonstellingen, kaartjes)"),
     contest: pick(lang, "concours et publications photo", "photo contests and publications", "fotowedstrijden en publicaties"),
+    ads: pick(lang, "publicités payantes (annonces sponsorisées)", "paid advertising (sponsored ads)", "betaalde advertenties (gesponsorde berichten)"),
+    press: pick(lang, "presse et médias (articles, interviews)", "press and media (articles, interviews)", "pers en media (artikels, interviews)"),
   }[scope] || scope;
 }
 

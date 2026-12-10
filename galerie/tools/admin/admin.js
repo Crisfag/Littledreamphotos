@@ -13020,9 +13020,9 @@
   function imageRightsSettingsHtml(photographer) {
     var on = photographer.consentInGallery !== false;
     return '<section id="ad-image-rights"><div class="ad-section-header"><h3>' + L("Droit à l'image", "Image rights", "Portretrecht") + "</h3></div>" +
-      '<p class="ad-hint">' + L("Vos clients vous autorisent (ou non) à utiliser des photos de leur séance pour présenter votre travail : réseaux sociaux, site web et portfolio, supports imprimés, concours. La question est posée à la signature du contrat (cases facultatives) et, si vous le souhaitez, dans leur galerie. Chaque réponse est gardée avec sa date et le texte montré, sur la fiche du client.",
-        "Your clients allow you (or not) to use photos from their session to showcase your work: social media, website and portfolio, printed materials, contests. The question is asked when they sign the contract (optional boxes) and, if you wish, in their gallery. Each answer is kept with its date and the text shown, on the client's record.",
-        "Je klanten geven je (of niet) toestemming om foto's van hun shoot te gebruiken om je werk te tonen: sociale media, website en portfolio, drukwerk, wedstrijden. De vraag wordt gesteld bij het ondertekenen van het contract (optionele vakjes) en, als je dat wilt, in hun galerij. Elk antwoord wordt bewaard met de datum en de getoonde tekst, op de fiche van de klant.") + "</p>" +
+      '<p class="ad-hint">' + L("Vos clients vous autorisent (ou non) à utiliser des photos de leur séance pour présenter votre travail : réseaux sociaux, site web et portfolio, supports imprimés, concours, publicité payante, presse. La question est posée à la signature du contrat (cases facultatives) et, si vous le souhaitez, dans leur galerie. Chaque réponse est gardée avec sa date et le texte montré, sur la fiche du client.",
+        "Your clients allow you (or not) to use photos from their session to showcase your work: social media, website and portfolio, printed materials, contests, paid advertising, press. The question is asked when they sign the contract (optional boxes) and, if you wish, in their gallery. Each answer is kept with its date and the text shown, on the client's record.",
+        "Je klanten geven je (of niet) toestemming om foto's van hun shoot te gebruiken om je werk te tonen: sociale media, website en portfolio, drukwerk, wedstrijden, betaalde advertenties, pers. De vraag wordt gesteld bij het ondertekenen van het contract (optionele vakjes) en, als je dat wilt, in hun galerij. Elk antwoord wordt bewaard met de datum en de getoonde tekst, op de fiche van de klant.") + "</p>" +
       '<label class="ad-toggle"><input type="checkbox" id="ad-consent-gallery"' + (on ? " checked" : "") + " /><span>" +
       L("Poser la question dans les galeries <em>(« Partager vos photos ? », une fois la sélection validée)</em>", "Ask the question in galleries <em>(“Share your photos?”, once the selection is confirmed)</em>", "De vraag stellen in de galerijen <em>(‘Je foto's delen?’, zodra de selectie bevestigd is)</em>") + "</span></label>" +
       '<details class="ad-advanced ad-law" id="ad-image-law"><summary>' + L("Ce que dit la loi (Belgique, France, Union européenne)", "What the law says (Belgium, France, European Union)", "Wat de wet zegt (België, Frankrijk, Europese Unie)") + "</summary>" +
@@ -13045,13 +13045,15 @@
       "<li>" + L("Holypixx garde chaque réponse (date, texte montré, origine) : c'est votre preuve.", "Holypixx keeps each answer (date, text shown, source): that is your proof.", "Holypixx bewaart elk antwoord (datum, getoonde tekst, herkomst): dat is je bewijs.") + "</li></ul>" +
       '<p class="ad-hint">' + L("Information générale, pas un avis juridique : en cas de doute, demandez à un juriste.", "General information, not legal advice: if in doubt, ask a lawyer.", "Algemene informatie, geen juridisch advies: vraag bij twijfel raad aan een jurist.") + "</p></details></section>";
   }
-  var IMAGE_SCOPES = ["social", "website", "print", "contest"];
+  var IMAGE_SCOPES = ["social", "website", "print", "contest", "ads", "press"];
   function imageScopeLabel(s) {
     return {
       social: L("Réseaux sociaux", "Social media", "Sociale media"),
       website: L("Site web et portfolio", "Website and portfolio", "Website en portfolio"),
       print: L("Supports imprimés", "Printed materials", "Drukwerk"),
       contest: L("Concours et publications", "Contests and publications", "Wedstrijden en publicaties"),
+      ads: L("Publicité payante", "Paid advertising", "Betaalde advertenties"),
+      press: L("Presse et médias", "Press and media", "Pers en media"),
     }[s] || s;
   }
   function imageSourceLabel(x) {

@@ -46,6 +46,8 @@
     "sur son site web et son portfolio": ["on their website and portfolio", "op de website en het portfolio"],
     "sur ses supports imprimés (salons, expositions, cartes)": ["on their printed materials (fairs, exhibitions, cards)", "op drukwerk (beurzen, tentoonstellingen, kaartjes)"],
     "pour des concours et publications photo": ["for photo contests and publications", "voor fotowedstrijden en publicaties"],
+    "dans ses publicités payantes (annonces sponsorisées)": ["in their paid advertising (sponsored ads)", "in betaalde advertenties (gesponsorde berichten)"],
+    "dans la presse et les médias (articles, interviews)": ["in the press and media (articles, interviews)", "in de pers en de media (artikels, interviews)"],
     "S'il y a des enfants sur les photos, je donne cet accord en tant que parent, avec l'accord de l'autre parent.": ["If there are children in the photos, I give this consent as a parent, with the other parent's agreement.", "Als er kinderen op de foto's staan, geef ik deze toestemming als ouder, met het akkoord van de andere ouder."],
     "Sans votre nom ni le lieu. Votre séance ne change pas si vous ne cochez rien. Vous pouvez retirer votre accord à tout moment, depuis votre galerie ou en écrivant au studio.": ["Without your name or the location. Your session doesn't change if you tick nothing. You can withdraw your consent at any time, from your gallery or by writing to the studio.", "Zonder je naam of de plaats. Je shoot verandert niet als je niets aanvinkt. Je kunt je toestemming op elk moment intrekken, vanuit je galerij of door de studio te schrijven."],
     "J'ai lu le devis et les conditions ci-dessus, et je les accepte.": ["I have read the quote and the terms above, and I accept them.", "Ik heb de offerte en de voorwaarden hierboven gelezen en ga ermee akkoord."],
@@ -143,7 +145,8 @@
       given.hidden = !ic;
       if (ic) {
         var names = { social: T("réseaux sociaux", "social media", "sociale media"), website: T("site web et portfolio", "website and portfolio", "website en portfolio"),
-          print: T("supports imprimés", "printed materials", "drukwerk"), contest: T("concours et publications", "contests and publications", "wedstrijden en publicaties") };
+          print: T("supports imprimés", "printed materials", "drukwerk"), contest: T("concours et publications", "contests and publications", "wedstrijden en publicaties"),
+          ads: T("publicité payante", "paid advertising", "betaalde advertenties"), press: T("presse et médias", "press and media", "pers en media") };
         given.textContent = ic.scopes.length
           ? T("Droit à l'image : vous avez autorisé ", "Image rights: you allowed ", "Portretrecht: je gaf toestemming voor ") + ic.scopes.map(function (s) { return names[s]; }).join(", ") +
             T(". Vous pouvez retirer cet accord à tout moment en écrivant au studio.", ". You can withdraw this consent at any time by writing to the studio.", ". Je kunt deze toestemming op elk moment intrekken door de studio te schrijven.")

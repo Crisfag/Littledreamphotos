@@ -1701,7 +1701,8 @@ calculées faites). Test : `tools/tests/planning.test.mjs`. Migration :
 `worker/src/imageconsent.js`. Le client autorise (ou non) le studio à utiliser
 des photos de sa séance pour présenter son travail, **usage par usage** :
 réseaux sociaux, site web et portfolio, supports imprimés (salons,
-expositions, cartes), concours et publications. Trois portes :
+expositions, cartes), concours et publications, publicité payante (annonces
+sponsorisées), presse et médias. Trois portes :
 
 - **Signature du contrat** (`contrat.html`) : bloc « Droit à l'image
   (facultatif) », rien de coché par défaut ; un usage coché fait apparaître

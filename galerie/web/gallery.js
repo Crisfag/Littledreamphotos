@@ -786,10 +786,13 @@
     ["website", "sur mon site web et mon portfolio", "on my website and portfolio"],
     ["print", "sur mes supports imprimés (salons, expositions, cartes)", "on my printed materials (fairs, exhibitions, cards)"],
     ["contest", "pour des concours et publications photo", "for photo contests and publications"],
+    ["ads", "dans mes publicités payantes (annonces sponsorisées)", "in my paid advertising (sponsored ads)"],
+    ["press", "dans la presse et les médias (articles, interviews)", "in the press and media (articles, interviews)"],
   ];
   var CONSENT_SHORT = {
     social: ["réseaux sociaux", "social media"], website: ["site web", "website"],
     print: ["supports imprimés", "printed materials"], contest: ["concours", "contests"],
+    ads: ["publicité payante", "paid advertising"], press: ["presse", "press"],
   };
 
   function consentSummary(current) {

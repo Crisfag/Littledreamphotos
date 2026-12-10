@@ -82,6 +82,8 @@ try {
   /* ---------- Contrat : cases facultatives à la signature ---------- */
   await visitor.goto(`http://localhost:${SITE_PORT}/contrat.html?t=${token}`, { waitUntil: "domcontentloaded" });
   await visitor.waitForSelector("#ct-consent", { timeout: 10000 });
+  check("signature : six usages proposés, dont publicité payante et presse",
+        (await visitor.locator('#ct-consent [name="scope"]').count()) === 6 && (await visitor.textContent("#ct-consent")).includes("publicités payantes") && (await visitor.textContent("#ct-consent")).includes("la presse"));
   check("signature : bloc « Droit à l'image (facultatif) », au nom du studio, rien de coché",
         (await visitor.textContent("#ct-consent")).includes("Droit à l'image") && (await visitor.textContent("#ct-consent-studio")).length > 0 &&
         (await visitor.locator('#ct-consent [name="scope"]:checked').count()) === 0 && await visitor.isHidden("#ct-consent-minors"));
@@ -115,8 +117,8 @@ try {
         (await visitor.textContent("#gp-consent")).includes("Je foto's delen?") && !(await visitor.locator("#gp-consent input").count()));
   await visitor.click("#gp-consent .gp-consent-link");
   await visitor.waitForSelector("#gp-consent input", { timeout: 5000 });
-  check("« Kiezen » : quatre usages, rien de coché, en néerlandais",
-        (await visitor.locator('#gp-consent .gp-consent-list input').count()) === 4 && (await visitor.locator("#gp-consent input:checked").count()) === 0 &&
+  check("« Kiezen » : six usages (dont publicité payante et presse), rien de coché, en néerlandais",
+        (await visitor.locator('#gp-consent .gp-consent-list input').count()) === 6 && (await visitor.textContent("#gp-consent")).includes("betaalde advertenties") && (await visitor.textContent("#gp-consent")).includes("in de pers") && (await visitor.locator("#gp-consent input:checked").count()) === 0 &&
         (await visitor.textContent("#gp-consent")).includes("op mijn sociale media"));
   await visitor.locator("#gp-consent .gp-consent-list input").first().check();
   await visitor.click("#gp-consent .gp-validate-btn");

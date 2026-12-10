@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS image_consents (
   gallery_id      TEXT NOT NULL DEFAULT '',
   contract_id     TEXT NOT NULL DEFAULT '',
   source          TEXT NOT NULL,              -- contract | gallery | studio
-  scopes          TEXT NOT NULL DEFAULT '',   -- social,website,print,contest (vide : refus ou retrait)
+  scopes          TEXT NOT NULL DEFAULT '',   -- social,website,print,contest,ads,press (vide : refus ou retrait)
   minors          INTEGER NOT NULL DEFAULT 0, -- accord donné pour des enfants, avec l'autre parent
   statement       TEXT NOT NULL DEFAULT '',   -- texte exact montré au client, gardé comme preuve
   note            TEXT NOT NULL DEFAULT '',   -- note du studio (accord papier, retrait par e-mail…)
