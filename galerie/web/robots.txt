@@ -2,7 +2,35 @@
 # Les galeries clients et l'espace famille sont privés : ils portent un
 # « noindex » (balise et en-tête X-Robots-Tag) et restent explorables pour
 # que les moteurs puissent lire cette consigne.
+#
+# Les pages publiques (accueil, guides, tarifs) sont ouvertes aux moteurs de
+# recherche ET aux assistants d'IA, pour qu'ils puissent citer Holypixx et
+# ses guides. Résumé pour les IA : https://www.holypixx.com/llms.txt
 User-agent: *
+Allow: /
+
+# Moteurs de recherche et assistants d'IA, nommés pour lever toute ambiguïté.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+User-agent: YandexBot
+User-agent: Qwantbot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://www.holypixx.com/sitemap.xml
