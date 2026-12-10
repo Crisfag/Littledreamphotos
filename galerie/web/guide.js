@@ -9,11 +9,22 @@
 
   var config = window.HOME_CONFIG || {};
 
+  // Langue de la page : le contrat n'existe qu'en français ; l'autorisation
+  // de droit à l'image existe en français, anglais et néerlandais.
+  var LANG = String(document.documentElement.lang || "fr").slice(0, 2);
+  if (LANG !== "en" && LANG !== "nl") LANG = "fr";
+  var UI = {
+    fr: { open: "Ouvrir le menu", close: "Fermer le menu", blank: "à compléter", approved: "Lu et approuvé, signature", signers: ["Le photographe", "Le client"], downloaded: "Modèle téléchargé : il s'ouvre dans Word, Pages ou LibreOffice.", copied: "Texte copié : collez-le dans votre traitement de texte.", noCopy: "Copie impossible ici : utilisez plutôt le téléchargement.", file: "autorisation-droit-image" },
+    en: { open: "Open menu", close: "Close menu", blank: "to be completed", approved: "Read and approved, signature", signers: ["The photographer", "The client"], downloaded: "Template downloaded: it opens in Word, Pages or LibreOffice.", copied: "Text copied: paste it into your word processor.", noCopy: "Copying isn't possible here: use the download instead.", file: "photo-consent-form" },
+    nl: { open: "Menu openen", close: "Menu sluiten", blank: "in te vullen", approved: "Gelezen en goedgekeurd, handtekening", signers: ["De fotograaf", "De klant"], downloaded: "Model gedownload: het opent in Word, Pages of LibreOffice.", copied: "Tekst gekopieerd: plak hem in je tekstverwerker.", noCopy: "Kopiëren lukt hier niet: gebruik liever de download.", file: "toestemming-fotos" },
+  }[LANG];
+
   /* ---------- Liens, année, menu ---------- */
 
   var admin = config.adminUrl || "#";
-  document.querySelectorAll("[data-admin]").forEach(function (a) { a.href = admin; });
-  document.querySelectorAll("[data-signup]").forEach(function (a) { a.href = admin + "#/inscription"; });
+  var langQuery = LANG === "fr" ? "" : "?lang=" + LANG;
+  document.querySelectorAll("[data-admin]").forEach(function (a) { a.href = admin + langQuery; });
+  document.querySelectorAll("[data-signup]").forEach(function (a) { a.href = admin + "#/inscription" + langQuery; });
   var year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
 
@@ -27,7 +38,7 @@
   function setMenu(open) {
     links.classList.toggle("open", open);
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    toggle.setAttribute("aria-label", open ? UI.close : UI.open);
     toggle.querySelector("use").setAttribute("href", open ? "#i-close" : "#i-menu");
   }
   toggle.addEventListener("click", function () { setMenu(!links.classList.contains("open")); });
@@ -54,7 +65,7 @@
   // Deux modèles partagent ce générateur : le contrat (par défaut) et
   // l'autorisation de droit à l'image (<form data-doc="image">).
   var IMAGE = form.getAttribute("data-doc") === "image";
-  var STORE = IMAGE ? "holypixx-modele-droit-image" : "holypixx-modele-contrat";
+  var STORE = IMAGE ? "holypixx-modele-droit-image-" + LANG : "holypixx-modele-contrat";
   var FIELDS = IMAGE
     ? ["country", "person", "studio", "number", "address", "email", "use_social", "use_website", "use_print", "use_contest", "use_ads", "use_press", "years", "days"]
     : ["country", "studio", "number", "address", "email", "kind", "price", "deposit", "photos", "weeks", "notice"];
@@ -169,73 +180,170 @@
   }
 
   /* L'autorisation de droit à l'image : usage par usage, facultative,
-     retirable, signée par les deux parents pour un enfant. */
-  var USES = [
-    ["use_social", "Réseaux sociaux du photographe (Instagram, Facebook, Pinterest…)"],
-    ["use_website", "Site web et portfolio en ligne du photographe"],
-    ["use_print", "Supports imprimés du photographe (exposition, flyers, cartes, book en studio)"],
-    ["use_contest", "Concours photo et publications spécialisées"],
-    ["use_ads", "Publicité payante pour le studio (annonces sponsorisées en ligne)"],
-    ["use_press", "Presse et médias (articles sur le travail du photographe)"],
-  ];
-  var IMAGE_LAW = {
-    be: { authority: "l'Autorité de protection des données (autoriteprotectiondonnees.be)", law: "Elle est soumise au droit belge : article XI.174 du Code de droit économique, règlement (UE) 2016/679 (RGPD) et loi du 30 juillet 2018 relative à la protection des données." },
-    fr: { authority: "la CNIL (cnil.fr)", law: "Elle est soumise au droit français : article 9 du Code civil, règlement (UE) 2016/679 (RGPD) et loi « Informatique et libertés » du 6 janvier 1978." },
+     retirable, signée par les deux parents pour un enfant. Rédigée dans la
+     langue de la page (fr, en, nl), pour la Belgique, la France ou les
+     Pays-Bas. */
+  var USE_KEYS = ["use_social", "use_website", "use_print", "use_contest", "use_ads", "use_press"];
+  var IMG = {
+    fr: {
+      uses: ["Réseaux sociaux du photographe (Instagram, Facebook, Pinterest…)", "Site web et portfolio en ligne du photographe", "Supports imprimés du photographe (exposition, flyers, cartes, book en studio)", "Concours photo et publications spécialisées", "Publicité payante pour le studio (annonces sponsorisées en ligne)", "Presse et médias (articles sur le travail du photographe)"],
+      country: {
+        be: { number: "Numéro d'entreprise (BCE)", numberPh: "BE 0123.456.789", addressPh: "Rue des Lilas 12, 1000 Bruxelles", emailPh: "bonjour@monstudio.be", authority: "l'Autorité de protection des données (autoriteprotectiondonnees.be)", law: "Elle est soumise au droit belge : article XI.174 du Code de droit économique, règlement (UE) 2016/679 (RGPD) et loi du 30 juillet 2018 relative à la protection des données." },
+        fr: { number: "SIRET", numberPh: "123 456 789 00012", addressPh: "12 rue des Lilas, 69001 Lyon", emailPh: "bonjour@monstudio.fr", authority: "la CNIL (cnil.fr)", law: "Elle est soumise au droit français : article 9 du Code civil, règlement (UE) 2016/679 (RGPD) et loi « Informatique et libertés » du 6 janvier 1978." },
+        nl: { number: "Numéro KvK", numberPh: "12345678", addressPh: "Lindengracht 12, 1015 KM Amsterdam", emailPh: "hallo@mijnstudio.nl", authority: "l'Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl)", law: "Elle est soumise au droit néerlandais : articles 19 à 21 de la loi sur le droit d'auteur (Auteurswet), règlement (UE) 2016/679 (RGPD) et loi d'exécution du RGPD (UAVG)." },
+      },
+      ph: { studio: "[Nom du studio]", number: "[numéro]", address: "[adresse]", email: "[e-mail]", n: "[nombre]" },
+      title: "Autorisation d'utilisation de l'image",
+      sub: function (m) { return m ? "Photographies d'un enfant mineur" : "Photographies d'une personne majeure"; },
+      between: "Entre les soussignés",
+      photographer: "Le photographe : ",
+      child: ["L'enfant : ", ", né(e) le ", ", représenté(e) par ses parents (ou titulaires de l'autorité parentale) : ", " et ", ", demeurant ", ", e-mail ", "."],
+      adult: ["La personne photographiée : ", ", demeurant ", ", e-mail ", "."],
+      h1: "1. Objet",
+      object: ["La présente autorisation porte sur les photographies réalisées lors de la séance du ", " à ", " (lieu). Elle est facultative : la refuser, en tout ou en partie, ne change rien à la séance, à son prix ni à la livraison des photos."],
+      h2: "2. Usages autorisés",
+      allow: function (m) { return (m ? "Les parents autorisent" : "La personne photographiée autorise") + " le photographe à publier une sélection de ces photographies pour présenter son travail, uniquement pour les usages cochés ci-dessous :"; },
+      other: "Tout autre usage demande un nouvel accord écrit.",
+      h3: "3. Engagements du photographe",
+      commit: function (m) { return "Le photographe ne vend ni ne cède les photographies à un tiers, et ne les fournit pas pour l'entraînement d'une intelligence artificielle. Il ne publie jamais le nom, l'adresse ou le lieu exact de la séance sans un accord écrit distinct. Il n'utilise pas les photographies d'une manière qui porterait atteinte à la dignité ou à la réputation de " + (m ? "l'enfant" : "la personne photographiée") + ". Les retouches restent celles de son style habituel."; },
+      h4: "4. Durée et gratuité",
+      duration: ["La présente autorisation est donnée à titre gratuit, pour une durée de ", " ans à compter de sa signature. Les publications en ligne étant accessibles depuis tout pays, elle n'est pas limitée à un territoire."],
+      h5: "5. Retrait de l'accord",
+      withdraw: function (m) { return [(m ? "Chacun des parents peut" : "La personne photographiée peut") + " retirer son accord à tout moment, pour tout ou partie des usages, sans avoir à se justifier, en écrivant à ", ". Le photographe retire alors les photographies de ses publications en ligne dans un délai de ", " jours. Les supports déjà imprimés et les publications déjà parues n'ont pas à être détruits."]; },
+      hMinor: "6. Enfant mineur",
+      minor: "L'autorisation est signée par les deux parents. L'enfant est associé à la décision selon son âge et sa maturité ; s'il refuse d'être publié, son refus est respecté. À sa majorité, il peut lui-même retirer l'autorisation.",
+      hData: "Données personnelles",
+      data: function (m, authority) { return ["Une photographie qui permet de reconnaître une personne est une donnée personnelle. Sa publication repose sur le présent consentement (article 6.1.a du RGPD). " + (m ? "Les parents peuvent" : "La personne photographiée peut") + " demander l'accès aux photographies publiées, leur rectification ou leur effacement en écrivant à ", ", et introduire une réclamation auprès de " + authority + "."]; },
+      hLaw: "Droit applicable",
+      place: ["Fait à ", ", le ", ", en deux exemplaires."],
+      signers: function (m) { return m ? ["Le photographe", "Parent 1", "Parent 2"] : ["Le photographe", "La personne photographiée"]; },
+    },
+    en: {
+      uses: ["The photographer's social media (Instagram, Facebook, Pinterest…)", "The photographer's website and online portfolio", "The photographer's printed materials (exhibition, flyers, cards, studio album)", "Photo contests and specialist publications", "Paid advertising for the studio (sponsored online ads)", "Press and media (articles about the photographer's work)"],
+      country: {
+        be: { number: "Company number (CBE)", numberPh: "BE 0123.456.789", addressPh: "Rue des Lilas 12, 1000 Brussels", emailPh: "hello@mystudio.be", authority: "the Data Protection Authority (dataprotectionauthority.be)", law: "It is governed by Belgian law: article XI.174 of the Code of Economic Law, Regulation (EU) 2016/679 (GDPR) and the Act of 30 July 2018 on the protection of personal data." },
+        fr: { number: "SIRET", numberPh: "123 456 789 00012", addressPh: "12 rue des Lilas, 69001 Lyon", emailPh: "hello@mystudio.fr", authority: "the CNIL (cnil.fr)", law: "It is governed by French law: article 9 of the Civil Code, Regulation (EU) 2016/679 (GDPR) and the Data Protection Act of 6 January 1978." },
+        nl: { number: "KvK number", numberPh: "12345678", addressPh: "Lindengracht 12, 1015 KM Amsterdam", emailPh: "hello@mystudio.nl", authority: "the Dutch Data Protection Authority (autoriteitpersoonsgegevens.nl)", law: "It is governed by Dutch law: articles 19 to 21 of the Copyright Act (Auteurswet), Regulation (EU) 2016/679 (GDPR) and the GDPR Implementation Act (UAVG)." },
+      },
+      ph: { studio: "[Studio name]", number: "[number]", address: "[address]", email: "[email]", n: "[number]" },
+      title: "Consent to use photographs",
+      sub: function (m) { return m ? "Photographs of a minor child" : "Photographs of an adult"; },
+      between: "Between the undersigned",
+      photographer: "The photographer: ",
+      child: ["The child: ", ", born on ", ", represented by their parents (or holders of parental authority): ", " and ", ", residing at ", ", email ", "."],
+      adult: ["The person photographed: ", ", residing at ", ", email ", "."],
+      h1: "1. Purpose",
+      object: ["This consent covers the photographs taken during the session of ", " at ", " (place). It is optional: refusing it, in whole or in part, changes nothing about the session, its price or the delivery of the photos."],
+      h2: "2. Permitted uses",
+      allow: function (m) { return (m ? "The parents allow" : "The person photographed allows") + " the photographer to publish a selection of these photographs to showcase their work, only for the uses ticked below:"; },
+      other: "Any other use requires new written consent.",
+      h3: "3. The photographer's commitments",
+      commit: function (m) { return "The photographer does not sell or transfer the photographs to any third party, and does not supply them for training artificial intelligence. The photographer never publishes the name, address or exact location of the session without separate written consent, and does not use the photographs in a way that would harm the dignity or reputation of " + (m ? "the child" : "the person photographed") + ". Editing remains in the photographer's usual style."; },
+      h4: "4. Duration, free of charge",
+      duration: ["This consent is given free of charge, for a period of ", " years from its signature. As online publications can be viewed from any country, it is not limited to a territory."],
+      h5: "5. Withdrawing consent",
+      withdraw: function (m) { return [(m ? "Either parent may" : "The person photographed may") + " withdraw consent at any time, for all or some of the uses, without giving a reason, by writing to ", ". The photographer then removes the photographs from their online publications within ", " days. Printed materials and publications that have already appeared do not have to be destroyed."]; },
+      hMinor: "6. Minor child",
+      minor: "This consent is signed by both parents. The child is involved in the decision according to their age and maturity; if they refuse to be published, their refusal is respected. When they come of age, they may withdraw this consent themselves.",
+      hData: "Personal data",
+      data: function (m, authority) { return ["A photograph in which a person can be recognised is personal data. Its publication is based on this consent (article 6(1)(a) GDPR). " + (m ? "The parents may" : "The person photographed may") + " request access to the published photographs, their correction or their erasure by writing to ", ", and lodge a complaint with " + authority + "."]; },
+      hLaw: "Governing law",
+      place: ["Signed at ", ", on ", ", in two copies."],
+      signers: function (m) { return m ? ["The photographer", "Parent 1", "Parent 2"] : ["The photographer", "The person photographed"]; },
+    },
+    nl: {
+      uses: ["Sociale media van de fotograaf (Instagram, Facebook, Pinterest…)", "Website en online portfolio van de fotograaf", "Drukwerk van de fotograaf (tentoonstelling, flyers, kaarten, studioalbum)", "Fotowedstrijden en vakpublicaties", "Betaalde advertenties voor de studio (gesponsorde online advertenties)", "Pers en media (artikels over het werk van de fotograaf)"],
+      country: {
+        be: { number: "Ondernemingsnummer (KBO)", numberPh: "BE 0123.456.789", addressPh: "Lindenstraat 12, 9000 Gent", emailPh: "hallo@mijnstudio.be", authority: "de Gegevensbeschermingsautoriteit (gegevensbeschermingsautoriteit.be)", law: "Ze valt onder het Belgisch recht: artikel XI.174 van het Wetboek van economisch recht, Verordening (EU) 2016/679 (AVG) en de wet van 30 juli 2018 betreffende de bescherming van persoonsgegevens." },
+        fr: { number: "SIRET", numberPh: "123 456 789 00012", addressPh: "12 rue des Lilas, 69001 Lyon", emailPh: "hallo@mijnstudio.fr", authority: "de CNIL (cnil.fr)", law: "Ze valt onder het Frans recht: artikel 9 van het Burgerlijk Wetboek (Code civil), Verordening (EU) 2016/679 (AVG) en de wet ‘Informatique et libertés’ van 6 januari 1978." },
+        nl: { number: "KvK-nummer", numberPh: "12345678", addressPh: "Lindengracht 12, 1015 KM Amsterdam", emailPh: "hallo@mijnstudio.nl", authority: "de Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl)", law: "Ze valt onder het Nederlands recht: artikelen 19 tot 21 van de Auteurswet, Verordening (EU) 2016/679 (AVG) en de Uitvoeringswet AVG." },
+      },
+      ph: { studio: "[Naam van de studio]", number: "[nummer]", address: "[adres]", email: "[e-mail]", n: "[aantal]" },
+      title: "Toestemming voor het gebruik van foto's",
+      sub: function (m) { return m ? "Foto's van een minderjarig kind" : "Foto's van een meerderjarige persoon"; },
+      between: "Tussen de ondergetekenden",
+      photographer: "De fotograaf: ",
+      child: ["Het kind: ", ", geboren op ", ", vertegenwoordigd door de ouders (of wie het ouderlijk gezag uitoefent): ", " en ", ", wonende te ", ", e-mail ", "."],
+      adult: ["De gefotografeerde persoon: ", ", wonende te ", ", e-mail ", "."],
+      h1: "1. Voorwerp",
+      object: ["Deze toestemming geldt voor de foto's gemaakt tijdens de fotoshoot van ", " in ", " (plaats). Ze is vrijblijvend: weigeren, geheel of gedeeltelijk, verandert niets aan de fotoshoot, de prijs of de levering van de foto's."],
+      h2: "2. Toegestaan gebruik",
+      allow: function (m) { return (m ? "De ouders geven" : "De gefotografeerde persoon geeft") + " de fotograaf toestemming om een selectie van deze foto's te publiceren om het eigen werk te tonen, uitsluitend voor het hieronder aangevinkte gebruik:"; },
+      other: "Elk ander gebruik vereist een nieuwe schriftelijke toestemming.",
+      h3: "3. Verbintenissen van de fotograaf",
+      commit: function (m) { return "De fotograaf verkoopt de foto's niet en draagt ze niet over aan derden, en levert ze niet aan voor het trainen van artificiële intelligentie. De fotograaf publiceert nooit de naam, het adres of de exacte locatie van de fotoshoot zonder afzonderlijke schriftelijke toestemming, en gebruikt de foto's niet op een manier die de waardigheid of de reputatie van " + (m ? "het kind" : "de gefotografeerde persoon") + " schaadt. De nabewerking blijft in de gebruikelijke stijl van de fotograaf."; },
+      h4: "4. Duur en kosteloosheid",
+      duration: ["Deze toestemming wordt kosteloos gegeven, voor een periode van ", " jaar vanaf de ondertekening. Omdat online publicaties vanuit elk land te bekijken zijn, is ze niet beperkt tot een grondgebied."],
+      h5: "5. Intrekking van de toestemming",
+      withdraw: function (m) { return [(m ? "Elke ouder kan" : "De gefotografeerde persoon kan") + " de toestemming op elk moment intrekken, voor alle of een deel van de toepassingen, zonder opgave van reden, door te schrijven naar ", ". De fotograaf verwijdert de foto's dan binnen ", " dagen uit de online publicaties. Reeds gedrukt materiaal en reeds verschenen publicaties hoeven niet vernietigd te worden."]; },
+      hMinor: "6. Minderjarig kind",
+      minor: "Deze toestemming wordt ondertekend door beide ouders. Het kind wordt bij de beslissing betrokken naargelang zijn leeftijd en maturiteit; als het niet gepubliceerd wil worden, wordt die weigering gerespecteerd. Bij meerderjarigheid kan het de toestemming zelf intrekken.",
+      hData: "Persoonsgegevens",
+      data: function (m, authority) { return ["Een foto waarop iemand herkenbaar is, is een persoonsgegeven. De publicatie berust op deze toestemming (artikel 6.1.a AVG). " + (m ? "De ouders kunnen" : "De gefotografeerde persoon kan") + " inzage, verbetering of verwijdering van de gepubliceerde foto's vragen door te schrijven naar ", ", en een klacht indienen bij " + authority + "."]; },
+      hLaw: "Toepasselijk recht",
+      place: ["Opgemaakt te ", ", op ", ", in twee exemplaren."],
+      signers: function (m) { return m ? ["De fotograaf", "Ouder 1", "Ouder 2"] : ["De fotograaf", "De gefotografeerde persoon"]; },
+    },
   };
 
+  function imgCountry(d) {
+    var t = IMG[LANG];
+    return t.country[d.country] || t.country.be;
+  }
+
   function buildImage(d) {
-    var c = COUNTRY[d.country] || COUNTRY.be;
-    var lawInfo = IMAGE_LAW[d.country] || IMAGE_LAW.be;
-    var minor = d.person === "minor";
+    var t = IMG[LANG];
+    var c = imgCountry(d);
+    var m = d.person === "minor";
     var years = num(d.years);
     var days = num(d.days);
-    var uses = USES.filter(function (u) { return d[u[0]] === "1"; });
-    if (!uses.length) uses = USES.slice(0, 2);
+    var uses = USE_KEYS.map(function (k, i) { return [k, t.uses[i]]; }).filter(function (u) { return d[u[0]] === "1"; });
+    if (!uses.length) uses = [[USE_KEYS[0], t.uses[0]], [USE_KEYS[1], t.uses[1]]];
+    var N = function (v) { return v !== null ? { fill: String(v) } : { ph: t.ph.n }; };
+    var mail = F(d.email, t.ph.email);
     var blocks = [];
     var p = function () { blocks.push({ t: "p", parts: Array.prototype.slice.call(arguments) }); };
     var h = function (text) { blocks.push({ t: "h", parts: [text] }); };
+    var weave = function (texts, fills) { var out = []; texts.forEach(function (s, i) { out.push(s); if (i < fills.length) out.push(fills[i]); }); return out; };
 
-    blocks.push({ t: "title", parts: ["Autorisation d'utilisation de l'image"] });
-    blocks.push({ t: "sub", parts: [minor ? "Photographies d'un enfant mineur" : "Photographies d'une personne majeure"] });
+    blocks.push({ t: "title", parts: [t.title] });
+    blocks.push({ t: "sub", parts: [t.sub(m)] });
 
-    h("Entre les soussignés");
-    p("Le photographe : ", F(d.studio, "[Nom du studio]"), ", " + c.number + " ", F(d.number, "[numéro]"), ", ", F(d.address, "[adresse]"), ", ", F(d.email, "[e-mail]"), ".");
-    if (minor) {
-      p("L'enfant : ", B, ", né(e) le ", B, ", représenté(e) par ses parents (ou titulaires de l'autorité parentale) : ", B, " et ", B, ", demeurant ", B, ", e-mail ", B, ".");
-    } else {
-      p("La personne photographiée : ", B, ", demeurant ", B, ", e-mail ", B, ".");
-    }
+    h(t.between);
+    p(t.photographer, F(d.studio, t.ph.studio), ", " + c.number + " ", F(d.number, t.ph.number), ", ", F(d.address, t.ph.address), ", ", mail, ".");
+    if (m) p.apply(null, weave(t.child, [B, B, B, B, B, B]));
+    else p.apply(null, weave(t.adult, [B, B, B]));
 
-    h("1. Objet");
-    p("La présente autorisation porte sur les photographies réalisées lors de la séance du ", B, " à ", B, " (lieu). Elle est facultative : la refuser, en tout ou en partie, ne change rien à la séance, à son prix ni à la livraison des photos.");
+    h(t.h1);
+    p.apply(null, weave(t.object, [B, B]));
 
-    h("2. Usages autorisés");
-    p(minor ? "Les parents autorisent" : "La personne photographiée autorise", " le photographe à publier une sélection de ces photographies pour présenter son travail, uniquement pour les usages cochés ci-dessous :");
+    h(t.h2);
+    p(t.allow(m));
     uses.forEach(function (u) { blocks.push({ t: "p", parts: [BOX, " " + u[1]] }); });
-    p("Tout autre usage demande un nouvel accord écrit.");
+    p(t.other);
 
-    h("3. Engagements du photographe");
-    p("Le photographe ne vend ni ne cède les photographies à un tiers, et ne les fournit pas pour l'entraînement d'une intelligence artificielle. Il ne publie jamais le nom, l'adresse ou le lieu exact de la séance sans un accord écrit distinct. Il n'utilise pas les photographies d'une manière qui porterait atteinte à la dignité ou à la réputation de " + (minor ? "l'enfant" : "la personne photographiée") + ". Les retouches restent celles de son style habituel.");
+    h(t.h3);
+    p(t.commit(m));
 
-    h("4. Durée et gratuité");
-    p("La présente autorisation est donnée à titre gratuit, pour une durée de ", years !== null ? { fill: String(years) } : { ph: "[nombre]" }, " ans à compter de sa signature. Les publications en ligne étant accessibles depuis tout pays, elle n'est pas limitée à un territoire.");
+    h(t.h4);
+    p.apply(null, weave(t.duration, [N(years)]));
 
-    h("5. Retrait de l'accord");
-    p(minor ? "Chacun des parents peut" : "La personne photographiée peut", " retirer son accord à tout moment, pour tout ou partie des usages, sans avoir à se justifier, en écrivant à ", F(d.email, "[e-mail]"), ". Le photographe retire alors les photographies de ses publications en ligne dans un délai de ", days !== null ? { fill: String(days) } : { ph: "[nombre]" }, " jours. Les supports déjà imprimés et les publications déjà parues n'ont pas à être détruits.");
+    h(t.h5);
+    p.apply(null, weave(t.withdraw(m), [mail, N(days)]));
 
-    if (minor) {
-      h("6. Enfant mineur");
-      p("L'autorisation est signée par les deux parents. L'enfant est associé à la décision selon son âge et sa maturité ; s'il refuse d'être publié, son refus est respecté. À sa majorité, il peut lui-même retirer l'autorisation.");
+    if (m) {
+      h(t.hMinor);
+      p(t.minor);
     }
 
-    h((minor ? "7" : "6") + ". Données personnelles");
-    p("Une photographie qui permet de reconnaître une personne est une donnée personnelle. Sa publication repose sur le présent consentement (article 6.1.a du RGPD). " + (minor ? "Les parents peuvent" : "La personne photographiée peut") + " demander l'accès aux photographies publiées, leur rectification ou leur effacement en écrivant à ", F(d.email, "[e-mail]"), ", et introduire une réclamation auprès de " + lawInfo.authority + ".");
+    h((m ? "7" : "6") + ". " + t.hData);
+    p.apply(null, weave(t.data(m, c.authority), [mail]));
 
-    h((minor ? "8" : "7") + ". Droit applicable");
-    p(lawInfo.law);
+    h((m ? "8" : "7") + ". " + t.hLaw);
+    p(c.law);
 
-    blocks.push({ t: "place", parts: ["Fait à ", B, ", le ", B, ", en deux exemplaires."] });
-    blocks.push({ t: "sign", parts: [], labels: minor ? ["Le photographe", "Parent 1", "Parent 2"] : ["Le photographe", "La personne photographiée"] });
+    blocks.push({ t: "place", parts: weave(t.place, [B, B]) });
+    blocks.push({ t: "sign", parts: [], labels: t.signers(m) });
     return blocks;
   }
 
@@ -250,7 +358,7 @@
     if (typeof part === "string") return esc(part);
     if (part.fill) return '<span class="g-fill">' + esc(part.fill) + "</span>";
     if (part.ph) return '<span class="g-ph">' + esc(part.ph) + "</span>";
-    if (part.blank) return '<span class="g-blank" aria-label="à compléter"></span>';
+    if (part.blank) return '<span class="g-blank" aria-label="' + UI.blank + '"></span>';
     if (part.box) return '<span class="g-box" aria-hidden="true"></span>';
     return "";
   }
@@ -263,7 +371,7 @@
     return "";
   }
 
-  function signers(b) { return b.labels || ["Le photographe", "Le client"]; }
+  function signers(b) { return b.labels || UI.signers; }
 
   function toHtml(blocks) {
     return blocks.map(function (b) {
@@ -272,7 +380,7 @@
       if (b.t === "sub") return '<p class="g-doc-sub">' + inner + "</p>";
       if (b.t === "h") return '<p class="g-doc-h">' + inner + "</p>";
       if (b.t === "place") return '<p class="g-doc-place">' + inner + "</p>";
-      if (b.t === "sign") return '<div class="g-doc-sign">' + signers(b).map(function (who) { return "<div><span>" + esc(who) + "</span><em>Lu et approuvé, signature</em></div>"; }).join("") + "</div>";
+      if (b.t === "sign") return '<div class="g-doc-sign">' + signers(b).map(function (who) { return "<div><span>" + esc(who) + "</span><em>" + esc(UI.approved) + "</em></div>"; }).join("") + "</div>";
       return "<p>" + inner + "</p>";
     }).join("");
   }
@@ -285,7 +393,7 @@
       else if (b.t === "sub") out.push(line);
       else if (b.t === "h") out.push("", line);
       else if (b.t === "place") out.push("", line);
-      else if (b.t === "sign") out.push("", signers(b).map(function (who) { return who + " (lu et approuvé, signature)"; }).join("          "), "", "", "");
+      else if (b.t === "sign") out.push("", signers(b).map(function (who) { return who + " (" + UI.approved.charAt(0).toLowerCase() + UI.approved.slice(1) + ")"; }).join("          "), "", "", "");
       else out.push(line);
     });
     return out.join("\n") + "\n";
@@ -315,7 +423,7 @@
         var out = "";
         for (var i = 0; i < who.length; i += 2) {
           var pair = who.slice(i, i + 2);
-          out += "\\pard\\sb240\\tx5200\\fs21 " + pair.map(rtfEscape).join("\\tab ") + "\\par\\pard\\tx5200\\fs18\\cf2 " + pair.map(function () { return rtfEscape("Lu et approuvé, signature"); }).join("\\tab ") + "\\cf1\\par\\par\\par\\par";
+          out += "\\pard\\sb240\\tx5200\\fs21 " + pair.map(rtfEscape).join("\\tab ") + "\\par\\pard\\tx5200\\fs18\\cf2 " + pair.map(function () { return rtfEscape(UI.approved); }).join("\\tab ") + "\\cf1\\par\\par\\par\\par";
         }
         return out;
       }
@@ -328,7 +436,7 @@
   /* Formulaire : libellés selon le pays, mémoire locale, aperçu. */
 
   function syncCountry(d) {
-    var c = COUNTRY[d.country] || COUNTRY.be;
+    var c = IMAGE ? imgCountry(d) : (COUNTRY[d.country] || COUNTRY.be);
     if (IMAGE) document.body.classList.toggle("g-minor", d.person === "minor");
     document.getElementById("g-number-label").textContent = c.number;
     form.elements.number.placeholder = c.numberPh;
@@ -369,7 +477,7 @@
 
   function fileName(ext) {
     var studio = read().studio.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    return (IMAGE ? "autorisation-droit-image" : "contrat-photographe") + (studio ? "-" + studio : "") + "." + ext;
+    return (IMAGE ? UI.file : "contrat-photographe") + (studio ? "-" + studio : "") + "." + ext;
   }
 
   document.getElementById("g-download").addEventListener("click", function () {
@@ -382,7 +490,7 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    toast("Modèle téléchargé : il s'ouvre dans Word, Pages ou LibreOffice.");
+    toast(UI.downloaded);
   });
 
   document.getElementById("g-print").addEventListener("click", function () {
@@ -391,7 +499,7 @@
 
   document.getElementById("g-copy").addEventListener("click", function () {
     var text = toText(make(read()));
-    var done = function () { toast("Texte copié : collez-le dans votre traitement de texte."); };
+    var done = function () { toast(UI.copied); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(fallback);
     } else {
@@ -408,7 +516,7 @@
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
       area.remove();
-      toast(ok ? "Texte copié : collez-le dans votre traitement de texte." : "Copie impossible ici : utilisez plutôt le téléchargement.");
+      toast(ok ? UI.copied : UI.noCopy);
     }
   });
 })();

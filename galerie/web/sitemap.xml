@@ -36,6 +36,26 @@
   <url>
     <loc>https://www.holypixx.com/droit-image-photographe</loc>
     <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.holypixx.com/droit-image-photographe" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.holypixx.com/en/image-rights-photographer" />
+    <xhtml:link rel="alternate" hreflang="nl" href="https://www.holypixx.com/nl/portretrecht-fotograaf" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.holypixx.com/droit-image-photographe" />
+  </url>
+  <url>
+    <loc>https://www.holypixx.com/en/image-rights-photographer</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.holypixx.com/droit-image-photographe" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.holypixx.com/en/image-rights-photographer" />
+    <xhtml:link rel="alternate" hreflang="nl" href="https://www.holypixx.com/nl/portretrecht-fotograaf" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.holypixx.com/droit-image-photographe" />
+  </url>
+  <url>
+    <loc>https://www.holypixx.com/nl/portretrecht-fotograaf</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.holypixx.com/droit-image-photographe" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.holypixx.com/en/image-rights-photographer" />
+    <xhtml:link rel="alternate" hreflang="nl" href="https://www.holypixx.com/nl/portretrecht-fotograaf" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.holypixx.com/droit-image-photographe" />
   </url>
   <url>
     <loc>https://www.holypixx.com/contrat-photographe</loc>

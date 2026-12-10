@@ -322,7 +322,10 @@ statique).
     l'ajouter aux deux.
   - Guides (une page, un sujet cherché, un outil gratuit) : modèle de
     contrat, droit à l'image (générateur d'autorisation, même `guide.js`
-    avec `<form data-doc="image">`), protéger ses photos (et l'IA),
+    avec `<form data-doc="image">`, aussi en anglais
+    `/en/image-rights-photographer` et en néerlandais
+    `/nl/portretrecht-fotograaf` : la langue de la page choisit celle du
+    document, pays Belgique, Pays-Bas, France), protéger ses photos (et l'IA),
     mini-séances et réservation, fidélisation, galerie de mariage, salle de
     presse. Chacun : `Article`, `BreadcrumbList`, `FAQPage`, lien dans tous
     les pieds de page et dans `sitemap.xml`.

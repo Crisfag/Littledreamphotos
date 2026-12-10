@@ -47,6 +47,7 @@
 .g-field input:focus, .g-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 59, 246, .16); }
 .g-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .g-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 12px; background: var(--mist-2); }
+.g-seg.g-seg-3 { grid-template-columns: repeat(3, 1fr); }
 .g-seg label { position: relative; cursor: pointer; }
 .g-seg input { position: absolute; opacity: 0; pointer-events: none; }
 .g-seg span { display: grid; place-items: center; min-height: 38px; border-radius: 9px; font-size: .92rem; font-weight: 500; color: var(--muted); transition: background-color .2s var(--ease), color .2s var(--ease); }

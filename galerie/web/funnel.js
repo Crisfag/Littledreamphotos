@@ -18,6 +18,8 @@
     "/nl": "accueil-nl", "/nl/index": "accueil-nl",
     "/galerie-photo-mariage": "mariage", "/contrat-photographe": "contrat", "/proteger-ses-photos": "proteger",
     "/fideliser-clients-photographe": "fideliser", "/reservation-seance-photo": "reservation",
+    "/salle-de-presse-photographe": "presse-guide", "/droit-image-photographe": "droit-image",
+    "/en/image-rights-photographer": "droit-image-en", "/nl/portretrecht-fotograaf": "droit-image-nl",
   };
   function pageOf(path) {
     var clean = path.replace(/\.html$/, "").replace(/\/+$/, "") || "/";

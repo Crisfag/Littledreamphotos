@@ -28,6 +28,10 @@ export const FUNNEL_PAGES = {
   proteger: "Protéger ses photos",
   fideliser: "Fidéliser ses clients",
   reservation: "Réservation de séance",
+  "presse-guide": "Salle de presse (guide)",
+  "droit-image": "Droit à l'image",
+  "droit-image-en": "Droit à l'image (anglais)",
+  "droit-image-nl": "Droit à l'image (néerlandais)",
 };
 
 // Sources reconnues par le site (web/funnel.js, sourceOf) ; un utm_source
