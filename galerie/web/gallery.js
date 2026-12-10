@@ -81,6 +81,10 @@
     "/comment": function (body) { return { comment: String(body.comment || "") }; },
     "/marks": function (body) { return { marks: Array.isArray(body.marks) ? body.marks : [] }; },
     "/validate": function () { return { selectionDoneAt: Math.floor(Date.now() / 1000) }; },
+    "/image-consent": function (body) {
+      var scopes = Array.isArray(body.scopes) ? body.scopes : [];
+      return { ok: true, current: { scopes: scopes, granted: scopes.length > 0, minors: Boolean(body.minors), createdAt: Math.floor(Date.now() / 1000) } };
+    },
     "/cart": function () { return { ok: true }; },
     // Aperçu : la fenêtre « capture détectée » s'affiche comme chez le client,
     // sans rien envoyer (voir showCaptureNotice).
@@ -757,6 +761,8 @@
         state.gallery.selectionDoneAt = data.selectionDoneAt;
         state.validating = false;
         updateValidateUI(selectedCount());
+        // Sélection faite : le bon moment pour poser la question du partage.
+        renderConsent();
       })
       .catch(function (err) {
         state.validating = false;
@@ -767,6 +773,156 @@
           el.validateStatus.textContent = L("Impossible d'envoyer la validation pour l'instant. Réessayez dans un instant.", "Couldn't send your confirmation right now. Please try again in a moment.");
         }
       });
+  }
+
+  /* ---------- Droit à l'image : « Partager vos photos ? » ---------- */
+  // Le studio demande (s'il l'a choisi) l'autorisation d'utiliser des photos
+  // de la séance pour présenter son travail. Facultatif, usage par usage,
+  // modifiable à tout moment ; la question s'ouvre une fois la sélection
+  // validée, avant elle reste une simple ligne.
+
+  var CONSENT_SCOPES = [
+    ["social", "sur mes réseaux sociaux (Instagram, Facebook…)", "on my social media (Instagram, Facebook…)"],
+    ["website", "sur mon site web et mon portfolio", "on my website and portfolio"],
+    ["print", "sur mes supports imprimés (salons, expositions, cartes)", "on my printed materials (fairs, exhibitions, cards)"],
+    ["contest", "pour des concours et publications photo", "for photo contests and publications"],
+    ["ads", "dans mes publicités payantes (annonces sponsorisées)", "in my paid advertising (sponsored ads)"],
+    ["press", "dans la presse et les médias (articles, interviews)", "in the press and media (articles, interviews)"],
+  ];
+  var CONSENT_SHORT = {
+    social: ["réseaux sociaux", "social media"], website: ["site web", "website"],
+    print: ["supports imprimés", "printed materials"], contest: ["concours", "contests"],
+    ads: ["publicité payante", "paid advertising"], press: ["presse", "press"],
+  };
+
+  function consentSummary(current) {
+    if (!current) return "";
+    if (!current.scopes.length) return L("Vous préférez ne rien partager.", "You'd rather not share anything.");
+    return L("Merci ! Vous autorisez : ", "Thank you! You allow: ") +
+      current.scopes.map(function (s) { return L(CONSENT_SHORT[s][0], CONSENT_SHORT[s][1]); }).join(", ") + ".";
+  }
+
+  function renderConsent(forceOpen) {
+    var box = document.getElementById("gp-consent");
+    var info = state.gallery && state.gallery.imageConsent;
+    if (!box || !info || !state.photos.length) { if (box) box.hidden = true; return; }
+    var current = info.current;
+    var open = forceOpen || (!current && Boolean(state.gallery.selectionDoneAt));
+    box.hidden = false;
+    box.textContent = "";
+    box.classList.toggle("gp-consent-open", open);
+
+    var head = document.createElement("p");
+    head.className = "gp-consent-title";
+    head.id = "gp-consent-title";
+    head.textContent = L("Partager vos photos ?", "Share your photos?");
+    box.appendChild(head);
+
+    if (!open) {
+      var line = document.createElement("p");
+      line.className = "gp-consent-line";
+      line.textContent = current ? consentSummary(current) + " " : L("J'aimerais montrer quelques photos de votre séance, avec votre accord. ", "I'd love to show a few photos from your session, with your consent. ");
+      var change = document.createElement("button");
+      change.type = "button";
+      change.className = "gp-consent-link";
+      change.textContent = current ? L("Modifier", "Change") : L("Choisir", "Choose");
+      change.addEventListener("click", function () { renderConsent(true); });
+      line.appendChild(change);
+      box.appendChild(line);
+      return;
+    }
+
+    var lead = document.createElement("p");
+    lead.className = "gp-consent-lead";
+    lead.textContent = L("J'aimerais montrer quelques photos de votre séance pour présenter mon travail, uniquement avec votre accord et sans votre nom ni le lieu. Vous m'autorisez à les utiliser :",
+      "I'd love to show a few photos from your session to showcase my work, only with your consent and without your name or the location. You allow me to use them:");
+    box.appendChild(lead);
+    var chosen = current ? current.scopes : [];
+    var list = document.createElement("div");
+    list.className = "gp-consent-list";
+    CONSENT_SCOPES.forEach(function (sc) {
+      var label = document.createElement("label");
+      label.className = "gp-consent-check";
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = sc[0];
+      input.checked = chosen.indexOf(sc[0]) !== -1;
+      var span = document.createElement("span");
+      span.textContent = L(sc[1], sc[2]);
+      label.appendChild(input);
+      label.appendChild(span);
+      list.appendChild(label);
+    });
+    box.appendChild(list);
+    var minors = document.createElement("label");
+    minors.className = "gp-consent-check gp-consent-minors";
+    var minorsInput = document.createElement("input");
+    minorsInput.type = "checkbox";
+    minorsInput.checked = Boolean(current && current.minors);
+    var minorsText = document.createElement("span");
+    minorsText.textContent = L("S'il y a des enfants sur les photos, je donne cet accord en tant que parent, avec l'accord de l'autre parent.",
+      "If there are children in the photos, I give this consent as a parent, with the other parent's agreement.");
+    minors.appendChild(minorsInput);
+    minors.appendChild(minorsText);
+    box.appendChild(minors);
+    function syncMinors() { minors.hidden = !list.querySelector("input:checked"); }
+    list.addEventListener("change", syncMinors);
+    syncMinors();
+
+    var fine = document.createElement("p");
+    fine.className = "gp-consent-fine";
+    fine.textContent = L("Facultatif et gratuit : vos photos et votre séance ne changent pas. Vous pouvez changer d'avis à tout moment, ici même.",
+      "Optional and free: your photos and your session don't change. You can change your mind at any time, right here.");
+    box.appendChild(fine);
+    var status = document.createElement("p");
+    status.className = "gp-consent-status";
+    status.setAttribute("aria-live", "polite");
+    box.appendChild(status);
+
+    var actions = document.createElement("div");
+    actions.className = "gp-consent-actions";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.className = "gp-validate-btn";
+    save.textContent = L("Enregistrer mon choix", "Save my choice");
+    var none = document.createElement("button");
+    none.type = "button";
+    none.className = "gp-consent-link";
+    none.textContent = L("Je préfère ne rien partager", "I'd rather not share anything");
+    actions.appendChild(save);
+    actions.appendChild(none);
+    box.appendChild(actions);
+
+    function send(scopes) {
+      if (scopes.length && !minorsInput.checked) {
+        status.textContent = L("Cochez la mention sur les enfants pour donner votre accord.", "Tick the line about children to give your consent.");
+        return;
+      }
+      save.disabled = none.disabled = true;
+      status.textContent = L("Envoi…", "Sending…");
+      fetch(apiUrl("/image-consent"), {
+        method: "POST",
+        headers: Object.assign({ "content-type": "application/json" }, authHeaders()),
+        body: JSON.stringify({ scopes: scopes, minors: scopes.length > 0 && minorsInput.checked }),
+      })
+        .then(function (response) {
+          if (response.status === 401) throw new Error("session");
+          return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || "échec"); return data; });
+        })
+        .then(function (data) {
+          info.current = data.current;
+          renderConsent(false);
+        })
+        .catch(function (err) {
+          save.disabled = none.disabled = false;
+          if (err.message === "session") { sessionLost(SESSION_EXPIRED()); return; }
+          status.textContent = err.message && err.message !== "échec" ? err.message : L("Votre choix n'a pas pu être envoyé. Réessayez dans un instant.", "Your choice couldn't be sent. Please try again in a moment.");
+        });
+    }
+    save.addEventListener("click", function () {
+      send(Array.prototype.filter.call(list.querySelectorAll("input"), function (i) { return i.checked; }).map(function (i) { return i.value; }));
+    });
+    none.addEventListener("click", function () { send([]); });
   }
 
   /**
@@ -2668,6 +2824,7 @@
         setupMusic();
         setupDelivery();
         setupShop();
+        renderConsent();
 
         // La session expire : on prévient avant que les tuiles cessent d'arriver.
         setTimeout(function () {

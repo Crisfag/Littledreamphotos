@@ -16,6 +16,7 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { json, fail } from "./http.js";
 import { languageForClient } from "./mailing.js";
+import { readClientChoice, recordImageConsent, consentStatement, readScopes } from "./imageconsent.js";
 import { randomBytes, b64url, hashIp } from "./auth.js";
 import { hasFeature, featureRefusal } from "./subscription.js";
 import { cleanLine, cleanText, displayName } from "./portfolio.js";
@@ -55,7 +56,7 @@ Le photographe reste titulaire des droits d'auteur. Le client peut utiliser les 
 Les photos montrées pour la sélection portent un filigrane. Il est interdit de retirer, de masquer ou d'effacer ce filigrane, par quelque moyen que ce soit, y compris à l'aide d'un outil d'intelligence artificielle, ainsi que d'utiliser ou de diffuser ces épreuves : c'est une atteinte au droit d'auteur du photographe. Toute photo ainsi utilisée est facturée au tarif d'une photo supplémentaire en haute définition, sans préjudice de tout autre recours.
 
 7. Droit à l'image
-Le photographe ne publie aucune photo du client (site, réseaux sociaux, portfolio) sans son accord écrit préalable.
+Le photographe ne publie aucune photo du client (réseaux sociaux, site web, portfolio, supports imprimés, concours, publicité payante, presse) sans son accord préalable, donné usage par usage en cochant les cases « Droit à l'image » à la signature du présent contrat ou dans la galerie en ligne. Cet accord est facultatif, gratuit, ne conditionne pas la séance et peut être retiré à tout moment ; les photos concernées sont alors retirées des publications du photographe. Ni le nom du client ni le lieu ne sont mentionnés sans son accord exprès. Pour un enfant mineur, l'accord est donné par ses parents.
 
 8. Données personnelles
 Les coordonnées du client servent à l'organisation de la séance et à la livraison des photos. Le photographe peut aussi lui proposer par e-mail des séances semblables (étapes de l'enfant, anniversaires, séances de saison) ; le client peut s'y opposer à tout moment en répondant simplement à l'un de ces messages.`;
@@ -251,6 +252,13 @@ export async function buildContractPdf(c) {
     write(`Empreinte SHA-256 du document signé : ${c.document_hash}`, { size: 8, color: MUTED });
     if (c.signer_ip_hash) write(`Trace de connexion (chiffrée) : ${c.signer_ip_hash.slice(0, 16)}`, { size: 8, color: MUTED });
     if (c.paid_at) write(`Acompte de ${formatEurosPdf(c.deposit_cents)} réglé en ligne le ${formatDateTime(c.paid_at)}.`, { size: 9, color: MUTED });
+    // Droit à l'image : choix facultatif fait à la signature.
+    const consent = imageConsentOf(c);
+    if (consent) {
+      y -= 8;
+      write("Droit à l'image (facultatif)", { size: 11, f: bold });
+      write(consentStatement("fr", c.studio_name, consent.scopes, consent.minors), { size: 9.5, gap: 4 });
+    }
   } else {
     write("Non signé.", { size: 10, color: MUTED });
   }
@@ -294,7 +302,19 @@ function publicOut(c, photographer) {
     depositOnline: c.deposit_cents > 0 && stripeReady(photographer),
     // Un acompte reste à régler (signé, pas encore payé) : le client peut y revenir.
     depositDue: c.status === "signed" && c.deposit_cents > 0 && stripeReady(photographer),
+    // Droit à l'image : cases facultatives à la signature, puis le choix fait.
+    imageConsent: imageConsentOf(c),
   };
+}
+
+// Choix de droit à l'image figé sur le contrat : { scopes, minors } ou null.
+export function imageConsentOf(c) {
+  try {
+    const v = JSON.parse(c.image_consent || "null");
+    return v ? { scopes: readScopes(v.scopes), minors: Boolean(v.minors) } : null;
+  } catch {
+    return null;
+  }
 }
 
 function adminOut(c, env) {
@@ -323,6 +343,7 @@ function adminOut(c, env) {
     paidAt: c.paid_at,
     declinedAt: c.declined_at,
     declineReason: c.decline_reason,
+    imageConsent: imageConsentOf(c),
     createdAt: c.created_at,
     updatedAt: c.updated_at,
   };
@@ -451,6 +472,10 @@ async function sign(request, env, contract, photographer) {
   const signerName = cleanLine(body.signerName, 120);
   if (signerName.length < 3) return fail(400, "Tapez votre nom complet pour signer");
   if (body.accept !== true) return fail(400, "Cochez la case d'acceptation pour signer");
+  // Droit à l'image : facultatif, jamais une condition de la signature.
+  const clientLang = await languageForClient(env, contract.photographer_id, contract.client_email, "fr");
+  const choice = readClientChoice(body.imageConsent || {}, clientLang);
+  if (choice.error) return fail(400, choice.error);
 
   const ts = now();
   const hash = await sha256Hex(canonicalContent(contract));
@@ -461,6 +486,17 @@ async function sign(request, env, contract, photographer) {
       WHERE id = ? AND status IN ('sent', 'viewed')`
   ).bind(ts, signerName, ipHash, agent, hash, contract.id).run();
   if (!result.meta?.changes) return fail(409, "Ce contrat est déjà signé");
+  // Choix de droit à l'image : figé sur le contrat (et son PDF), et gardé
+  // comme décision du client, avec le texte qu'il a vu.
+  if (body.imageConsent && typeof body.imageConsent === "object") {
+    await env.DB.prepare("UPDATE contracts SET image_consent = ? WHERE id = ?")
+      .bind(JSON.stringify({ scopes: choice.scopes, minors: choice.minors }), contract.id).run();
+    await recordImageConsent(env, {
+      photographerId: contract.photographer_id, clientEmail: contract.client_email, clientName: signerName,
+      contractId: contract.id, source: "contract", scopes: choice.scopes, minors: choice.minors,
+      lang: clientLang, studioName: contract.studio_name, ipHash,
+    });
+  }
   const signed = await env.DB.prepare("SELECT * FROM contracts WHERE id = ?").bind(contract.id).first();
 
   // Sans acompte (ou paiement en ligne indisponible) : le contrat est conclu.

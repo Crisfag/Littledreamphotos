@@ -38,6 +38,18 @@
     "Acompte à la signature": ["Deposit on signing", "Voorschot bij ondertekening"],
     "Conditions": ["Terms", "Voorwaarden"],
     "Signer le contrat": ["Sign the contract", "Contract ondertekenen"],
+    "Droit à l'image": ["Image rights", "Portretrecht"],
+    "(facultatif)": ["(optional)", "(optioneel)"],
+    "J'autorise": ["I allow", "Ik geef"],
+    "à utiliser des photos de ma séance pour présenter son travail :": ["to use photos from my session to showcase their work:", "toestemming om foto's van mijn shoot te gebruiken om zijn werk te tonen:"],
+    "sur ses réseaux sociaux (Instagram, Facebook…)": ["on their social media (Instagram, Facebook…)", "op de sociale media (Instagram, Facebook…)"],
+    "sur son site web et son portfolio": ["on their website and portfolio", "op de website en het portfolio"],
+    "sur ses supports imprimés (salons, expositions, cartes)": ["on their printed materials (fairs, exhibitions, cards)", "op drukwerk (beurzen, tentoonstellingen, kaartjes)"],
+    "pour des concours et publications photo": ["for photo contests and publications", "voor fotowedstrijden en publicaties"],
+    "dans ses publicités payantes (annonces sponsorisées)": ["in their paid advertising (sponsored ads)", "in betaalde advertenties (gesponsorde berichten)"],
+    "dans la presse et les médias (articles, interviews)": ["in the press and media (articles, interviews)", "in de pers en de media (artikels, interviews)"],
+    "S'il y a des enfants sur les photos, je donne cet accord en tant que parent, avec l'accord de l'autre parent.": ["If there are children in the photos, I give this consent as a parent, with the other parent's agreement.", "Als er kinderen op de foto's staan, geef ik deze toestemming als ouder, met het akkoord van de andere ouder."],
+    "Sans votre nom ni le lieu. Votre séance ne change pas si vous ne cochez rien. Vous pouvez retirer votre accord à tout moment, depuis votre galerie ou en écrivant au studio.": ["Without your name or the location. Your session doesn't change if you tick nothing. You can withdraw your consent at any time, from your gallery or by writing to the studio.", "Zonder je naam of de plaats. Je shoot verandert niet als je niets aanvinkt. Je kunt je toestemming op elk moment intrekken, vanuit je galerij of door de studio te schrijven."],
     "J'ai lu le devis et les conditions ci-dessus, et je les accepte.": ["I have read the quote and the terms above, and I accept them.", "Ik heb de offerte en de voorwaarden hierboven gelezen en ga ermee akkoord."],
     "Votre nom complet, en guise de signature": ["Your full name, as your signature", "Je volledige naam, als handtekening"],
     "Votre signature électronique est enregistrée avec sa date et l'empreinte du document ; vous recevez le contrat signé en PDF par e-mail.": ["Your electronic signature is recorded with its date and the document's fingerprint; you receive the signed contract as a PDF by email.", "Je elektronische handtekening wordt bewaard met de datum en de vingerafdruk van het document; je krijgt het ondertekende contract als pdf per e-mail."],
@@ -109,6 +121,7 @@
 
     var signable = (c.status === "sent" || c.status === "viewed") && !c.expired;
     $("ct-sign").hidden = !signable;
+    $("ct-consent-studio").textContent = c.studioName;
     $("ct-sign-submit").textContent = c.depositOnline
       ? T("Signer et régler l'acompte (", "Sign and pay the deposit (", "Ondertekenen en voorschot betalen (") + euros(c.depositCents) + ")"
       : T("Signer le contrat", "Sign the contract", "Contract ondertekenen");
@@ -120,6 +133,25 @@
         T(" le ", " on ", " op ") + moment(c.signedAt) + "." +
         (c.paidAt ? T(" Acompte de ", " Deposit of ", " Voorschot van ") + euros(c.depositCents) + T(" réglé le ", " paid on ", " betaald op ") + day(c.paidAt) + "." : "");
       $("ct-pdf").href = endpoint("/pdf");
+      // Droit à l'image : rappel du choix fait à la signature.
+      var given = $("ct-consent-given");
+      if (!given) {
+        given = document.createElement("p");
+        given.id = "ct-consent-given";
+        given.className = "ct-consent-given";
+        $("ct-done-text").after(given);
+      }
+      var ic = c.imageConsent;
+      given.hidden = !ic;
+      if (ic) {
+        var names = { social: T("réseaux sociaux", "social media", "sociale media"), website: T("site web et portfolio", "website and portfolio", "website en portfolio"),
+          print: T("supports imprimés", "printed materials", "drukwerk"), contest: T("concours et publications", "contests and publications", "wedstrijden en publicaties"),
+          ads: T("publicité payante", "paid advertising", "betaalde advertenties"), press: T("presse et médias", "press and media", "pers en media") };
+        given.textContent = ic.scopes.length
+          ? T("Droit à l'image : vous avez autorisé ", "Image rights: you allowed ", "Portretrecht: je gaf toestemming voor ") + ic.scopes.map(function (s) { return names[s]; }).join(", ") +
+            T(". Vous pouvez retirer cet accord à tout moment en écrivant au studio.", ". You can withdraw this consent at any time by writing to the studio.", ". Je kunt deze toestemming op elk moment intrekken door de studio te schrijven.")
+          : T("Droit à l'image : vous n'avez autorisé aucune publication.", "Image rights: you did not allow any publication.", "Portretrecht: je gaf geen toestemming voor publicatie.");
+      }
       $("ct-pay").hidden = !c.depositDue;
       $("ct-pay").textContent = T("Régler l'acompte (", "Pay the deposit (", "Voorschot betalen (") + euros(c.depositCents) + ")";
     }
@@ -150,7 +182,9 @@
     var form = e.currentTarget;
     var error = $("ct-sign-error");
     var signerName = form.elements.signerName.value.trim();
+    var choice = consentChoice(form);
     var problem = !form.elements.accept.checked ? T("Cochez la case pour accepter le devis et les conditions.", "Tick the box to accept the quote and the terms.", "Vink het vakje aan om de offerte en de voorwaarden te aanvaarden.")
+      : choice.scopes.length && !choice.minors ? T("Cochez la mention sur les enfants pour donner votre accord de diffusion (ou décochez les usages).", "Tick the line about children to give your consent (or untick the uses).", "Vink de regel over kinderen aan om je toestemming te geven (of vink de toepassingen uit).")
       : signerName.length < 3 ? T("Tapez votre nom complet pour signer.", "Type your full name to sign.", "Typ je volledige naam om te ondertekenen.")
       : "";
     if (problem) { error.textContent = problem; error.hidden = false; return; }
@@ -160,7 +194,7 @@
     submit.disabled = true;
     submit.textContent = T("Signature…", "Signing…", "Ondertekenen…");
     try {
-      var data = await call("POST", "/sign", { accept: true, signerName: signerName, returnUrl: location.origin + location.pathname });
+      var data = await call("POST", "/sign", { accept: true, signerName: signerName, returnUrl: location.origin + location.pathname, imageConsent: consentChoice(form) });
       contract = data.contract;
       if (data.url) { location.href = data.url; return; }
       render();
@@ -174,6 +208,17 @@
       submit.disabled = false;
       submit.textContent = label;
     }
+  });
+
+  // Droit à l'image : les usages cochés (aucun = pas d'autorisation).
+  function consentChoice(form) {
+    var scopes = Array.prototype.filter.call(form.querySelectorAll('[name="scope"]'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+    return { scopes: scopes, minors: scopes.length > 0 && form.elements.minors.checked };
+  }
+  // La mention « enfants » n'apparaît qu'une fois un usage coché.
+  $("ct-sign-form").addEventListener("change", function () {
+    var any = $("ct-sign-form").querySelector('[name="scope"]:checked');
+    $("ct-consent-minors").hidden = !any;
   });
 
   $("ct-pay").addEventListener("click", function () { pay($("ct-pay")); });

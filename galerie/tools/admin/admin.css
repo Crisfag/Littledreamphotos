@@ -842,6 +842,23 @@ main section > p, .ad-share > p { max-width: 75ch; }
 /* ---------- Relances et sélection validée ---------- */
 
 .ad-badge-validated { background: var(--ok-bg); color: var(--ok-ink); }
+.ad-badge-share { background: #eef3ff; color: #2d4fb3; }
+/* Droit à l'image : fiche client, fiche galerie, Paramètres */
+.ad-ic-status { margin: 0 0 .5rem; font-size: .9rem; color: var(--ink-2); line-height: 1.5; }
+.ad-ic-ok strong { color: var(--ok-ink); }
+.ad-ic-no strong { color: var(--alert-ink); }
+.ad-ic-scopes { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .7rem; }
+.ad-ic-chip { padding: .15rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--ok-bg); color: var(--ok-ink); }
+.ad-ic-chip-soft { background: var(--mist-2); color: var(--ink-2); font-weight: 500; }
+.ad-ic-proofs, .ad-ic-record { margin-top: .5rem; font-size: .86rem; }
+.ad-ic-proofs summary, .ad-ic-record summary { cursor: pointer; color: var(--accent-deep); }
+.ad-ic-proofs ul { margin: .5rem 0 0; padding-left: 1.1rem; display: grid; gap: .5rem; color: var(--ink-2); }
+.ad-ic-quote { display: block; margin-top: .2rem; color: var(--muted); font-style: italic; }
+.ad-ic-record form { display: grid; gap: .6rem; margin-top: .6rem; }
+.ad-ic-gallery { margin: .2rem 0 0; }
+.ad-law h4 { margin: .9rem 0 .3rem; font-size: .9rem; }
+.ad-law p, .ad-law li { font-size: .86rem; line-height: 1.55; color: var(--ink-2); max-width: 72ch; }
+.ad-law ul { padding-left: 1.1rem; margin: .3rem 0; display: grid; gap: .25rem; }
 .ad-validated { color: var(--success); font-size: .9rem; margin-top: .3rem; }
 .ad-toggle { display: inline-flex; align-items: center; gap: .6rem; font-size: .92rem; cursor: pointer; }
 .ad-toggle input { width: 1.1rem; height: 1.1rem; accent-color: var(--rose); }

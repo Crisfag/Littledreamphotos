@@ -1509,6 +1509,7 @@ async function handleApi(req, res, url) {
       if (body.defaultLayout !== undefined) defaults.defaultLayout = String(body.defaultLayout || "grille");
       if (body.defaultTheme !== undefined) defaults.defaultTheme = String(body.defaultTheme || "");
       if (body.proofSize !== undefined) defaults.proofSize = String(body.proofSize || "");
+      if (body.consentInGallery !== undefined) defaults.consentInGallery = body.consentInGallery === true;
       await client.request("POST", "/api/admin/account/defaults", defaults);
       // La taille des épreuves est lue dans le profil gardé en cache.
       profileCache.delete(client.token);

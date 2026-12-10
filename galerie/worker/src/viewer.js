@@ -19,6 +19,7 @@ import { presentationForClient } from "./presentation.js";
 import { hasFeature } from "./subscription.js";
 import { offlineForClient, handleOfflineRequest } from "./offlinepay.js";
 import { languageOf, photographerMailLanguage, pick } from "./i18n.js";
+import { currentConsent, consentOut, readClientChoice, recordImageConsent } from "./imageconsent.js";
 
 const SESSION_TTL_SECONDS = 2 * 60 * 60; // 2 h
 const MAX_FAILED_LOGINS = 10;
@@ -158,6 +159,15 @@ const PREVIEW_SESSION_SECONDS = 3600;
 
 // Ce que reçoit la page client à l'ouverture : la galerie, ses photos, sa
 // boutique. `preview` : session du photographe, qui n'écrit rien.
+// Droit à l'image dans la galerie : null si le studio ne pose pas la
+// question (réglage) ou pour une galerie scolaire / de presse.
+async function imageConsentForClient(env, gallery, photographer) {
+  if (!photographer || photographer.consent_in_gallery === 0 || (gallery.kind && gallery.kind !== "client")) return null;
+  const lang = languageOf(gallery.language);
+  const row = await currentConsent(env, gallery.photographer_id, { email: gallery.client_email, galleryId: gallery.id });
+  return { studioName: photographer.studio_name || "", current: consentOut(row, lang) };
+}
+
 async function openSession(env, gallery, token, expiresIn, preview) {
   const { results: photos } = await env.DB.prepare(
     `SELECT id, width, height, cols, rows, preview_width, preview_height, selected, comment, tag, marks, has_original, delivery_file_id FROM photos
@@ -207,6 +217,8 @@ async function openSession(env, gallery, token, expiresIn, preview) {
       offline: await offlineForClient(env, gallery, photographer),
       // Options payantes à cocher (options.js), null si le studio n'en propose pas.
       options: await optionsForClient(env, gallery),
+      // Droit à l'image : la question (si le studio la pose) et le choix fait.
+      imageConsent: await imageConsentForClient(env, gallery, photographer),
       invoices: invoices.map((i) => ({
         id: i.id,
         number: i.number,
@@ -246,7 +258,7 @@ async function authorize(request, env, slug) {
 // Actions qui écrivent (sélection, couleurs, commentaires, validation,
 // panier, paiements, journal, liens de téléchargement) : refusées à une
 // session d'aperçu, quoi que fasse la page.
-const WRITE_ACTIONS = new Set(["select", "comment", "tag", "marks", "validate", "cart", "print-order", "event", "checkout", "offline-payment", "options", "delivery", "consent"]);
+const WRITE_ACTIONS = new Set(["select", "comment", "tag", "marks", "validate", "cart", "print-order", "event", "checkout", "offline-payment", "options", "delivery", "consent", "image-consent"]);
 async function isPreviewSession(request, env) {
   const header = request.headers.get("Authorization") || "";
   const payload = header.startsWith("Bearer ") ? await verifyToken(env.TOKEN_SECRET, header.slice(7)) : null;
@@ -791,6 +803,24 @@ export async function handleViewer(request, env, ctx, path) {
     const auth = await authorize(request, env, slug);
     if (auth.error) return auth.error;
     return saveCart(request, env, auth.gallery);
+  }
+  // Droit à l'image : le client autorise (ou non) la diffusion de photos de
+  // sa séance ; modifiable à tout moment (imageconsent.js).
+  if (action === "image-consent" && request.method === "POST" && parts.length === 4) {
+    const auth = await authorize(request, env, slug);
+    if (auth.error) return auth.error;
+    const body = await request.json().catch(() => ({}));
+    const lang = languageOf(auth.gallery.language);
+    const choice = readClientChoice(body, lang);
+    if (choice.error) return fail(400, choice.error);
+    const photographer = await env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(auth.gallery.photographer_id).first();
+    const row = await recordImageConsent(env, {
+      photographerId: auth.gallery.photographer_id, clientEmail: auth.gallery.client_email, clientName: auth.gallery.client_name,
+      galleryId: auth.gallery.id, source: "gallery", scopes: choice.scopes, minors: choice.minors, lang,
+      studioName: photographer?.studio_name || "",
+      ipHash: await hashIp(request.headers.get("CF-Connecting-IP") || "", env.TOKEN_SECRET),
+    });
+    return json({ ok: true, current: consentOut(row, lang) });
   }
   // « Recevoir les offres du studio » : case cochée dans la galerie.
   if (action === "consent" && request.method === "POST" && parts.length === 4) {

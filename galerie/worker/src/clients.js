@@ -22,6 +22,7 @@ import { hasFeature } from "./subscription.js";
 import { sendClientDateReminder, sendStudioSeasonReminder } from "./notify.js";
 import { datesDirectEnabled, sendDateToClient } from "./automations.js";
 import { languageForClient } from "./mailing.js";
+import { consentsByEmail, consentHistory, consentOut, recordStudioConsent } from "./imageconsent.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const REMINDER_LEAD_DAYS = 21;
@@ -637,7 +638,12 @@ async function listForAdmin(env, photographer) {
   const all = await collect(env, photographer.id);
   const bookingUrl = await bookingPageUrl(env, photographer);
   const studioName = displayName(photographer);
-  const clients = all.map((c) => summaryOut(c, today)).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  // Droit à l'image : la décision en vigueur de chaque client (badge, filtre).
+  const consents = await consentsByEmail(env, photographer.id);
+  const clients = all.map((c) => {
+    const row = c.email ? consents.get(c.email) : null;
+    return { ...summaryOut(c, today), imageConsent: row ? { granted: Boolean(row.scopes), scopes: row.scopes ? row.scopes.split(",") : [], at: row.created_at } : null };
+  }).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
   const ts = now();
 
   // À relancer : les dates des 45 prochains jours (ou plus tôt si le
@@ -705,8 +711,11 @@ async function detailForAdmin(env, photographer, email) {
     ...c.invoices.map((f) => ({ type: "invoice", at: f.at, kind: f.kind, number: f.number, title: f.title, status: f.status, amountCents: f.totalCents, paidCents: f.paidCents })),
   ].filter((h) => h.at).sort((a, b) => b.at - a.at);
 
+  // Droit à l'image : décision en vigueur et historique (preuves).
+  const consentRows = c.email ? await consentHistory(env, photographer.id, c.email) : [];
   return {
     client: { ...summaryOut(c, today), notes: c.notes, recordId: c.recordId, noEmail: !c.email, lang: c.lang || "", mailLang: mailLangOf(c) },
+    imageConsent: { current: consentOut(consentRows[0] || null), history: consentRows.map((r) => consentOut(r)) },
     ...accountOf(c),
     dates,
     history,
@@ -847,6 +856,11 @@ export async function handleClientsAdmin(request, env, photographer, parts, url)
   }
 
   const body = method === "POST" ? await request.json().catch(() => ({})) : {};
+
+  // Droit à l'image : accord noté par le studio (papier, e-mail), ou retrait.
+  if (parts[0] === "image-consent" && parts.length === 1 && method === "POST") {
+    return recordStudioConsent(env, photographer, body);
+  }
 
   // Créer une fiche, ou compléter celle d'un client connu (nom, téléphone, notes).
   if (!parts.length && method === "POST") {

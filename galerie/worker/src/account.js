@@ -204,6 +204,12 @@ export async function updateDefaults(request, env, photographerId) {
       .bind(layout, photographerId)
       .run();
   }
+  // Droit à l'image : proposer l'autorisation de diffusion dans les galeries.
+  if (body.consentInGallery !== undefined) {
+    await env.DB.prepare("UPDATE photographers SET consent_in_gallery = ? WHERE id = ?")
+      .bind(body.consentInGallery === true ? 1 : 0, photographerId)
+      .run();
+  }
   // Taille des épreuves (Paramètres) : appliquée aux photos importées ensuite.
   if (body.proofSize !== undefined) {
     if (!["standard", "reduced", "small"].includes(body.proofSize)) return fail(400, "Taille d'épreuve inconnue");

@@ -113,6 +113,8 @@ CREATE TABLE IF NOT EXISTS photographers (
   auto_session_gallery INTEGER NOT NULL DEFAULT 0,
   -- Taille des épreuves en ligne : standard (1600 px), reduced (1200), small (900).
   proof_size     TEXT NOT NULL DEFAULT 'standard',
+  -- Droit à l'image : proposer l'autorisation de diffusion dans les galeries.
+  consent_in_gallery INTEGER NOT NULL DEFAULT 1,
   created_at     INTEGER NOT NULL
 );
 
@@ -1217,7 +1219,8 @@ CREATE TABLE IF NOT EXISTS contracts (
   pdf_key          TEXT NOT NULL DEFAULT '',  -- PDF signé dans R2 (TILES, contracts/{id}.pdf)
   deposit_reminded INTEGER NOT NULL DEFAULT 0, -- relances d'acompte non réglé envoyées (0, 1, 2)
   created_at       INTEGER NOT NULL,
-  updated_at       INTEGER NOT NULL
+  updated_at       INTEGER NOT NULL,
+  image_consent    TEXT NOT NULL DEFAULT ''   -- droit à l'image choisi à la signature (JSON {scopes, minors})
 );
 CREATE INDEX IF NOT EXISTS idx_contracts_photographer ON contracts(photographer_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_contracts_session ON contracts(stripe_session_id);
@@ -1753,3 +1756,24 @@ CREATE TABLE IF NOT EXISTS press_downloads (
 );
 CREATE INDEX IF NOT EXISTS idx_press_downloads_gallery ON press_downloads(gallery_id, ts);
 CREATE INDEX IF NOT EXISTS idx_press_downloads_recipient ON press_downloads(recipient_id, ts);
+
+-- Droit à l'image : autorisations de diffusion des clients (imageconsent.js).
+-- Une ligne par décision ; la plus récente fait foi, l'historique sert de preuve.
+CREATE TABLE IF NOT EXISTS image_consents (
+  id              TEXT PRIMARY KEY,           -- icn_…
+  photographer_id TEXT NOT NULL REFERENCES photographers(id) ON DELETE CASCADE,
+  client_email    TEXT NOT NULL DEFAULT '',
+  client_name     TEXT NOT NULL DEFAULT '',
+  gallery_id      TEXT NOT NULL DEFAULT '',
+  contract_id     TEXT NOT NULL DEFAULT '',
+  source          TEXT NOT NULL,              -- contract | gallery | studio
+  scopes          TEXT NOT NULL DEFAULT '',   -- social,website,print,contest,ads,press (vide : refus ou retrait)
+  minors          INTEGER NOT NULL DEFAULT 0,
+  statement       TEXT NOT NULL DEFAULT '',
+  note            TEXT NOT NULL DEFAULT '',
+  lang            TEXT NOT NULL DEFAULT 'fr',
+  ip_hash         TEXT NOT NULL DEFAULT '',
+  created_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_image_consents_client ON image_consents(photographer_id, client_email, created_at);
+CREATE INDEX IF NOT EXISTS idx_image_consents_gallery ON image_consents(gallery_id, created_at);
