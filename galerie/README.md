@@ -309,10 +309,23 @@ statique).
   - Fichiers servis à la racine :
     - icônes `favicon.ico` / `favicon.svg` / `apple-touch-icon.png` /
       `icon-*.png`, manifeste `site.webmanifest` ;
-    - `robots.txt`, `sitemap.xml` (avec date de mise à jour) ;
-    - `llms.txt`, un résumé pour les moteurs de réponse ;
+    - `robots.txt` : tout est ouvert ; les moteurs et les robots des
+      assistants d'IA (GPTBot, ClaudeBot, PerplexityBot, Google-Extended…)
+      sont nommés pour que Holypixx puisse être cité ;
+    - `sitemap.xml` (avec date de mise à jour) ;
+    - `llms.txt`, un résumé pour les moteurs de réponse, avec un paragraphe
+      en anglais et un en néerlandais ;
     - `404.html`. Sans elle, Pages servirait l'accueil pour toute adresse
       inconnue (code 200).
+  - FAQ des trois pages d'accueil : le JSON-LD `FAQPage` reprend mot pour
+    mot les questions visibles (Google l'exige) ; à chaque question ajoutée,
+    l'ajouter aux deux.
+  - Guides (une page, un sujet cherché, un outil gratuit) : modèle de
+    contrat, droit à l'image (générateur d'autorisation, même `guide.js`
+    avec `<form data-doc="image">`), protéger ses photos (et l'IA),
+    mini-séances et réservation, fidélisation, galerie de mariage, salle de
+    presse. Chacun : `Article`, `BreadcrumbList`, `FAQPage`, lien dans tous
+    les pieds de page et dans `sitemap.xml`.
   - Galerie client et espace famille : `noindex`, en balise et en en-tête
     `X-Robots-Tag` (`_headers`).
 - **Portfolios** :

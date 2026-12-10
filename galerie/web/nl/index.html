@@ -60,6 +60,25 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://www.holypixx.com/#organization",
+        "name": "Holypixx",
+        "url": "https://www.holypixx.com/",
+        "logo": { "@type": "ImageObject", "url": "https://www.holypixx.com/icon-512.png", "width": 512, "height": 512 },
+        "image": "https://www.holypixx.com/assets/og-holypixx.jpg",
+        "description": "Platform met beveiligde klantgalerijen voor professionele fotografen.",
+        "areaServed": ["BE", "FR", "LU", "NL"],
+        "knowsLanguage": ["fr", "en", "nl"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://www.holypixx.com/#website",
+        "url": "https://www.holypixx.com/",
+        "name": "Holypixx",
+        "inLanguage": ["fr", "en", "nl"],
+        "publisher": { "@id": "https://www.holypixx.com/#organization" }
+      },
+      {
         "@type": "WebPage",
         "@id": "https://www.holypixx.com/nl/#webpage",
         "url": "https://www.holypixx.com/nl/",
@@ -106,7 +125,9 @@
           "Lumi, je gids die vragen over Holypixx beantwoordt, geschreven of hardop",
           "Fotografenomgeving, galerijen en e-mails in het Nederlands, Frans en Engels",
           "Portfolio en adres op jouw naam",
-          "Binnenkort: schoolfotografie (scholen, ouderfiches met QR-code, gezinsruimte, groepsbestelling en doorsturen naar het labo)"
+          "Binnenkort: schoolfotografie (scholen, ouderfiches met QR-code, gezinsruimte, groepsbestelling en doorsturen naar het labo)",
+          "Portretrecht: de klant geeft al dan niet toestemming om zijn foto's te publiceren, per gebruik (sociale media, website, drukwerk, wedstrijden, advertenties, pers), bij het ondertekenen van het contract of in de galerij; toestemming van beide ouders voor een kind; bewijs bewaard op de klantenfiche",
+          "Anti-AI-vermelding op elke proef, in de taal van de klant, en grootte van de proeven naar keuze; afdrukkenwinkel alleen voor de geleverde HD-foto's"
         ],
         "offers": [
           { "@type": "Offer", "name": "Ontdekken", "price": "0", "priceCurrency": "EUR", "description": "Gratis, 3 actieve galerijen, 5 GB." },
@@ -121,181 +142,203 @@
   </script>
   <script type="application/ld+json">
     {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": [
-      { "@type": "Question", "name": "Kan ik cadeaubonnen verkopen?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Ja, met de formule Pro. Je klanten kopen op je minisite een shoot of een bedrag, betalen online op je Stripe-rekening en krijgen de bon meteen als pdf, met een code en een QR-code. Je ontwerpt je bonnen in een editor (foto, logo, lettertypes, kleuren) en kiest of de waarde erop staat. Opent de ontvanger de bon, dan word je verwittigd; die boekt de datum online zonder voorschot, of jij noteert de afgesproken datum, en na de shoot staat de bon op gebruikt." } },
-        {
-          "@type": "Question",
-          "name": "Kan een klant de foto's downloaden?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Niet tijdens de selectie: de foto's worden in tegels geknipt en op het scherm weer samengezet, er is geen enkel bestand om te downloaden. Is de shoot afgerond, dan upload jij de definitieve bestanden: dan downloadt je klant ze in hoge resolutie, als ZIP of één voor één."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Kun je een screenshot verhinderen?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Geen enkele website ter wereld kan dat. Holypixx maakt een screenshot onbruikbaar (lage resolutie, dicht watermerk), verwittigt je per e-mail wanneer iemand een screenshot probeert, en vindt de oorspronkelijke galerij van een beeld terug dankzij de onzichtbare vingerafdruk. Alles staat uitgelegd in onze Franstalige gids ‘Protéger ses photos en ligne’."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Moet mijn klant een account aanmaken?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Nee. Je klant krijgt een link en een wachtwoord, meer niet."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Kan ik de look van mijn galerijen aanpassen?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja, met alle formules. Negen stijlen (klassiek, zacht, architecturaal, modern, nacht, editoriaal, romantisch, boho, kunstgalerie), elk met een eigen palet, eigen vormen en eigen lettertypes. Je kunt het lettertype van de titels (13 keuzes) en van de tekst (10) wijzigen, een welkomstwoord schrijven, de coverfoto kiezen of een YouTube- of Vimeo-film bovenaan de galerij zetten, ideaal voor een huwelijk. Je favoriete stijl stel je één keer in bij je instellingen, en hij geldt voor elke nieuwe galerij."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Kunnen mijn klanten online boeken en tekenen?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja, met de formules Pro en Studio. Je opent je tijdsloten op één datum of over een hele periode (of een reeks minishoots); je klanten kiezen hun datum in je online agenda en betalen het voorschot op je Stripe-account. Voor een shoot op maat stuur je hen een offerte die ze online tekenen; iedereen krijgt het getekende contract als pdf."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Ik heb al een website: kunnen mijn klanten daar boeken?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. Holypixx geeft je een boekingspagina op jouw naam, zonder minisite te bouwen: deel de link of de QR-code, plak een knop op je site, of integreer de agenda rechtstreeks in een pagina (WordPress, Wix, Squarespace…). Je kunt het boeken ook op je Holypixx-portfolio houden, of allebei."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Een klant betaalt via overschrijving of cash: hoe hou ik het overzicht?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Alle openstaande extra's en opties staan samen in één overzicht: vink ‘betaald via overschrijving’ of ‘cash’ aan, en de factuur wordt naar je klant gestuurd. Zonder betaling krijgt je klant 3 en daarna 7 dagen na het bevestigen van de selectie een herinnering, met alle manieren om te betalen; je kunt die herinneringen uitschakelen in je instellingen."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is een online getekend contract geldig?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Het is een gewone elektronische handtekening in de zin van de Europese eIDAS-verordening: ze mag niet opzijgeschoven worden louter omdat ze elektronisch is. Holypixx bewaart het bewijs: de ingevulde naam, de datum, de vingerafdruk van het getekende document. De voorgestelde voorwaarden zijn een model om aan te passen, geen juridisch advies."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Helpt Holypixx me om mijn klanten te laten terugkomen?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. Elke klant heeft een fiche: shoots, facturen, betalingen, notities. Holypixx schrijft je klant zelf op het juiste moment, met jouw woorden en op jouw naam: een herinnering de dag voor de shoot, een vergeten selectie, een galerij die vervalt, ‘al een jaar geleden’, de eerste verjaardag van een baby, een vraag om een review. Je start ook kant-en-klare campagnes (Kerstmis, Moederdag, minishoots) en ziet welke boekingen en verkopen ze opleveren. Elke e-mail bevat een uitschrijflink."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Ik fotografeer concerten en evenementen: hoe deel ik mijn foto's met de media?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Met de perskamer (formule Pro). Je uploadt je foto's; de opdrachtgever of het management van de artiest keurt ze één voor één goed; media, sponsors en partners krijgen elk een persoonlijke link, zonder account, en zien de foto's zodra het embargo afloopt. Voor het downloaden aanvaardt elke ontvanger de bijhorende licentie (redactioneel, communicatie of reclame): de exacte tekst wordt als bewijs bewaard. Naamsvermelding, bijschrift, licentie en de weigering van AI-training worden in elk gedownload bestand geschreven."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Hoe werkt de afdrukkenwinkel?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Je kiest je formaten en bepaalt je marge. De klant bestelt vanuit de galerij en betaalt online op je Stripe-account; het labo Prodigi drukt af en levert rechtstreeks bij je klant thuis, met tracking, overal in Europa en, als je verzendkosten buiten Europa instelt, ook in de Verenigde Staten, Canada, Australië en Azië."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Mijn klanten spreken Engels of Frans: kan dat?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. Elke galerij heeft een eigen taal: Nederlands, Frans of Engels. Je klant ziet de galerij, de e-mails, de winkel, de betaalpagina en de facturen in die taal. Je fotografenomgeving bestaat ook volledig in het Nederlands en het Engels."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is Holypixx in het Nederlands?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. Voor je klanten volledig: kies je bij een galerij ‘Nederlands’, dan zien ze de galerij, de e-mails, de webshop, de betaalpagina en de facturen in het Nederlands. Je hele fotografenomgeving is ook in het Nederlands: galerijen, boekingen, offertes en contracten, klantenfiches, herinneringen en campagnes, verkoop, perskamer, facturatie en instellingen. Alleen de kant-en-klare contractsjablonen zijn in het Frans opgesteld: vertrek van je eigen voorwaarden. Tips en nieuwe functies in het Nederlands? Schrijf je in op de nieuwsbrief."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Nemen jullie een commissie op mijn verkoop?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2 % + € 0,30. Voor schoolfotografie, bij de lancering: 5 % van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Kan ik een adres op mijn naam krijgen?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja, met de formule Pro: je galerijen en je portfolio openen op jouw-studio.holypixx.com, met de naam van je studio."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "En schoolfotografie?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Er komt heel binnenkort een volledige module: scholen en klassen, ouderfiches met QR-code, gezinsruimte, fotomapjes met een voorbeeld van de foto van het kind, groepsbestelling en doorsturen naar het labo. Gepland: met Essentieel, Pro of de formule School (zonder abonnement), 5 % van de schoolverkoop; met Studio (€ 490 per jaar), zonder commissie."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is er een doorverwijsprogramma?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. In het tabblad Abonnement vind je je doorverwijslink. Een collega die zich via die link inschrijft, krijgt −50 % op de volgende maand, vanaf de eerste betaling. Jij krijgt een stempel op je doorverwijskaart: drie collega's met een abonnement, één maand gratis, maximaal twee gratis maanden per jaar."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Bestaat er een app?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Je fotografenomgeving installeer je op het beginscherm van je telefoon, tablet of computer, zoals een app: een icoon, openen op volledig scherm, zonder appstore. De knop ‘App installeren’ helpt je op weg."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Ik mis een functie: aan wie zeg ik dat?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Aan ons, rechtstreeks via het tabblad Nieuw & suggesties in je omgeving. Elke aanvraag wordt gelezen door de oprichtster, zelf ook fotografe; je volgt de status en het antwoord. Elke nieuwigheid wordt er aangekondigd, met de naam van de fotograaf die ze voorstelde."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Krijg ik hulp in de software zelf?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Ja. Elke pagina heeft een kleine ‘i’ die uitlegt hoe ze werkt, en Lumi, je gids, beantwoordt je vragen op elk moment, geschreven of hardop, met een knop om het juiste scherm te openen."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Waar worden de foto's bewaard?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Op de infrastructuur van Cloudflare (R2-opslag en D1-database). Wachtwoorden worden nooit leesbaar opgeslagen en elk account is strikt afgeschermd."
-          }
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Kan een klant de foto's downloaden?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Niet tijdens de selectie: de foto's worden in tegels geknipt en op het scherm weer samengezet, er is geen enkel bestand om te downloaden. Is de shoot afgerond, dan upload jij de definitieve bestanden: dan downloadt je klant ze in hoge resolutie, als ZIP of één voor één."
         }
-      ]
-    }
+      },
+      {
+        "@type": "Question",
+        "name": "Kun je een screenshot verhinderen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Geen enkele website ter wereld kan dat. Holypixx maakt een screenshot onbruikbaar (lage resolutie, dicht watermerk), verwittigt je per e-mail wanneer iemand een screenshot probeert, en vindt de oorspronkelijke galerij van een beeld terug dankzij de onzichtbare vingerafdruk. Alles staat uitgelegd in onze gids foto's online beschermen (in het Frans)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kan een AI het watermerk van mijn foto's verwijderen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ze kan het proberen, en het is illegaal. Op elke proef staat, in de taal van je klant, dat het verwijderen van dit watermerk met AI het auteursrecht schendt. Je kiest kleinere proeven, die niets afdrukbaars opleveren, en je contract verbiedt het verwijderen van het watermerk. De afdrukkenwinkel drukt alleen de HD-foto's af die je geleverd hebt."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kunnen mijn klanten me toestemming geven om hun foto's te publiceren?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Bij het ondertekenen van het contract, en als je wilt in hun galerij, vinken je klanten aan welk gebruik ze toestaan: sociale media, website en portfolio, drukwerk, wedstrijden, betaalde advertenties, pers. Voor een kind wordt de toestemming van beide ouders bevestigd. Elk antwoord wordt met de datum bewaard op de fiche van de klant, en de klant kan het met één klik intrekken, zoals de AVG vraagt."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Moet mijn klant een account aanmaken?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Nee. Je klant krijgt een link en een wachtwoord, meer niet."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kan ik de look van mijn galerijen aanpassen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja, met alle formules. Negen stijlen (klassiek, zacht, architecturaal, modern, nacht, editoriaal, romantisch, boho, kunstgalerie), elk met een eigen palet, eigen vormen en eigen lettertypes. Je kunt het lettertype van de titels (13 keuzes) en van de tekst (10) wijzigen, een welkomstwoord schrijven, de coverfoto kiezen of een YouTube- of Vimeo-film bovenaan de galerij zetten, ideaal voor een huwelijk. Je favoriete stijl stel je één keer in bij je instellingen, en hij geldt voor elke nieuwe galerij."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kan ik cadeaubonnen verkopen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja, met de formule Pro. Je klanten kopen op je minisite een shoot of een bedrag, betalen online op je Stripe-rekening en krijgen de bon meteen als pdf, met een code en een QR-code. Je ontwerpt je bonnen in een editor (foto, logo, lettertypes, kleuren) en kiest of de waarde erop staat. Opent de ontvanger de bon, dan word je verwittigd; die boekt de datum online zonder voorschot, of jij noteert de afgesproken datum, en na de shoot staat de bon op gebruikt."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kunnen mijn klanten online boeken en tekenen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja, met de formules Pro en Studio. Je opent je tijdsloten op één datum of over een hele periode (of een reeks minishoots); je klanten kiezen hun datum in je online agenda en betalen het voorschot op je Stripe-account. Voor een shoot op maat stuur je hen een offerte die ze online tekenen; iedereen krijgt het getekende contract als pdf."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Ik heb al een website: kunnen mijn klanten daar boeken?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Holypixx geeft je een boekingspagina op jouw naam, zonder minisite te bouwen: deel de link of de QR-code, plak een knop op je site, of integreer de agenda rechtstreeks in een pagina (WordPress, Wix, Squarespace…). Je kunt het boeken ook op je Holypixx-portfolio houden, of allebei."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Een klant betaalt via overschrijving of cash: hoe hou ik het overzicht?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Alle openstaande extra's en opties staan samen in één overzicht: vink ‘betaald via overschrijving’ of ‘cash’ aan, en de factuur wordt naar je klant gestuurd. Zonder betaling krijgt je klant 3 en daarna 7 dagen na het bevestigen van de selectie een herinnering, met alle manieren om te betalen; je kunt die herinneringen uitschakelen in je instellingen."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is een online getekend contract geldig?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Het is een gewone elektronische handtekening in de zin van de Europese eIDAS-verordening: ze mag niet opzijgeschoven worden louter omdat ze elektronisch is. Holypixx bewaart het bewijs: de ingevulde naam, de datum, de vingerafdruk van het getekende document. De voorgestelde voorwaarden zijn een model om aan te passen, geen juridisch advies."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Helpt Holypixx me om mijn klanten te laten terugkomen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Elke klant heeft een fiche: shoots, facturen, betalingen, notities. Holypixx schrijft je klant zelf op het juiste moment, met jouw woorden en op jouw naam: een herinnering de dag voor de shoot, een vergeten selectie, een galerij die vervalt, ‘al een jaar geleden’, de eerste verjaardag van een baby, een vraag om een review. Je start ook kant-en-klare campagnes (Kerstmis, Moederdag, minishoots) en ziet welke boekingen en verkopen ze opleveren. Elke e-mail bevat een uitschrijflink. Onze gids om klanten aan je te binden (in het Frans) geeft je een gratis kalender en de berichten om te versturen."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Ik fotografeer concerten en evenementen: hoe deel ik mijn foto's met de media?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Met de perskamer (formule Pro). Je uploadt je foto's; de opdrachtgever of het management van de artiest keurt ze één voor één goed; media, sponsors en partners krijgen elk een persoonlijke link, zonder account, en zien de foto's zodra het embargo afloopt. Voor het downloaden aanvaardt elke ontvanger de bijhorende licentie (redactioneel, communicatie of reclame): de exacte tekst wordt als bewijs bewaard. Naamsvermelding, bijschrift, licentie en de weigering van AI-training worden in elk gedownload bestand geschreven. Alles staat uitgelegd in onze gids over de perskamer voor fotografen (in het Frans)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Hoe werkt de afdrukkenwinkel?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Je kiest je formaten en bepaalt je marge. De klant bestelt vanuit de galerij, alleen uit de HD-foto's die je geleverd hebt (nooit de proeven), en betaalt online op je Stripe-account; het labo Prodigi drukt af en levert rechtstreeks bij je klant thuis, met tracking, overal in Europa en, als je verzendkosten buiten Europa instelt, ook in de Verenigde Staten, Canada, Australië en Azië."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Mijn klanten spreken Engels of Frans: kan dat?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Elke galerij heeft een eigen taal: Nederlands, Frans of Engels. Je klant ziet de galerij, de e-mails, de winkel, de betaalpagina en de facturen in die taal. Je fotografenomgeving bestaat ook volledig in het Nederlands en het Engels."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Holypixx in het Nederlands?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Voor je klanten volledig: kies je bij een galerij ‘Nederlands’, dan zien ze de galerij, de e-mails, de webshop, de betaalpagina en de facturen in het Nederlands. Je hele fotografenomgeving is ook in het Nederlands: galerijen, boekingen, offertes en contracten, klantenfiches, herinneringen en campagnes, verkoop, perskamer, facturatie en instellingen. Alleen de kant-en-klare contractsjablonen zijn in het Frans opgesteld: vertrek van je eigen voorwaarden. Tips en nieuwe functies in het Nederlands? Schrijf je in op de nieuwsbrief."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Nemen jullie een commissie op mijn verkoop?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2 % + € 0,30, wat de bankkaart en de overschrijving naar je rekening kosten. Voor schoolfotografie, bij de lancering: 5 % van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kan ik een adres op mijn naam krijgen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja, met de formule Pro: je galerijen en je portfolio openen op jouw-studio.holypixx.com, met de naam van je studio."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "En schoolfotografie?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Er komt heel binnenkort een volledige module: scholen en klassen, ouderfiches met QR-code, gezinsruimte, fotomapjes met een voorbeeld van de foto van het kind, groepsbestelling en doorsturen naar het labo. Gepland: met Essentieel, Pro of de formule School (zonder abonnement), 5 % van de schoolverkoop; met Studio (€ 490 per jaar), zonder commissie."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is er een doorverwijsprogramma?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. In het tabblad Abonnement vind je je doorverwijslink. Een collega die zich via die link inschrijft, krijgt −50 % op de volgende maand, vanaf de eerste betaling. Jij krijgt een stempel op je doorverwijskaart: drie collega's met een abonnement, één maand gratis, maximaal twee gratis maanden per jaar."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Bestaat er een app?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Je fotografenomgeving installeer je op het beginscherm van je telefoon, tablet of computer, zoals een app: een icoon, openen op volledig scherm, zonder appstore. De knop ‘App installeren’ helpt je op weg."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Ik mis een functie: aan wie zeg ik dat?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Aan ons, rechtstreeks via het tabblad Nieuw & suggesties in je omgeving. Elke aanvraag wordt gelezen door de oprichtster, zelf ook fotografe; je volgt de status en het antwoord. Elke nieuwigheid wordt er aangekondigd, met de naam van de fotograaf die ze voorstelde."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Krijg ik hulp in de software zelf?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ja. Elke pagina heeft een kleine ‘i’ die uitlegt hoe ze werkt, en Lumi, je gids, beantwoordt je vragen op elk moment, geschreven of hardop, met een knop om het juiste scherm te openen."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Waar worden de foto's bewaard?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Op de infrastructuur van Cloudflare (R2-opslag en D1-database). Wachtwoorden worden nooit leesbaar opgeslagen en elk account is strikt afgeschermd."
+        }
+      }
+    ]
+  }
   </script>
 </head>
 <body>
@@ -963,6 +1006,8 @@
         <div class="faq">
           <details><summary>Kan een klant de foto's downloaden?</summary><p>Niet tijdens de selectie: de foto's worden in tegels geknipt en op het scherm weer samengezet, er is geen enkel bestand om te downloaden. Is de shoot afgerond, dan upload jij de definitieve bestanden: dan downloadt je klant ze in hoge resolutie, als ZIP of één voor één.</p></details>
           <details><summary>Kun je een screenshot verhinderen?</summary><p>Geen enkele website ter wereld kan dat. Holypixx maakt een screenshot onbruikbaar (lage resolutie, dicht watermerk), verwittigt je per e-mail wanneer iemand een screenshot probeert, en vindt de oorspronkelijke galerij van een beeld terug dankzij de onzichtbare vingerafdruk. Alles staat uitgelegd in onze gids <a class="inline-link" href="/proteger-ses-photos" hreflang="fr">foto's online beschermen</a> (in het Frans).</p></details>
+          <details><summary>Kan een AI het watermerk van mijn foto's verwijderen?</summary><p>Ze kan het proberen, en het is illegaal. Op elke proef staat, in de taal van je klant, dat het verwijderen van dit watermerk met AI het auteursrecht schendt. Je kiest kleinere proeven, die niets afdrukbaars opleveren, en je contract verbiedt het verwijderen van het watermerk. De afdrukkenwinkel drukt alleen de HD-foto's af die je geleverd hebt.</p></details>
+          <details><summary>Kunnen mijn klanten me toestemming geven om hun foto's te publiceren?</summary><p>Ja. Bij het ondertekenen van het contract, en als je wilt in hun galerij, vinken je klanten aan welk gebruik ze toestaan: sociale media, website en portfolio, drukwerk, wedstrijden, betaalde advertenties, pers. Voor een kind wordt de toestemming van beide ouders bevestigd. Elk antwoord wordt met de datum bewaard op de fiche van de klant, en de klant kan het met één klik intrekken, zoals de AVG vraagt.</p></details>
           <details><summary>Moet mijn klant een account aanmaken?</summary><p>Nee. Je klant krijgt een link en een wachtwoord, meer niet.</p></details>
           <details><summary>Kan ik de look van mijn galerijen aanpassen?</summary><p>Ja, met alle formules. Negen stijlen (klassiek, zacht, architecturaal, modern, nacht, editoriaal, romantisch, boho, kunstgalerie), elk met een eigen palet, eigen vormen en eigen lettertypes. Je kunt het lettertype van de titels (13&nbsp;keuzes) en van de tekst (10) wijzigen, een welkomstwoord schrijven, de coverfoto kiezen of een YouTube- of Vimeo-film bovenaan de galerij zetten, ideaal voor een huwelijk. Je favoriete stijl stel je één keer in bij je instellingen, en hij geldt voor elke nieuwe galerij.</p></details>
           <details><summary>Kan ik cadeaubonnen verkopen?</summary><p>Ja, met de formule Pro. Je klanten kopen op je minisite een shoot of een bedrag, betalen online op je Stripe-rekening en krijgen de bon meteen als pdf, met een code en een QR-code. Je ontwerpt je bonnen in een editor (foto, logo, lettertypes, kleuren) en kiest of de waarde erop staat. Opent de ontvanger de bon, dan word je verwittigd; die boekt de datum online zonder voorschot, of jij noteert de afgesproken datum, en na de shoot staat de bon op gebruikt.</p></details>
@@ -972,7 +1017,7 @@
           <details><summary>Is een online getekend contract geldig?</summary><p>Het is een gewone elektronische handtekening in de zin van de Europese eIDAS-verordening: ze mag niet opzijgeschoven worden louter omdat ze elektronisch is. Holypixx bewaart het bewijs: de ingevulde naam, de datum, de vingerafdruk van het getekende document. De voorgestelde voorwaarden zijn een model om aan te passen, geen juridisch advies.</p></details>
           <details><summary>Helpt Holypixx me om mijn klanten te laten terugkomen?</summary><p>Ja. Elke klant heeft een fiche: shoots, facturen, betalingen, notities. Holypixx schrijft je klant zelf op het juiste moment, met jouw woorden en op jouw naam: een herinnering de dag voor de shoot, een vergeten selectie, een galerij die vervalt, ‘al een jaar geleden’, de eerste verjaardag van een baby, een vraag om een review. Je start ook kant-en-klare campagnes (Kerstmis, Moederdag, minishoots) en ziet welke boekingen en verkopen ze opleveren. Elke e-mail bevat een uitschrijflink. Onze gids om <a class="inline-link" href="/fideliser-clients-photographe" hreflang="fr">klanten aan je te binden</a> (in het Frans) geeft je een gratis kalender en de berichten om te versturen.</p></details>
           <details><summary>Ik fotografeer concerten en evenementen: hoe deel ik mijn foto's met de media?</summary><p>Met de perskamer (formule Pro). Je uploadt je foto's; de opdrachtgever of het management van de artiest keurt ze één voor één goed; media, sponsors en partners krijgen elk een persoonlijke link, zonder account, en zien de foto's zodra het embargo afloopt. Voor het downloaden aanvaardt elke ontvanger de bijhorende licentie (redactioneel, communicatie of reclame): de exacte tekst wordt als bewijs bewaard. Naamsvermelding, bijschrift, licentie en de weigering van AI-training worden in elk gedownload bestand geschreven. Alles staat uitgelegd in onze gids over de <a class="inline-link" href="/salle-de-presse-photographe" hreflang="fr">perskamer voor fotografen</a> (in het Frans).</p></details>
-          <details><summary>Hoe werkt de afdrukkenwinkel?</summary><p>Je kiest je formaten en bepaalt je marge. De klant bestelt vanuit de galerij en betaalt online op je Stripe-account; het labo Prodigi drukt af en levert rechtstreeks bij je klant thuis, met tracking, overal in Europa en, als je verzendkosten buiten Europa instelt, ook in de Verenigde Staten, Canada, Australië en Azië.</p></details>
+          <details><summary>Hoe werkt de afdrukkenwinkel?</summary><p>Je kiest je formaten en bepaalt je marge. De klant bestelt vanuit de galerij, alleen uit de HD-foto's die je geleverd hebt (nooit de proeven), en betaalt online op je Stripe-account; het labo Prodigi drukt af en levert rechtstreeks bij je klant thuis, met tracking, overal in Europa en, als je verzendkosten buiten Europa instelt, ook in de Verenigde Staten, Canada, Australië en Azië.</p></details>
           <details><summary>Mijn klanten spreken Engels of Frans: kan dat?</summary><p>Ja. Elke galerij heeft een eigen taal: Nederlands, Frans of Engels. Je klant ziet de galerij, de e-mails, de winkel, de betaalpagina en de facturen in die taal. Je fotografenomgeving bestaat ook volledig in het Nederlands en het Engels.</p></details>
           <details><summary>Is Holypixx in het Nederlands?</summary><p>Ja. Voor je klanten volledig: kies je bij een galerij ‘Nederlands’, dan zien ze de galerij, de e-mails, de webshop, de betaalpagina en de facturen in het Nederlands. Je hele fotografenomgeving is ook in het Nederlands: galerijen, boekingen, offertes en contracten, klantenfiches, herinneringen en campagnes, verkoop, perskamer, facturatie en instellingen. Alleen de kant-en-klare contractsjablonen zijn in het Frans opgesteld: vertrek van je eigen voorwaarden. Tips en nieuwe functies in het Nederlands? <a class="inline-link" href="#nieuwsbrief">Schrijf je in op de nieuwsbrief</a>.</p></details>
           <details><summary>Nemen jullie een commissie op mijn verkoop?</summary><p>Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2&nbsp;% + €&nbsp;0,30, wat de bankkaart en de overschrijving naar je rekening kosten. Voor schoolfotografie, bij de lancering: 5&nbsp;% van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio.</p></details>
@@ -1026,6 +1071,7 @@
         <a href="#faq">Vragen</a>
         <a href="https://admin.holypixx.com/?lang=nl" rel="nofollow">Inloggen</a>
         <a href="/contrat-photographe" hreflang="fr">Modelcontract (Frans)</a>
+        <a href="/droit-image-photographe" hreflang="fr">Portretrecht (Frans)</a>
         <a href="/proteger-ses-photos" hreflang="fr">Foto's beschermen (Frans)</a>
         <a href="/reservation-seance-photo" hreflang="fr">Minishoots (Frans)</a>
         <a href="/fideliser-clients-photographe" hreflang="fr">Klanten binden (Frans)</a>
