@@ -19,6 +19,7 @@ import { galleryQuotaRefusal, subscriptionForAdmin, startSubscriptionCheckout, o
 import { handleSchoolAdmin } from "./school.js";
 import { referralForAdmin } from "./referral.js";
 import { handleBookingAdmin, deleteBookingFiles } from "./booking.js";
+import { handleStandsAdmin } from "./stands.js";
 import { deleteCatalogFiles } from "./catalogs.js";
 import { consentsByEmail, currentConsent, consentOut } from "./imageconsent.js";
 import { handleGiftAdmin } from "./giftcards.js";
@@ -223,7 +224,7 @@ async function listGalleries(env, photographerId) {
             (SELECT COUNT(*) FROM photos p WHERE p.gallery_id = g.id AND p.selected = 1) AS selected_count,
             (SELECT COUNT(*) FROM photos p WHERE p.gallery_id = g.id AND p.comment != '') AS comment_count,
             (SELECT COALESCE(SUM(extra_count), 0) FROM payments WHERE payments.gallery_id = g.id AND payments.status = 'paid') AS paid_extra_count
-     FROM galleries g WHERE g.photographer_id = ? AND g.kind = 'client' ORDER BY g.created_at DESC`
+     FROM galleries g WHERE g.photographer_id = ? AND g.kind = 'client' AND g.stand_ticket_id = '' ORDER BY g.created_at DESC`
   )
     .bind(photographerId)
     .all();
@@ -673,7 +674,7 @@ async function deleteGallery(env, photographerId, slug) {
 
 // Efface une galerie et tout ce qui en dépend (fichiers R2 et lignes D1) —
 // utilisé aussi par la suppression du compte entier (voir privacy.js).
-async function eraseGallery(env, gallery) {
+export async function eraseGallery(env, gallery) {
   // R2 ne supprime pas récursivement : on liste puis on efface par lots.
   let cursor;
   do {
@@ -1161,6 +1162,13 @@ export async function handleAdmin(request, env, ctx, path) {
     const photographer = await env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(photographerId).first();
     if (!photographer) return fail(401, "Session invalide");
     return handleBookingAdmin(request, env, photographer, parts.slice(3));
+  }
+
+  // Stand photo : vente sur place, tickets, galeries par famille (stands.js).
+  if (section === "stands") {
+    const photographer = await env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(photographerId).first();
+    if (!photographer) return fail(401, "Session invalide");
+    return handleStandsAdmin(request, env, photographer, parts.slice(3));
   }
 
   // Factures libres, échéanciers, notes de crédit (clientinvoices.js).

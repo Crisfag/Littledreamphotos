@@ -27,6 +27,7 @@ import { processPhoto, DEFAULTS } from "./lib/pipeline.mjs";
 import { takenAtFromExif } from "./lib/exif.mjs";
 import { headerMap, readPressMeta } from "./lib/pressmeta.mjs";
 import { matchDeliveredFile } from "./lib/hdmatch.mjs";
+import { renderTicketSheet } from "./lib/standtickets.mjs";
 import { renderCoupon, renderPacketSheet, composeA4, formatDeadline, COUPON_MM, LAB_MM } from "./lib/coupons.mjs";
 import { PdfImageWriter, A4_LANDSCAPE_PT } from "./lib/pdf.mjs";
 import { ZipWriter } from "./lib/zip.mjs";
@@ -1083,6 +1084,87 @@ async function handleApi(req, res, url) {
       }
     } catch (err) {
       return relayError(res, err, "L'image n'a pas pu être enregistrée");
+    }
+  }
+
+  // /local/stands/… — stand photo (vente sur place, voir worker/src/stands.js).
+  //   GET  /local/stands/:id/tickets.html — planche de tickets à imprimer ;
+  //   POST /local/stands/:id/tickets/:n/photos (multipart, une photo) —
+  //     photo d'une famille : épreuve protégée dans la galerie du ticket
+  //     (créée au besoin), et le fichier HD gardé pour la livraison des photos
+  //     choisies et les tirages ;
+  //   le reste : simple relais JSON vers /api/admin/stands/….
+  if (parts[0] === "stands" && parts.length === 3 && parts[2] === "tickets.html" && req.method === "GET") {
+    try {
+      const detail = await client.request("GET", `/api/admin/stands/${encodeURIComponent(parts[1])}`);
+      const url = new URL(req.url, "http://x");
+      const from = Number(url.searchParams.get("from")) || 1;
+      const to = Number(url.searchParams.get("to")) || Infinity;
+      const tickets = detail.tickets.filter((t) => t.number >= from && t.number <= to);
+      const html = await renderTicketSheet({ stand: detail.stand, tickets, studioName: detail.studioName, uiLang: url.searchParams.get("ui") || "fr" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return res.end(html);
+    } catch (err) {
+      return relayError(res, err, "Les tickets n'ont pas pu être préparés");
+    }
+  }
+  if (parts[0] === "stands" && parts[2] === "tickets" && parts[4] === "photos" && parts.length === 5 && req.method === "POST") {
+    const standPath = `/api/admin/stands/${encodeURIComponent(parts[1])}/tickets/${encodeURIComponent(parts[3])}`;
+    const contentLength = Number(req.headers["content-length"] || 0);
+    if (contentLength > MAX_UPLOAD_BYTES) return json(res, 413, { error: "Fichier trop volumineux" });
+    const release = await acquireUploadSlot();
+    try {
+      let form;
+      try {
+        form = await nodeRequestToWebRequest(req, await readBody(req)).formData();
+      } catch (err) {
+        return json(res, err.status || 400, { error: err.status ? err.message : "Fichier illisible" });
+      }
+      const file = form.get("file");
+      if (!file || typeof file.arrayBuffer !== "function") return json(res, 400, { error: "Aucun fichier reçu" });
+      try {
+        const { slug } = await client.request("POST", `${standPath}/gallery`, {});
+        const galleryInfo = await client.getGallery(slug);
+        const input = Buffer.from(await file.arrayBuffer());
+        const meta = await sharp(input).metadata();
+        const takenAt = takenAtFromExif(meta.exif);
+        const watermarkText = galleryInfo.gallery.watermark_text || (await brandFor(client));
+        const position = formPosition(form, galleryInfo.photos.length);
+        const proofMax = await proofMaxFor(client);
+        const name = String(file.name || "photo.jpg").slice(0, 200);
+        const { photo } = await withProcessingSlot(async () => {
+          const result = await processPhoto(input, { galleryId: galleryInfo.gallery.id, forensicKey: config.forensicKey, watermarkText, position, lang: galleryLang(galleryInfo), maxWidth: proofMax });
+          await client.addPhoto(slug, { ...result.photo, takenAt, sourceName: name });
+          for (const tile of result.tiles) await client.putTile(result.photo.id, tile.level, tile.col, tile.row, tile.buffer);
+          return result;
+        });
+        // Fichier HD : celui des tirages et de la livraison (seules les
+        // photos choisies par la famille lui sont remises).
+        const master = await withProcessingSlot(() => makePrintMaster(input));
+        await client.putOriginal(photo.id, master);
+        const base = `/api/admin/galleries/${encodeURIComponent(slug)}/delivery/files`;
+        const crc = crc32(master).toString(16).padStart(8, "0");
+        const delivered = await client.request("PUT", `${base}?name=${encodeURIComponent(name.replace(/\.[^.]+$/, "") + ".jpg")}&crc=${crc}`, master, true);
+        await client.request("POST", `${base}/${encodeURIComponent(delivered.file.id)}/link`, {
+          photoId: photo.id, width: photo.width, height: photo.height, cols: photo.cols, rows: photo.rows,
+          previewWidth: photo.previewWidth, previewHeight: photo.previewHeight,
+        });
+        return json(res, 201, { photo: { ...photo, takenAt }, name, slug });
+      } catch (err) {
+        console.error(`Échec du traitement de ${file.name || "?"} (stand photo) :`, err);
+        return relayError(res, err, `Échec du traitement de ${file.name || "cette photo"}`);
+      }
+    } finally {
+      release();
+    }
+  }
+  if (parts[0] === "stands" && ["GET", "POST", "DELETE"].includes(req.method)) {
+    const path = "/api/admin/stands" + (parts.length > 1 ? "/" + parts.slice(1).map(encodeURIComponent).join("/") : "");
+    try {
+      const body = req.method === "POST" ? JSON.parse((await readBody(req)).toString("utf8") || "{}") : undefined;
+      return json(res, 200, await client.request(req.method, path, body));
+    } catch (err) {
+      return relayError(res, err, "Le stand photo n'a pas pu répondre");
     }
   }
 

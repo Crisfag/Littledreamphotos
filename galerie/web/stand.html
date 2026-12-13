@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vos photos</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/fonts/geist.css" />
+  <link rel="stylesheet" href="stand.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>
+    /* Adresse du Worker ; le code du ticket est lu dans « ?t=… ». */
+    window.STAND_CONFIG = {
+      api: "https://galerie-protegee.littledreamphotos-be.workers.dev",
+    };
+  </script>
+</head>
+<body>
+  <main class="st-shell" id="st-root" aria-live="polite">
+    <p class="st-state" role="status">…</p>
+  </main>
+  <script src="client-i18n.js"></script>
+  <script src="stand.js"></script>
+</body>
+</html>

@@ -3000,6 +3000,14 @@
       history.replaceState(null, "", window.location.pathname + window.location.search);
       login({ preview: previewKey });
     }
+    // Lien d'un ticket de stand photo (#acces=CODE) : le code est le mot de
+    // passe ; la galerie s'ouvre sans le retaper, et il quitte l'adresse.
+    var ticketCode = /(?:^#|&)acces=([A-Za-z0-9-]{8,12})/.exec(window.location.hash);
+    if (ticketCode && !previewKey) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      el.password.value = ticketCode[1].toUpperCase().replace(/-/g, "");
+      login({ password: el.password.value });
+    }
 
     el.form.addEventListener("submit", function (event) {
       event.preventDefault();
