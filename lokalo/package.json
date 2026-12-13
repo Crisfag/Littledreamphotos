@@ -1,0 +1,15 @@
+{
+  "name": "lokalo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply lokalo --local",
+    "db:remote": "wrangler d1 migrations apply lokalo --remote",
+    "seed:local": "wrangler d1 execute lokalo --local --file=scripts/seed.sql",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.20.0"
+  }
+}
