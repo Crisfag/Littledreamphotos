@@ -3364,3 +3364,7 @@ body.ge-open { overflow: hidden; }
 .ad-dl p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .ad-dl-wait .ad-btn { margin-top: .7rem; }
 .ad-dl-list { margin: .6rem 0 0; padding-left: 1.1rem; font-size: .9rem; line-height: 1.6; }
+
+/* Planning : boutons de l'en-tête (séance déjà réservée, tâche). */
+.ad-pl-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ad-section-header #ad-bk-direct-toggle { margin-left: auto; }

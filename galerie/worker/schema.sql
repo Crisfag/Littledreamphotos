@@ -1360,9 +1360,14 @@ CREATE TABLE IF NOT EXISTS planning_items (
   note            TEXT NOT NULL DEFAULT '',
   client_email    TEXT NOT NULL DEFAULT '',
   done_at         INTEGER,
-  created_at      INTEGER NOT NULL
+  created_at      INTEGER NOT NULL,
+  -- Rendez-vous avec une heure et une durée : occupe l'agenda, ces heures
+  -- ne sont plus proposées à la réservation en ligne.
+  duration_min    INTEGER NOT NULL DEFAULT 0,
+  starts_at       INTEGER                     -- début, epoch secondes (UTC)
 );
 CREATE INDEX IF NOT EXISTS idx_planning_items_photographer ON planning_items(photographer_id, date);
+CREATE INDEX IF NOT EXISTS idx_planning_items_starts ON planning_items(photographer_id, starts_at);
 
 CREATE TABLE IF NOT EXISTS planning_done (
   photographer_id TEXT NOT NULL REFERENCES photographers(id) ON DELETE CASCADE,

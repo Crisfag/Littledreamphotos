@@ -1541,6 +1541,33 @@ cd worker
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-11-creneaux-prives.sql
 ```
 
+### Séance déjà réservée, rendez-vous qui bloquent l'agenda
+
+**+ Séance déjà réservée** (Réservations › Prochaines séances, et Planning)
+ajoute une séance réservée ailleurs (téléphone, autre agenda, salon) à
+n'importe quelle date et heure, sans créneau ouvert d'avance : le Worker
+(`bookDirect`, `POST /api/admin/booking/bookings/direct`) ouvre un créneau
+privé pour l'occasion puis le réserve. Durée propre, e-mail facultatif, date
+passée acceptée (historique), acompte déjà reçu (noté réglé), confirmation
+au client seulement s'il a un e-mail et que la séance est à venir. Sans
+e-mail, contrat et infos de séance sont refusés jusqu'à « + Ajouter
+l'e-mail » (`POST …/bookings/:id/client`).
+
+Un rendez-vous du Planning avec une heure et une **durée** occupe l'agenda :
+`OVERLAP_SQL` et `clashAt` comptent les séances réservées **et** ces
+rendez-vous (`planning_items.starts_at`, `duration_min`). Les créneaux qui
+les chevauchent ne sont plus proposés en ligne.
+
+La migration passe **avant** `npm run deploy` (le Worker lit les nouvelles
+colonnes de `planning_items` dès qu'il calcule les créneaux libres) :
+
+```bash
+cd worker
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-seance-deja-reservee.sql
+```
+
+Test : `node tests/seancereservee.test.mjs` (depuis `tools/`).
+
 ### Suggestions des photographes
 
 Onglet **Suggestions** (Compte) : un photographe envoie une idée, une

@@ -9978,6 +9978,68 @@
     }).join("") + "</ul></div>";
   }
 
+  // Séance déjà réservée ailleurs (téléphone, autre agenda, salon…) : à
+  // n'importe quelle date et heure, sans créneau ouvert d'avance. L'heure
+  // prise disparaît de la réservation en ligne.
+  function directTiersHtml(offer) {
+    var tiers = (offer && offer.tiers) || [];
+    if (!tiers.length) return "";
+    return '<label class="ad-field"><span>' + L("Tarif", "Price", "Tarief") + '</span><select name="tier">' + tiers.map(function (t, i) {
+      return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " — " + t.label : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+    }).join("") + "</select></label>";
+  }
+
+  function directBookingHtml(data) {
+    if (!bookingState.directOpen) return "";
+    if (!data.offers.length) {
+      return '<p class="ad-banner ad-banner-muted">' + L("Créez d'abord une prestation, plus bas dans « Vos prestations » : la séance en reprend le titre, la durée et le tarif.",
+        "First create a service, further down in “Your services”: the session uses its title, duration and price.",
+        "Maak eerst een dienst aan, verderop in ‘Je diensten’: de shoot neemt er de titel, de duur en de prijs van over.") + "</p>";
+    }
+    var offer = data.offers[0];
+    return '<form id="ad-bk-direct" class="ad-bk-book" novalidate>' +
+      '<div class="ad-bk-book-head"><h4>' + L("Séance déjà réservée", "Already booked session", "Al geboekte shoot") + "</h4>" +
+      '<p class="ad-hint">' + L("Réservée par téléphone, sur un autre agenda ou lors d'un salon : ajoutez-la ici, à l'heure de votre choix. Elle rejoint le Planning et le suivi, et cette heure n'est plus proposée en ligne.",
+        "Booked by phone, on another calendar or at a fair: add it here, at any time you like. It joins the Planning and the follow-up, and this time is no longer offered online.",
+        "Telefonisch geboekt, via een andere agenda of op een beurs: voeg ze hier toe, op het uur dat je wilt. Ze komt in de Planning en de opvolging, en dit uur wordt niet meer online aangeboden.") + "</p></div>" +
+      '<label class="ad-field"><span>' + L("Prestation", "Service", "Dienst") + '</span><select name="offerId">' + data.offers.map(function (o) {
+        return '<option value="' + esc(o.id) + '">' + esc(o.title) + (o.durationMin ? " (" + esc(durationText(o.durationMin)) + ")" : "") + "</option>";
+      }).join("") + "</select></label>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Date", "Date", "Datum") + '</span><input type="date" name="date" required value="' + esc(ciToday()) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Heure", "Time", "Uur") + '</span><input type="time" name="time" required value="10:00" /></label>' +
+      '<label class="ad-field"><span>' + L("Durée (minutes)", "Duration (minutes)", "Duur (minuten)") + '</span><input type="number" name="durationMin" min="5" max="1440" step="5" value="' + esc(String(offer.durationMin || 60)) + '" /></label>' +
+      "</div>" +
+      '<div data-direct-tiers>' + directTiersHtml(offer) + "</div>" +
+      '<div data-cpick="direct"></div>' +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="name" maxlength="100" required autocomplete="off" placeholder="' + L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail <em>(facultatif)</em>", "Email <em>(optional)</em>", "E-mail <em>(optioneel)</em>") + '</span><input type="email" name="email" maxlength="200" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif)</em>", "Phone <em>(optional)</em>", "Telefoon <em>(optioneel)</em>") + '</span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Acompte déjà reçu (€) <em>(facultatif)</em>", "Deposit already received (€) <em>(optional)</em>", "Voorschot al ontvangen (€) <em>(optioneel)</em>") + '</span><input name="deposit" inputmode="decimal" maxlength="9" placeholder="0" /></label>' +
+      '<label class="ad-field"><span>' + L("Note <em>(facultatif)</em>", "Note <em>(optional)</em>", "Notitie <em>(optioneel)</em>") + '</span><input name="message" maxlength="500" placeholder="' + L("ex. Réservée au salon du mariage", "e.g. Booked at the wedding fair", "bv. Geboekt op de huwelijksbeurs") + '" /></label>' +
+      "</div>" +
+      '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>' + L("Envoyer la confirmation au client <em>(avec l'invitation pour son agenda, et un rappel la veille ; seulement s'il a un e-mail et que la séance est à venir)</em>",
+        "Send the confirmation to the client <em>(with the calendar invitation, and a reminder the day before; only with an email and for an upcoming session)</em>",
+        "De bevestiging naar de klant sturen <em>(met de uitnodiging voor de agenda, en een herinnering de dag ervoor; alleen met een e-mailadres en voor een komende shoot)</em>") + "</span></label>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter la séance", "Add the session", "Shoot toevoegen") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-bk-direct-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
+  }
+
+  // Compléter le client d'une séance (e-mail ajouté plus tard).
+  function bookingClientFormHtml(b) {
+    return '<form class="ad-bk-book" data-bk-client-form="' + esc(b.id) + '" novalidate>' +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="name" maxlength="100" required value="' + esc(b.clientName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" value="' + esc(b.clientEmail || "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="phone" maxlength="30" value="' + esc(b.clientPhone || "") + '" /></label>' +
+      "</div>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small ad-btn-primary">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-small" data-bk-client-cancel>' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
+  }
+
   // Réserver un créneau libre au nom d'un client (fiches clients ou saisie).
   function bookForClientHtml(data) {
     var slot = bookingState.bookFor && data.slots.filter(function (s) { return s.id === bookingState.bookFor && !s.bookingId; })[0];
@@ -10251,6 +10313,12 @@
         if (firstField) firstField.focus({ preventScroll: true });
       }
     }
+    // Venu du Planning (« Séance déjà réservée ») : son formulaire.
+    if (bookingState.focusDirect) {
+      bookingState.focusDirect = false;
+      var direct = document.getElementById("ad-bk-direct");
+      if (direct) { direct.scrollIntoView({ block: "start" }); direct.elements.offerId.focus({ preventScroll: true }); }
+    }
     // Venu du Planning (« Ouvrir des disponibilités ») : le formulaire des créneaux.
     if (bookingState.focusSlots) {
       bookingState.focusSlots = false;
@@ -10316,7 +10384,10 @@
           salesStatHtml(L("Acomptes encaissés", "Deposits received", "Ontvangen voorschotten"), depositsAhead ? formatEuros(depositsAhead) : "—", upcomingLabel) +
           "</div>" +
           (todoParts.length ? '<p class="ad-flow-todo"><strong>' + L("À faire", "To do", "Te doen") + "</strong> " + esc(todoParts.join(" · ")) + "</p>" : "") +
-          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3></div>" +
+          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3>" +
+          '<button type="button" class="ad-btn ad-btn-small" id="ad-bk-direct-toggle" aria-expanded="' + (bookingState.directOpen ? "true" : "false") + '">' +
+          (bookingState.directOpen ? L("Fermer", "Close", "Sluiten") : L("+ Séance déjà réservée", "+ Already booked session", "+ Al geboekte shoot")) + "</button></div>" +
+          directBookingHtml(data) +
           '<label class="ad-check ad-bk-autogal"><input type="checkbox" id="ad-bk-autogal"' + (data.autoSessionGallery ? " checked" : "") + " /> <span>" +
           L("Créer la galerie de chaque séance automatiquement, une fois la séance passée <em>(titre, client et photos comprises déjà remplis : vous n'avez plus qu'à la personnaliser)</em>",
             "Create each session's gallery automatically once the session is over <em>(title, client and included photos already filled in: you just customise it)</em>",
@@ -10872,6 +10943,77 @@
         if (!ok) submit.disabled = false;
       });
     }
+    var directToggle = document.getElementById("ad-bk-direct-toggle");
+    if (directToggle) {
+      directToggle.addEventListener("click", function () {
+        bookingState.directOpen = !bookingState.directOpen;
+        paintBooking(data);
+        var opened = document.getElementById("ad-bk-direct");
+        if (opened) opened.elements.offerId.focus();
+      });
+    }
+    var directForm = document.getElementById("ad-bk-direct");
+    if (directForm) {
+      mountClientPicker(directForm.querySelector("[data-cpick]"), { form: directForm, fields: { name: "name", email: "email", phone: "phone" } });
+      directForm.elements.offerId.addEventListener("change", function () {
+        var o = data.offers.filter(function (x) { return x.id === directForm.elements.offerId.value; })[0];
+        if (!o) return;
+        if (o.durationMin) directForm.elements.durationMin.value = o.durationMin;
+        directForm.querySelector("[data-direct-tiers]").innerHTML = directTiersHtml(o);
+      });
+      document.getElementById("ad-bk-direct-cancel").addEventListener("click", function () {
+        bookingState.directOpen = false;
+        paintBooking(data);
+      });
+      directForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var f = directForm.elements;
+        var body = {
+          offerId: f.offerId.value, date: f.date.value, time: f.time.value, durationMin: f.durationMin.value,
+          name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), message: f.message.value.trim(), notify: f.notify.checked,
+        };
+        if (f.tier) body.tier = Number(f.tier.value);
+        var deposit = f.deposit.value.trim();
+        if (deposit) {
+          body.depositCents = centsFromEuros(deposit);
+          if (!isFinite(body.depositCents) || body.depositCents < 0) { toast(L("Acompte illisible.", "Unreadable deposit.", "Onleesbaar voorschot."), true); f.deposit.focus(); return; }
+        }
+        if (!body.date || !body.time) { toast(L("Indiquez la date et l'heure.", "Enter the date and time.", "Vul de datum en het uur in."), true); return; }
+        if (!body.name) { toast(L("Indiquez le nom du client.", "Enter the client's name.", "Vul de naam van de klant in."), true); f.name.focus(); return; }
+        if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast(L("E-mail du client illisible.", "Unreadable client email.", "Onleesbaar e-mailadres van de klant."), true); f.email.focus(); return; }
+        var submit = directForm.querySelector("[type=submit]");
+        submit.disabled = true;
+        bookingState.directOpen = false;
+        var willNotify = body.notify && body.email && new Date(body.date + "T" + body.time) > new Date();
+        var ok = await bookingCall("POST", "/bookings/direct", body,
+          L("Séance ajoutée pour " + body.name + (willNotify ? " : la confirmation lui est envoyée." : "."),
+            "Session added for " + body.name + (willNotify ? ": the confirmation has been sent." : "."),
+            "Shoot toegevoegd voor " + body.name + (willNotify ? ": de bevestiging is verstuurd." : ".")));
+        if (!ok) { bookingState.directOpen = true; submit.disabled = false; }
+      });
+    }
+    el.view.querySelectorAll("[data-bk-client]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        bookingState.clientFor = btn.getAttribute("data-bk-client");
+        paintBooking(data);
+        var form = document.querySelector('[data-bk-client-form="' + bookingState.clientFor + '"]');
+        if (form) form.elements.email.focus();
+      });
+    });
+    el.view.querySelectorAll("[data-bk-client-form]").forEach(function (form) {
+      form.querySelector("[data-bk-client-cancel]").addEventListener("click", function () {
+        bookingState.clientFor = "";
+        paintBooking(data);
+      });
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var id = form.getAttribute("data-bk-client-form");
+        var body = { name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), phone: form.elements.phone.value.trim() };
+        bookingState.clientFor = "";
+        var ok = await bookingCall("POST", "/bookings/" + encodeURIComponent(id) + "/client", body, L("Client mis à jour.", "Client updated.", "Klant bijgewerkt."));
+        if (!ok) bookingState.clientFor = id;
+      });
+    });
     var bookForm = document.getElementById("ad-bk-book");
     if (bookForm) {
       mountClientPicker(bookForm.querySelector("[data-cpick]"), { form: bookForm, fields: { name: "name", email: "email", phone: "phone" } });
@@ -10934,8 +11076,15 @@
     var c = f.contract;
     var g = f.gallery;
     var steps = [];
-    steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "done", text: L("Créée à la réservation", "Created at booking", "Aangemaakt bij de boeking"),
-      actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">' + L("Ouvrir la fiche", "Open the record", "Fiche openen") + "</a>"] });
+    // Sans e-mail (séance ajoutée à la main) : pas encore de fiche ; contrat
+    // et infos attendent l'adresse.
+    if (!b.clientEmail) {
+      steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "todo", text: L("E-mail à ajouter", "Email to add", "E-mailadres toe te voegen"),
+        actions: ['<button type="button" class="ad-btn ad-btn-small" data-bk-client="' + esc(b.id) + '" data-flow-main>' + L("Ajouter l'e-mail", "Add the email", "E-mailadres toevoegen") + "</button>"] });
+    } else {
+      steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "done", text: L("Créée à la réservation", "Created at booking", "Aangemaakt bij de boeking"),
+        actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">' + L("Ouvrir la fiche", "Open the record", "Fiche openen") + "</a>"] });
+    }
 
     var contract = { key: "contract", label: L("Contrat", "Contract", "Contract"), actions: [] };
     if (!data.contractsEnabled) {
@@ -11163,7 +11312,8 @@
       (b.priceCents ? '<span class="ad-acc-sub">' + formatEuros(b.priceCents) + (b.depositCents ? L(" · acompte ", " · deposit ", " · voorschot ") + formatEuros(b.depositCents) + (b.paidAt ? L(" réglé", " paid", " betaald") : "") : "") + "</span>" : "") +
       (b.location ? '<span class="ad-acc-sub">' + esc(b.location) + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-who"><span class="ad-acc-name">' + clLink(b.clientName, b.clientEmail) + "</span>" +
-      '<a class="ad-acc-sub" href="mailto:' + esc(b.clientEmail) + '">' + esc(b.clientEmail) + "</a>" +
+      (b.clientEmail ? '<a class="ad-acc-sub" href="mailto:' + esc(b.clientEmail) + '">' + esc(b.clientEmail) + "</a>"
+        : (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-acc-sub" data-bk-client="' + esc(b.id) + '">' + L("+ Ajouter l'e-mail", "+ Add the email", "+ E-mailadres toevoegen") + "</button>" : "")) +
       (b.clientPhone ? '<a class="ad-acc-sub" href="tel:' + esc(b.clientPhone.replace(/\s/g, "")) + '">' + esc(b.clientPhone) + "</a>" : "") +
       (b.message ? '<span class="ad-bk-message">' + L("« " + esc(b.message) + " »", "“" + esc(b.message) + "”", "“" + esc(b.message) + "”") + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(bookingStatusLabel(b.status)) + "</span>" +
@@ -11171,6 +11321,7 @@
         ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>" : "") +
       (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</span></div></div>" +
+      (bookingState.clientFor === b.id ? bookingClientFormHtml(b) : "") +
       (b.followUp ? followTrackHtml(b, data) + flowPanelHtml(b, data) : "") +
       "</li>";
   }
@@ -13629,6 +13780,7 @@
       '<div class="ad-field-row">' +
       '<label class="ad-field"><span>' + L("Date", "Date") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input type="date" name="date" /></label>' +
       '<label class="ad-field"><span>' + L("Heure", "Time") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input type="time" name="time" /></label>' +
+      '<label class="ad-field"><span>' + L("Durée (minutes)", "Duration (minutes)", "Duur (minuten)") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input type="number" name="durationMin" min="0" max="1440" step="5" /></label>' +
       "</div>" +
       '<div data-cpick="pl"></div>' +
       '<label class="ad-field"><span>' + L("Client", "Client") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input name="clientEmail" type="email" list="ad-pl-clients" placeholder="' +
@@ -13636,7 +13788,9 @@
       '<datalist id="ad-pl-clients">' + (data.clients || []).map(function (c) {
         return '<option value="' + esc(c.email) + '">' + esc(c.name || c.email) + "</option>";
       }).join("") + "</datalist>" +
-      '<p class="ad-hint">' + L("Avec une date, elle s'affiche aussi dans l'agenda.", "With a date, it also shows in the agenda.") + "</p>" +
+      '<p class="ad-hint">' + L("Avec une date, elle s'affiche aussi dans l'agenda. Avec une heure et une durée, ce temps est bloqué : il n'est plus proposé à la réservation en ligne.",
+        "With a date, it also shows in the agenda. With a time and a duration, that time is blocked: it is no longer offered for online booking.",
+        "Met een datum verschijnt ze ook in de agenda. Met een uur en een duur is die tijd geblokkeerd: hij wordt niet meer aangeboden om online te boeken.") + "</p>" +
       '<div class="ad-pl-form-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter", "Add") + '</button>' +
       '<button type="button" class="ad-link-btn" id="ad-pl-cancel">' + L("Annuler", "Cancel") + "</button></div>" +
       "</form>"
@@ -13710,8 +13864,10 @@
     el.view.innerHTML =
       '<header class="ad-detail-header"><div><h2>' + L("Planning", "Planning") + "</h2>" +
       '<p class="ad-hint">' + L("Vos séances, les dates de vos clients et ce qui reste à faire, au même endroit.", "Your sessions, your clients' dates and what's left to do, in one place.") + "</p></div>" +
+      '<div class="ad-pl-head-actions">' +
+      '<button type="button" class="ad-btn" id="ad-pl-direct">' + L("+ Séance déjà réservée", "+ Already booked session", "+ Al geboekte shoot") + "</button>" +
       '<button type="button" class="ad-btn ad-btn-primary" id="ad-pl-add">' + L("+ Ajouter une tâche ou un rendez-vous", "+ Add a task or appointment") + "</button>" +
-      "</header>" +
+      "</div></header>" +
       '<div class="ad-pl-layout">' +
       '<section class="ad-pl-todo" aria-labelledby="ad-pl-todo-h"><div class="ad-section-header"><h3 id="ad-pl-todo-h">' + L("À faire", "To do") +
       (open.length ? ' <span class="ad-pl-count">' + open.length + "</span>" : "") + "</h3></div>" +
@@ -13759,6 +13915,11 @@
         renderBooking();
       });
     });
+    document.getElementById("ad-pl-direct").addEventListener("click", function () {
+      bookingState.directOpen = true;
+      bookingState.focusDirect = true;
+      renderBooking();
+    });
     var form = document.getElementById("ad-pl-form");
     mountClientPicker(form.querySelector("[data-cpick]"), { form: form, fields: { email: "clientEmail" } });
     document.getElementById("ad-pl-add").addEventListener("click", function () {
@@ -13778,7 +13939,7 @@
       try {
         await api("POST", "/planning/items", {
           title: form.elements.title.value, date: form.elements.date.value, time: form.elements.time.value,
-          clientEmail: form.elements.clientEmail.value,
+          durationMin: form.elements.durationMin.value, clientEmail: form.elements.clientEmail.value,
         });
         planningState.adding = false;
         toast(L("Ajouté au planning.", "Added to your planning."));
