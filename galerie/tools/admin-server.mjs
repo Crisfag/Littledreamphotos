@@ -1245,7 +1245,7 @@ async function handleApi(req, res, url) {
   // /local/owner/digest[/preview|test|send] — récap des nouveautés par e-mail (propriétaire).
   if (parts[0] === "owner" && parts[1] === "digest" && parts.length <= 3 && ["GET", "POST"].includes(req.method) &&
       (parts.length === 2 || ["preview", "test", "send"].includes(parts[2]))) {
-    const path = "/api/owner/digest" + (parts[2] ? "/" + parts[2] : "");
+    const path = "/api/owner/digest" + (parts[2] ? "/" + parts[2] : "") + (req.method === "GET" ? new URL(req.url, "http://x").search : "");
     try {
       const body = req.method === "POST" ? JSON.parse((await readBody(req, 10000)).toString("utf8") || "{}") : undefined;
       return json(res, 200, await client.request(req.method, path, body));
