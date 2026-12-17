@@ -40,6 +40,7 @@ import { joinNewsletter } from "./newsletter.js";
 import { handleMailPublic } from "./mailing.js";
 import { runAutomations } from "./automations.js";
 import { runBroadcasts } from "./broadcasts.js";
+import { runDigest, handleDigestPublic } from "./digest.js";
 import { recordFunnelEvent } from "./funnel.js";
 import { shopState } from "./shop.js";
 import { studioSubdomainOf, handleStudioHost } from "./studio.js";
@@ -128,6 +129,9 @@ export default {
       } else if (path === "/api/public/newsletter" && request.method === "POST") {
         // Newsletter Holypixx (bandeau néerlandais de l'espace photographe, page /nl/).
         response = await joinNewsletter(request, env);
+      } else if (path.startsWith("/api/public/digest/")) {
+        // Récap des nouveautés Holypixx : désinscription en un clic.
+        return await handleDigestPublic(request, env, path);
       } else if (path.startsWith("/api/m/")) {
         // E-mails du studio : désinscription, clics suivis (mailing.js).
         return await handleMailPublic(request, env, path);
@@ -238,6 +242,12 @@ export default {
     ctx.waitUntil(
       runBroadcasts(env).catch((err) => {
         console.error("Campagnes : échec de la passe :", err && err.stack ? err.stack : err);
+      })
+    );
+    // Récap des nouveautés Holypixx à tous les photographes (digest.js).
+    ctx.waitUntil(
+      runDigest(env).catch((err) => {
+        console.error("Récap des nouveautés : échec de la passe :", err && err.stack ? err.stack : err);
       })
     );
     ctx.waitUntil(

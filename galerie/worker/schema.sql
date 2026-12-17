@@ -108,6 +108,9 @@ CREATE TABLE IF NOT EXISTS photographers (
   signup_source        TEXT NOT NULL DEFAULT '',
   -- Dernière visite des nouveautés de la plateforme (changelog.js).
   changelog_seen_at    INTEGER,
+  -- Récap des nouveautés par e-mail (digest.js) : désinscrit (1), dernier envoi.
+  digest_opt_out       INTEGER NOT NULL DEFAULT 0,
+  digest_sent_at       INTEGER,
   -- Réservations : galerie créée d'office une fois la séance passée (1 : oui ;
   -- désactivé par défaut, le photographe l'active).
   auto_session_gallery INTEGER NOT NULL DEFAULT 0,
@@ -1602,6 +1605,13 @@ CREATE TABLE IF NOT EXISTS changelog (
   updated_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_changelog_published ON changelog(published_at);
+
+-- Réglages de la plateforme (propriétaire) : rythme du récap des nouveautés…
+CREATE TABLE IF NOT EXISTS platform_settings (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 
 -- Salle de presse : galeries d'événement partagées avec le commanditaire,
 -- l'artiste ou son management, les médias et les sponsors, chacun avec sa

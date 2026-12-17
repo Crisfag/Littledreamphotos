@@ -182,4 +182,6 @@ Photos hébergées sur l'infrastructure Cloudflare ; mots de passe jamais stock�
 
 # Nouveautés & suggestions [[suggestions]]
 
-En haut de l'onglet Nouveautés & suggestions : l'historique daté de ce qui vient d'être ajouté ou amélioré sur Holypixx (bouton « Essayer » vers l'écran concerné ; pastille tant qu'une nouveauté n'a pas été vue ; « Votre suggestion, réalisée » quand c'est la vôtre). En dessous : une fonction manque, un souci, écrivez à l'équipe. Chaque demande est lue par la fondatrice (photographe elle aussi) ; le statut (à l'étude, prévue, faite) et la réponse s'affichent dans l'onglet.`;
+En haut de l'onglet Nouveautés & suggestions : l'historique daté de ce qui vient d'être ajouté ou amélioré sur Holypixx (bouton « Essayer » vers l'écran concerné ; pastille tant qu'une nouveauté n'a pas été vue ; « Votre suggestion, réalisée » quand c'est la vôtre). En dessous : une fonction manque, un souci, écrivez à l'équipe. Chaque demande est lue par la fondatrice (photographe elle aussi) ; le statut (à l'étude, prévue, faite) et la réponse s'affichent dans l'onglet.
+
+Récap par e-mail : chaque photographe inscrit reçoit, quand il y a du neuf, un e-mail avec les dernières nouveautés et le rappel qu'on peut proposer une idée dans cet onglet. Pour ne plus le recevoir : lien en bas de l'e-mail, ou Paramètres › « Nouveautés Holypixx par e-mail » [[parametres]] (case à décocher, à recocher quand on veut).`;

@@ -205,6 +205,12 @@ export async function updateDefaults(request, env, photographerId) {
       .run();
   }
   // Droit à l'image : proposer l'autorisation de diffusion dans les galeries.
+  // Récap des nouveautés Holypixx par e-mail (digest.js).
+  if (body.digest !== undefined) {
+    await env.DB.prepare("UPDATE photographers SET digest_opt_out = ? WHERE id = ?")
+      .bind(body.digest === false ? 1 : 0, photographerId)
+      .run();
+  }
   if (body.consentInGallery !== undefined) {
     await env.DB.prepare("UPDATE photographers SET consent_in_gallery = ? WHERE id = ?")
       .bind(body.consentInGallery === true ? 1 : 0, photographerId)
