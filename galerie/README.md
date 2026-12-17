@@ -1632,7 +1632,7 @@ suggestions. Rythme réglé dans l'onglet **Admin** › « Récap des nouveauté
 e-mail » : toutes les semaines (par défaut), tous les 3 jours ou désactivé ;
 rien ne part sans nouveauté, sauf si la case « Envoyer aussi sans nouveauté »
 est cochée. La même section donne un aperçu (FR/EN/NL), un e-mail de test et
-« Envoyer maintenant à tous ». Passe quotidienne de 8 h UTC ; envoi groupé
+« Envoyer maintenant à tous », sur la période choisie (depuis le dernier récap, 1 à 4 semaines ou depuis une date ; 15 nouveautés au plus dans l'e-mail, puis « Et N autres »). Passe quotidienne de 8 h UTC ; envoi groupé
 (Resend, 100 par appel) avec en-tête de désinscription en un clic. Chacun
 peut se désinscrire (lien de l'e-mail, ou Paramètres › « Nouveautés Holypixx
 par e-mail »). `worker/src/digest.js`, table `platform_settings`, colonnes

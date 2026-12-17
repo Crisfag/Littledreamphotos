@@ -4919,6 +4919,12 @@
     if (!d) return "";
     var when = function (ts) { return ts ? formatDateTime(ts) : "—"; };
     var next = !d.everyDays ? "désactivé" : d.nextAt && d.nextAt * 1000 > Date.now() ? "à partir du " + when(d.nextAt) + " (passe du matin)" : "à la prochaine passe du matin";
+    var period = String(d.period || "last");
+    var isDate = /^\d{4}-\d{2}-\d{2}$/.test(period);
+    var today = new Date().toISOString().slice(0, 10);
+    var periods = [["last", d.lastRunAt ? "Depuis le dernier récap" : "Les 7 derniers jours (premier récap)"], ["7", "La dernière semaine"], ["14", "Les 2 dernières semaines"],
+      ["21", "Les 3 dernières semaines"], ["28", "Les 4 dernières semaines"], ["date", "Depuis une date…"]];
+    var n = d.pending.length;
     return '<section id="ad-digest-owner"><div class="ad-section-header"><h3>Récap des nouveautés par e-mail</h3></div>' +
       '<p class="ad-hint">Un e-mail à chaque photographe inscrit, quelle que soit sa formule : les nouveautés publiées depuis le dernier envoi, puis un grand encart « Une idée ? On la réalise » qui renvoie vers l\'onglet Nouveautés &amp; suggestions. Rien ne part s\'il n\'y a aucune nouveauté (sauf si vous cochez la case ci-dessous). Chacun peut se désinscrire (lien en bas de l\'e-mail ou Paramètres).</p>' +
       '<div class="ad-ml-row"><label class="ad-field"><span>Rythme</span><select id="ad-digest-every">' +
@@ -4928,9 +4934,16 @@
       '<label class="ad-sc-toggle"><input type="checkbox" id="ad-digest-always"' + (d.always ? " checked" : "") + " /> Envoyer aussi sans nouveauté (rappel des suggestions seul)</label></div>" +
       '<ul class="ad-digest-facts">' +
       "<li><strong>" + d.recipients + "</strong> photographe" + (d.recipients > 1 ? "s" : "") + " le reçoivent" + (d.optedOut ? " · " + d.optedOut + " désinscrit" + (d.optedOut > 1 ? "s" : "") : "") + "</li>" +
-      "<li>Dernier envoi : " + esc(when(d.lastRunAt)) + " · prochain : " + esc(next) + "</li>" +
-      "<li><strong>" + d.pending.length + "</strong> nouveauté" + (d.pending.length > 1 ? "s" : "") + " dans le prochain récap" +
-      (d.pending.length ? " : " + d.pending.map(function (e) { return esc(e.title); }).join(" · ") : "") + "</li></ul>" +
+      "<li>Dernier envoi : " + esc(when(d.lastRunAt)) + " · prochain envoi automatique : " + esc(next) + "</li></ul>" +
+      '<h4 class="ad-sc-subhead">Nouveautés à inclure</h4>' +
+      '<div class="ad-ml-row"><label class="ad-field"><span>Période</span><select id="ad-digest-period">' +
+      periods.map(function (o) { return '<option value="' + o[0] + '"' + ((isDate ? "date" : period) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label class="ad-field" id="ad-digest-date-field"' + (isDate ? "" : " hidden") + '><span>Depuis le</span><input type="date" id="ad-digest-date" max="' + today + '" value="' + (isDate ? esc(period) : "") + '" /></label></div>' +
+      '<p class="ad-hint">Pour l\'aperçu, le test et « Envoyer maintenant à tous ». Les envois automatiques reprennent toujours depuis le dernier récap.</p>' +
+      '<p class="ad-digest-count"><strong>' + n + "</strong> nouveauté" + (n > 1 ? "s" : "") + " depuis le " + esc(isDate ? new Date(period + "T12:00:00").toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric" }) : shortDate(d.sinceAt)) + (n ? " :" : "") + "</p>" +
+      (n ? '<ul class="ad-digest-pending">' + d.pending.map(function (e) {
+        return '<li><span class="ad-hint">' + esc(shortDate(e.publishedAt)) + "</span> " + esc(e.title) + "</li>";
+      }).join("") + "</ul>" : '<p class="ad-hint">Choisissez une période plus longue, ou publiez une nouveauté ci-dessus.</p>') +
       '<div class="ad-ml-actions"><label class="ad-field ad-digest-lang"><span>Langue de l\'aperçu</span><select id="ad-digest-lang"><option value="fr">Français</option><option value="en">English</option><option value="nl">Nederlands</option></select></label>' +
       '<button type="button" class="ad-btn" id="ad-digest-preview">Aperçu</button>' +
       '<button type="button" class="ad-btn" id="ad-digest-test">M\'envoyer un test</button>' +
@@ -4942,8 +4955,10 @@
   function bindOwnerDigest(d) {
     var box = document.getElementById("ad-digest-owner");
     if (!box) return;
+    var period = String(d.period || "last");
     var repaint = function (next) { box.outerHTML = ownerDigestHtml(next); bindOwnerDigest(next); };
     var save = async function (payload, message) {
+      payload.since = period;
       try { repaint(await api("POST", "/owner/digest", payload)); toast(message); } catch (err) { toast(err.message, true); }
     };
     document.getElementById("ad-digest-every").addEventListener("change", function () {
@@ -4953,10 +4968,24 @@
     document.getElementById("ad-digest-always").addEventListener("change", function () {
       save({ always: this.checked }, this.checked ? "Le récap part même sans nouveauté." : "Le récap ne part que s'il y a des nouveautés.");
     });
+    var reload = async function (value) {
+      try { repaint(await api("GET", "/owner/digest?since=" + encodeURIComponent(value))); } catch (err) { toast(err.message, true); }
+    };
+    document.getElementById("ad-digest-period").addEventListener("change", function () {
+      if (this.value === "date") {
+        document.getElementById("ad-digest-date-field").hidden = false;
+        document.getElementById("ad-digest-date").focus();
+        return;
+      }
+      reload(this.value);
+    });
+    document.getElementById("ad-digest-date").addEventListener("change", function () {
+      if (this.value) reload(this.value);
+    });
     var lang = function () { return document.getElementById("ad-digest-lang").value; };
     document.getElementById("ad-digest-preview").addEventListener("click", async function () {
       try {
-        var r = await api("POST", "/owner/digest/preview", { lang: lang() });
+        var r = await api("POST", "/owner/digest/preview", { lang: lang(), since: period });
         var wrap = document.getElementById("ad-digest-frame");
         wrap.hidden = false;
         document.getElementById("ad-digest-subject").textContent = "Objet : " + r.subject;
@@ -4965,16 +4994,17 @@
     });
     document.getElementById("ad-digest-test").addEventListener("click", async function () {
       try {
-        var r = await api("POST", "/owner/digest/test", { lang: lang() });
+        var r = await api("POST", "/owner/digest/test", { lang: lang(), since: period });
         toast(r.ok ? "Test envoyé à " + r.to + "." : "L'envoi a échoué (Resend).", !r.ok);
       } catch (err) { toast(err.message, true); }
     });
     document.getElementById("ad-digest-send").addEventListener("click", function () {
-      confirmAction("Envoyer le récap maintenant à " + d.recipients + " photographe" + (d.recipients > 1 ? "s" : "") + " ? Ceux qui l'ont reçu il y a moins de 12 heures sont sautés.", async function () {
+      var n = d.pending.length;
+      confirmAction("Envoyer le récap maintenant à " + d.recipients + " photographe" + (d.recipients > 1 ? "s" : "") + ", avec " + n + " nouveauté" + (n > 1 ? "s" : "") + " depuis le " + (/^\d{4}-/.test(period) ? new Date(period + "T12:00:00").toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric" }) : shortDate(d.sinceAt)) + " ? Ceux qui l'ont reçu il y a moins de 12 heures sont sautés.", async function () {
         try {
-          var r = await api("POST", "/owner/digest/send", {});
+          var r = await api("POST", "/owner/digest/send", { since: period });
           repaint(r);
-          toast(r.reason === "nothing" ? "Rien à envoyer : aucune nouveauté depuis le dernier récap." : r.reason === "error" ? "L'envoi a échoué (Resend)." : "Récap envoyé à " + r.sent + " photographe" + (r.sent > 1 ? "s" : "") + ".", r.reason === "error");
+          toast(r.reason === "nothing" ? "Rien à envoyer : aucune nouveauté sur cette période." : r.reason === "error" ? "L'envoi a échoué (Resend)." : "Récap envoyé à " + r.sent + " photographe" + (r.sent > 1 ? "s" : "") + ".", r.reason === "error");
         } catch (err) { toast(err.message, true); }
       });
     });

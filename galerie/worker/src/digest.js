@@ -21,7 +21,9 @@ import { deliver, deliverBatch, apiOrigin } from "./mailing.js";
 const DAY = 86400;
 const EVERY_CHOICES = [0, 3, 7];
 const DEFAULT_EVERY = 7;
-const MAX_ENTRIES = 12;
+const MAX_ENTRIES = 15; // montrées dans l'e-mail (les autres : « et N autres »)
+const MAX_FETCH = 60;
+const MAX_BACK_DAYS = 366;
 const MAX_PER_RUN = 1000; // bien au-delà du nombre de comptes
 const FIRST_WINDOW_DAYS = 7;
 
@@ -60,6 +62,23 @@ export async function digestSettings(env) {
   };
 }
 
+// Période du récap choisie par la propriétaire (aperçu, test, envoi
+// immédiat) : "last" (depuis le dernier récap), un nombre de jours, ou une
+// date « AAAA-MM-JJ ». Renvoie l'instant de départ, ou null si invalide.
+export function periodStart(value, lastRun, ts = now()) {
+  const v = String(value ?? "last").trim();
+  if (v === "" || v === "last") return lastRun || ts - FIRST_WINDOW_DAYS * DAY;
+  if (/^\d{1,3}$/.test(v)) {
+    const days = Number(v);
+    return days >= 1 && days <= MAX_BACK_DAYS ? ts - days * DAY : null;
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return null;
+  const at = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 1000 - 3600; // minuit, heure belge (hiver)
+  if (!Number.isFinite(at) || at > ts || at < ts - MAX_BACK_DAYS * DAY) return null;
+  return at;
+}
+
 /* ---------- Contenu ---------- */
 
 const KIND = {
@@ -77,7 +96,7 @@ async function entriesSince(env, since) {
        LEFT JOIN photographers p ON p.id = f.photographer_id
       WHERE c.published_at > ? AND c.published_at <= ?
       ORDER BY c.published_at DESC LIMIT ?`
-  ).bind(since, now(), MAX_ENTRIES).all();
+  ).bind(since, now(), MAX_FETCH).all();
   return results || [];
 }
 
@@ -99,10 +118,11 @@ const TEXT = {
   fr: {
     subject: (n) => n ? `Holypixx : ${n} nouveauté${n > 1 ? "s" : ""} pour vous` : "Holypixx : une idée pour votre studio ?",
     eyebrow: "Les nouveautés Holypixx",
-    title: (n) => n ? "Ce qui a changé ces derniers jours" : "Votre outil grandit avec vous",
+    title: (n) => n ? "Ce qui a changé récemment" : "Votre outil grandit avec vous",
     hello: (name) => name ? `Bonjour ${name},` : "Bonjour,",
     intro: (n) => n ? `Voici ${n > 1 ? `les ${n} nouveautés` : "la nouveauté"} arrivée${n > 1 ? "s" : ""} dans votre espace Holypixx.` : "Pas de grande nouveauté cette fois, mais une invitation :",
     tryIt: "Essayer",
+    more: (k) => `Et ${k} autre${k > 1 ? "s" : ""} nouveauté${k > 1 ? "s" : ""} dans votre espace`,
     suggestedBy: (who) => `Suggestion de ${who}`,
     yours: "Votre suggestion, réalisée : merci !",
     ideaTitle: "Une idée ? On la réalise.",
@@ -115,10 +135,11 @@ const TEXT = {
   en: {
     subject: (n) => n ? `Holypixx: ${n} new thing${n > 1 ? "s" : ""} for you` : "Holypixx: an idea for your studio?",
     eyebrow: "What's new at Holypixx",
-    title: (n) => n ? "What has changed lately" : "Your tool grows with you",
+    title: (n) => n ? "What has changed recently" : "Your tool grows with you",
     hello: (name) => name ? `Hello ${name},` : "Hello,",
     intro: (n) => n ? `Here ${n > 1 ? `are the ${n} new things` : "is the new thing"} in your Holypixx dashboard.` : "No big news this time, but an invitation:",
     tryIt: "Try it",
+    more: (k) => `And ${k} more in your dashboard`,
     suggestedBy: (who) => `Suggested by ${who}`,
     yours: "Your suggestion, done: thank you!",
     ideaTitle: "Got an idea? We'll build it.",
@@ -131,10 +152,11 @@ const TEXT = {
   nl: {
     subject: (n) => n ? `Holypixx: ${n} ${n > 1 ? "nieuwigheden" : "nieuwigheid"} voor jou` : "Holypixx: een idee voor je studio?",
     eyebrow: "Nieuw bij Holypixx",
-    title: (n) => n ? "Wat er de voorbije dagen veranderde" : "Je tool groeit met je mee",
+    title: (n) => n ? "Wat er recent veranderde" : "Je tool groeit met je mee",
     hello: (name) => name ? `Hallo ${name},` : "Hallo,",
     intro: (n) => n ? `Dit ${n > 1 ? `zijn de ${n} nieuwigheden` : "is de nieuwigheid"} in je Holypixx-omgeving.` : "Deze keer geen grote nieuwigheid, wel een uitnodiging:",
     tryIt: "Proberen",
+    more: (k) => `En nog ${k} ${k > 1 ? "nieuwigheden" : "nieuwigheid"} in je omgeving`,
     suggestedBy: (who) => `Suggestie van ${who}`,
     yours: "Jouw suggestie, gerealiseerd: bedankt!",
     ideaTitle: "Een idee? Wij maken het.",
@@ -158,7 +180,8 @@ export function buildDigestEmail({ lang, name, entries, viewerId, adminUrl, unsu
   // nouveauté y est écrite, sinon l'anglais (en/nl), sinon le français.
   const langFor = (row) => (row[`title_${l}`] ? l : l !== "fr" && row.title_en ? "en" : "fr");
   const pickText = (row, field) => row[`${field}_${langFor(row)}`] || "";
-  const items = entries.map((row) => {
+  const extra = Math.max(0, n - MAX_ENTRIES);
+  const items = entries.slice(0, MAX_ENTRIES).map((row) => {
     const author = authorName(row);
     const mine = viewerId && row.author_id === viewerId && row.feedback_id;
     const kind = (KIND[row.kind] || KIND.feature)[l];
@@ -198,6 +221,7 @@ export function buildDigestEmail({ lang, name, entries, viewerId, adminUrl, unsu
             <p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.text};">${esc(t.hello(name))}</p>
             <p style="margin:0 0 10px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.text};">${esc(t.intro(n))}</p>
             ${n ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${itemHtml}</table>` : ""}
+            ${extra ? `<p style="margin:0;padding:16px 0 18px;border-top:1px solid ${C.line};"><a href="${esc(feedbackUrl)}" style="font-family:${SANS};font-size:14px;font-weight:600;color:${C.accent};text-decoration:none;">${esc(t.more(extra))} &rarr;</a></p>` : ""}
           </td></tr>
           <tr><td style="height:18px;"></td></tr>
           <tr><td style="background:${C.accent};border-radius:18px;padding:30px 30px 32px;">
@@ -227,6 +251,7 @@ export function buildDigestEmail({ lang, name, entries, viewerId, adminUrl, unsu
     if (it.link) lines.push(`${t.tryIt}${colon}${it.link}`);
     lines.push("");
   }
+  if (extra) lines.push(`${t.more(extra)}${colon}${feedbackUrl}`, "");
   lines.push(`💡 ${t.ideaTitle}`, t.ideaBody, `${t.ideaButton}${colon}${feedbackUrl}`, "", "—", t.footer, `${t.unsubscribe}${colon}${unsubscribeUrl}`);
   const text = lines.join("\n");
   return { subject, html, text };
@@ -252,13 +277,14 @@ async function mailFor(env, photographer, entries) {
 /* ---------- Envoi ---------- */
 
 // Passe planifiée (quotidienne) ; force : « Envoyer maintenant » de la
-// propriétaire (sans attendre le délai). Renvoie { sent, failed, reason }.
-export async function runDigest(env, { force = false } = {}) {
+// propriétaire (sans attendre le délai), avec la période choisie (`since`,
+// voir periodStart). Renvoie { sent, failed, reason }.
+export async function runDigest(env, { force = false, since: chosenSince = null } = {}) {
   const settings = await digestSettings(env);
   if (!settings.everyDays && !force) return { sent: 0, reason: "off" };
   const ts = now();
   if (!force && settings.lastRun && ts < settings.lastRun + settings.everyDays * DAY - 3 * 3600) return { sent: 0, reason: "wait" };
-  const since = settings.lastRun || ts - FIRST_WINDOW_DAYS * DAY;
+  const since = chosenSince ?? periodStart("last", settings.lastRun, ts);
   const entries = await entriesSince(env, since);
   if (!entries.length && !settings.always) return { sent: 0, reason: "nothing" };
 
@@ -268,11 +294,7 @@ export async function runDigest(env, { force = false } = {}) {
   ).bind(ts - 12 * 3600, MAX_PER_RUN).all();
   const from = env.RESEND_FROM || "Holypixx <alertes@holypixx.com>";
   const chosen = [];
-  for (const p of results || []) {
-    // Inscrit après certaines nouveautés : seulement celles qu'il n'a pas vues arriver.
-    const own = entries.filter((e) => e.published_at > (p.created_at || 0));
-    if (own.length || settings.always) chosen.push({ p, own });
-  }
+  for (const p of results || []) chosen.push({ p, own: entries });
   // Réservation de l'envoi, en un appel : deux passes simultanées n'envoient qu'une fois.
   const claimSql = "UPDATE photographers SET digest_sent_at = ? WHERE id = ? AND (digest_sent_at IS NULL OR digest_sent_at < ?)";
   const claims = chosen.length ? await env.DB.batch(chosen.map(({ p }) => env.DB.prepare(claimSql).bind(ts, p.id, ts - 12 * 3600))) : [];
@@ -304,10 +326,10 @@ export async function runDigest(env, { force = false } = {}) {
 
 /* ---------- Propriétaire : /api/owner/digest[/…] ---------- */
 
-async function ownerState(env) {
+async function ownerState(env, period = "last") {
   const settings = await digestSettings(env);
   const ts = now();
-  const since = settings.lastRun || ts - FIRST_WINDOW_DAYS * DAY;
+  const since = periodStart(period, settings.lastRun, ts) ?? periodStart("last", settings.lastRun, ts);
   const pending = await entriesSince(env, since);
   const counts = await env.DB.prepare(
     "SELECT SUM(CASE WHEN digest_opt_out = 0 AND email != '' THEN 1 ELSE 0 END) AS on_list, SUM(CASE WHEN digest_opt_out = 1 THEN 1 ELSE 0 END) AS opted_out FROM photographers"
@@ -318,6 +340,8 @@ async function ownerState(env) {
     always: settings.always,
     lastRunAt: settings.lastRun,
     nextAt,
+    period: String(period || "last"),
+    sinceAt: since,
     pending: pending.map((e) => ({ id: e.id, title: e.title_fr, publishedAt: e.published_at })),
     recipients: counts?.on_list || 0,
     optedOut: counts?.opted_out || 0,
@@ -326,8 +350,13 @@ async function ownerState(env) {
 
 export async function handleDigestOwner(request, env, owner, parts) {
   const method = request.method;
-  if (parts.length === 0 && method === "GET") return json(await ownerState(env));
   const body = method === "POST" ? await request.json().catch(() => ({})) : {};
+  // Période : ?since= (lecture) ou { since } (aperçu, test, envoi).
+  const period = method === "GET" ? new URL(request.url).searchParams.get("since") || "last" : String(body.since ?? "last");
+  const settings = await digestSettings(env);
+  const since = periodStart(period, settings.lastRun);
+  if (since === null) return fail(400, "Période invalide");
+  if (parts.length === 0 && method === "GET") return json(await ownerState(env, period));
   if (parts.length === 0 && method === "POST") {
     if (body.everyDays !== undefined) {
       const every = Number(body.everyDays);
@@ -335,25 +364,23 @@ export async function handleDigestOwner(request, env, owner, parts) {
       await setSetting(env, "digest_every_days", every);
     }
     if (body.always !== undefined) await setSetting(env, "digest_always", body.always === true ? "1" : "0");
-    return json(await ownerState(env));
+    return json(await ownerState(env, period));
   }
   // Aperçu (dans la langue choisie) et e-mail de test à la propriétaire.
   if (parts[0] === "preview" && parts.length === 1 && method === "POST") {
-    const settings = await digestSettings(env);
-    const entries = await entriesSince(env, settings.lastRun || now() - FIRST_WINDOW_DAYS * DAY);
+    const entries = await entriesSince(env, since);
     const mail = await mailFor(env, { ...owner, ui_language: langOf(body.lang) }, entries);
     return json({ subject: mail.subject, html: mail.html, count: entries.length });
   }
   if (parts[0] === "test" && parts.length === 1 && method === "POST") {
-    const settings = await digestSettings(env);
-    const entries = await entriesSince(env, settings.lastRun || now() - FIRST_WINDOW_DAYS * DAY);
+    const entries = await entriesSince(env, since);
     const mail = await mailFor(env, { ...owner, ui_language: langOf(body.lang || owner.ui_language) }, entries);
     const ok = await deliver(env, { from: env.RESEND_FROM || "Holypixx <alertes@holypixx.com>", to: owner.email, subject: `[Test] ${mail.subject}`, html: mail.html, text: mail.text });
     return json({ ok, to: owner.email });
   }
   if (parts[0] === "send" && parts.length === 1 && method === "POST") {
-    const result = await runDigest(env, { force: true });
-    return json({ ...result, ...(await ownerState(env)) });
+    const result = await runDigest(env, { force: true, since });
+    return json({ ...result, ...(await ownerState(env, period)) });
   }
   return fail(404, "Route inconnue");
 }

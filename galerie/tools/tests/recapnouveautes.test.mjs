@@ -63,6 +63,9 @@ check("NL : titre et texte dans la même langue (NL, sinon EN)", /Datums verbete
 const en = buildDigestEmail({ ...base, lang: "en", name: "Emma", entries: rows.slice(0, 1), viewerId: "x" });
 check("EN : objet au singulier, encart", en.subject === "Holypixx: 1 new thing for you" && /Got an idea\? We'll build it\./.test(en.html.replace(/&#39;/g, "'")), en.subject);
 const empty = buildDigestEmail({ ...base, lang: "fr", name: "Anna", entries: [], viewerId: "x" });
+const many = Array.from({ length: 20 }, (_, i) => ({ ...rows[1], title_fr: `Nouveauté n° ${i + 1}`, published_at: 100 - i }));
+const big = buildDigestEmail({ ...base, lang: "fr", name: "Anna", entries: many, viewerId: "x" });
+check("beaucoup de nouveautés : 15 dans l'e-mail, puis « Et 5 autres »", /Nouveauté n° 15</.test(big.html) && !/Nouveauté n° 16</.test(big.html) && /Et 5 autres nouveautés dans votre espace/.test(big.html) && /Voici les 20 nouveautés/.test(big.html));
 check("sans nouveauté : seulement l'invitation", empty.subject === "Holypixx : une idée pour votre studio ?" && !/<span style="display:inline-block;padding:3px 10px/.test(empty.html));
 
 /* ---------- Propriétaire et photographes ---------- */
@@ -97,8 +100,25 @@ const preview = await owner.request("POST", "/api/owner/digest/preview", { lang:
 check("aperçu dans la langue choisie, avec la nouveauté", /nieuwighe(id|den) voor jou/.test(preview.subject) && preview.html.includes(`Fotostand ${tag}`) && /Wij maken het/.test(preview.html), preview.subject);
 const test = await owner.request("POST", "/api/owner/digest/test", { lang: "fr" });
 check("e-mail de test : adressé à la propriétaire (sans Resend en local : refusé proprement)", test.to === OWNER_EMAIL && test.ok === false);
-const sent = await owner.request("POST", "/api/owner/digest/send", {});
-check("« Envoyer maintenant » sans Resend : erreur, pas d'envoi marqué", sent.reason === "error" && sent.sent === 0 && sent.failed > 0 && sent.lastRunAt === null, JSON.stringify({ r: sent.reason, f: sent.failed }));
+// Période : revenir en arrière (1 à 4 semaines, ou depuis une date).
+const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const oldNews = await owner.request("POST", "/api/owner/changelog", {
+  kind: "improvement", date: day(10), title: { fr: `Planning plus clair ${tag}`, en: `Clearer planner ${tag}` }, body: { fr: "Il y a 10 jours." },
+});
+const oldId = oldNews.entries.find((e) => e.title.fr === `Planning plus clair ${tag}`).id;
+const lastWeek = await owner.request("GET", "/api/owner/digest");
+const twoWeeks = await owner.request("GET", "/api/owner/digest?since=14");
+const fromDate = await owner.request("GET", "/api/owner/digest?since=" + day(12));
+check("par défaut (premier récap) : 7 derniers jours, sans la nouveauté d'il y a 10 jours", !lastWeek.pending.some((e) => e.id === oldId) && lastWeek.period === "last");
+check("« 2 dernières semaines » : elle y est", twoWeeks.pending.some((e) => e.id === oldId) && twoWeeks.period === "14" && twoWeeks.sinceAt < Date.now() / 1000 - 13 * 86400);
+check("« depuis une date » : elle y est aussi", fromDate.pending.some((e) => e.id === oldId));
+const badPeriod = await owner.request("GET", "/api/owner/digest?since=demain").catch((err) => err);
+const future = await owner.request("POST", "/api/owner/digest/preview", { since: day(-3) }).catch((err) => err);
+check("période invalide ou dans le futur refusée", badPeriod.status === 400 && future.status === 400);
+const previewOld = await owner.request("POST", "/api/owner/digest/preview", { lang: "en", since: "21" });
+check("aperçu sur 3 semaines : la nouveauté d'il y a 10 jours (en anglais)", previewOld.html.includes(`Clearer planner ${tag}`));
+const sent = await owner.request("POST", "/api/owner/digest/send", { since: "14" });
+check("« Envoyer maintenant » sur 2 semaines, sans Resend : erreur, pas d'envoi marqué", sent.reason === "error" && sent.period === "14" && sent.sent === 0 && sent.failed > 0 && sent.lastRunAt === null, JSON.stringify({ r: sent.reason, f: sent.failed }));
 const marked = querySql("SELECT COUNT(*) AS n FROM photographers WHERE digest_sent_at IS NOT NULL")[0].n;
 await localSql(API, "SELECT 1"); // attend que le Worker local réponde à nouveau
 check("…et personne n'est marqué « reçu »", marked === 0, marked);
@@ -150,12 +170,23 @@ try {
   await op.selectOption("#ad-digest-every", "7");
   await op.waitForFunction(() => document.querySelector("#ad-digest-every")?.value === "7" && /toutes les semaines/i.test(document.querySelector(".ad-toast, #ad-toast")?.textContent || "x"), null, { timeout: 5000 }).catch(() => {});
   check("changer le rythme l'enregistre", (await owner.request("GET", "/api/owner/digest")).everyDays === 7);
+  check("période : « 7 derniers jours (premier récap) » par défaut", (await op.inputValue("#ad-digest-period")) === "last" && !flat(await op.textContent("#ad-digest-owner")).includes(`Planning plus clair ${tag}`));
+  await op.selectOption("#ad-digest-period", "14");
+  await op.waitForFunction((t) => (document.querySelector(".ad-digest-pending")?.textContent || "").includes(t), `Planning plus clair ${tag}`, { timeout: 5000 }).catch(() => {});
+  check("« Les 2 dernières semaines » : la liste se met à jour", flat(await op.textContent(".ad-digest-pending")).includes(`Planning plus clair ${tag}`) && (await op.inputValue("#ad-digest-period")) === "14");
+  await op.selectOption("#ad-digest-period", "date");
+  check("« Depuis une date… » : un calendrier", await op.isVisible("#ad-digest-date"));
+  await op.fill("#ad-digest-date", day(12));
+  await op.dispatchEvent("#ad-digest-date", "change");
+  await op.waitForFunction(() => document.querySelector("#ad-digest-period")?.value === "date" && !document.querySelector("#ad-digest-date-field").hidden && document.querySelector("#ad-digest-date").value, null, { timeout: 5000 }).catch(() => {});
+  const shown = new Date(day(12) + "T12:00:00").toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric" });
+  check("…la date est gardée, affichée telle quelle, et la liste suit", (await op.inputValue("#ad-digest-date")) === day(12) && flat(await op.textContent(".ad-digest-count")).includes(shown) && flat(await op.textContent(".ad-digest-pending")).includes(`Planning plus clair ${tag}`));
   await op.selectOption("#ad-digest-lang", "en");
   await op.click("#ad-digest-preview");
   await op.waitForSelector("#ad-digest-frame:not([hidden])");
   const frame = op.frameLocator(".ad-digest-iframe");
   await frame.locator("text=Got an idea").first().waitFor({ timeout: 5000 });
-  check("aperçu dans la page (anglais)", /Subject|Objet/.test(await op.textContent("#ad-digest-subject")) && (await frame.locator(`p:has-text("Photo stand ${tag}")`).count()) >= 1, await op.textContent("#ad-digest-subject"));
+  check("aperçu dans la page (anglais)", /Subject|Objet/.test(await op.textContent("#ad-digest-subject")) && (await frame.locator(`p:has-text("Photo stand ${tag}")`).count()) >= 1 && (await frame.locator(`p:has-text("Clearer planner ${tag}")`).count()) >= 1, await op.textContent("#ad-digest-subject"));
   if (SHOTS) {
     await op.locator("#ad-digest-owner").screenshot({ path: join(SHOTS, "recap-admin.png") });
   }
@@ -178,6 +209,7 @@ try {
 } finally {
   await browser.close();
   await owner.request("DELETE", "/api/owner/changelog/" + encodeURIComponent(newsId)).catch(() => {});
+  await owner.request("DELETE", "/api/owner/changelog/" + encodeURIComponent(oldId)).catch(() => {});
   await localSql(API, "DELETE FROM platform_settings WHERE key LIKE 'digest_%'");
   await localSql(API, "UPDATE photographers SET digest_opt_out = 0, digest_sent_at = NULL");
 }
