@@ -14,6 +14,7 @@
 // cochées (options.js) : les tirages restent payés en ligne, ils partent au
 // labo dès le paiement.
 
+import { standAutoDeliver } from "./stands.js";
 import { json, fail } from "./http.js";
 import { randomBytes, b64url } from "./auth.js";
 import { supplementFor } from "./admin.js";
@@ -155,6 +156,7 @@ export async function confirmOfflinePayment(env, gallery, paymentId) {
   const payment = await env.DB.prepare("SELECT * FROM payments WHERE id = ?").bind(paymentId).first();
   await markOptionsPaid(env, payment);
   await issueInvoice(env, payment.stripe_checkout_session_id);
+  await standAutoDeliver(env, gallery.id);
   return json({ ok: true });
 }
 
@@ -274,6 +276,7 @@ export async function settleSupplement(request, env, gallery) {
   }
 
   await issueInvoice(env, `offline_${id}`);
+  await standAutoDeliver(env, gallery.id);
   const invoice = await env.DB.prepare("SELECT number, emailed_to FROM invoices WHERE payment_id = ?").bind(id).first();
   return json({
     ok: true,

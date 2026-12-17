@@ -1541,6 +1541,70 @@ cd worker
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-11-creneaux-prives.sql
 ```
 
+### Séance déjà réservée, rendez-vous qui bloquent l'agenda
+
+**+ Séance déjà réservée** (Réservations › Prochaines séances, et Planning)
+ajoute une séance réservée ailleurs (téléphone, autre agenda, salon) à
+n'importe quelle date et heure, sans créneau ouvert d'avance : le Worker
+(`bookDirect`, `POST /api/admin/booking/bookings/direct`) ouvre un créneau
+privé pour l'occasion puis le réserve. Durée propre, e-mail facultatif, date
+passée acceptée (historique), acompte déjà reçu (noté réglé), confirmation
+au client seulement s'il a un e-mail et que la séance est à venir. Sans
+e-mail, contrat et infos de séance sont refusés jusqu'à « + Ajouter
+l'e-mail » (`POST …/bookings/:id/client`).
+
+Un rendez-vous du Planning avec une heure et une **durée** occupe l'agenda :
+`OVERLAP_SQL` et `clashAt` comptent les séances réservées **et** ces
+rendez-vous (`planning_items.starts_at`, `duration_min`). Les créneaux qui
+les chevauchent ne sont plus proposés en ligne.
+
+La migration passe **avant** `npm run deploy` (le Worker lit les nouvelles
+colonnes de `planning_items` dès qu'il calcule les créneaux libres) :
+
+```bash
+cd worker
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-seance-deja-reservee.sql
+```
+
+Test : `node tests/seancereservee.test.mjs` (depuis `tools/`).
+
+### Stand photo (vente sur place)
+
+Pour les ventes sur place (Saint-Nicolas en magasin, marchés, salons) :
+`worker/src/stands.js`, onglet « Stand photo » (`#/stand`), page famille
+`web/stand.html` (`/stand?t=CODE`, `noindex`). Formule Pro et Studio
+(`features.stand`).
+
+- Un stand (`stands`) et ses tickets (`stand_tickets`) : un numéro, un code
+  de 8 caractères (alphabet sans 0/O/1/I), imprimés avec un QR vers la page
+  famille. Planche A4 de 8 tickets : `GET /local/stands/:id/tickets.html`
+  (`tools/lib/standtickets.mjs`).
+- La famille scanne son ticket et laisse son e-mail (`POST
+  /api/stand/:code/register`) : fiche client, accord marketing si coché.
+- Import : l'espace photographe lit l'ordre de prise de vue (EXIF) et le QR
+  de chaque photo (`tools/admin/vendor/jsQR.js`, Apache 2.0) ; chaque photo
+  de ticket ouvre la série suivante. `POST
+  /local/stands/:id/tickets/:n/photos` crée au besoin la galerie du ticket
+  (`galleries.stand_ticket_id`, mot de passe = code), fait l'épreuve et garde
+  le fichier HD (tirages + livraison, relié à la photo).
+- Livraison : dans une galerie de stand, le client ne télécharge que les
+  fichiers des photos qu'il a choisies (`clientFiles`, `delivery.js`). Elle
+  s'ouvre d'elle-même (`standAutoDeliver`) dès que la sélection est validée
+  et que rien ne reste à payer : à la validation, après un paiement en
+  ligne, en espèces ou par virement, ou un « payé sur place ».
+- Les galeries de stand sont exclues de la liste des galeries.
+- Le lien envoyé (`…#acces=CODE`) ouvre la galerie sans retaper le code
+  (`gallery.js`).
+
+La migration passe **avant** `npm run deploy` :
+
+```bash
+cd worker
+npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-12-stand-photo.sql
+```
+
+Test : `node tests/standphoto.test.mjs` (depuis `tools/`, 32 vérifications).
+
 ### Suggestions des photographes
 
 Onglet **Suggestions** (Compte) : un photographe envoie une idée, une

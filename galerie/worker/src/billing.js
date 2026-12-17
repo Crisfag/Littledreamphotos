@@ -3,6 +3,7 @@
 // photographe, et directement depuis index.js pour le webhook Stripe
 // (jamais de session applicative : la signature en tient lieu).
 
+import { standAutoDeliver } from "./stands.js";
 import { handleSubscriptionEvent } from "./subscription.js";
 import { json, fail } from "./http.js";
 import { handlePrintPaymentConfirmed } from "./shop.js";
@@ -219,6 +220,8 @@ export async function handleStripeWebhook(request, env) {
             .bind(payment.gallery_id).run();
           await markOptionsPaid(env, payment);
           await issueInvoice(env, session.id);
+          // Stand photo : sélection réglée, la livraison s'ouvre seule.
+          await standAutoDeliver(env, payment.gallery_id);
         }
       }
     }

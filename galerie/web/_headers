@@ -51,6 +51,10 @@
   X-Robots-Tag: noindex, nofollow, noarchive, noimageindex
 /bon-cadeau.html
   X-Robots-Tag: noindex, nofollow, noarchive, noimageindex
+/stand
+  X-Robots-Tag: noindex, nofollow, noarchive, noimageindex
+/stand.html
+  X-Robots-Tag: noindex, nofollow, noarchive, noimageindex
 /presse
   X-Robots-Tag: noindex, nofollow, noarchive, noimageindex, noai, noimageai
 /presse.html

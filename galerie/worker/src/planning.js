@@ -20,6 +20,7 @@ import { displayName } from "./portfolio.js";
 import { formatGiftCode } from "./giftcards.js";
 import { hasFeature } from "./subscription.js";
 import { readPicks } from "./catalogs.js";
+import { localToEpoch } from "./booking.js";
 
 const HORIZON_DAYS = 120; // agenda : jusqu'à quatre mois devant
 const PAST_BOOKING_DAYS = 30; // « créer la galerie » : séances du dernier mois
@@ -258,6 +259,7 @@ export async function planningFor(env, photographer) {
     const out = {
       key: `itm:${item.id}`, id: item.id, type: "item", title: item.title,
       date: item.date || "", time: item.time || "", note: item.note || "",
+      durationMin: item.duration_min || 0, blocks: Boolean(item.duration_min && item.starts_at),
       clientEmail: item.client_email || "", clientName: clientNameFor(all, item.client_email),
       done: Boolean(item.done_at), doneAt: item.done_at,
     };
@@ -359,6 +361,11 @@ function clientNameFor(all, email) {
 
 /* ---------- Écriture ---------- */
 
+// Heure de début (epoch) d'un rendez-vous daté et à l'heure, sinon null.
+function itemStartsAt(date, time) {
+  return date && time ? localToEpoch(date, time) : null;
+}
+
 function readItem(body, partial) {
   const out = {};
   if (!partial || body.title !== undefined) {
@@ -377,6 +384,13 @@ function readItem(body, partial) {
   if (!partial || body.clientEmail !== undefined) {
     out.client_email = clean(body.clientEmail, 200).toLowerCase();
     if (out.client_email && !EMAIL_RE.test(out.client_email)) return { error: "Adresse e-mail invalide" };
+  }
+  // Durée (minutes) : avec une heure, le rendez-vous occupe l'agenda et ces
+  // heures ne sont plus proposées à la réservation en ligne.
+  if (!partial || body.durationMin !== undefined) {
+    const d = body.durationMin === "" || body.durationMin === null || body.durationMin === undefined ? 0 : Math.round(Number(body.durationMin));
+    if (!Number.isFinite(d) || d < 0 || d > 24 * 60) return { error: "Durée invalide (jusqu'à 24 heures)" };
+    out.duration_min = d;
   }
   if (out.time && out.date === "") return { error: "Une heure demande une date" };
   return { item: out };
@@ -399,8 +413,9 @@ export async function handlePlanningAdmin(request, env, photographer, parts) {
     const id = `pli_${b64url(randomBytes(9))}`;
     const it = read.item;
     await env.DB.prepare(
-      "INSERT INTO planning_items (id, photographer_id, title, date, time, note, client_email, done_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)"
-    ).bind(id, photographer.id, it.title, it.date, it.time, it.note, it.client_email, now()).run();
+      `INSERT INTO planning_items (id, photographer_id, title, date, time, note, client_email, duration_min, starts_at, done_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`
+    ).bind(id, photographer.id, it.title, it.date, it.time, it.note, it.client_email, it.duration_min, itemStartsAt(it.date, it.time), now()).run();
     return json({ ok: true, id }, { status: 201 });
   }
   if (parts[0] === "items" && parts.length === 2) {
@@ -415,6 +430,9 @@ export async function handlePlanningAdmin(request, env, photographer, parts) {
       const read = readItem({ date: item.date, ...body }, true);
       if (read.error) return fail(400, read.error);
       const fields = { ...read.item };
+      if (fields.date !== undefined || fields.time !== undefined) {
+        fields.starts_at = itemStartsAt(fields.date ?? item.date, fields.time ?? item.time);
+      }
       if (body.done !== undefined) fields.done_at = body.done === true ? now() : null;
       const keys = Object.keys(fields);
       if (!keys.length) return json({ ok: true });

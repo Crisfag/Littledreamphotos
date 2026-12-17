@@ -476,15 +476,38 @@ async function privateSlotFor(env, photographer, token) {
 // paiement) le chevauche, quelle que soit sa formule : un même horaire peut
 // être ouvert pour plusieurs séances, la première réservée l'emporte.
 // (s = le créneau, o = sa formule.)
+// Les rendez-vous du Planning qui ont une heure et une durée (une séance
+// réservée ailleurs, un rendez-vous perso) occupent aussi l'agenda.
 const OVERLAP_SQL = `SELECT 1 FROM bookings b
   WHERE b.photographer_id = s.photographer_id AND b.status IN ('pending', 'confirmed')
-    AND b.starts_at < s.starts_at + o.duration_min * 60 AND s.starts_at < b.starts_at + b.duration_min * 60`;
+    AND b.starts_at < s.starts_at + o.duration_min * 60 AND s.starts_at < b.starts_at + b.duration_min * 60
+  UNION ALL SELECT 1 FROM planning_items pi
+  WHERE pi.photographer_id = s.photographer_id AND pi.duration_min > 0 AND pi.starts_at IS NOT NULL
+    AND pi.starts_at < s.starts_at + o.duration_min * 60 AND s.starts_at < pi.starts_at + pi.duration_min * 60`;
 
-async function clashingBooking(env, photographerId, startsAt, durationMin) {
-  return env.DB.prepare(
-    `SELECT id FROM bookings WHERE photographer_id = ? AND status IN ('pending', 'confirmed')
+// Ce qui occupe déjà [startsAt, startsAt + durationMin) : une séance
+// réservée, ou un rendez-vous du Planning. null si l'heure est libre.
+async function clashAt(env, photographerId, startsAt, durationMin) {
+  const end = startsAt + durationMin * 60;
+  const booking = await env.DB.prepare(
+    `SELECT id, offer_title AS title FROM bookings WHERE photographer_id = ? AND status IN ('pending', 'confirmed')
        AND starts_at < ? AND ? < starts_at + duration_min * 60 LIMIT 1`
-  ).bind(photographerId, startsAt + durationMin * 60, startsAt).first();
+  ).bind(photographerId, end, startsAt).first();
+  if (booking) return { kind: "booking", title: booking.title };
+  const item = await env.DB.prepare(
+    `SELECT id, title FROM planning_items WHERE photographer_id = ? AND duration_min > 0 AND starts_at IS NOT NULL
+       AND starts_at < ? AND ? < starts_at + duration_min * 60 LIMIT 1`
+  ).bind(photographerId, end, startsAt).first();
+  return item ? { kind: "item", title: item.title } : null;
+}
+
+const clashingBooking = clashAt;
+
+// Message pour le photographe quand l'heure est déjà prise.
+function clashMessage(clash) {
+  return clash.kind === "item"
+    ? `Votre rendez-vous « ${clash.title} » occupe déjà cette heure-là dans le Planning.`
+    : "Une séance est déjà réservée à cette heure-là.";
 }
 
 export async function handleBookingPublic(request, env, path) {
@@ -844,7 +867,7 @@ async function notifyConfirmed(env, portfolio, photographer, booking) {
 export async function runBookingReminders(env) {
   const ts = now();
   const { results } = await env.DB.prepare(
-    `SELECT * FROM bookings WHERE status = 'confirmed' AND reminded_at IS NULL AND starts_at > ? AND starts_at < ?
+    `SELECT * FROM bookings WHERE status = 'confirmed' AND reminded_at IS NULL AND starts_at > ? AND starts_at < ? AND client_email != ''
        AND NOT ${automationOffSql("booking_reminder", "bookings.photographer_id")} LIMIT 50`
   ).bind(ts + 20 * 3600, ts + 48 * 3600).all();
   let sent = 0;
@@ -1034,13 +1057,17 @@ export async function createManualBooking(env, photographer, slotId, body, { gif
   return out instanceof Response ? { error: out } : out;
 }
 
-async function manualBookingCore(env, photographer, slotId, body, gift) {
+// opts (séance déjà réservée, ajoutée à la main) :
+//   direct : e-mail facultatif, date passée acceptée ;
+//   durationMin : durée propre à cette séance ;
+//   depositCents : acompte déjà reçu (noté réglé).
+async function manualBookingCore(env, photographer, slotId, body, gift, opts = {}) {
   const name = cleanLine(body.name, 100);
   const email = cleanLine(body.email, 200).toLowerCase();
   const phone = normalizePhone(body.phone);
   const message = cleanText(body.message, 2000);
   if (!name) return fail(400, "Indiquez le nom du client");
-  if (!EMAIL_RE.test(email)) return fail(400, "Adresse e-mail du client invalide");
+  if (!(opts.direct && !email) && !EMAIL_RE.test(email)) return fail(400, "Adresse e-mail du client invalide");
   if (phone.error) return fail(400, phone.error);
 
   const ts = now();
@@ -1050,7 +1077,8 @@ async function manualBookingCore(env, photographer, slotId, body, gift) {
       WHERE s.id = ? AND s.photographer_id = ?`
   ).bind(slotId, photographer.id).first();
   if (!slot) return fail(404, "Créneau introuvable");
-  if (slot.starts_at <= ts) return fail(409, "Ce créneau est déjà passé");
+  if (slot.starts_at <= ts && !opts.direct) return fail(409, "Ce créneau est déjà passé");
+  if (opts.durationMin) slot.duration_min = opts.durationMin;
   if (gift) {
     const offerError = giftOfferError(gift, slot.offer_id);
     if (offerError) return fail(409, offerError);
@@ -1071,19 +1099,20 @@ async function manualBookingCore(env, photographer, slotId, body, gift) {
   }
 
   await expireHolds(env, photographer.id);
-  if (await clashingBooking(env, photographer.id, slot.starts_at, slot.duration_min)) {
-    return fail(409, "Une séance est déjà réservée à cette heure-là.");
-  }
+  const clash = await clashAt(env, photographer.id, slot.starts_at, slot.duration_min);
+  if (clash) return fail(409, clashMessage(clash));
   const id = newId("bkg");
+  const depositCents = Math.max(0, Math.min(Math.round(Number(opts.depositCents) || 0), priceCents || 1000000));
   try {
     await env.DB.prepare(
       `INSERT INTO bookings (id, photographer_id, slot_id, offer_id, offer_title, location, starts_at, duration_min,
          price_cents, deposit_cents, fee_cents, photos, tier_label, included, dress_code, client_name, client_email, client_phone, message, status,
-         gift_card_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)`
+         gift_card_id, paid_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?)`
     ).bind(
       id, photographer.id, slot.id, slot.offer_id, slot.title, slot.location, slot.starts_at, slot.duration_min,
-      priceCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message, gift ? gift.id : "", ts
+      priceCents, depositCents, photos, tierLabel, slot.included || "", slot.dress_code || "", name, email, phone.phone, message, gift ? gift.id : "",
+      depositCents > 0 ? ts : null, ts
     ).run();
   } catch (err) {
     if (/UNIQUE/i.test(String(err && err.message))) return fail(409, "Ce créneau vient d'être réservé. Choisissez-en un autre.");
@@ -1095,10 +1124,11 @@ async function manualBookingCore(env, photographer, slotId, body, gift) {
     return fail(409, "Une séance est déjà réservée avec ce bon cadeau.");
   }
 
-  await ensureClientRecord(env, photographer.id, { email, name, phone: phone.phone });
+  if (email) await ensureClientRecord(env, photographer.id, { email, name, phone: phone.phone });
   // Le client reçoit la même confirmation (avec l'invitation d'agenda) que
-  // s'il avait réservé lui-même ; le photographe, lui, sait déjà.
-  if (body.notify !== false) {
+  // s'il avait réservé lui-même ; le photographe, lui, sait déjà. Pas pour
+  // une séance déjà passée, ni sans e-mail.
+  if (body.notify !== false && email && slot.starts_at > ts) {
     const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
     const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
     const lang = await bookingLang(env, booking);
@@ -1119,13 +1149,53 @@ export async function openPrivateSlotAt(env, photographer, offerId, date, time) 
   if (at <= ts) return { error: fail(409, "Cette date est déjà passée") };
   if (at > ts + MAX_AHEAD_SECONDS) return { error: fail(400, "Une séance se réserve au plus un an à l'avance") };
   await expireHolds(env, photographer.id);
-  if (await clashingBooking(env, photographer.id, at, offer.duration_min)) return { error: fail(409, "Une séance est déjà réservée à cette heure-là.") };
+  const clash = await clashAt(env, photographer.id, at, offer.duration_min);
+  if (clash) return { error: fail(409, clashMessage(clash)) };
   const existing = await env.DB.prepare("SELECT id FROM booking_slots WHERE offer_id = ? AND starts_at = ?").bind(offer.id, at).first();
   if (existing) return { slotId: existing.id };
   const slotId = newId("bks");
   await env.DB.prepare("INSERT INTO booking_slots (id, photographer_id, offer_id, starts_at, created_at, private_token) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(slotId, photographer.id, offer.id, at, ts, privateToken()).run();
   return { slotId };
+}
+
+/* ---------- Photographe : séance déjà réservée (ailleurs, par téléphone…) ---------- */
+
+// Une prestation à n'importe quelle date et heure, sans créneau ouvert
+// d'avance : un créneau privé est créé pour l'occasion, puis réservé.
+// E-mail facultatif, date passée acceptée (pour garder l'historique),
+// durée propre à la séance, acompte déjà reçu. L'heure prise disparaît de
+// la réservation en ligne.
+const MAX_PAST_SECONDS = 400 * 86400;
+
+async function bookDirect(env, photographer, body) {
+  if (!body || typeof body !== "object") return fail(400, "Requête invalide");
+  const offer = await env.DB.prepare("SELECT * FROM booking_offers WHERE id = ? AND photographer_id = ?").bind(String(body.offerId || ""), photographer.id).first();
+  if (!offer) return fail(404, "Choisissez la prestation");
+  const at = localToEpoch(String(body.date || ""), String(body.time || ""));
+  if (at === null) return fail(400, "Date ou heure invalide");
+  const ts = now();
+  if (at > ts + MAX_AHEAD_SECONDS) return fail(400, "Une séance se réserve au plus un an à l'avance");
+  if (at < ts - MAX_PAST_SECONDS) return fail(400, "Cette date est trop ancienne");
+  let durationMin = offer.duration_min;
+  if (body.durationMin !== undefined && body.durationMin !== null && body.durationMin !== "") {
+    durationMin = Math.round(Number(body.durationMin));
+    if (!Number.isFinite(durationMin) || durationMin < 5 || durationMin > 24 * 60) return fail(400, "Durée invalide (de 5 minutes à 24 heures)");
+  }
+  const depositCents = Math.round(Number(body.depositCents) || 0);
+  if (depositCents < 0 || depositCents > 1000000) return fail(400, "Acompte invalide");
+  await expireHolds(env, photographer.id);
+  const clash = await clashAt(env, photographer.id, at, durationMin);
+  if (clash) return fail(409, clashMessage(clash));
+  const slotId = newId("bks");
+  await env.DB.prepare("INSERT INTO booking_slots (id, photographer_id, offer_id, starts_at, created_at, private_token) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(slotId, photographer.id, offer.id, at, ts, privateToken()).run();
+  const out = await manualBookingCore(env, photographer, slotId, body, null, { direct: true, durationMin, depositCents });
+  if (out instanceof Response) {
+    await env.DB.prepare("DELETE FROM booking_slots WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bookings WHERE slot_id = ?)").bind(slotId, slotId).run();
+    return out;
+  }
+  return json({ ...(await bookingForAdmin(env, photographer)), booked: out.id });
 }
 
 /* ---------- Photographe : /api/admin/booking[/…] ---------- */
@@ -1416,6 +1486,24 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
   if (parts[0] === "slots" && parts[1] && parts[2] === "book" && parts.length === 3 && method === "POST") {
     return bookForClient(env, photographer, decodeURIComponent(parts[1]), body);
   }
+  // Séance déjà réservée ailleurs : à n'importe quelle heure, sans créneau.
+  if (parts[0] === "bookings" && parts[1] === "direct" && parts.length === 2 && method === "POST") {
+    return bookDirect(env, photographer, body);
+  }
+  // Compléter le client d'une séance (e-mail ajouté plus tard…).
+  if (parts[0] === "bookings" && parts[1] && parts[2] === "client" && parts.length === 3 && method === "POST") {
+    const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ? AND photographer_id = ?").bind(decodeURIComponent(parts[1]), photographer.id).first();
+    if (!booking) return fail(404, "Réservation introuvable");
+    const name = body.name === undefined ? booking.client_name : cleanLine(body.name, 100);
+    const email = body.email === undefined ? booking.client_email : cleanLine(body.email, 200).toLowerCase();
+    const phone = body.phone === undefined ? { phone: booking.client_phone } : normalizePhone(body.phone);
+    if (!name) return fail(400, "Indiquez le nom du client");
+    if (email && !EMAIL_RE.test(email)) return fail(400, "Adresse e-mail du client invalide");
+    if (phone.error) return fail(400, phone.error);
+    await env.DB.prepare("UPDATE bookings SET client_name = ?, client_email = ?, client_phone = ? WHERE id = ?").bind(name, email, phone.phone, booking.id).run();
+    if (email) await ensureClientRecord(env, photographer.id, { email, name, phone: phone.phone });
+    return json(await bookingForAdmin(env, photographer));
+  }
   // Ouvrir des créneaux : une ou plusieurs formules ; une date, une liste
   // de dates, ou une période (« date » → « until ») filtrée par jour de la
   // semaine ; des horaires précis, ou une plage découpée en série.
@@ -1518,6 +1606,7 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
     const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ? AND photographer_id = ?").bind(id, photographer.id).first();
     if (!booking) return fail(404, "Réservation introuvable");
     if (booking.status !== "confirmed") return fail(409, "Cette réservation n'est plus active");
+    if (parts[2] !== "gallery" && !booking.client_email) return fail(409, "Ajoutez d'abord l'e-mail du client à cette séance.");
 
     if (parts[2] === "contract" && parts.length === 3) {
       const created = await createContractForBooking(env, photographer, booking.id, body);
@@ -1583,7 +1672,7 @@ export async function handleBookingAdmin(request, env, photographer, parts) {
     await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ?").bind(ts, id).run();
     // Séance réservée avec un bon cadeau : le bon redevient utilisable.
     await releaseGiftForBooking(env, booking);
-    if (booking.status !== "pending") {
+    if (booking.status !== "pending" && booking.client_email && booking.starts_at > ts && body.notify !== false) {
       const portfolio = await env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographer.id).first();
       const lang = await bookingLang(env, booking);
       const params = emailParams(env, portfolio, photographer, booking, await giftNoteOf(env, booking, lang), lang);

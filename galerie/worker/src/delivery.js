@@ -197,10 +197,23 @@ async function linkedPhotos(env, galleryId) {
   return map;
 }
 
+// Fichiers que le client peut télécharger : tous, sauf dans une galerie de
+// stand photo, où seules les photos qu'il a choisies (et réglées) sont
+// livrées — la galerie garde la HD de toutes les photos de la séance.
+async function clientFiles(env, gallery) {
+  if (!gallery.stand_ticket_id) return listFiles(env, gallery.id);
+  const { results } = await env.DB.prepare(
+    `SELECT f.* FROM delivery_files f
+      WHERE f.gallery_id = ? AND EXISTS (SELECT 1 FROM photos p WHERE p.gallery_id = f.gallery_id AND p.delivery_file_id = f.id AND p.selected = 1)
+      ORDER BY f.position ASC, f.created_at ASC, f.name ASC`
+  ).bind(gallery.id).all();
+  return results || [];
+}
+
 // Ce que la page client reçoit à la connexion.
 export async function deliveryForClient(env, gallery) {
   if (!gallery.delivery_open) return null;
-  const files = await listFiles(env, gallery.id);
+  const files = await clientFiles(env, gallery);
   if (!files.length) return null;
   return {
     files: files.map((f) => ({ id: f.id, name: f.name, size: f.size })),
@@ -405,10 +418,8 @@ export async function createDownloadLink(request, env, gallery, viewerId, origin
   const body = await request.json().catch(() => ({}));
   const fileId = body && typeof body.fileId === "string" ? body.fileId : "";
   if (fileId) {
-    const row = await env.DB.prepare("SELECT id FROM delivery_files WHERE id = ? AND gallery_id = ?")
-      .bind(fileId, gallery.id)
-      .first();
-    if (!row) return fail(404, "Fichier introuvable");
+    const allowed = (await clientFiles(env, gallery)).some((f) => f.id === fileId);
+    if (!allowed) return fail(404, "Fichier introuvable");
   }
   const token = await signToken(linkSecret(env), { g: gallery.id, f: fileId || "*", v: viewerId || "", exp: now() + LINK_TTL_SECONDS });
   const path = fileId
@@ -434,9 +445,7 @@ export async function downloadFile(request, env, gallery, fileId, log) {
   if (!gallery.delivery_open) return fail(404, "Aucune livraison");
   const payload = await checkLink(request, env, gallery, fileId);
   if (!payload) return fail(403, "Lien expiré : relancez le téléchargement depuis la galerie");
-  const row = await env.DB.prepare("SELECT * FROM delivery_files WHERE id = ? AND gallery_id = ?")
-    .bind(fileId, gallery.id)
-    .first();
+  const row = (await clientFiles(env, gallery)).find((f) => f.id === fileId);
   if (!row) return fail(404, "Fichier introuvable");
   const object = await env.TILES.get(deliveryKey(gallery.id, row.id));
   if (!object) return fail(404, "Fichier introuvable");
@@ -457,7 +466,7 @@ export async function downloadZip(request, env, ctx, gallery, log) {
   if (!gallery.delivery_open) return fail(404, "Aucune livraison");
   const payload = await checkLink(request, env, gallery, "*");
   if (!payload) return fail(403, "Lien expiré : relancez le téléchargement depuis la galerie");
-  const rows = await listFiles(env, gallery.id);
+  const rows = await clientFiles(env, gallery);
   if (!rows.length) return fail(404, "Aucune livraison");
 
   const names = uniqueNames(rows.map((r) => r.name));

@@ -1,6 +1,7 @@
 // API côté client : ouverture de session, manifeste de la galerie,
 // distribution des tuiles, journal d'accès.
 
+import { standAutoDeliver } from "./stands.js";
 import { json, fail } from "./http.js";
 import { isValidTag, parseMarks, normalizeMarks } from "./marks.js";
 import { verifyPassword, signToken, verifyToken, hashIp, randomBytes, b64url } from "./auth.js";
@@ -486,6 +487,8 @@ async function handleValidate(request, env, ctx, slug) {
     .first();
   const selectedCount = selectedRow?.n || 0;
   const supplement = supplementFor(gallery.included_photos, gallery.extra_photo_price_cents, selectedCount, await paidExtraCount(env, gallery.id));
+  // Galerie d'un stand photo : rien à payer, la livraison s'ouvre seule.
+  if (gallery.stand_ticket_id && supplement.dueTotalCents === 0) await standAutoDeliver(env, gallery.id);
 
   if (!(recent?.n > 0)) {
     ctx.waitUntil(

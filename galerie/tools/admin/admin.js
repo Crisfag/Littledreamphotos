@@ -370,6 +370,8 @@
     "Le module écoles, crèches et clubs": "The schools, nurseries and clubs module",
     "La réservation en ligne": "Online booking",
     "Les devis et contrats signés en ligne": "Quotes and contracts signed online",
+    "La salle de presse": "The press room",
+    "Le stand photo": "The photo stand",
     "Cette fonctionnalité": "This feature",
   };
   var PLAN_LABELS_FR_EN = { "Découverte": "Free", "Essentiel": "Essentials", "Pro": "Pro", "Scolaire": "School", "Studio": "Studio", "payante": "paid" };
@@ -389,6 +391,7 @@
     [/^Au plus (\d+) formats$/, function (m) { return "At most " + m[1] + " products"; }],
     [/^(\d+) fichiers maximum par galerie$/, function (m) { return m[1] + " files maximum per gallery"; }],
     [/^Erreur HTTP (\d+)$/, function (m) { return "HTTP error " + m[1]; }],
+    [/^Votre rendez-vous « (.+) » occupe déjà cette heure-là dans le Planning\.$/, function (m) { return "Your appointment “" + m[1] + "” already takes up this time in the Planning."; }],
   ];
   // Mêmes messages, en néerlandais (même ordre que SERVER_EN_PATTERNS).
   var PLAN_LABELS_FR_NL = { "Découverte": "Ontdekken", "Essentiel": "Essentieel", "Pro": "Pro", "Scolaire": "School", "Studio": "Studio", "payante": "betalende" };
@@ -400,6 +403,7 @@
     function (m) { return "Maximaal " + m[1] + " formaten"; },
     function (m) { return "Maximaal " + m[1] + " bestanden per galerij"; },
     function (m) { return "HTTP-fout " + m[1]; },
+    function (m) { return "Je afspraak ‘" + m[1] + "’ neemt dit uur al in beslag in de Planning."; },
   ];
   function serverText(message) {
     if (LANG === "fr" || !message) return message;
@@ -535,6 +539,7 @@
       else if (tab === "mailing") renderMailing();
       else if (tab === "contracts") renderContracts();
       else if (tab === "press") renderPress();
+      else if (tab === "stands") { standState.list = null; renderStands(); }
       else if (tab === "portfolio") renderPortfolio();
       else if (tab === "billing") renderBilling();
       else if (tab === "shop") renderShop();
@@ -2424,6 +2429,25 @@
 
   // Messages des modules serveur appelés par cet écran (portfolio.js,
   // studio.js pour l'adresse, admin-server.mjs pour l'envoi des photos).
+  // Stand photo, séance déjà réservée, rendez-vous qui bloquent l'agenda.
+  Object.assign(SERVER_EN, {
+    "Donnez un nom au stand (ex. Saint-Nicolas au Delhaize de Waterloo)": "Give the stand a name (e.g. Santa photos at the Waterloo mall)",
+    "Date illisible": "Unreadable date",
+    "Nombre de photos comprises invalide": "Invalid number of included photos",
+    "Prix par photo invalide": "Invalid price per photo",
+    "Durée de la galerie : de 3 à 365 jours": "Gallery length: 3 to 365 days",
+    "Nombre de tickets : de 1 à 500": "Number of tickets: 1 to 500",
+    "Au plus 200 stands : supprimez les anciens": "200 stands at most: delete old ones",
+    "Au plus 1000 tickets par stand": "1000 tickets per stand at most",
+    "Stand introuvable": "Stand not found",
+    "Ticket introuvable": "Ticket not found",
+    "Nombre de photos invalide": "Invalid number of photos",
+    "Choisissez la prestation": "Choose the service",
+    "Cette date est trop ancienne": "This date is too far in the past",
+    "Durée invalide (de 5 minutes à 24 heures)": "Invalid length (5 minutes to 24 hours)",
+    "Durée invalide (jusqu'à 24 heures)": "Invalid length (up to 24 hours)",
+    "Ajoutez d'abord l'e-mail du client à cette séance.": "First add the client's email to this session.",
+  });
   Object.assign(SERVER_EN, {
     "Adresse de site invalide": "Invalid website address",
     "Adresse du portfolio : au moins 3 caractères": "Portfolio address: at least 3 characters",
@@ -4782,7 +4806,7 @@
   // Nouveautés : publier, modifier, retirer (onglet Suggestions des photographes).
   var NEWS_LINKS = [["", "Aucun"], ["#/", "Galeries"], ["#/planning", "Planning"], ["#/clients", "Clients"], ["#/relances", "Relances"], ["#/reservations", "Réservations"],
     ["#/contrats", "Devis & contrats"], ["#/ventes", "Ventes"], ["#/statistiques", "Statistiques"], ["#/facturation", "Facturation"], ["#/boutique", "Boutique"],
-    ["#/portfolio", "Portfolio"], ["#/bons-cadeaux", "Bons cadeaux"], ["#/abonnement", "Abonnement"], ["#/parametres", "Paramètres"], ["#/presse", "Salle de presse"], ["#/suggestions", "Nouveautés & suggestions"]];
+    ["#/portfolio", "Portfolio"], ["#/bons-cadeaux", "Bons cadeaux"], ["#/abonnement", "Abonnement"], ["#/parametres", "Paramètres"], ["#/presse", "Salle de presse"], ["#/stand", "Stand photo"], ["#/suggestions", "Nouveautés & suggestions"]];
   var newsEditing = "";
 
   function ownerNewsHtml(data, feedback) {
@@ -9978,6 +10002,68 @@
     }).join("") + "</ul></div>";
   }
 
+  // Séance déjà réservée ailleurs (téléphone, autre agenda, salon…) : à
+  // n'importe quelle date et heure, sans créneau ouvert d'avance. L'heure
+  // prise disparaît de la réservation en ligne.
+  function directTiersHtml(offer) {
+    var tiers = (offer && offer.tiers) || [];
+    if (!tiers.length) return "";
+    return '<label class="ad-field"><span>' + L("Tarif", "Price", "Tarief") + '</span><select name="tier">' + tiers.map(function (t, i) {
+      return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " — " + t.label : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+    }).join("") + "</select></label>";
+  }
+
+  function directBookingHtml(data) {
+    if (!bookingState.directOpen) return "";
+    if (!data.offers.length) {
+      return '<p class="ad-banner ad-banner-muted">' + L("Créez d'abord une prestation, plus bas dans « Vos prestations » : la séance en reprend le titre, la durée et le tarif.",
+        "First create a service, further down in “Your services”: the session uses its title, duration and price.",
+        "Maak eerst een dienst aan, verderop in ‘Je diensten’: de shoot neemt er de titel, de duur en de prijs van over.") + "</p>";
+    }
+    var offer = data.offers[0];
+    return '<form id="ad-bk-direct" class="ad-bk-book" novalidate>' +
+      '<div class="ad-bk-book-head"><h4>' + L("Séance déjà réservée", "Already booked session", "Al geboekte shoot") + "</h4>" +
+      '<p class="ad-hint">' + L("Réservée par téléphone, sur un autre agenda ou lors d'un salon : ajoutez-la ici, à l'heure de votre choix. Elle rejoint le Planning et le suivi, et cette heure n'est plus proposée en ligne.",
+        "Booked by phone, on another calendar or at a fair: add it here, at any time you like. It joins the Planning and the follow-up, and this time is no longer offered online.",
+        "Telefonisch geboekt, via een andere agenda of op een beurs: voeg ze hier toe, op het uur dat je wilt. Ze komt in de Planning en de opvolging, en dit uur wordt niet meer online aangeboden.") + "</p></div>" +
+      '<label class="ad-field"><span>' + L("Prestation", "Service", "Dienst") + '</span><select name="offerId">' + data.offers.map(function (o) {
+        return '<option value="' + esc(o.id) + '">' + esc(o.title) + (o.durationMin ? " (" + esc(durationText(o.durationMin)) + ")" : "") + "</option>";
+      }).join("") + "</select></label>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Date", "Date", "Datum") + '</span><input type="date" name="date" required value="' + esc(ciToday()) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Heure", "Time", "Uur") + '</span><input type="time" name="time" required value="10:00" /></label>' +
+      '<label class="ad-field"><span>' + L("Durée (minutes)", "Duration (minutes)", "Duur (minuten)") + '</span><input type="number" name="durationMin" min="5" max="1440" step="5" value="' + esc(String(offer.durationMin || 60)) + '" /></label>' +
+      "</div>" +
+      '<div data-direct-tiers>' + directTiersHtml(offer) + "</div>" +
+      '<div data-cpick="direct"></div>' +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="name" maxlength="100" required autocomplete="off" placeholder="' + L("ex. Camille Dubois", "e.g. Emma Wilson", "bv. Lotte Peeters") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail <em>(facultatif)</em>", "Email <em>(optional)</em>", "E-mail <em>(optioneel)</em>") + '</span><input type="email" name="email" maxlength="200" autocomplete="off" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif)</em>", "Phone <em>(optional)</em>", "Telefoon <em>(optioneel)</em>") + '</span><input type="tel" name="phone" maxlength="30" autocomplete="off" /></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Acompte déjà reçu (€) <em>(facultatif)</em>", "Deposit already received (€) <em>(optional)</em>", "Voorschot al ontvangen (€) <em>(optioneel)</em>") + '</span><input name="deposit" inputmode="decimal" maxlength="9" placeholder="0" /></label>' +
+      '<label class="ad-field"><span>' + L("Note <em>(facultatif)</em>", "Note <em>(optional)</em>", "Notitie <em>(optioneel)</em>") + '</span><input name="message" maxlength="500" placeholder="' + L("ex. Réservée au salon du mariage", "e.g. Booked at the wedding fair", "bv. Geboekt op de huwelijksbeurs") + '" /></label>' +
+      "</div>" +
+      '<label class="ad-check"><input type="checkbox" name="notify" checked /> <span>' + L("Envoyer la confirmation au client <em>(avec l'invitation pour son agenda, et un rappel la veille ; seulement s'il a un e-mail et que la séance est à venir)</em>",
+        "Send the confirmation to the client <em>(with the calendar invitation, and a reminder the day before; only with an email and for an upcoming session)</em>",
+        "De bevestiging naar de klant sturen <em>(met de uitnodiging voor de agenda, en een herinnering de dag ervoor; alleen met een e-mailadres en voor een komende shoot)</em>") + "</span></label>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter la séance", "Add the session", "Shoot toevoegen") + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-bk-direct-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
+  }
+
+  // Compléter le client d'une séance (e-mail ajouté plus tard).
+  function bookingClientFormHtml(b) {
+    return '<form class="ad-bk-book" data-bk-client-form="' + esc(b.id) + '" novalidate>' +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Client", "Client", "Klant") + '</span><input name="name" maxlength="100" required value="' + esc(b.clientName) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("E-mail", "Email", "E-mail") + '</span><input type="email" name="email" maxlength="200" value="' + esc(b.clientEmail || "") + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Téléphone", "Phone", "Telefoon") + '</span><input type="tel" name="phone" maxlength="30" value="' + esc(b.clientPhone || "") + '" /></label>' +
+      "</div>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small ad-btn-primary">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-small" data-bk-client-cancel>' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form>";
+  }
+
   // Réserver un créneau libre au nom d'un client (fiches clients ou saisie).
   function bookForClientHtml(data) {
     var slot = bookingState.bookFor && data.slots.filter(function (s) { return s.id === bookingState.bookFor && !s.bookingId; })[0];
@@ -10251,6 +10337,12 @@
         if (firstField) firstField.focus({ preventScroll: true });
       }
     }
+    // Venu du Planning (« Séance déjà réservée ») : son formulaire.
+    if (bookingState.focusDirect) {
+      bookingState.focusDirect = false;
+      var direct = document.getElementById("ad-bk-direct");
+      if (direct) { direct.scrollIntoView({ block: "start" }); direct.elements.offerId.focus({ preventScroll: true }); }
+    }
     // Venu du Planning (« Ouvrir des disponibilités ») : le formulaire des créneaux.
     if (bookingState.focusSlots) {
       bookingState.focusSlots = false;
@@ -10316,7 +10408,10 @@
           salesStatHtml(L("Acomptes encaissés", "Deposits received", "Ontvangen voorschotten"), depositsAhead ? formatEuros(depositsAhead) : "—", upcomingLabel) +
           "</div>" +
           (todoParts.length ? '<p class="ad-flow-todo"><strong>' + L("À faire", "To do", "Te doen") + "</strong> " + esc(todoParts.join(" · ")) + "</p>" : "") +
-          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3></div>" +
+          '<section id="ad-bk-upcoming"><div class="ad-section-header"><h3>' + L("Prochaines séances", "Next sessions", "Volgende shoots") + "</h3>" +
+          '<button type="button" class="ad-btn ad-btn-small" id="ad-bk-direct-toggle" aria-expanded="' + (bookingState.directOpen ? "true" : "false") + '">' +
+          (bookingState.directOpen ? L("Fermer", "Close", "Sluiten") : L("+ Séance déjà réservée", "+ Already booked session", "+ Al geboekte shoot")) + "</button></div>" +
+          directBookingHtml(data) +
           '<label class="ad-check ad-bk-autogal"><input type="checkbox" id="ad-bk-autogal"' + (data.autoSessionGallery ? " checked" : "") + " /> <span>" +
           L("Créer la galerie de chaque séance automatiquement, une fois la séance passée <em>(titre, client et photos comprises déjà remplis : vous n'avez plus qu'à la personnaliser)</em>",
             "Create each session's gallery automatically once the session is over <em>(title, client and included photos already filled in: you just customise it)</em>",
@@ -10872,6 +10967,77 @@
         if (!ok) submit.disabled = false;
       });
     }
+    var directToggle = document.getElementById("ad-bk-direct-toggle");
+    if (directToggle) {
+      directToggle.addEventListener("click", function () {
+        bookingState.directOpen = !bookingState.directOpen;
+        paintBooking(data);
+        var opened = document.getElementById("ad-bk-direct");
+        if (opened) opened.elements.offerId.focus();
+      });
+    }
+    var directForm = document.getElementById("ad-bk-direct");
+    if (directForm) {
+      mountClientPicker(directForm.querySelector("[data-cpick]"), { form: directForm, fields: { name: "name", email: "email", phone: "phone" } });
+      directForm.elements.offerId.addEventListener("change", function () {
+        var o = data.offers.filter(function (x) { return x.id === directForm.elements.offerId.value; })[0];
+        if (!o) return;
+        if (o.durationMin) directForm.elements.durationMin.value = o.durationMin;
+        directForm.querySelector("[data-direct-tiers]").innerHTML = directTiersHtml(o);
+      });
+      document.getElementById("ad-bk-direct-cancel").addEventListener("click", function () {
+        bookingState.directOpen = false;
+        paintBooking(data);
+      });
+      directForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var f = directForm.elements;
+        var body = {
+          offerId: f.offerId.value, date: f.date.value, time: f.time.value, durationMin: f.durationMin.value,
+          name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), message: f.message.value.trim(), notify: f.notify.checked,
+        };
+        if (f.tier) body.tier = Number(f.tier.value);
+        var deposit = f.deposit.value.trim();
+        if (deposit) {
+          body.depositCents = centsFromEuros(deposit);
+          if (!isFinite(body.depositCents) || body.depositCents < 0) { toast(L("Acompte illisible.", "Unreadable deposit.", "Onleesbaar voorschot."), true); f.deposit.focus(); return; }
+        }
+        if (!body.date || !body.time) { toast(L("Indiquez la date et l'heure.", "Enter the date and time.", "Vul de datum en het uur in."), true); return; }
+        if (!body.name) { toast(L("Indiquez le nom du client.", "Enter the client's name.", "Vul de naam van de klant in."), true); f.name.focus(); return; }
+        if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { toast(L("E-mail du client illisible.", "Unreadable client email.", "Onleesbaar e-mailadres van de klant."), true); f.email.focus(); return; }
+        var submit = directForm.querySelector("[type=submit]");
+        submit.disabled = true;
+        bookingState.directOpen = false;
+        var willNotify = body.notify && body.email && new Date(body.date + "T" + body.time) > new Date();
+        var ok = await bookingCall("POST", "/bookings/direct", body,
+          L("Séance ajoutée pour " + body.name + (willNotify ? " : la confirmation lui est envoyée." : "."),
+            "Session added for " + body.name + (willNotify ? ": the confirmation has been sent." : "."),
+            "Shoot toegevoegd voor " + body.name + (willNotify ? ": de bevestiging is verstuurd." : ".")));
+        if (!ok) { bookingState.directOpen = true; submit.disabled = false; }
+      });
+    }
+    el.view.querySelectorAll("[data-bk-client]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        bookingState.clientFor = btn.getAttribute("data-bk-client");
+        paintBooking(data);
+        var form = document.querySelector('[data-bk-client-form="' + bookingState.clientFor + '"]');
+        if (form) form.elements.email.focus();
+      });
+    });
+    el.view.querySelectorAll("[data-bk-client-form]").forEach(function (form) {
+      form.querySelector("[data-bk-client-cancel]").addEventListener("click", function () {
+        bookingState.clientFor = "";
+        paintBooking(data);
+      });
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var id = form.getAttribute("data-bk-client-form");
+        var body = { name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), phone: form.elements.phone.value.trim() };
+        bookingState.clientFor = "";
+        var ok = await bookingCall("POST", "/bookings/" + encodeURIComponent(id) + "/client", body, L("Client mis à jour.", "Client updated.", "Klant bijgewerkt."));
+        if (!ok) bookingState.clientFor = id;
+      });
+    });
     var bookForm = document.getElementById("ad-bk-book");
     if (bookForm) {
       mountClientPicker(bookForm.querySelector("[data-cpick]"), { form: bookForm, fields: { name: "name", email: "email", phone: "phone" } });
@@ -10934,8 +11100,15 @@
     var c = f.contract;
     var g = f.gallery;
     var steps = [];
-    steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "done", text: L("Créée à la réservation", "Created at booking", "Aangemaakt bij de boeking"),
-      actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">' + L("Ouvrir la fiche", "Open the record", "Fiche openen") + "</a>"] });
+    // Sans e-mail (séance ajoutée à la main) : pas encore de fiche ; contrat
+    // et infos attendent l'adresse.
+    if (!b.clientEmail) {
+      steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "todo", text: L("E-mail à ajouter", "Email to add", "E-mailadres toe te voegen"),
+        actions: ['<button type="button" class="ad-btn ad-btn-small" data-bk-client="' + esc(b.id) + '" data-flow-main>' + L("Ajouter l'e-mail", "Add the email", "E-mailadres toevoegen") + "</button>"] });
+    } else {
+      steps.push({ key: "client", label: L("Fiche client", "Client record", "Klantenfiche"), state: "done", text: L("Créée à la réservation", "Created at booking", "Aangemaakt bij de boeking"),
+        actions: ['<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + clHref(b.clientEmail) + '">' + L("Ouvrir la fiche", "Open the record", "Fiche openen") + "</a>"] });
+    }
 
     var contract = { key: "contract", label: L("Contrat", "Contract", "Contract"), actions: [] };
     if (!data.contractsEnabled) {
@@ -11163,7 +11336,8 @@
       (b.priceCents ? '<span class="ad-acc-sub">' + formatEuros(b.priceCents) + (b.depositCents ? L(" · acompte ", " · deposit ", " · voorschot ") + formatEuros(b.depositCents) + (b.paidAt ? L(" réglé", " paid", " betaald") : "") : "") + "</span>" : "") +
       (b.location ? '<span class="ad-acc-sub">' + esc(b.location) + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-who"><span class="ad-acc-name">' + clLink(b.clientName, b.clientEmail) + "</span>" +
-      '<a class="ad-acc-sub" href="mailto:' + esc(b.clientEmail) + '">' + esc(b.clientEmail) + "</a>" +
+      (b.clientEmail ? '<a class="ad-acc-sub" href="mailto:' + esc(b.clientEmail) + '">' + esc(b.clientEmail) + "</a>"
+        : (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-acc-sub" data-bk-client="' + esc(b.id) + '">' + L("+ Ajouter l'e-mail", "+ Add the email", "+ E-mailadres toevoegen") + "</button>" : "")) +
       (b.clientPhone ? '<a class="ad-acc-sub" href="tel:' + esc(b.clientPhone.replace(/\s/g, "")) + '">' + esc(b.clientPhone) + "</a>" : "") +
       (b.message ? '<span class="ad-bk-message">' + L("« " + esc(b.message) + " »", "“" + esc(b.message) + "”", "“" + esc(b.message) + "”") + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(bookingStatusLabel(b.status)) + "</span>" +
@@ -11171,6 +11345,7 @@
         ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>" : "") +
       (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</span></div></div>" +
+      (bookingState.clientFor === b.id ? bookingClientFormHtml(b) : "") +
       (b.followUp ? followTrackHtml(b, data) + flowPanelHtml(b, data) : "") +
       "</li>";
   }
@@ -13629,6 +13804,7 @@
       '<div class="ad-field-row">' +
       '<label class="ad-field"><span>' + L("Date", "Date") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input type="date" name="date" /></label>' +
       '<label class="ad-field"><span>' + L("Heure", "Time") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input type="time" name="time" /></label>' +
+      '<label class="ad-field"><span>' + L("Durée (minutes)", "Duration (minutes)", "Duur (minuten)") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input type="number" name="durationMin" min="0" max="1440" step="5" /></label>' +
       "</div>" +
       '<div data-cpick="pl"></div>' +
       '<label class="ad-field"><span>' + L("Client", "Client") + " <em>" + L("(facultatif)", "(optional)") + '</em></span><input name="clientEmail" type="email" list="ad-pl-clients" placeholder="' +
@@ -13636,7 +13812,9 @@
       '<datalist id="ad-pl-clients">' + (data.clients || []).map(function (c) {
         return '<option value="' + esc(c.email) + '">' + esc(c.name || c.email) + "</option>";
       }).join("") + "</datalist>" +
-      '<p class="ad-hint">' + L("Avec une date, elle s'affiche aussi dans l'agenda.", "With a date, it also shows in the agenda.") + "</p>" +
+      '<p class="ad-hint">' + L("Avec une date, elle s'affiche aussi dans l'agenda. Avec une heure et une durée, ce temps est bloqué : il n'est plus proposé à la réservation en ligne.",
+        "With a date, it also shows in the agenda. With a time and a duration, that time is blocked: it is no longer offered for online booking.",
+        "Met een datum verschijnt ze ook in de agenda. Met een uur en een duur is die tijd geblokkeerd: hij wordt niet meer aangeboden om online te boeken.") + "</p>" +
       '<div class="ad-pl-form-actions"><button type="submit" class="ad-btn ad-btn-primary">' + L("Ajouter", "Add") + '</button>' +
       '<button type="button" class="ad-link-btn" id="ad-pl-cancel">' + L("Annuler", "Cancel") + "</button></div>" +
       "</form>"
@@ -13710,8 +13888,10 @@
     el.view.innerHTML =
       '<header class="ad-detail-header"><div><h2>' + L("Planning", "Planning") + "</h2>" +
       '<p class="ad-hint">' + L("Vos séances, les dates de vos clients et ce qui reste à faire, au même endroit.", "Your sessions, your clients' dates and what's left to do, in one place.") + "</p></div>" +
+      '<div class="ad-pl-head-actions">' +
+      '<button type="button" class="ad-btn" id="ad-pl-direct">' + L("+ Séance déjà réservée", "+ Already booked session", "+ Al geboekte shoot") + "</button>" +
       '<button type="button" class="ad-btn ad-btn-primary" id="ad-pl-add">' + L("+ Ajouter une tâche ou un rendez-vous", "+ Add a task or appointment") + "</button>" +
-      "</header>" +
+      "</div></header>" +
       '<div class="ad-pl-layout">' +
       '<section class="ad-pl-todo" aria-labelledby="ad-pl-todo-h"><div class="ad-section-header"><h3 id="ad-pl-todo-h">' + L("À faire", "To do") +
       (open.length ? ' <span class="ad-pl-count">' + open.length + "</span>" : "") + "</h3></div>" +
@@ -13759,6 +13939,11 @@
         renderBooking();
       });
     });
+    document.getElementById("ad-pl-direct").addEventListener("click", function () {
+      bookingState.directOpen = true;
+      bookingState.focusDirect = true;
+      renderBooking();
+    });
     var form = document.getElementById("ad-pl-form");
     mountClientPicker(form.querySelector("[data-cpick]"), { form: form, fields: { email: "clientEmail" } });
     document.getElementById("ad-pl-add").addEventListener("click", function () {
@@ -13778,7 +13963,7 @@
       try {
         await api("POST", "/planning/items", {
           title: form.elements.title.value, date: form.elements.date.value, time: form.elements.time.value,
-          clientEmail: form.elements.clientEmail.value,
+          durationMin: form.elements.durationMin.value, clientEmail: form.elements.clientEmail.value,
         });
         planningState.adding = false;
         toast(L("Ajouté au planning.", "Added to your planning."));
@@ -15547,6 +15732,581 @@
     }).catch(function () { window.prompt(L("Copiez ce lien :", "Copy this link:", "Kopieer deze link:"), text); });
   }
 
+  /* ---------- Stand photo : vente sur place ----------
+   * Un stand (Saint-Nicolas en magasin, marché de Noël, salon) : des tickets
+   * numérotés avec QR, remis aux familles sans rien leur demander ; la
+   * famille scanne son ticket et laisse son e-mail (web/stand.html). À
+   * l'import, chaque photo du ticket (photographié avant la famille) ouvre
+   * la série suivante : les photos se rangent seules dans la galerie privée
+   * du ticket. Voir worker/src/stands.js. */
+
+  var standState = { list: null, detail: null, creating: false, plan: null, importing: false, editingTicket: 0 };
+
+  function standDay(day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "")) return "";
+    return new Date(day + "T12:00:00Z").toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  }
+  function ticketNo(n) {
+    return L("n° ", "no. ", "nr. ") + String(n).padStart(3, "0");
+  }
+
+  async function renderStands(skipHash) {
+    if (!skipHash && location.hash !== "#/stand") history.pushState(null, "", "#/stand");
+    setActiveTab("stands");
+    if (!standState.list) el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
+    try {
+      standState.list = await api("GET", "/stands");
+    } catch (err) {
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Stand photo indisponible", "Photo stand unavailable", "Fotostand niet beschikbaar") + "</h2><p>" + esc(err.message) + "</p></div>";
+      return;
+    }
+    if (location.hash !== "#/stand") return;
+    paintStands();
+  }
+
+  function standFormHtml(s, creating) {
+    s = s || { title: "", eventDate: "", place: "", printOnSite: true, includedPhotos: 0, extraPhotoPriceCents: 500, language: LANG === "en" ? "en" : LANG === "nl" ? "nl" : "fr", expiresDays: 30, intro: "" };
+    var langs = [["fr", L("Français", "French", "Frans")], ["en", L("Anglais", "English", "Engels")], ["nl", L("Néerlandais", "Dutch", "Nederlands")]];
+    return '<form class="ad-bk-book ad-st-form" id="' + (creating ? "ad-st-new" : "ad-st-settings") + '" novalidate>' +
+      (creating ? '<div class="ad-bk-book-head"><h4>' + L("Nouveau stand", "New stand", "Nieuwe stand") + "</h4></div>" : "") +
+      '<label class="ad-field"><span>' + L("Nom du stand", "Stand name", "Naam van de stand") + '</span><input name="title" maxlength="100" required value="' + esc(s.title) + '" placeholder="' +
+        L("ex. Saint-Nicolas au Delhaize de Waterloo", "e.g. Santa photos at the Waterloo mall", "bv. Sinterklaas in de Delhaize van Waterloo") + '" /></label>' +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Date", "Date", "Datum") + '</span><input type="date" name="eventDate" value="' + esc(s.eventDate) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Lieu <em>(facultatif)</em>", "Place <em>(optional)</em>", "Plaats <em>(optioneel)</em>") + '</span><input name="place" maxlength="120" value="' + esc(s.place) + '" /></label>' +
+      (creating ? '<label class="ad-field"><span>' + L("Nombre de tickets", "Number of tickets", "Aantal tickets") + '</span><input type="number" name="tickets" min="1" max="500" value="50" /></label>' : "") +
+      "</div>" +
+      '<label class="ad-check"><input type="checkbox" name="printOnSite"' + (s.printOnSite ? " checked" : "") + " /> <span>" +
+        L("J'imprime une photo sur place <em>(la famille repart avec son tirage ; sa galerie lui propose les autres photos)</em>",
+          "I print one photo on site <em>(the family leaves with their print; their gallery offers the other photos)</em>",
+          "Ik druk ter plaatse een foto af <em>(het gezin gaat naar huis met de afdruk; de galerij biedt de andere foto's aan)</em>") + "</span></label>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Photos numériques comprises", "Digital photos included", "Digitale foto's inbegrepen") + '</span><input type="number" name="includedPhotos" min="0" max="100" value="' + esc(String(s.includedPhotos)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Prix par photo en plus (€)", "Price per extra photo (€)", "Prijs per extra foto (€)") + '</span><input name="extraPrice" inputmode="decimal" maxlength="8" value="' + esc(eurosInput(s.extraPhotoPriceCents)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Galerie ouverte (jours)", "Gallery open (days)", "Galerij open (dagen)") + '</span><input type="number" name="expiresDays" min="3" max="365" value="' + esc(String(s.expiresDays)) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Langue des familles", "Families' language", "Taal van de gezinnen") + '</span><select name="language">' + langs.map(function (l) {
+        return '<option value="' + l[0] + '"' + (s.language === l[0] ? " selected" : "") + ">" + esc(l[1]) + "</option>";
+      }).join("") + "</select></label>" +
+      "</div>" +
+      '<label class="ad-field"><span>' + L("Mot d'accueil dans les galeries <em>(facultatif)</em>", "Welcome note in the galleries <em>(optional)</em>", "Welkomstwoord in de galerijen <em>(optioneel)</em>") + '</span><textarea name="intro" rows="2" maxlength="1000">' + esc(s.intro) + "</textarea></label>" +
+      '<p class="ad-hint">' + L("Chaque famille choisit ses photos dans sa galerie ; au-delà des photos comprises, elle paie en ligne. Ses photos choisies lui sont livrées d'elles-mêmes, en haute définition.",
+        "Each family chooses its photos in its gallery; beyond the included photos, it pays online. The chosen photos are delivered automatically, in high resolution.",
+        "Elk gezin kiest zijn foto's in zijn galerij; boven de inbegrepen foto's betaalt het online. De gekozen foto's worden vanzelf geleverd, in hoge resolutie.") + "</p>" +
+      '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-primary">' + (creating ? L("Créer le stand et ses tickets", "Create the stand and its tickets", "Stand en tickets aanmaken") : L("Enregistrer", "Save", "Opslaan")) + "</button>" +
+      (creating ? '<button type="button" class="ad-btn" id="ad-st-new-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") + "</div></form>";
+  }
+
+  function readStandForm(form) {
+    var f = form.elements;
+    var body = {
+      title: f.title.value.trim(), eventDate: f.eventDate.value, place: f.place.value.trim(), printOnSite: f.printOnSite.checked,
+      includedPhotos: Number(f.includedPhotos.value || 0), extraPhotoPriceCents: centsFromEuros(f.extraPrice.value || "0"),
+      expiresDays: Number(f.expiresDays.value || 30), language: f.language.value, intro: f.intro.value.trim(),
+    };
+    if (f.tickets) body.tickets = Number(f.tickets.value || 50);
+    return body;
+  }
+
+  function paintStands() {
+    var data = standState.list;
+    el.view.innerHTML =
+      '<header class="ad-detail-header"><div><h2>' + L("Stand photo", "Photo stand", "Fotostand") + "</h2>" +
+      '<p class="ad-hint">' + L("Saint-Nicolas en magasin, marché de Noël, salon : vous photographiez sans rien demander, chaque famille reçoit un ticket. Elle le scanne et laisse elle-même son e-mail ; ses photos l'attendent dans une galerie privée.",
+        "Santa photos in a shop, Christmas market, fair: you shoot without asking for anything, each family gets a ticket. They scan it and leave their email themselves; their photos wait for them in a private gallery.",
+        "Sinterklaas in de winkel, kerstmarkt, beurs: je fotografeert zonder iets te vragen, elk gezin krijgt een ticket. Het scant het en laat zelf zijn e-mailadres achter; de foto's wachten in een privégalerij.") + "</p></div>" +
+      (data.enabled ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-st-add">' + L("+ Nouveau stand", "+ New stand", "+ Nieuwe stand") + "</button>" : "") +
+      "</header>" +
+      (!data.enabled ? '<p class="ad-banner ad-banner-muted">' + L("Le stand photo est inclus dans la formule Pro.", "The photo stand is included in the Pro plan.", "De fotostand zit in de formule Pro.") +
+        ' <button type="button" class="ad-link-btn" id="ad-st-plans">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button></p>" : "") +
+      (standState.creating ? standFormHtml(null, true) : "") +
+      '<section class="ad-st-how"><ol>' +
+      "<li><strong>" + L("Imprimez les tickets", "Print the tickets", "Druk de tickets af") + "</strong> " + L("numérotés, avec leur QR code.", "numbered, with their QR code.", "genummerd, met hun QR-code.") + "</li>" +
+      "<li><strong>" + L("Sur place, photographiez le ticket", "On site, photograph the ticket", "Fotografeer ter plaatse het ticket") + "</strong> " + L("puis la famille, et donnez-lui son ticket. Rien à noter.", "then the family, and hand them their ticket. Nothing to write down.", "en daarna het gezin, en geef het zijn ticket. Niets te noteren.") + "</li>" +
+      "<li><strong>" + L("Importez toutes les photos d'un coup", "Import all the photos at once", "Importeer alle foto's in één keer") + "</strong> " + L(": chaque photo de ticket ouvre la série de sa famille.", ": each ticket photo starts that family's series.", ": elke ticketfoto start de reeks van dat gezin.") + "</li>" +
+      "<li><strong>" + L("Envoyez les galeries", "Send the galleries", "Verstuur de galerijen") + "</strong> " + L("aux familles qui ont scanné leur ticket ; les suivantes reçoivent la leur dès qu'elles le scannent.", "to the families who scanned their ticket; the others get theirs as soon as they scan it.", "naar de gezinnen die hun ticket scanden; de anderen krijgen de hunne zodra ze het scannen.") + "</li>" +
+      "</ol></section>" +
+      (data.stands.length
+        ? '<ul class="ad-st-list">' + data.stands.map(function (s) {
+            return '<li><a class="ad-st-card" href="#/stand/' + encodeURIComponent(s.id) + '" data-st-open="' + esc(s.id) + '">' +
+              '<span class="ad-acc-name">' + esc(s.title) + "</span>" +
+              '<span class="ad-acc-sub">' + esc([standDay(s.eventDate), s.place].filter(Boolean).join(" · ")) + "</span>" +
+              '<span class="ad-st-counts">' + L(s.tickets + " tickets · " + s.registered + " familles inscrites · " + s.withPhotos + " avec photos",
+                s.tickets + " tickets · " + s.registered + " families signed up · " + s.withPhotos + " with photos",
+                s.tickets + " tickets · " + s.registered + " gezinnen ingeschreven · " + s.withPhotos + " met foto's") + "</span></a></li>";
+          }).join("") + "</ul>"
+        : (data.enabled && !standState.creating ? '<p class="ad-hint">' + L("Aucun stand pour l'instant.", "No stand yet.", "Nog geen stand.") + "</p>" : ""));
+    var add = document.getElementById("ad-st-add");
+    if (add) add.addEventListener("click", function () { standState.creating = true; paintStands(); document.querySelector('#ad-st-new [name="title"]').focus(); });
+    var plans = document.getElementById("ad-st-plans");
+    if (plans) plans.addEventListener("click", function () { renderSubscription(); });
+    el.view.querySelectorAll("[data-st-open]").forEach(function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); renderStand(a.getAttribute("data-st-open")); });
+    });
+    var form = document.getElementById("ad-st-new");
+    if (form) {
+      document.getElementById("ad-st-new-cancel").addEventListener("click", function () { standState.creating = false; paintStands(); });
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var body = readStandForm(form);
+        if (!body.title) { toast(L("Donnez un nom au stand.", "Give the stand a name.", "Geef de stand een naam."), true); form.elements.title.focus(); return; }
+        if (!isFinite(body.extraPhotoPriceCents) || body.extraPhotoPriceCents < 0) { toast(L("Prix illisible.", "Unreadable price.", "Onleesbare prijs."), true); return; }
+        var btn = form.querySelector("[type=submit]");
+        btn.disabled = true;
+        try {
+          var detail = await api("POST", "/stands", body);
+          standState.creating = false;
+          standState.list = null;
+          toast(L(detail.tickets.length + " tickets créés : imprimez-les.", detail.tickets.length + " tickets created: print them.", detail.tickets.length + " tickets aangemaakt: druk ze af."));
+          standState.detail = detail;
+          history.pushState(null, "", "#/stand/" + encodeURIComponent(detail.stand.id));
+          paintStand();
+        } catch (err) {
+          btn.disabled = false;
+          toast(err.message, true);
+        }
+      });
+    }
+  }
+
+  async function renderStand(id, skipHash) {
+    var hash = "#/stand/" + encodeURIComponent(id);
+    if (!skipHash && location.hash !== hash) history.pushState(null, "", hash);
+    setActiveTab("stands");
+    if (!standState.detail || standState.detail.stand.id !== id) {
+      standState.plan = null;
+      el.view.innerHTML = '<p class="ad-loading">' + L("Chargement…", "Loading…", "Laden…") + "</p>";
+    }
+    try {
+      standState.detail = await api("GET", "/stands/" + encodeURIComponent(id));
+    } catch (err) {
+      el.view.innerHTML = '<div class="ad-error-panel"><h2>' + L("Stand introuvable", "Stand not found", "Stand niet gevonden") + "</h2><p>" + esc(err.message) + "</p></div>";
+      return;
+    }
+    if (location.hash !== hash) return;
+    paintStand();
+  }
+
+  function ticketStatus(t) {
+    if (t.deliveryOpen) return ['<span class="ad-badge ad-badge-validated">' + L("Livrée", "Delivered", "Geleverd") + "</span>"];
+    if (t.selectionDoneAt) return ['<span class="ad-badge">' + L(t.selectedCount + " choisie" + (t.selectedCount > 1 ? "s" : ""), t.selectedCount + " chosen", t.selectedCount + " gekozen") + "</span>"];
+    if (t.invitedAt) return ['<span class="ad-badge">' + L("Galerie envoyée", "Gallery sent", "Galerij verstuurd") + "</span>"];
+    if (t.photoCount) return ['<span class="ad-badge ad-badge-comment">' + L("Photos prêtes", "Photos ready", "Foto's klaar") + "</span>"];
+    return ['<span class="ad-acc-sub">—</span>'];
+  }
+
+  function ticketRowHtml(t) {
+    var editing = standState.editingTicket === t.number;
+    return "<tr" + (t.registeredAt ? "" : ' class="ad-st-pending"') + ">" +
+      '<td class="ad-st-no">' + esc(String(t.number).padStart(3, "0")) + '<span class="ad-st-code">' + esc(t.code) + "</span></td>" +
+      "<td>" + (t.clientEmail
+        ? '<span class="ad-acc-name">' + esc(t.clientName || t.clientEmail) + '</span><span class="ad-acc-sub">' + esc(t.clientName ? t.clientEmail : "") + "</span>"
+        : '<span class="ad-acc-sub">' + L("Pas encore scanné", "Not scanned yet", "Nog niet gescand") + "</span>") + "</td>" +
+      "<td>" + (t.photoCount ? esc(String(t.photoCount)) : "—") + "</td>" +
+      "<td>" + ticketStatus(t).join("") + "</td>" +
+      "<td>" + (t.paidOnSiteCents || t.paidOnSitePhotos
+        ? esc(formatEuros(t.paidOnSiteCents)) + (t.paidOnSitePhotos ? L(" · " + t.paidOnSitePhotos + " photo" + (t.paidOnSitePhotos > 1 ? "s" : ""), " · " + t.paidOnSitePhotos + " photo" + (t.paidOnSitePhotos > 1 ? "s" : ""), " · " + t.paidOnSitePhotos + " foto" + (t.paidOnSitePhotos > 1 ? "'s" : "")) : "")
+        : "—") +
+        (t.paidOnlineCents ? '<span class="ad-acc-sub">' + L("en ligne ", "online ", "online ") + esc(formatEuros(t.paidOnlineCents)) + "</span>" : "") + "</td>" +
+      '<td class="ad-st-actions">' +
+      '<button type="button" class="ad-link-btn" data-st-edit="' + t.number + '">' + L("Payé sur place", "Paid on site", "Ter plaatse betaald") + "</button>" +
+      (t.slug ? '<a class="ad-link-btn" href="#/g/' + encodeURIComponent(t.slug) + '">' + L("Galerie", "Gallery", "Galerij") + "</a>" : "") +
+      "</td></tr>" +
+      (editing ? '<tr class="ad-st-edit-row"><td colspan="6"><form class="ad-st-paid" data-st-paid="' + t.number + '" novalidate>' +
+        '<div class="ad-field-row">' +
+        '<label class="ad-field"><span>' + L("Réglé sur place (€)", "Paid on site (€)", "Ter plaatse betaald (€)") + '</span><input name="amount" inputmode="decimal" maxlength="9" value="' + esc(t.paidOnSiteCents ? eurosInput(t.paidOnSiteCents) : "") + '" /></label>' +
+        '<label class="ad-field"><span>' + L("Photos numériques en plus, comprises", "Extra digital photos included", "Extra digitale foto's inbegrepen") + '</span><input type="number" name="photos" min="0" max="500" value="' + esc(String(t.paidOnSitePhotos || 0)) + '" /></label>' +
+        '<label class="ad-field"><span>' + L("Nom <em>(facultatif)</em>", "Name <em>(optional)</em>", "Naam <em>(optioneel)</em>") + '</span><input name="name" maxlength="120" value="' + esc(t.clientName) + '" /></label>' +
+        '<label class="ad-field"><span>' + L("E-mail <em>(facultatif)</em>", "Email <em>(optional)</em>", "E-mail <em>(optioneel)</em>") + '</span><input type="email" name="email" maxlength="200" value="' + esc(t.clientEmail) + '" /></label>' +
+        "</div>" +
+        '<div class="ad-bk-book-actions"><button type="submit" class="ad-btn ad-btn-small ad-btn-primary">' + L("Enregistrer", "Save", "Opslaan") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-small" data-st-edit-cancel>' + L("Annuler", "Cancel", "Annuleren") + "</button></div></form></td></tr>" : "");
+  }
+
+  function standPlanHtml() {
+    var plan = standState.plan;
+    if (!plan) return "";
+    if (plan.analyzing) {
+      return '<div class="ad-st-plan"><p><strong>' + L("Lecture des tickets…", "Reading the tickets…", "Tickets lezen…") + "</strong> " + plan.done + " / " + plan.total + "</p>" +
+        '<div class="ad-upload-bar"><div class="ad-upload-fill" style="width:' + Math.round(plan.done / Math.max(1, plan.total) * 100) + '%"></div></div></div>';
+    }
+    if (plan.uploading) {
+      return '<div class="ad-st-plan"><p><strong>' + L("Import en cours…", "Importing…", "Bezig met importeren…") + "</strong> " + plan.sent + " / " + plan.toSend +
+        (plan.failed ? L(" · " + plan.failed + " en échec", " · " + plan.failed + " failed", " · " + plan.failed + " mislukt") : "") + "</p>" +
+        '<div class="ad-upload-bar"><div class="ad-upload-fill" style="width:' + Math.round(plan.sent / Math.max(1, plan.toSend) * 100) + '%"></div></div>' +
+        '<p class="ad-hint">' + L("Gardez cette page ouverte jusqu'à la fin.", "Keep this page open until the end.", "Hou deze pagina open tot het einde.") + "</p></div>";
+    }
+    var tickets = standState.detail.tickets;
+    var options = function (selected) {
+      return '<option value="">' + L("— Ne pas importer —", "— Don't import —", "— Niet importeren —") + "</option>" + tickets.map(function (t) {
+        return '<option value="' + t.number + '"' + (selected === t.number ? " selected" : "") + ">" + esc(ticketNo(t.number)) + (t.clientName ? " · " + esc(t.clientName) : "") + "</option>";
+      }).join("");
+    };
+    var assigned = plan.groups.filter(function (g) { return g.number; });
+    var count = assigned.reduce(function (n, g) { return n + g.files.length; }, 0);
+    return '<div class="ad-st-plan">' +
+      '<p><strong>' + L(plan.markers + " ticket" + (plan.markers > 1 ? "s" : "") + " reconnu" + (plan.markers > 1 ? "s" : ""), plan.markers + " ticket" + (plan.markers > 1 ? "s" : "") + " recognised", plan.markers + " ticket" + (plan.markers > 1 ? "s" : "") + " herkend") + "</strong> · " +
+        L(plan.total + " fichiers lus", plan.total + " files read", plan.total + " bestanden gelezen") + "</p>" +
+      (plan.markers ? "" : '<p class="ad-banner ad-banner-muted">' + L("Aucun ticket trouvé dans ces photos : photographiez le ticket de chaque famille avant elle, bien net et assez grand. Vous pouvez aussi choisir le ticket de chaque série ci-dessous.",
+        "No ticket found in these photos: photograph each family's ticket before them, sharp and large enough. You can also choose the ticket for each series below.",
+        "Geen ticket gevonden in deze foto's: fotografeer het ticket van elk gezin vóór het gezin, scherp en groot genoeg. Je kunt hieronder ook het ticket van elke reeks kiezen.") + "</p>") +
+      '<ul class="ad-st-groups">' + plan.groups.map(function (g, i) {
+        return '<li class="ad-st-group' + (g.number ? "" : " ad-st-group-none") + '">' +
+          '<span class="ad-st-thumbs">' + g.thumbs.map(function (src) { return '<img src="' + src + '" alt="" />'; }).join("") + "</span>" +
+          '<span class="ad-st-group-text"><strong>' + (g.fromTicket ? esc(ticketNo(g.number)) : L("Sans ticket", "No ticket", "Zonder ticket")) + "</strong>" +
+          '<span class="ad-acc-sub">' + L(g.files.length + " photo" + (g.files.length > 1 ? "s" : ""), g.files.length + " photo" + (g.files.length > 1 ? "s" : ""), g.files.length + " foto" + (g.files.length > 1 ? "'s" : "")) + "</span></span>" +
+          '<label class="ad-st-pick"><span class="ad-visually-hidden">' + L("Ticket de cette série", "Ticket for this series", "Ticket van deze reeks") + '</span><select data-st-group="' + i + '">' + options(g.number) + "</select></label></li>";
+      }).join("") + "</ul>" +
+      '<div class="ad-bk-book-actions"><button type="button" class="ad-btn ad-btn-primary" id="ad-st-import-go"' + (count ? "" : " disabled") + ">" +
+        L("Importer " + count + " photo" + (count > 1 ? "s" : "") + " dans " + assigned.length + " galerie" + (assigned.length > 1 ? "s" : ""),
+          "Import " + count + " photo" + (count > 1 ? "s" : "") + " into " + assigned.length + " galler" + (assigned.length > 1 ? "ies" : "y"),
+          count + " foto" + (count > 1 ? "'s" : "") + " importeren in " + assigned.length + " galerij" + (assigned.length > 1 ? "en" : "")) + "</button>" +
+      '<button type="button" class="ad-btn" id="ad-st-import-cancel">' + L("Annuler", "Cancel", "Annuleren") + "</button></div></div>";
+  }
+
+  function paintStand() {
+    var d = standState.detail;
+    var s = d.stand;
+    var toSend = d.tickets.filter(function (t) { return t.clientEmail && t.photoCount && !t.invitedAt; }).length;
+    var withPhotos = d.tickets.filter(function (t) { return t.photoCount; }).length;
+    var registered = d.tickets.filter(function (t) { return t.registeredAt; }).length;
+    var delivered = d.tickets.filter(function (t) { return t.deliveryOpen; }).length;
+    var sales = d.tickets.reduce(function (n, t) { return n + t.paidOnSiteCents + t.paidOnlineCents; }, 0);
+    var sheet = "/local/stands/" + encodeURIComponent(s.id) + "/tickets.html?ui=" + LANG;
+    el.view.innerHTML =
+      '<p class="ad-back"><a href="#/stand" id="ad-st-back">← ' + L("Stand photo", "Photo stand", "Fotostand") + "</a></p>" +
+      '<header class="ad-detail-header"><div><h2>' + esc(s.title) + "</h2>" +
+      '<p class="ad-hint">' + esc([standDay(s.eventDate), s.place].filter(Boolean).join(" · ")) +
+        (s.printOnSite ? (s.eventDate || s.place ? " · " : "") + L("photo imprimée sur place", "photo printed on site", "foto ter plaatse afgedrukt") : "") + "</p></div>" +
+      '<a class="ad-btn ad-btn-primary" href="' + esc(sheet) + '" target="_blank" rel="noopener" id="ad-st-print">' + L("Imprimer les tickets", "Print the tickets", "Tickets afdrukken") + "</a></header>" +
+      (!d.siteReady ? '<p class="ad-banner ad-banner-muted">' + L("L'adresse publique du site n'est pas configurée : les QR codes ne mènent nulle part.", "The public site address isn't configured: the QR codes lead nowhere.", "Het publieke adres van de site is niet ingesteld: de QR-codes leiden nergens heen.") + "</p>" : "") +
+      '<div class="ad-stats">' +
+      salesStatHtml(L("Tickets", "Tickets", "Tickets"), String(d.tickets.length), "") +
+      salesStatHtml(L("Familles inscrites", "Families signed up", "Ingeschreven gezinnen"), String(registered), "") +
+      salesStatHtml(L("Avec photos", "With photos", "Met foto's"), String(withPhotos), "") +
+      salesStatHtml(L("Livrées", "Delivered", "Geleverd"), String(delivered), "") +
+      salesStatHtml(L("Ventes", "Sales", "Verkoop"), sales ? formatEuros(sales) : "—", L("sur place et en ligne", "on site and online", "ter plaatse en online")) +
+      "</div>" +
+      '<section class="ad-st-section"><div class="ad-section-header"><h3>' + L("Importer les photos", "Import the photos", "Foto's importeren") + "</h3></div>" +
+      '<p class="ad-hint">' + L("Toutes les photos de la journée, d'un coup, dans l'ordre de prise de vue : chaque photo d'un ticket ouvre la série de sa famille (elle n'est jamais montrée).",
+        "All the day's photos at once, in shooting order: each photo of a ticket starts that family's series (it is never shown).",
+        "Alle foto's van de dag in één keer, in volgorde van opname: elke foto van een ticket start de reeks van dat gezin (ze wordt nooit getoond).") + "</p>" +
+      (standState.plan ? standPlanHtml()
+        : '<label class="ad-dropzone ad-st-drop" id="ad-st-drop"><input type="file" id="ad-st-files" accept="image/jpeg,image/png" multiple hidden />' +
+          "<span>" + L("Déposez les photos ici, ou cliquez pour les choisir", "Drop the photos here, or click to choose them", "Zet de foto's hier neer, of klik om ze te kiezen") + "</span></label>") +
+      "</section>" +
+      '<section class="ad-st-section"><div class="ad-section-header"><h3>' + L("Familles", "Families", "Gezinnen") + "</h3>" +
+      '<button type="button" class="ad-btn ad-btn-small' + (toSend ? " ad-btn-primary" : "") + '" id="ad-st-send"' + (toSend ? "" : " disabled") + ">" +
+        (toSend ? L("Envoyer " + toSend + " galerie" + (toSend > 1 ? "s" : ""), "Send " + toSend + " galler" + (toSend > 1 ? "ies" : "y"), toSend + " galerij" + (toSend > 1 ? "en" : "") + " versturen")
+          : d.tickets.some(function (t) { return t.invitedAt; }) ? L("Galeries envoyées", "Galleries sent", "Galerijen verstuurd")
+          : L("Envoyer les galeries", "Send the galleries", "Galerijen versturen")) + "</button></div>" +
+      '<p class="ad-hint">' + (s.publishedAt
+        ? L("Les familles qui scannent leur ticket maintenant reçoivent leur galerie aussitôt.", "Families who scan their ticket now get their gallery straight away.", "Gezinnen die hun ticket nu scannen, krijgen hun galerij meteen.")
+        : L("« Envoyer » prévient chaque famille inscrite dont les photos sont là ; ensuite, celles qui scannent leur ticket reçoivent leur galerie aussitôt.",
+          "“Send” notifies each signed-up family whose photos are in; after that, families who scan their ticket get their gallery straight away.",
+          "‘Versturen’ verwittigt elk ingeschreven gezin waarvan de foto's er zijn; daarna krijgen gezinnen die hun ticket scannen hun galerij meteen.")) + "</p>" +
+      '<div class="ad-table-wrap"><table class="ad-table ad-st-table"><thead><tr><th>' + L("Ticket", "Ticket", "Ticket") + "</th><th>" + L("Famille", "Family", "Gezin") + "</th><th>" + L("Photos", "Photos", "Foto's") +
+        "</th><th>" + L("Où en est-elle", "Status", "Stand van zaken") + "</th><th>" + L("Réglé", "Paid", "Betaald") + "</th><th></th></tr></thead><tbody>" +
+        d.tickets.map(ticketRowHtml).join("") + "</tbody></table></div>" +
+      '<form class="ad-st-more" id="ad-st-more" novalidate><label class="ad-field"><span>' + L("Ajouter des tickets", "Add tickets", "Tickets toevoegen") + '</span><input type="number" name="count" min="1" max="500" value="20" /></label>' +
+        '<button type="submit" class="ad-btn ad-btn-small">' + L("Ajouter", "Add", "Toevoegen") + "</button></form>" +
+      "</section>" +
+      '<details class="ad-advanced ad-st-section"><summary>' + L("Réglages du stand", "Stand settings", "Instellingen van de stand") + "</summary>" + standFormHtml(s, false) + "</details>" +
+      '<p class="ad-st-danger"><button type="button" class="ad-link-btn ad-link-danger" id="ad-st-delete">' + L("Supprimer ce stand et ses galeries", "Delete this stand and its galleries", "Deze stand en zijn galerijen verwijderen") + "</button></p>";
+    wireStand();
+  }
+
+  function wireStand() {
+    var d = standState.detail;
+    var s = d.stand;
+    document.getElementById("ad-st-back").addEventListener("click", function (e) { e.preventDefault(); standState.list = null; renderStands(); });
+    var files = document.getElementById("ad-st-files");
+    var drop = document.getElementById("ad-st-drop");
+    if (files) {
+      files.addEventListener("change", function () { analyzeStandFiles(Array.prototype.slice.call(files.files)); });
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("ad-dropzone-active"); });
+      drop.addEventListener("dragleave", function () { drop.classList.remove("ad-dropzone-active"); });
+      drop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        drop.classList.remove("ad-dropzone-active");
+        analyzeStandFiles(Array.prototype.slice.call(e.dataTransfer.files));
+      });
+    }
+    el.view.querySelectorAll("[data-st-group]").forEach(function (select) {
+      select.addEventListener("change", function () {
+        standState.plan.groups[Number(select.getAttribute("data-st-group"))].number = select.value ? Number(select.value) : 0;
+        paintStand();
+      });
+    });
+    var go = document.getElementById("ad-st-import-go");
+    if (go) go.addEventListener("click", importStandPlan);
+    var cancel = document.getElementById("ad-st-import-cancel");
+    if (cancel) cancel.addEventListener("click", function () { standState.plan = null; paintStand(); });
+    document.getElementById("ad-st-send").addEventListener("click", async function () {
+      var btn = this;
+      btn.disabled = true;
+      try {
+        var res = await api("POST", "/stands/" + encodeURIComponent(s.id) + "/send", {});
+        standState.detail = res;
+        toast(res.sent ? L(res.sent + " galerie" + (res.sent > 1 ? "s envoyées" : " envoyée") + ".", res.sent + " galler" + (res.sent > 1 ? "ies" : "y") + " sent.", res.sent + " galerij" + (res.sent > 1 ? "en" : "") + " verstuurd.")
+          : L("Rien à envoyer pour l'instant.", "Nothing to send right now.", "Nu niets te versturen."));
+        paintStand();
+      } catch (err) {
+        btn.disabled = false;
+        toast(err.message, true);
+      }
+    });
+    el.view.querySelectorAll("[data-st-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        standState.editingTicket = Number(btn.getAttribute("data-st-edit"));
+        paintStand();
+        var form = document.querySelector("[data-st-paid]");
+        if (form) form.elements.amount.focus();
+      });
+    });
+    el.view.querySelectorAll("[data-st-paid]").forEach(function (form) {
+      form.querySelector("[data-st-edit-cancel]").addEventListener("click", function () { standState.editingTicket = 0; paintStand(); });
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var f = form.elements;
+        var cents = f.amount.value.trim() ? centsFromEuros(f.amount.value) : 0;
+        if (!isFinite(cents) || cents < 0) { toast(L("Montant illisible.", "Unreadable amount.", "Onleesbaar bedrag."), true); return; }
+        try {
+          standState.detail = await api("POST", "/stands/" + encodeURIComponent(s.id) + "/tickets/" + form.getAttribute("data-st-paid"), {
+            paidOnSiteCents: cents, paidOnSitePhotos: Number(f.photos.value || 0), clientName: f.name.value.trim(), clientEmail: f.email.value.trim(),
+          });
+          standState.editingTicket = 0;
+          toast(L("Ticket mis à jour.", "Ticket updated.", "Ticket bijgewerkt."));
+          paintStand();
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
+    document.getElementById("ad-st-more").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var n = Number(this.elements.count.value || 0);
+      try {
+        standState.detail = await api("POST", "/stands/" + encodeURIComponent(s.id) + "/tickets", { count: n });
+        toast(L(n + " tickets ajoutés : imprimez-les depuis « Imprimer les tickets ».", n + " tickets added: print them from “Print the tickets”.", n + " tickets toegevoegd: druk ze af via ‘Tickets afdrukken’."));
+        paintStand();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+    var settings = document.getElementById("ad-st-settings");
+    settings.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var body = readStandForm(settings);
+      if (!isFinite(body.extraPhotoPriceCents) || body.extraPhotoPriceCents < 0) { toast(L("Prix illisible.", "Unreadable price.", "Onleesbare prijs."), true); return; }
+      try {
+        standState.detail = await api("POST", "/stands/" + encodeURIComponent(s.id), body);
+        toast(L("Réglages enregistrés, repris par les galeries du stand.", "Settings saved, applied to the stand's galleries.", "Instellingen opgeslagen, toegepast op de galerijen van de stand."));
+        paintStand();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+    document.getElementById("ad-st-delete").addEventListener("click", async function () {
+      if (!window.confirm(L("Supprimer « " + s.title + " », ses tickets et toutes ses galeries ? Les familles n'y auront plus accès.",
+        "Delete “" + s.title + "”, its tickets and all its galleries? Families will lose access.",
+        "‘" + s.title + "’, de tickets en alle galerijen verwijderen? Gezinnen hebben er dan geen toegang meer toe."))) return;
+      try {
+        await api("DELETE", "/stands/" + encodeURIComponent(s.id));
+        standState.detail = null;
+        standState.list = null;
+        toast(L("Stand supprimé.", "Stand deleted.", "Stand verwijderd."));
+        renderStands();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+  }
+
+  /* Import : ordre de prise de vue (EXIF), lecture des QR (jsQR). */
+
+  function loadJsQr() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = "/vendor/jsQR.js";
+      script.onload = function () { window.jsQR ? resolve(window.jsQR) : reject(new Error("jsQR")); };
+      script.onerror = function () { reject(new Error(L("Lecteur de QR indisponible", "QR reader unavailable", "QR-lezer niet beschikbaar"))); };
+      document.head.appendChild(script);
+    });
+  }
+
+  // Heure de prise de vue (EXIF DateTimeOriginal) en texte triable, ou "".
+  async function exifTaken(file) {
+    try {
+      var buf = new DataView(await file.slice(0, 196608).arrayBuffer());
+      if (buf.getUint16(0) !== 0xffd8) return "";
+      var off = 2;
+      while (off + 4 < buf.byteLength) {
+        var marker = buf.getUint16(off);
+        var size = buf.getUint16(off + 2);
+        if (marker === 0xffe1 && buf.getUint32(off + 4) === 0x45786966) {
+          var tiff = off + 10;
+          var little = buf.getUint16(tiff) === 0x4949;
+          var u16 = function (p) { return buf.getUint16(p, little); };
+          var u32 = function (p) { return buf.getUint32(p, little); };
+          var readIfd = function (start, wanted) {
+            var n = u16(start);
+            for (var i = 0; i < n; i++) {
+              var entry = start + 2 + i * 12;
+              if (u16(entry) === wanted) return entry;
+            }
+            return -1;
+          };
+          var ifd0 = tiff + u32(tiff + 4);
+          var exifPtr = readIfd(ifd0, 0x8769);
+          if (exifPtr < 0) return "";
+          var exifIfd = tiff + u32(exifPtr + 8);
+          var dto = readIfd(exifIfd, 0x9003);
+          if (dto < 0) return "";
+          var at = tiff + u32(dto + 8);
+          var text = "";
+          for (var k = 0; k < 19; k++) text += String.fromCharCode(buf.getUint8(at + k));
+          var sub = readIfd(exifIfd, 0x9291);
+          var ms = "";
+          if (sub >= 0) for (var j = 0; j < Math.min(4, u32(sub + 4)); j++) { var c = buf.getUint8(sub + 8 + j); if (c >= 48 && c <= 57) ms += String.fromCharCode(c); }
+          return text + "." + (ms + "000").slice(0, 3);
+        }
+        if ((marker & 0xff00) !== 0xff00) break;
+        off += 2 + size;
+      }
+    } catch (err) { /* pas d'EXIF lisible : ordre du nom */ }
+    return "";
+  }
+
+  // Code du ticket lu dans une photo (QR du ticket), ou "".
+  async function ticketInPhoto(file, jsQR, codes) {
+    var bitmap;
+    try {
+      bitmap = await createImageBitmap(file, { resizeWidth: 1400, resizeQuality: "medium" });
+    } catch (err) {
+      try { bitmap = await createImageBitmap(file); } catch (err2) { return { code: "", thumb: "" }; }
+    }
+    var scale = Math.min(1, 1400 / bitmap.width);
+    var w = Math.round(bitmap.width * scale);
+    var h = Math.round(bitmap.height * scale);
+    var canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    var found = "";
+    var read = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+    if (read && read.data) {
+      var m = /[?&]t=([A-Za-z0-9-]+)/.exec(read.data);
+      var raw = (m ? m[1] : read.data).toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (codes[raw]) found = raw;
+    }
+    // Vignette pour le plan d'import.
+    var tw = 96;
+    var th = Math.round(h * tw / w);
+    var tc = document.createElement("canvas");
+    tc.width = tw;
+    tc.height = th;
+    tc.getContext("2d").drawImage(canvas, 0, 0, tw, th);
+    if (bitmap.close) bitmap.close();
+    return { code: found, thumb: tc.toDataURL("image/jpeg", 0.6) };
+  }
+
+  async function analyzeStandFiles(list) {
+    var files = list.filter(function (f) { return /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name); });
+    if (!files.length) { toast(L("Aucune photo JPEG ou PNG dans ce choix.", "No JPEG or PNG photo in this selection.", "Geen JPEG- of PNG-foto in deze keuze."), true); return; }
+    var jsQR;
+    try { jsQR = await loadJsQr(); } catch (err) { toast(err.message, true); return; }
+    var d = standState.detail;
+    var codes = {};
+    d.tickets.forEach(function (t) { codes[t.code.replace(/-/g, "")] = t.number; });
+    standState.plan = { analyzing: true, done: 0, total: files.length };
+    paintStand();
+    var items = [];
+    for (var i = 0; i < files.length; i++) items.push({ file: files[i], taken: await exifTaken(files[i]) });
+    items.sort(function (a, b) {
+      if (a.taken && b.taken && a.taken !== b.taken) return a.taken < b.taken ? -1 : 1;
+      return a.file.name.localeCompare(b.file.name, undefined, { numeric: true });
+    });
+    var groups = [];
+    var current = null;
+    var markers = 0;
+    for (var k = 0; k < items.length; k++) {
+      var seen = await ticketInPhoto(items[k].file, jsQR, codes);
+      standState.plan.done = k + 1;
+      if ((k & 3) === 0 || k === items.length - 1) paintStand();
+      if (seen.code) {
+        markers++;
+        current = { number: codes[seen.code], fromTicket: true, files: [], thumbs: [] };
+        groups.push(current);
+        continue;
+      }
+      if (!current) {
+        current = { number: 0, fromTicket: false, files: [], thumbs: [] };
+        groups.push(current);
+      }
+      current.files.push(items[k].file);
+      if (current.thumbs.length < 4 && seen.thumb) current.thumbs.push(seen.thumb);
+    }
+    standState.plan = { groups: groups.filter(function (g) { return g.files.length; }), markers: markers, total: files.length };
+    paintStand();
+  }
+
+  function uploadStandPhoto(standId, number, file, position) {
+    var form = new FormData();
+    form.append("file", file, file.name);
+    form.append("position", String(position));
+    return fetch("/local/stands/" + encodeURIComponent(standId) + "/tickets/" + number + "/photos", { method: "POST", body: form, credentials: "same-origin" })
+      .then(function (res) {
+        if (res.ok) return res.json();
+        return res.json().catch(function () { return {}; }).then(function (b) { throw new Error(serverText(b.error) || "HTTP " + res.status); });
+      });
+  }
+
+  async function importStandPlan() {
+    var d = standState.detail;
+    var plan = standState.plan;
+    var jobs = [];
+    plan.groups.forEach(function (g) {
+      if (!g.number) return;
+      var ticket = d.tickets.filter(function (t) { return t.number === g.number; })[0];
+      var start = ticket ? ticket.photoCount : 0;
+      g.files.forEach(function (file, i) { jobs.push({ number: g.number, file: file, position: start + i }); });
+    });
+    plan.uploading = true;
+    plan.sent = 0;
+    plan.failed = 0;
+    plan.toSend = jobs.length;
+    paintStand();
+    var failures = [];
+    // Dans l'ordre de la journée, deux photos à la fois (la galerie d'un
+    // ticket est créée à sa première photo, une seule fois).
+    var queue = jobs.slice();
+    async function worker() {
+      while (queue.length) {
+        var job = queue.shift();
+        var tries = 0;
+        for (;;) {
+          try {
+            await uploadStandPhoto(d.stand.id, job.number, job.file, job.position);
+            break;
+          } catch (err) {
+            if (++tries >= 3) { plan.failed++; failures.push(job.file.name + " : " + err.message); break; }
+            await new Promise(function (r) { setTimeout(r, 1500 * tries); });
+          }
+        }
+        plan.sent++;
+        paintStand();
+      }
+    }
+    await Promise.all([worker(), worker()]);
+    standState.plan = null;
+    toast(failures.length
+      ? L(failures.length + " photo" + (failures.length > 1 ? "s" : "") + " non importée" + (failures.length > 1 ? "s" : "") + " : " + failures[0], failures.length + " photo" + (failures.length > 1 ? "s" : "") + " not imported: " + failures[0], failures.length + " foto" + (failures.length > 1 ? "'s" : "") + " niet geïmporteerd: " + failures[0])
+      : L(jobs.length + " photos importées.", jobs.length + " photos imported.", jobs.length + " foto's geïmporteerd."), Boolean(failures.length));
+    renderStand(d.stand.id, true);
+  }
+
   async function renderPress(skipHash) {
     if (!skipHash && location.hash !== "#/presse") history.pushState(null, "", "#/presse");
     setActiveTab("press");
@@ -16401,6 +17161,8 @@
     else if (/^#\/clients\/.+/.test(location.hash)) renderClientDetail(decodeURIComponent(location.hash.slice(10)), true);
     else if (location.hash === "#/contrats") renderContracts(true);
     else if (location.hash === "#/presse") renderPress(true);
+    else if (location.hash === "#/stand") renderStands(true);
+    else if (location.hash.indexOf("#/stand/") === 0) renderStand(decodeURIComponent(location.hash.slice(8)), true);
     else if (location.hash.indexOf("#/presse/") === 0) renderPressEvent(decodeURIComponent(location.hash.slice(9)), true);
     else if (location.hash === "#/portfolio") renderPortfolio(true);
     else if (location.hash.indexOf("#/facturation") === 0) renderBilling(true);
@@ -16445,6 +17207,7 @@
       statistiques: ["insights", "Statistiques"], facturation: ["billing", "Facturation"], boutique: ["shop", "Boutique"],
       portfolio: ["portfolio", "Portfolio"], "bons-cadeaux": ["giftcards", "Bons cadeaux"], abonnement: ["subscription", "Abonnement"],
       parametres: ["settings", "Paramètres"], suggestions: ["feedback", "Nouveautés & suggestions"], presse: ["press", "Salle de presse"],
+      stand: ["stands", "Stand photo"],
     };
     function suggestions() {
       return [
@@ -17159,6 +17922,23 @@
         ["Les modèles de licence sont un point de départ, pas un conseil juridique : relisez-les avant votre premier événement.", "The licence templates are a starting point, not legal advice: read them before your first event."],
       ],
     },
+    stands: {
+      title: ["Stand photo", "Photo stand"],
+      summary: ["Saint-Nicolas en magasin, marché de Noël, salon : vous photographiez sans rien demander, chaque famille repart avec un ticket et retrouve ses photos dans sa galerie privée.", "Santa photos in a shop, Christmas market, fair: you shoot without asking for anything, each family leaves with a ticket and finds their photos in their private gallery."],
+      steps: [
+        ["Créez le stand : date, lieu, photo imprimée sur place ou non, photos comprises, prix d'une photo en plus. Les tickets sont créés avec.", "Create the stand: date, place, photo printed on site or not, included photos, price of an extra photo. The tickets are created with it."],
+        ["« Imprimer les tickets » : 8 par page A4, numérotés, avec leur QR code. Découpez-les.", "“Print the tickets”: 8 per A4 page, numbered, with their QR code. Cut them out."],
+        ["Sur place : photographiez le ticket, puis la famille, et donnez-lui son ticket. Si vous imprimez sur place, elle repart avec son tirage.", "On site: photograph the ticket, then the family, and hand them their ticket. If you print on site, they leave with their print."],
+        ["La famille scanne son ticket et laisse elle-même son e-mail : aucune coordonnée à noter.", "The family scans its ticket and leaves its email itself: no contact details to write down."],
+        ["Importez toutes les photos de la journée d'un coup : chaque photo de ticket ouvre la série de sa famille. Vérifiez le plan, puis « Importer ».", "Import all the day's photos at once: each ticket photo starts that family's series. Check the plan, then “Import”."],
+        ["« Envoyer les galeries » : chaque famille inscrite reçoit sa galerie ; les suivantes la reçoivent dès qu'elles scannent leur ticket.", "“Send the galleries”: each signed-up family gets its gallery; the others get theirs as soon as they scan their ticket."],
+      ],
+      tips: [
+        ["Photographiez le ticket bien net, assez grand dans l'image : il ne sera jamais montré à la famille.", "Photograph the ticket sharp and large enough in the frame: it is never shown to the family."],
+        ["Payé sur place (espèces, carte) : notez-le sur la ligne du ticket, avec les photos numériques comprises en plus.", "Paid on site (cash, card): note it on the ticket's line, with the extra digital photos included."],
+        ["La famille ne télécharge que les photos qu'elle a choisies ; la livraison s'ouvre d'elle-même dès que tout est réglé.", "The family only downloads the photos it chose; delivery opens by itself as soon as everything is paid."],
+      ],
+    },
     mailing: {
       title: ["Relances & e-mails", "Emails"],
       summary: ["Les e-mails que votre studio envoie à ses clients : relances automatiques, campagnes, et ce qu'ils rapportent.", "The emails your studio sends its clients: automatic reminders, campaigns, and what they bring in."],
@@ -17380,6 +18160,7 @@
     if (h.indexOf("#/abonnement") === 0) return "subscription";
     if (h.indexOf("#/scolaire") === 0) return "school";
     if (h.indexOf("#/presse") === 0) return "press";
+    if (h.indexOf("#/stand") === 0) return "stands";
     if (h === "#/proprietaire") return "";
     return "galleries";
   }
