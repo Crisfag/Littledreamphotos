@@ -1949,6 +1949,11 @@
       '<button type="submit" class="ad-btn ad-btn-primary" id="ad-name-save">' + L("Enregistrer", "Save") + "</button>" +
       "</form></section>" +
 
+      '<section id="ad-digest-section"><div class="ad-section-header"><h3>' + L("Nouveautés Holypixx par e-mail", "Holypixx updates by email", "Holypixx-nieuws per e-mail") + "</h3></div>" +
+      '<label class="ad-toggle"><input type="checkbox" id="ad-digest-toggle"' + (photographer.digest !== false ? " checked" : "") + " /><span>" +
+      L("Recevoir le récap des nouveautés <em>(seulement quand il y a du neuf)</em>", "Receive the updates digest <em>(only when there's something new)</em>", "Het overzicht met nieuwigheden ontvangen <em>(alleen als er iets nieuws is)</em>") + "</span></label>" +
+      "</section>" +
+
       '<section><div class="ad-section-header"><h3>' + L("Présentation par défaut", "Default look") + "</h3></div>" +
       '<p class="ad-hint">' + L("Proposée à la création d'une nouvelle galerie — modifiable au cas par cas ensuite, comme pour n'importe quelle galerie déjà créée.",
         "Suggested when you create a new gallery — you can still change it gallery by gallery afterwards.") + "</p>" +
@@ -2208,6 +2213,15 @@
       }
     });
 
+    var digestToggle = document.getElementById("ad-digest-toggle");
+    if (digestToggle) digestToggle.addEventListener("change", async function () {
+      try {
+        await api("POST", "/account/defaults", { digest: digestToggle.checked });
+        if (state.me) state.me.digest = digestToggle.checked;
+        toast(digestToggle.checked ? L("Vous recevrez le récap des nouveautés Holypixx.", "You'll receive the Holypixx updates digest.", "Je ontvangt het overzicht met Holypixx-nieuwigheden.")
+          : L("Vous ne recevrez plus le récap des nouveautés.", "You'll no longer receive the updates digest.", "Je ontvangt het overzicht met nieuwigheden niet meer."));
+      } catch (err) { toast(err.message, true); }
+    });
     var consentToggle = document.getElementById("ad-consent-gallery");
     if (consentToggle) consentToggle.addEventListener("change", async function () {
       try {
@@ -4900,6 +4914,72 @@
     });
   }
 
+  /* ---------- Récap des nouveautés par e-mail (propriétaire) ---------- */
+  function ownerDigestHtml(d) {
+    if (!d) return "";
+    var when = function (ts) { return ts ? formatDateTime(ts) : "—"; };
+    var next = !d.everyDays ? "désactivé" : d.nextAt && d.nextAt * 1000 > Date.now() ? "à partir du " + when(d.nextAt) + " (passe du matin)" : "à la prochaine passe du matin";
+    return '<section id="ad-digest-owner"><div class="ad-section-header"><h3>Récap des nouveautés par e-mail</h3></div>' +
+      '<p class="ad-hint">Un e-mail à chaque photographe inscrit, quelle que soit sa formule : les nouveautés publiées depuis le dernier envoi, puis un grand encart « Une idée ? On la réalise » qui renvoie vers l\'onglet Nouveautés &amp; suggestions. Rien ne part s\'il n\'y a aucune nouveauté (sauf si vous cochez la case ci-dessous). Chacun peut se désinscrire (lien en bas de l\'e-mail ou Paramètres).</p>' +
+      '<div class="ad-ml-row"><label class="ad-field"><span>Rythme</span><select id="ad-digest-every">' +
+      [[0, "Désactivé"], [3, "Tous les 3 jours"], [7, "Toutes les semaines"]].map(function (o) {
+        return '<option value="' + o[0] + '"' + (d.everyDays === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+      }).join("") + "</select></label>" +
+      '<label class="ad-sc-toggle"><input type="checkbox" id="ad-digest-always"' + (d.always ? " checked" : "") + " /> Envoyer aussi sans nouveauté (rappel des suggestions seul)</label></div>" +
+      '<ul class="ad-digest-facts">' +
+      "<li><strong>" + d.recipients + "</strong> photographe" + (d.recipients > 1 ? "s" : "") + " le reçoivent" + (d.optedOut ? " · " + d.optedOut + " désinscrit" + (d.optedOut > 1 ? "s" : "") : "") + "</li>" +
+      "<li>Dernier envoi : " + esc(when(d.lastRunAt)) + " · prochain : " + esc(next) + "</li>" +
+      "<li><strong>" + d.pending.length + "</strong> nouveauté" + (d.pending.length > 1 ? "s" : "") + " dans le prochain récap" +
+      (d.pending.length ? " : " + d.pending.map(function (e) { return esc(e.title); }).join(" · ") : "") + "</li></ul>" +
+      '<div class="ad-ml-actions"><label class="ad-field ad-digest-lang"><span>Langue de l\'aperçu</span><select id="ad-digest-lang"><option value="fr">Français</option><option value="en">English</option><option value="nl">Nederlands</option></select></label>' +
+      '<button type="button" class="ad-btn" id="ad-digest-preview">Aperçu</button>' +
+      '<button type="button" class="ad-btn" id="ad-digest-test">M\'envoyer un test</button>' +
+      '<button type="button" class="ad-btn ad-btn-primary" id="ad-digest-send">Envoyer maintenant à tous</button></div>' +
+      '<div id="ad-digest-frame" hidden><p class="ad-hint" id="ad-digest-subject"></p><iframe title="Aperçu du récap" class="ad-digest-iframe" sandbox="allow-same-origin allow-popups"></iframe></div>' +
+      "</section>";
+  }
+
+  function bindOwnerDigest(d) {
+    var box = document.getElementById("ad-digest-owner");
+    if (!box) return;
+    var repaint = function (next) { box.outerHTML = ownerDigestHtml(next); bindOwnerDigest(next); };
+    var save = async function (payload, message) {
+      try { repaint(await api("POST", "/owner/digest", payload)); toast(message); } catch (err) { toast(err.message, true); }
+    };
+    document.getElementById("ad-digest-every").addEventListener("change", function () {
+      var v = Number(this.value);
+      save({ everyDays: v }, v ? "Récap : " + (v === 3 ? "tous les 3 jours." : "toutes les semaines.") : "Récap désactivé.");
+    });
+    document.getElementById("ad-digest-always").addEventListener("change", function () {
+      save({ always: this.checked }, this.checked ? "Le récap part même sans nouveauté." : "Le récap ne part que s'il y a des nouveautés.");
+    });
+    var lang = function () { return document.getElementById("ad-digest-lang").value; };
+    document.getElementById("ad-digest-preview").addEventListener("click", async function () {
+      try {
+        var r = await api("POST", "/owner/digest/preview", { lang: lang() });
+        var wrap = document.getElementById("ad-digest-frame");
+        wrap.hidden = false;
+        document.getElementById("ad-digest-subject").textContent = "Objet : " + r.subject;
+        wrap.querySelector("iframe").srcdoc = r.html;
+      } catch (err) { toast(err.message, true); }
+    });
+    document.getElementById("ad-digest-test").addEventListener("click", async function () {
+      try {
+        var r = await api("POST", "/owner/digest/test", { lang: lang() });
+        toast(r.ok ? "Test envoyé à " + r.to + "." : "L'envoi a échoué (Resend).", !r.ok);
+      } catch (err) { toast(err.message, true); }
+    });
+    document.getElementById("ad-digest-send").addEventListener("click", function () {
+      confirmAction("Envoyer le récap maintenant à " + d.recipients + " photographe" + (d.recipients > 1 ? "s" : "") + " ? Ceux qui l'ont reçu il y a moins de 12 heures sont sautés.", async function () {
+        try {
+          var r = await api("POST", "/owner/digest/send", {});
+          repaint(r);
+          toast(r.reason === "nothing" ? "Rien à envoyer : aucune nouveauté depuis le dernier récap." : r.reason === "error" ? "L'envoi a échoué (Resend)." : "Récap envoyé à " + r.sent + " photographe" + (r.sent > 1 ? "s" : "") + ".", r.reason === "error");
+        } catch (err) { toast(err.message, true); }
+      });
+    });
+  }
+
   async function renderOwner(skipHash) {
     if (!skipHash && location.hash !== "#/proprietaire") history.pushState(null, "", "#/proprietaire");
     setActiveTab("owner");
@@ -4909,7 +4989,8 @@
     // Les suggestions se chargent en même temps que le reste.
     var feedbackPending = api("GET", "/owner/feedback").catch(function () { return null; });
     var changelogPending = api("GET", "/owner/changelog").catch(function () { return null; });
-    var changelogData;
+    var digestPending = api("GET", "/owner/digest").catch(function () { return null; });
+    var changelogData, digestData;
     try {
       statsData = await api("GET", "/owner/stats");
       photographersData = await api("GET", "/owner/photographers");
@@ -4918,6 +4999,7 @@
       funnelData = await api("GET", "/owner/funnel?days=" + funnelDays).catch(function () { return null; });
       feedbackData = await feedbackPending;
       changelogData = await changelogPending;
+      digestData = await digestPending;
     } catch (err) {
       toast(err.message, true);
       return renderList();
@@ -4932,6 +5014,7 @@
       ownerStatsHtml(statsData) +
       ownerFeedbackHtml(feedbackData) +
       ownerNewsHtml(changelogData, feedbackData) +
+      ownerDigestHtml(digestData) +
       stripeConfigHtml(statsData.stripe) +
 
       funnelSectionHtml(funnelData) +
@@ -4969,6 +5052,7 @@
     wireFunnel();
     if (feedbackData) { bindOwnerFeedback(feedbackData); updateOwnerFeedbackBadge(feedbackData); }
     if (changelogData) bindOwnerNews(changelogData, feedbackData);
+    if (digestData) bindOwnerDigest(digestData);
     document.getElementById("ad-run-reminders").addEventListener("click", async function () {
       var btn = this;
       var out = document.getElementById("ad-run-reminders-result");

@@ -1242,6 +1242,18 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // /local/owner/digest[/preview|test|send] — récap des nouveautés par e-mail (propriétaire).
+  if (parts[0] === "owner" && parts[1] === "digest" && parts.length <= 3 && ["GET", "POST"].includes(req.method) &&
+      (parts.length === 2 || ["preview", "test", "send"].includes(parts[2]))) {
+    const path = "/api/owner/digest" + (parts[2] ? "/" + parts[2] : "");
+    try {
+      const body = req.method === "POST" ? JSON.parse((await readBody(req, 10000)).toString("utf8") || "{}") : undefined;
+      return json(res, 200, await client.request(req.method, path, body));
+    } catch (err) {
+      return relayError(res, err, "Le récap des nouveautés n'a pas pu répondre");
+    }
+  }
+
   // /local/clients… — fiches clients et dates à relancer : relais JSON vers
   // /api/admin/clients…, en gardant la requête (?email=…).
   if (parts[0] === "clients" && ["GET", "POST", "DELETE"].includes(req.method)) {
@@ -1592,6 +1604,7 @@ async function handleApi(req, res, url) {
       if (body.defaultTheme !== undefined) defaults.defaultTheme = String(body.defaultTheme || "");
       if (body.proofSize !== undefined) defaults.proofSize = String(body.proofSize || "");
       if (body.consentInGallery !== undefined) defaults.consentInGallery = body.consentInGallery === true;
+      if (body.digest !== undefined) defaults.digest = body.digest === true;
       await client.request("POST", "/api/admin/account/defaults", defaults);
       // La taille des épreuves est lue dans le profil gardé en cache.
       profileCache.delete(client.token);

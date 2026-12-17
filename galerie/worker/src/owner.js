@@ -13,6 +13,7 @@ import { newsletterForOwner, removeFromNewsletter } from "./newsletter.js";
 import { funnelForOwner } from "./funnel.js";
 import { feedbackForOwner, updateFeedbackAsOwner } from "./feedback.js";
 import { handleChangelogOwner } from "./changelog.js";
+import { handleDigestOwner } from "./digest.js";
 import { json, fail } from "./http.js";
 import { authenticatePhotographer } from "./authPhotographer.js";
 import { supplementFor } from "./admin.js";
@@ -242,6 +243,12 @@ export async function handleOwner(request, env, path) {
       return json(await removeFromNewsletter(env, body?.email));
     }
     return fail(404, "Route inconnue");
+  }
+  // Récap des nouveautés par e-mail à tous les photographes (digest.js).
+  if (action === "digest") {
+    const owner = await requireOwner(env, photographerId);
+    if (!owner) return fail(403, "Accès réservé");
+    return handleDigestOwner(request, env, owner, parts.slice(3));
   }
   // Nouveautés de la plateforme (onglet Suggestions des photographes).
   if (action === "changelog") {

@@ -3098,6 +3098,10 @@ body:has(.ad-help:not([hidden])) .ad-help-btn::after, body:has(.ad-help:not([hid
 .ad-news-lang { margin-top: .7rem; }
 .ad-news-lang summary { cursor: pointer; font-size: .85rem; font-weight: 500; color: var(--ink-2); }
 .ad-news-lang summary em { font-weight: 400; color: var(--muted); }
+/* Récap des nouveautés par e-mail (onglet Admin). */
+.ad-digest-facts { list-style: none; display: grid; gap: .3rem; margin: .8rem 0; font-size: .9rem; color: var(--ink-2, inherit); }
+.ad-digest-lang { min-width: 10rem; }
+.ad-digest-iframe { display: block; width: 100%; max-width: 640px; height: 760px; border: 1px solid var(--line); border-radius: 12px; background: #f6f6f9; }
 .ad-news-owner-list { list-style: none; display: grid; gap: .4rem; }
 .ad-news-owner-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .ad-news-owner-list li > .ad-hint { flex-basis: 100%; font-size: .78rem; }
