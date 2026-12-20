@@ -600,7 +600,7 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
   et résiliations, eux, n'arrivent que par le webhook : un refus de
   signature est journalisé (`npx wrangler tail`, « signature invalide »).
 - **Écoles, crèches et clubs** (`worker/src/school.js`, onglet « Écoles &
-  clubs ») : module photo de groupe, en cours de construction.
+  clubs ») : module photo de groupe, ouvert à tous (décembre 2026).
   - *Organisation* : un établissement (école, crèche ou club sportif, le
     vocabulaire suit : classe, section, équipe ; année scolaire ou saison)
     se crée une fois ; chaque année reprend en un clic les groupes et leurs
@@ -617,8 +617,10 @@ Le tableau de bord s'organise en trois onglets, chacun avec son propre lien
       est saisonnière) ; tout Pro plus le scolaire sans commission ; offre
       Fondateurs à part, 30 places : 440 € la 1re année.
     
-    Le module n'est ouvert qu'avec `SCHOOL_LAUNCHED = "1"` (wrangler.toml).
-    D'ici là, seule la propriétaire le voit, pour le préparer.
+    Le module est ouvert avec `SCHOOL_LAUNCHED = "1"` (wrangler.toml) ; à
+    "0", seule la propriétaire le voit. Les ventes scolaires paient toujours
+    5 % (fees.js), même si le photographe a quitté sa formule en pleine
+    campagne ; seul Studio actif ne paie que les frais de paiement.
     `schoolEnabled` (subscription.js) décide de l'accès.
 
     **Ouvrir le module scolaire**, une fois un premier envoi réel réussi
@@ -1572,8 +1574,9 @@ Test : `node tests/seancereservee.test.mjs` (depuis `tools/`).
 
 Pour les ventes sur place (Saint-Nicolas en magasin, marchés, salons) :
 `worker/src/stands.js`, onglet « Stand photo » (`#/stand`), page famille
-`web/stand.html` (`/stand?t=CODE`, `noindex`). Formule Pro et Studio
-(`features.stand`).
+`web/stand.html` (`/stand?t=CODE`, `noindex`). Formules Essentiel, Pro et
+Studio (`features.stand`). Les galeries des familles ne comptent pas dans
+la limite de galeries actives de la formule.
 
 - Un stand (`stands`) et ses tickets (`stand_tickets`) : un numéro, un code
   de 8 caractères (alphabet sans 0/O/1/I), imprimés avec un QR vers la page

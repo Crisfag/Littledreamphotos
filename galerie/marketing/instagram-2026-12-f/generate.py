@@ -64,7 +64,7 @@ CATS = [
               ("Votre crédit dans chaque fichier", "Légende, licence et refus de l'IA inscrits"),
               ("En direct pendant l'événement", "Les photos partent seules du dossier où elles arrivent"),
               ("Tout en un ZIP", "Pour chaque média, à l'heure de l'embargo")]),
-  dict(key="stand", icon="i-ticket", name="Stand photo", plan="Formule Pro",
+  dict(key="stand", icon="i-ticket", name="Stand photo", plan="Essentiel et Pro",
        h=("Marché de Noël, galerie commerciale…", "Chaque famille a sa galerie."),
        items=[("Tickets QR à imprimer", "Client 1, client 2… huit tickets par feuille A4"),
               ("Tri automatique", "La photo du ticket sépare les familles à l'import"),
@@ -72,10 +72,10 @@ CATS = [
               ("Payé sur place ou en ligne", "La formule, et les photos en plus"),
               ("Impression sur place", "Si vous le souhaitez : ils repartent avec leur photo"),
               ("Livraison automatique", "Seulement les photos choisies, sans rien faire")]),
-  dict(key="scolaire", icon="i-school", name="Photo scolaire", plan="Bientôt",
+  dict(key="scolaire", icon="i-school", name="Photo scolaire", plan="Dès 0 € par mois",
        h=("Écoles, crèches, clubs.", "De la classe à la pochette."),
        items=[("Photos rangées par enfant", "D'après l'heure de prise de vue, vérifiées d'un geste"),
-              ("Fiches parents avec QR code", "À imprimer, ou à faire tirer par le labo"),
+              ("Fiches parents avec QR code", "À imprimer ou pour le labo, en français, anglais ou néerlandais"),
               ("Un espace famille", "Frères et sœurs réunis, un seul panier"),
               ("Le labo par lots", "Livraison à l'école ou à domicile"),
               ("Rappels aux familles", "Avant la date limite de commande"),
@@ -125,8 +125,8 @@ out.append(f'''<section class="slide warm" id="post14-{N}">
   <p class="lead">Commencez avec la formule gratuite, <b>passez à Essentiel ou Pro</b> quand vous voulez : 10 jours d'essai, sans engagement.</p>
   <div class="plans">
     <div class="plan"><b>Découverte</b><div class="p">0 € <small>/ mois</small></div><span>3 galeries, protection complète, sélection, fiches clients, portfolio, appli</span></div>
-    <div class="plan"><b>Essentiel</b><div class="p">15 € <small>/ mois</small></div><span>Tout Découverte, boutique de tirages, suppléments en ligne, factures</span></div>
-    <div class="plan pro"><b>Pro</b><div class="p">29 € <small>/ mois</small></div><span>Tout Essentiel, réservation, contrats, bons cadeaux, presse, stand photo, votre adresse</span></div>
+    <div class="plan"><b>Essentiel</b><div class="p">15 € <small>/ mois</small></div><span>Tout Découverte, boutique de tirages, suppléments en ligne, factures, stand photo</span></div>
+    <div class="plan pro"><b>Pro</b><div class="p">29 € <small>/ mois</small></div><span>Tout Essentiel, réservation, contrats, bons cadeaux, salle de presse, votre adresse</span></div>
   </div>
   <div class="idea card"><svg><use href="#i-bulb"/></svg><div><b>Une fonction vous manque ?</b><span>Proposez-la dans l'onglet Nouveautés &amp; suggestions : la plupart sont en ligne en quelques jours.</span></div></div>
   <div class="cta-row" style="margin-top:44px"><span class="cta">Créer mon compte gratuit <svg width="30" height="30"><use href="#arrow"/></svg></span><span>Sans carte bancaire<br/>Lien en bio</span></div>
@@ -155,7 +155,7 @@ UNI = [
   dict(cls="photo", img="famille/famille-06.jpeg", pos="50% 40%", spos="50% 62%", icon="i-heart", t="Studio et mariages",
        d="Réservation, contrats, galeries, sélection, tirages, bons cadeaux"),
   dict(cls="photo", img="portrait-enfant/portrait-enfant-18.jpeg", pos="50% 30%", spos="75% 34%", icon="i-school", t="Photo scolaire",
-       d="Écoles, crèches, clubs : fiches parents QR, espace famille, labo", soon=True),
+       d="Écoles, crèches, clubs : fiches parents QR, espace famille, labo"),
   dict(cls="stage", img=None, icon="i-mic", t="Presse et événements",
        d="Concerts, festivals, entreprises : médias, embargo, licences"),
   dict(cls="photo", img="portrait-enfant/portrait-enfant-07.jpeg", pos="50% 30%", spos="60% 22%", icon="i-ticket", t="Stand photo",

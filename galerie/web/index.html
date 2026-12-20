@@ -121,20 +121,24 @@
           "Campagnes de vente et tableau de bord des ventes",
           "Livraison des fichiers HD",
           "Fiche client complète : séances, factures, règlements, historique ; étapes de bébé, anniversaires, séances de saison",
+          "Stand photo pour les ventes sur place (marchés de Noël, galeries commerciales, Saint-Nicolas, salons) : tickets QR, photos triées par famille automatiquement, une galerie privée par famille, paiement sur place ou en ligne, impression sur place, livraison automatique",
           "Salle de presse pour concerts, festivals et événements : liens par destinataire (commanditaire, artiste, médias, sponsors), validation photo par photo, embargo, licences acceptées en ligne, crédit et licence écrits dans les fichiers IPTC/XMP, refus de l'entraînement d'IA, accréditations, journal des téléchargements",
           "Lumi, assistante qui répond aux questions sur Holypixx, à l'écrit et à voix haute",
           "Espace photographe, galeries et e-mails en français, anglais et néerlandais",
           "Portfolio et adresse à votre nom",
-          "Bientôt : photo scolaire (établissements, fiches parents avec QR code, espace famille, commande groupée et envoi au laboratoire)",
+          "Photo scolaire : établissements, classes, crèches et clubs ; photos rangées par enfant, fiches parents avec QR code, espace famille (frères et sœurs réunis), paiement en ligne, commande groupée et envoi au laboratoire par lots, rappels aux familles, part de l'établissement avec relevé PDF",
           "Droit à l'image : le client autorise ou non la publication de ses photos, usage par usage (réseaux sociaux, site, imprimés, concours, publicité, presse), à la signature du contrat ou dans sa galerie ; accord des deux parents pour un enfant ; preuve gardée sur la fiche client",
           "Mention anti-IA sur chaque épreuve, dans la langue du client, et taille des épreuves au choix ; boutique de tirages ouverte seulement sur les photos HD livrées"
         ],
         "offers": [
           { "@type": "Offer", "name": "Découverte", "price": "0", "priceCurrency": "EUR", "description": "Gratuit, 3 galeries actives, 5 Go." },
-          { "@type": "Offer", "name": "Essentiel", "price": "15", "priceCurrency": "EUR", "description": "25 galeries actives, 200 Go, boutique de tirages, suppléments payés en ligne et factures. Ou 150 € par an.",
+          { "@type": "Offer", "name": "Essentiel", "price": "15", "priceCurrency": "EUR", "description": "25 galeries actives, 200 Go, boutique de tirages, suppléments payés en ligne, factures et stand photo. Ou 150 € par an.",
             "priceSpecification": { "@type": "UnitPriceSpecification", "price": "15", "priceCurrency": "EUR", "unitText": "mois", "billingDuration": "P1M" } },
           { "@type": "Offer", "name": "Pro", "price": "29", "priceCurrency": "EUR", "description": "Galeries illimitées, 1 To, réservation en ligne avec acompte, devis et contrats signés, campagnes e-mail depuis votre adresse, salle de presse pour vos événements, adresse à votre nom. Ou 290 € par an.",
-            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "EUR", "unitText": "mois", "billingDuration": "P1M" } }
+            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "EUR", "unitText": "mois", "billingDuration": "P1M" } },
+          { "@type": "Offer", "name": "Scolaire", "price": "0", "priceCurrency": "EUR", "description": "Photo scolaire sans abonnement : 5 % des ventes scolaires, frais bancaires compris." },
+          { "@type": "Offer", "name": "Studio", "price": "490", "priceCurrency": "EUR", "description": "Tout Pro, et la photo scolaire sans commission. Paiement annuel.",
+            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "490", "priceCurrency": "EUR", "unitText": "an", "billingDuration": "P1Y" } }
         ]
       }
     ]
@@ -270,7 +274,7 @@
         "name": "Prenez-vous une commission sur mes ventes ?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Pas sur vos séances : sur chaque paiement en ligne (suppléments, tirages), seuls les frais de paiement sont retenus, 2 % + 0,30 €, ce que coûtent la carte bancaire et le virement vers votre compte. Pour la photo scolaire, à son ouverture : 5 % des ventes scolaires frais bancaires compris, sauf avec la formule Studio."
+          "text": "Pas sur vos séances : sur chaque paiement en ligne (suppléments, tirages), seuls les frais de paiement sont retenus, 2 % + 0,30 €, ce que coûtent la carte bancaire et le virement vers votre compte. Pour la photo scolaire : 5 % des ventes scolaires frais bancaires compris, sauf avec la formule Studio."
         }
       },
       {
@@ -286,7 +290,7 @@
         "name": "Et la photo scolaire ?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Un module complet arrive très bientôt : établissements et classes, fiches parents avec QR code, espace famille, pochettes avec aperçu de la photo de l'enfant, commande groupée et envoi au laboratoire. Prévu : avec Essentiel, Pro ou la formule Scolaire (sans abonnement), 5 % des ventes scolaires ; avec Studio (490 € par an), sans commission."
+          "text": "Oui, avec un module complet : établissements et classes, photos rangées par enfant, fiches parents avec QR code, espace famille, pochettes avec aperçu de la photo de l'enfant, paiement en ligne, commande groupée et envoi au laboratoire, part de l'établissement. Avec Essentiel, Pro ou la formule Scolaire (sans abonnement) : 5 % des ventes scolaires ; avec Studio (490 € par an) : sans commission."
         }
       },
       {
@@ -369,6 +373,7 @@
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.6" cy="7.6" r="1.1"/><circle cx="15" cy="7.8" r="1.1"/></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.6 5.2 7.2 4.7 7.2 6.7c0 1.5 2.5 1.8 4.8 1.8s4.8-.3 4.8-1.8c0-2-3.4-1.5-4.8 1.8"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M8.5 20.5h7"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 0 2-2h13a2 2 0 0 0 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 0-2 2h-13a2 2 0 0 0-2-2v-2a2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 6v2M14.5 11v2M14.5 16v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   </svg>
@@ -485,7 +490,7 @@
           <p class="chapter-lede">De la réservation à la dernière photo livrée, chaque étape a sa place. Choisissez un thème&nbsp;: l'essentiel tient en un écran.</p>
         </div>
         <div class="xp" id="xp">
-          <nav class="xp-rail" role="tablist" aria-label="Fonctionnalités" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Avant la séance</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Réservation et contrats</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Bons cadeaux</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">La galerie</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Sélection</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Styles de galerie</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Vente et tirages</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Toute l'année</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Clients et relances</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Votre marque</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Pour aller plus loin</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Salle de presse</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Photo scolaire</span> <span class="xp-badge">Bientôt</span></a></div></nav>
+          <nav class="xp-rail" role="tablist" aria-label="Fonctionnalités" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Avant la séance</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Réservation et contrats</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Bons cadeaux</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">La galerie</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Sélection</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Styles de galerie</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Vente et tirages</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Toute l'année</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Clients et relances</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Votre marque</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Pour aller plus loin</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Salle de presse</span></a><a class="xp-tab" id="xp-tab-stand" href="#stand" role="tab" aria-controls="stand" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg><span>Stand photo</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Photo scolaire</span></a></div></nav>
           <div class="xp-panels">
           <article class="xp-panel on" id="seance" role="tabpanel" aria-labelledby="xp-tab-seance" tabindex="-1">
             <div class="xp-copy">
@@ -782,12 +787,42 @@
           </div>
             </div>
           </article>
+          <article class="xp-panel" id="stand" role="tabpanel" aria-labelledby="xp-tab-stand" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Marché de Noël, galerie commerciale&nbsp;: votre stand photo.</h3>
+              <p class="xp-lede">Un ticket QR par famille, une galerie privée pour chacune. Vous photographiez, Holypixx range et livre.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Tickets QR à imprimer</b> client 1, client 2… huit par feuille A4</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Tri automatique</b> la photo du ticket sépare les familles à l'import</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une galerie privée par famille</b> ouverte en scannant son ticket, sans compte</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Payé sur place ou en ligne</b> la formule, et les photos en plus</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Impression sur place</b> si vous le souhaitez, ils repartent avec leur photo</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Livraison automatique</b> seulement les photos choisies</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Formules Essentiel et Pro</span></p>
+            </div>
+            <div class="xp-visual xp-v-stand">
+              <div class="stand-stage">
+            <figure class="window stand-room" aria-label="Un stand photo au marché de Noël : tickets, familles, galeries livrées">
+              <div class="window-bar" aria-hidden="true">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="window-url">Stand photo<span class="window-path">&nbsp;/ Marché de Noël</span></span>
+              </div>
+              <div class="stand-body">
+                <p class="press-title">Marché de Noël de Namur</p>
+                <p class="press-meta">Samedi 12 décembre · 48 tickets</p>
+                <ul class="stand-rows"><li><span class="stand-n">01</span><span class="stand-who"><b>Famille Martin</b><em>3 photos choisies</em></span><span class="stand-st is-ok">Livrée</span></li><li><span class="stand-n">02</span><span class="stand-who"><b>Famille Dubois</b><em>Payé sur place</em></span><span class="stand-st is-acc">Imprimée</span></li><li><span class="stand-n">03</span><span class="stand-who"><b>Famille Lambert</b><em>E-mail laissé</em></span><span class="stand-st">Galerie ouverte</span></li><li><span class="stand-n">04</span><span class="stand-who"><b>Ticket remis</b><em>Photos à importer</em></span><span class="stand-st is-muted">En attente</span></li></ul>
+                <span class="press-btn"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-camera"/></svg>Importer les photos de la journée</span>
+              </div>
+            </figure>
+            <div class="stand-ticket" aria-hidden="true"><svg class="stand-qr" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#0b0b10" d="M0 0.5h7m2 0h2m2 0h1m2 0h1m1 0h7M0 1.5h1m5 0h1m2 0h1m1 0h1m3 0h1m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h3m3 0h2m2 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m3 0h5m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h5m2 0h1M0 8.5h1m1 0h5m2 0h1m1 0h1m1 0h2m1 0h1m1 0h5M1 9.5h2m1 0h1m2 0h1m1 0h3m1 0h2m1 0h2m1 0h1m3 0h1M1 10.5h1m4 0h1m1 0h3m4 0h1m1 0h5m1 0h2M2 11.5h2m1 0h1m1 0h2m1 0h2m3 0h3m1 0h1m4 0h1M5 12.5h2m1 0h1m1 0h2m1 0h1m3 0h4m1 0h3M0 13.5h1m1 0h3m7 0h2m2 0h2m1 0h1m1 0h1m1 0h1M0 14.5h1m3 0h3m1 0h3m2 0h9m1 0h2M0 15.5h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m3 0h2m1 0h2m3 0h1M0 16.5h1m2 0h6m3 0h3m1 0h5m1 0h1M8 17.5h2m5 0h2m3 0h2M0 18.5h7m4 0h3m2 0h1m1 0h1m1 0h1m1 0h3M0 19.5h1m5 0h1m1 0h1m1 0h2m2 0h1m1 0h1m3 0h2m2 0h1M0 20.5h1m1 0h3m1 0h1m1 0h2m1 0h10m1 0h1M0 21.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h1m1 0h5M0 22.5h1m1 0h3m1 0h1m1 0h3m2 0h4m4 0h2m1 0h1M0 23.5h1m5 0h1m7 0h4m1 0h3m2 0h1M0 24.5h7m1 0h7m4 0h6"/></svg>
+<b>Ticket n° 12</b><span>Scannez pour recevoir vos photos</span></div>
+            <div class="prep-note press-note stand-note">
+              <span class="note-ico ok"><svg class="ico"><use href="#i-check"/></svg></span>
+              <span><strong>Photos triées par famille</strong><em>La photo de chaque ticket ouvre sa série</em></span>
+            </div>
+          </div>
+            </div>
+          </article>
           <article class="xp-panel" id="scolaire" role="tabpanel" aria-labelledby="xp-tab-scolaire" tabindex="-1">
             <div class="xp-copy">
-              <p class="xp-soon"><span class="soon"><span class="soon-dot" aria-hidden="true"></span>Bientôt</span></p><h3>La photo scolaire, de la classe à la pochette.</h3>
+              <h3>La photo scolaire, de la classe à la pochette.</h3>
               <p class="xp-lede">Écoles, crèches et clubs&nbsp;: de la séance à l'envoi au labo, tout le scolaire arrive dans Holypixx.</p>
               <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Photos rangées par enfant</b> d'après l'heure de prise de vue, vérifiées d'un geste</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Fiches parents avec QR code</b> à imprimer, ou à faire tirer par le labo</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Un espace famille</b> frères et sœurs réunis, un seul panier, paiement en ligne</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Le labo par lots</b> livraison à l'école ou à domicile, rappels aux familles</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>La part de l'établissement</b> calculée toute seule, avec son relevé PDF</span></li></ul>
-              <p class="xp-meta"><a class="xp-more" href="#tarifs-scolaire">Voir les formules prévues<svg class="ico"><use href="#i-arrow"/></svg></a></p>
+              <p class="xp-meta"><span class="tagline">Essentiel, Pro, Scolaire ou Studio</span><a class="xp-more" href="#tarifs-scolaire">Voir les formules scolaires<svg class="ico"><use href="#i-arrow"/></svg></a></p>
             </div>
             <div class="xp-visual xp-v-scolaire">
               <div class="school-visual" aria-hidden="true">
@@ -923,7 +958,8 @@
               <li>Suppléments et options payés en ligne, factures</li>
               <li>Virements et espèces suivis, relance des impayés</li>
               <li>Tableau de bord des ventes</li>
-              <li>Bientôt : écoles, crèches et clubs, 5&nbsp;% des ventes scolaires</li>
+              <li>Stand photo&nbsp;: marchés de Noël, galeries commerciales, une galerie par famille</li>
+              <li>Écoles, crèches et clubs, 5&nbsp;% des ventes scolaires</li>
             </ul>
           </article>
           <article class="plan plan-pro">
@@ -945,16 +981,16 @@
               <li>Salle de presse&nbsp;: événements, médias, licences, embargo</li>
               <li>Adresse à votre nom : <span class="nowrap">votre-studio.holypixx.com</span></li>
               <li>Portfolio sur votre adresse</li>
-              <li>Bientôt : écoles, crèches et clubs, 5&nbsp;% des ventes scolaires</li>
+              <li>Écoles, crèches et clubs, 5&nbsp;% des ventes scolaires</li>
             </ul>
           </article>
         </div>
 
         <details class="plans-school" id="tarifs-scolaire">
-          <summary class="plans-school-sum"><span>Photo scolaire&nbsp;: les formules prévues</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
+          <summary class="plans-school-sum"><span>Photo scolaire&nbsp;: les formules</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
           <div class="plans-school-head">
-            <h3>Photo scolaire <span class="soon"><span class="soon-dot" aria-hidden="true"></span>Bientôt</span></h3>
-            <p>Écoles, crèches et clubs : classes, fiches parents avec QR code, espace famille, paiement en ligne et envoi au laboratoire. Les prix prévus à l'ouverture du module :</p>
+            <h3>Photo scolaire</h3>
+            <p>Écoles, crèches et clubs : classes, fiches parents avec QR code, espace famille, paiement en ligne et envoi au laboratoire. Inclus dans Essentiel et Pro (5&nbsp;% des ventes scolaires), ou avec une formule dédiée :</p>
           </div>
           <div class="plans plans-2">
             <article class="plan">
@@ -962,7 +998,7 @@
               <p class="plan-for">Vous ne faites que du scolaire : vous payez à la vente.</p>
               <p class="plan-price"><span class="plan-amount">0 €</span><span class="plan-per">/ mois</span></p>
               <p class="plan-alt">5&nbsp;% des ventes scolaires, frais bancaires compris</p>
-              <span class="btn btn-outline btn-soon" aria-disabled="true">À l'ouverture du module</span>
+              <a class="btn btn-outline" data-signup href="https://admin.holypixx.com/#/inscription" rel="nofollow">Commencer gratuitement</a>
               <ul class="ticks">
                 <li>Module scolaire complet, sans abonnement</li>
                 <li>Établissements, classes, fiches parents avec QR</li>
@@ -977,7 +1013,7 @@
               <p class="plan-for">Séances et scolaire, pour un volume important.</p>
               <p class="plan-price"><span class="plan-amount" data-studio-amount>490 €</span><span class="plan-per">/ an</span></p>
               <p class="plan-alt" data-studio-alt>soit 41 € par mois, paiement annuel</p>
-              <span class="btn btn-outline btn-soon" aria-disabled="true">À l'ouverture du module</span>
+              <a class="btn btn-primary" data-signup href="https://admin.holypixx.com/#/inscription" rel="nofollow">Créer mon compte</a>
               <ul class="ticks">
                 <li>Tout Pro : galeries illimitées, adresse à votre nom</li>
                 <li>Ventes scolaires sans commission (frais de paiement 2&nbsp;% + 0,30&nbsp;€)</li>
@@ -987,7 +1023,7 @@
             </article>
           </div>
         </details>
-        <p class="plans-note">Prix TTC, sans engagement, résiliable à tout moment depuis votre compte. Aucune commission sur vos ventes de séances : seuls les frais de paiement (2&nbsp;% + 0,30&nbsp;€ par vente) sont retenus. Photo scolaire, à l'ouverture du module : 5&nbsp;% des ventes scolaires, frais bancaires compris, ou sans commission avec Studio.</p>
+        <p class="plans-note">Prix TTC, sans engagement, résiliable à tout moment depuis votre compte. Aucune commission sur vos ventes de séances : seuls les frais de paiement (2&nbsp;% + 0,30&nbsp;€ par vente) sont retenus. Photo scolaire : 5&nbsp;% des ventes scolaires, frais bancaires compris, ou sans commission avec Studio.</p>
       </div>
     </section>
 
@@ -1011,9 +1047,9 @@
           <details><summary>Je photographie des concerts et des événements : comment partager avec les médias ?</summary><p>Avec la salle de presse (formule Pro). Vous déposez vos photos&nbsp;; le commanditaire ou le management de l'artiste les valide une par une&nbsp;; médias, sponsors et partenaires reçoivent chacun un lien personnel, sans compte, et voient les photos à l'heure de l'embargo. Avant de télécharger, chacun accepte sa licence (éditorial, communication ou publicité)&nbsp;: le texte exact est gardé comme preuve. Crédit, légende, licence et refus de l'entraînement d'IA sont écrits dans chaque fichier téléchargé. Tout est détaillé dans notre guide de la <a class="inline-link" href="/salle-de-presse-photographe">salle de presse pour photographes</a>.</p></details>
           <details><summary>Comment fonctionne la boutique de tirages ?</summary><p>Vous choisissez vos formats et fixez votre marge. Le client commande depuis sa galerie, uniquement parmi les photos HD que vous lui avez livrées (jamais les épreuves), et paie en ligne sur votre compte Stripe ; le laboratoire Prodigi imprime et livre directement chez lui, avec suivi, partout en Europe et, si vous fixez un port hors d'Europe, aux États-Unis, au Canada, en Australie et en Asie.</p></details>
           <details><summary>Mes clients sont anglophones ou néerlandophones : c'est possible ?</summary><p>Oui. Chaque galerie a sa langue&nbsp;: français, anglais ou néerlandais. Votre client voit sa galerie, ses e-mails, la boutique, la page de paiement et ses factures dans sa langue. Votre espace photographe existe aussi entièrement en anglais et en néerlandais&nbsp;; seuls les modèles de contrat prêts à l'emploi sont rédigés en français.</p></details>
-          <details><summary>Prenez-vous une commission sur mes ventes ?</summary><p>Pas sur vos séances : sur chaque paiement en ligne (suppléments, tirages), seuls les frais de paiement sont retenus, 2&nbsp;% + 0,30&nbsp;€, ce que coûtent la carte bancaire et le virement vers votre compte. Pour la photo scolaire, à son ouverture : 5&nbsp;% des ventes scolaires frais bancaires compris, sauf avec la formule Studio.</p></details>
+          <details><summary>Prenez-vous une commission sur mes ventes ?</summary><p>Pas sur vos séances : sur chaque paiement en ligne (suppléments, tirages), seuls les frais de paiement sont retenus, 2&nbsp;% + 0,30&nbsp;€, ce que coûtent la carte bancaire et le virement vers votre compte. Pour la photo scolaire : 5&nbsp;% des ventes scolaires frais bancaires compris, sauf avec la formule Studio.</p></details>
           <details><summary>Puis-je avoir une adresse à mon nom ?</summary><p>Oui, avec la formule Pro : vos galeries et votre portfolio s'ouvrent sur <span class="nowrap">votre-studio.holypixx.com</span>, avec le nom de votre studio.</p></details>
-          <details><summary>Et la photo scolaire ?</summary><p>Un module complet arrive très bientôt : établissements et classes, fiches parents avec QR code, espace famille, pochettes avec aperçu de la photo de l'enfant, commande groupée et envoi au laboratoire. Prévu : avec Essentiel, Pro ou la formule Scolaire (sans abonnement), 5&nbsp;% des ventes scolaires ; avec Studio (490&nbsp;€ par an), sans commission.</p></details>
+          <details><summary>Et la photo scolaire ?</summary><p>Elle est incluse, avec un module complet : établissements et classes, photos rangées par enfant, fiches parents avec QR code, espace famille, pochettes avec aperçu de la photo de l'enfant, paiement en ligne, commande groupée et envoi au laboratoire, part de l'établissement. Avec Essentiel, Pro ou la formule Scolaire (sans abonnement) : 5&nbsp;% des ventes scolaires ; avec Studio (490&nbsp;€ par an) : sans commission.</p></details>
           <details><summary>Y a-t-il un programme de parrainage ?</summary><p>Oui. Dans l'onglet Abonnement, vous trouvez votre lien de parrainage. Le confrère qui s'inscrit avec ce lien a −50&nbsp;% sur son mois suivant dès son premier paiement. Vous, vous gagnez une case sur votre carte de parrain&nbsp;: trois confrères abonnés, un mois offert, deux mois offerts au plus par an.</p></details>
           <details><summary>Existe-t-il une application ?</summary><p>Votre espace photographe s'installe sur l'écran d'accueil de votre téléphone, de votre tablette ou de votre ordinateur, comme une appli&nbsp;: une icône, une ouverture en plein écran, sans passer par un store. Le bouton «&nbsp;Installer l'appli&nbsp;» vous guide.</p></details>
           <details><summary>Une fonction me manque : à qui le dire ?</summary><p>À nous, directement depuis l'onglet Nouveautés &amp; suggestions de votre espace. Chaque demande est lue par la fondatrice, photographe elle aussi&nbsp;; vous suivez son statut et sa réponse. Chaque nouveauté y est annoncée, avec le nom du photographe qui l'a suggérée.</p></details>

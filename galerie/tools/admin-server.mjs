@@ -28,7 +28,7 @@ import { takenAtFromExif } from "./lib/exif.mjs";
 import { headerMap, readPressMeta } from "./lib/pressmeta.mjs";
 import { matchDeliveredFile } from "./lib/hdmatch.mjs";
 import { renderTicketSheet } from "./lib/standtickets.mjs";
-import { renderCoupon, renderPacketSheet, composeA4, formatDeadline, COUPON_MM, LAB_MM } from "./lib/coupons.mjs";
+import { COUPON_LANGS, renderCoupon, renderPacketSheet, composeA4, formatDeadline, COUPON_MM, LAB_MM } from "./lib/coupons.mjs";
 import { PdfImageWriter, A4_LANDSCAPE_PT } from "./lib/pdf.mjs";
 import { ZipWriter } from "./lib/zip.mjs";
 import { PREVIEW_COLS, PREVIEW_ROWS } from "./lib/tiles.mjs";
@@ -727,6 +727,7 @@ async function handleApi(req, res, url) {
     const url = new URL(req.url, "http://localhost");
     const format = url.searchParams.get("format") === "lab" ? "lab" : "pdf";
     const groupId = url.searchParams.get("group") || "";
+    const lang = COUPON_LANGS.includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : "fr";
     let data;
     try {
       data = await client.request("POST", `/api/admin/school/years/${encodeURIComponent(decodeURIComponent(parts[2]))}/coupons`, groupId ? { groupId } : {});
@@ -735,8 +736,8 @@ async function handleApi(req, res, url) {
     }
     const groups = data.groups.filter((g) => g.children.length);
     if (!groups.length) return json(res, 400, { error: "Aucun enfant à qui remettre une fiche : importez et regroupez d'abord les photos." });
-    const deadline = formatDeadline(data.year.orderDeadline);
-    const base = { school: data.school, kind: data.kind, deadline, studioName: data.studioName, familyUrl: data.familyUrl };
+    const deadline = formatDeadline(data.year.orderDeadline, lang);
+    const base = { school: data.school, kind: data.kind, deadline, studioName: data.studioName, familyUrl: data.familyUrl, lang };
     const portraitOf = async (child) => (child.portraitPhotoId ? client.getOriginal(child.portraitPhotoId).catch(() => null) : null);
     const safe = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9-]+/g, "_").replace(/^_+|_+$/g, "") || "groupe";
     const stem = `fiches-${safe(data.school.name)}-${data.year.label}${groupId && groups[0] ? "-" + safe(groups[0].name) : ""}`;
@@ -761,7 +762,7 @@ async function handleApi(req, res, url) {
       res.writeHead(200, { "content-type": "application/pdf", "content-disposition": `attachment; filename="${stem}.pdf"`, "cache-control": "no-store" });
       const pdf = new PdfImageWriter((chunk) => res.write(chunk), pages, A4_LANDSCAPE_PT);
       for (const group of groups) {
-        await pdf.addPage(await withProcessingSlot(() => renderPacketSheet({ dpi: DPI, school: data.school, kind: data.kind, year: data.year, group, children: group.children, studioName: data.studioName })));
+        await pdf.addPage(await withProcessingSlot(() => renderPacketSheet({ dpi: DPI, school: data.school, kind: data.kind, year: data.year, group, children: group.children, studioName: data.studioName, lang })));
         for (let i = 0; i < group.children.length; i += 4) {
           const sheet = [];
           for (const child of group.children.slice(i, i + 4)) {

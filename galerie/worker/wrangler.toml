@@ -27,9 +27,8 @@ ADMIN_URL = "https://admin.holypixx.com"
 OWNER_EMAIL = "fagnantchristine@gmail.com"
 # Module écoles, crèches et clubs (school.js) : "1" l'ouvre à tous (formules
 # Scolaire et Studio proposées, module inclus dans Essentiel et Pro) ; sinon
-# seule la propriétaire le voit. Fermé jusqu'au premier envoi réel réussi
-# chez BePhoto (voir README, « Ouvrir le module scolaire »).
-SCHOOL_LAUNCHED = "0"
+# seule la propriétaire le voit. Ouvert à tous depuis décembre 2026.
+SCHOOL_LAUNCHED = "1"
 # Adresse publique du site qui héberge web/galerie.html : sert à construire
 # le lien « Revoir ma galerie » des e-mails de relance envoyés aux clients.
 PUBLIC_SITE_ORIGIN = "https://www.holypixx.com"

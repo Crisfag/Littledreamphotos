@@ -121,20 +121,24 @@
           "Verkoopcampagnes en verkoopdashboard",
           "Levering van de HD-bestanden",
           "Volledige klantenfiche: shoots, facturen, betalingen, historiek; babymijlpalen, verjaardagen, seizoensshoots",
+          "Fotostand voor verkoop ter plaatse (kerstmarkten, winkelcentra, Sinterklaas, beurzen): QR-tickets, foto's automatisch per gezin gesorteerd, een privégalerij per gezin, betaling ter plaatse of online, ter plaatse afdrukken, automatische levering",
           "Perskamer voor concerten, festivals en evenementen: links per ontvanger (opdrachtgever, artiest, media, sponsors), goedkeuring foto per foto, embargo, online aanvaarde licenties, naamsvermelding en licentie in de IPTC/XMP-gegevens van de bestanden, weigering van AI-training, accreditaties, downloadlogboek",
           "Lumi, je gids die vragen over Holypixx beantwoordt, geschreven of hardop",
           "Fotografenomgeving, galerijen en e-mails in het Nederlands, Frans en Engels",
           "Portfolio en adres op jouw naam",
-          "Binnenkort: schoolfotografie (scholen, ouderfiches met QR-code, gezinsruimte, groepsbestelling en doorsturen naar het labo)",
+          "Schoolfotografie: scholen, klassen, kinderopvang en clubs; foto's per kind gesorteerd, ouderfiches met QR-code, gezinsruimte (broers en zussen samen), online betalen, groepsbestelling en doorsturen naar het labo per reeks, herinneringen aan de gezinnen, aandeel van de school met pdf-overzicht",
           "Portretrecht: de klant geeft al dan niet toestemming om zijn foto's te publiceren, per gebruik (sociale media, website, drukwerk, wedstrijden, advertenties, pers), bij het ondertekenen van het contract of in de galerij; toestemming van beide ouders voor een kind; bewijs bewaard op de klantenfiche",
           "Anti-AI-vermelding op elke proef, in de taal van de klant, en grootte van de proeven naar keuze; afdrukkenwinkel alleen voor de geleverde HD-foto's"
         ],
         "offers": [
           { "@type": "Offer", "name": "Ontdekken", "price": "0", "priceCurrency": "EUR", "description": "Gratis, 3 actieve galerijen, 5 GB." },
-          { "@type": "Offer", "name": "Essentieel", "price": "15", "priceCurrency": "EUR", "description": "25 actieve galerijen, 200 GB, afdrukkenwinkel, extra's online betaald en facturen. Of € 150 per jaar.",
+          { "@type": "Offer", "name": "Essentieel", "price": "15", "priceCurrency": "EUR", "description": "25 actieve galerijen, 200 GB, afdrukkenwinkel, extra's online betaald, facturen en fotostand. Of € 150 per jaar.",
             "priceSpecification": { "@type": "UnitPriceSpecification", "price": "15", "priceCurrency": "EUR", "unitText": "maand", "billingDuration": "P1M" } },
           { "@type": "Offer", "name": "Pro", "price": "29", "priceCurrency": "EUR", "description": "Onbeperkt galerijen, 1 TB, online boeken met voorschot, offertes en contracten online getekend, e-mailcampagnes vanaf je eigen adres, perskamer voor je evenementen, adres op jouw naam. Of € 290 per jaar.",
-            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "EUR", "unitText": "maand", "billingDuration": "P1M" } }
+            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "EUR", "unitText": "maand", "billingDuration": "P1M" } },
+          { "@type": "Offer", "name": "School", "price": "0", "priceCurrency": "EUR", "description": "Schoolfotografie zonder abonnement: 5 % van de schoolverkoop, bankkosten inbegrepen." },
+          { "@type": "Offer", "name": "Studio", "price": "490", "priceCurrency": "EUR", "description": "Alles van Pro, en schoolfotografie zonder commissie. Jaarlijkse betaling.",
+            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "490", "priceCurrency": "EUR", "unitText": "jaar", "billingDuration": "P1Y" } }
         ]
       }
     ]
@@ -278,7 +282,7 @@
         "name": "Nemen jullie een commissie op mijn verkoop?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2 % + € 0,30, wat de bankkaart en de overschrijving naar je rekening kosten. Voor schoolfotografie, bij de lancering: 5 % van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio."
+          "text": "Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2 % + € 0,30, wat de bankkaart en de overschrijving naar je rekening kosten. Voor schoolfotografie: 5 % van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio."
         }
       },
       {
@@ -294,7 +298,7 @@
         "name": "En schoolfotografie?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Er komt heel binnenkort een volledige module: scholen en klassen, ouderfiches met QR-code, gezinsruimte, fotomapjes met een voorbeeld van de foto van het kind, groepsbestelling en doorsturen naar het labo. Gepland: met Essentieel, Pro of de formule School (zonder abonnement), 5 % van de schoolverkoop; met Studio (€ 490 per jaar), zonder commissie."
+          "text": "Ja, met een volledige module: scholen en klassen, foto's per kind gesorteerd, ouderfiches met QR-code, gezinsruimte, fotomapjes met een voorbeeld van de foto van het kind, online betalen, groepsbestelling en doorsturen naar het labo, aandeel van de school. Met Essentieel, Pro of de formule School (zonder abonnement): 5 % van de schoolverkoop; met Studio (€ 490 per jaar): zonder commissie."
         }
       },
       {
@@ -377,6 +381,7 @@
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.6" cy="7.6" r="1.1"/><circle cx="15" cy="7.8" r="1.1"/></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.6 5.2 7.2 4.7 7.2 6.7c0 1.5 2.5 1.8 4.8 1.8s4.8-.3 4.8-1.8c0-2-3.4-1.5-4.8 1.8"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M8.5 20.5h7"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 0 2-2h13a2 2 0 0 0 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 0-2 2h-13a2 2 0 0 0-2-2v-2a2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 6v2M14.5 11v2M14.5 16v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   </svg>
@@ -493,7 +498,7 @@
           <p class="chapter-lede">Van de boeking tot de laatste geleverde foto: elke stap heeft zijn plaats. Kies een onderwerp, het belangrijkste past op één scherm.</p>
         </div>
         <div class="xp" id="xp">
-          <nav class="xp-rail" role="tablist" aria-label="Functies" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Voor de shoot</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Boeken en contracten</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Cadeaubonnen</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">De galerij</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Selectie</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Galerijstijlen</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Verkoop en afdrukken</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Het hele jaar</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Klanten en herinneringen</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Jouw merk</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Nog meer</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Perskamer</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Schoolfotografie</span> <span class="xp-badge">Binnenkort</span></a></div></nav>
+          <nav class="xp-rail" role="tablist" aria-label="Functies" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Voor de shoot</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Boeken en contracten</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Cadeaubonnen</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">De galerij</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Selectie</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Galerijstijlen</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Verkoop en afdrukken</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Het hele jaar</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Klanten en herinneringen</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Jouw merk</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Nog meer</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Perskamer</span></a><a class="xp-tab" id="xp-tab-stand" href="#stand" role="tab" aria-controls="stand" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg><span>Fotostand</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Schoolfotografie</span></a></div></nav>
           <div class="xp-panels">
           <article class="xp-panel on" id="seance" role="tabpanel" aria-labelledby="xp-tab-seance" tabindex="-1">
             <div class="xp-copy">
@@ -790,12 +795,42 @@
           </div>
             </div>
           </article>
+          <article class="xp-panel" id="stand" role="tabpanel" aria-labelledby="xp-tab-stand" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Kerstmarkt, winkelcentrum: jouw fotostand.</h3>
+              <p class="xp-lede">Eén QR-ticket per gezin, een privégalerij voor elk. Jij fotografeert, Holypixx sorteert en levert.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>QR-tickets om af te drukken</b> klant 1, klant 2… acht per A4-blad</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Automatisch sorteren</b> de foto van het ticket scheidt de gezinnen bij het uploaden</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een privégalerij per gezin</b> geopend door het ticket te scannen, zonder account</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Ter plaatse of online betaald</b> de formule, en de extra foto's</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Ter plaatse afdrukken</b> als je wilt: ze gaan naar huis met hun foto</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Automatische levering</b> alleen de gekozen foto's</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Formules Essentieel en Pro</span></p>
+            </div>
+            <div class="xp-visual xp-v-stand">
+              <div class="stand-stage">
+            <figure class="window stand-room" aria-label="Een fotostand op een kerstmarkt: tickets, gezinnen, geleverde galerijen">
+              <div class="window-bar" aria-hidden="true">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="window-url">Fotostand<span class="window-path">&nbsp;/ Kerstmarkt</span></span>
+              </div>
+              <div class="stand-body">
+                <p class="press-title">Kerstmarkt</p>
+                <p class="press-meta">Zaterdag 12 december · 48 tickets</p>
+                <ul class="stand-rows"><li><span class="stand-n">01</span><span class="stand-who"><b>Familie Martin</b><em>3 foto's gekozen</em></span><span class="stand-st is-ok">Geleverd</span></li><li><span class="stand-n">02</span><span class="stand-who"><b>Familie Dubois</b><em>Ter plaatse betaald</em></span><span class="stand-st is-acc">Afgedrukt</span></li><li><span class="stand-n">03</span><span class="stand-who"><b>Familie Lambert</b><em>E-mail achtergelaten</em></span><span class="stand-st">Galerij open</span></li><li><span class="stand-n">04</span><span class="stand-who"><b>Ticket gegeven</b><em>Foto's te uploaden</em></span><span class="stand-st is-muted">Wacht</span></li></ul>
+                <span class="press-btn"><svg class="ico ico-xs" aria-hidden="true"><use href="#i-camera"/></svg>Foto's van de dag uploaden</span>
+              </div>
+            </figure>
+            <div class="stand-ticket" aria-hidden="true"><svg class="stand-qr" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#0b0b10" d="M0 0.5h7m2 0h2m2 0h1m2 0h1m1 0h7M0 1.5h1m5 0h1m2 0h1m1 0h1m3 0h1m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h3m3 0h2m2 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m3 0h5m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h5m2 0h1M0 8.5h1m1 0h5m2 0h1m1 0h1m1 0h2m1 0h1m1 0h5M1 9.5h2m1 0h1m2 0h1m1 0h3m1 0h2m1 0h2m1 0h1m3 0h1M1 10.5h1m4 0h1m1 0h3m4 0h1m1 0h5m1 0h2M2 11.5h2m1 0h1m1 0h2m1 0h2m3 0h3m1 0h1m4 0h1M5 12.5h2m1 0h1m1 0h2m1 0h1m3 0h4m1 0h3M0 13.5h1m1 0h3m7 0h2m2 0h2m1 0h1m1 0h1m1 0h1M0 14.5h1m3 0h3m1 0h3m2 0h9m1 0h2M0 15.5h1m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m3 0h2m1 0h2m3 0h1M0 16.5h1m2 0h6m3 0h3m1 0h5m1 0h1M8 17.5h2m5 0h2m3 0h2M0 18.5h7m4 0h3m2 0h1m1 0h1m1 0h1m1 0h3M0 19.5h1m5 0h1m1 0h1m1 0h2m2 0h1m1 0h1m3 0h2m2 0h1M0 20.5h1m1 0h3m1 0h1m1 0h2m1 0h10m1 0h1M0 21.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h1m1 0h5M0 22.5h1m1 0h3m1 0h1m1 0h3m2 0h4m4 0h2m1 0h1M0 23.5h1m5 0h1m7 0h4m1 0h3m2 0h1M0 24.5h7m1 0h7m4 0h6"/></svg>
+<b>Ticket nr. 12</b><span>Scan om je foto's te krijgen</span></div>
+            <div class="prep-note press-note stand-note">
+              <span class="note-ico ok"><svg class="ico"><use href="#i-check"/></svg></span>
+              <span><strong>Foto's per gezin gesorteerd</strong><em>De foto van elk ticket opent zijn reeks</em></span>
+            </div>
+          </div>
+            </div>
+          </article>
           <article class="xp-panel" id="scolaire" role="tabpanel" aria-labelledby="xp-tab-scolaire" tabindex="-1">
             <div class="xp-copy">
-              <p class="xp-soon"><span class="soon"><span class="soon-dot" aria-hidden="true"></span>Binnenkort</span></p><h3>Schoolfotografie, van de klas tot het mapje.</h3>
+              <h3>Schoolfotografie, van de klas tot het mapje.</h3>
               <p class="xp-lede">Scholen, crèches en clubs: van de shoot tot de bestelling bij het labo, alles komt naar Holypixx.</p>
               <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Foto's per kind gerangschikt</b> volgens het tijdstip van de opname, in één keer nagekeken</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Ouderkaarten met QR-code</b> zelf afdrukken of laten afdrukken door het labo</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Een gezinsruimte</b> broers en zussen samen, één winkelmandje, online betalen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Het labo per zending</b> levering op school of thuis, herinneringen aan de gezinnen</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Het aandeel van de school</b> vanzelf berekend, met een pdf-overzicht</span></li></ul>
-              <p class="xp-meta"><a class="xp-more" href="#tarifs-scolaire">Bekijk de geplande formules<svg class="ico"><use href="#i-arrow"/></svg></a></p>
+              <p class="xp-meta"><span class="tagline">Essentieel, Pro, School of Studio</span><a class="xp-more" href="#tarifs-scolaire">Bekijk de schoolformules<svg class="ico"><use href="#i-arrow"/></svg></a></p>
             </div>
             <div class="xp-visual xp-v-scolaire">
               <div class="school-visual" aria-hidden="true">
@@ -931,7 +966,8 @@
               <li>Extra's en opties online betaald, facturen</li>
               <li>Overschrijvingen en cash opgevolgd, herinneringen bij onbetaalde extra's</li>
               <li>Verkoopdashboard</li>
-              <li>Binnenkort: scholen, kinderopvang en clubs, 5&nbsp;% van de schoolverkoop</li>
+              <li>Fotostand: kerstmarkten, winkelcentra, een galerij per gezin</li>
+              <li>Scholen, kinderopvang en clubs, 5&nbsp;% van de schoolverkoop</li>
             </ul>
           </article>
           <article class="plan plan-pro">
@@ -953,16 +989,16 @@
               <li>Perskamer: evenementen, media, licenties, embargo</li>
               <li>Adres op jouw naam: <span class="nowrap">jouw-studio.holypixx.com</span></li>
               <li>Portfolio op je eigen adres</li>
-              <li>Binnenkort: scholen, kinderopvang en clubs, 5&nbsp;% van de schoolverkoop</li>
+              <li>Scholen, kinderopvang en clubs, 5&nbsp;% van de schoolverkoop</li>
             </ul>
           </article>
         </div>
 
         <details class="plans-school" id="tarifs-scolaire">
-          <summary class="plans-school-sum"><span>Schoolfotografie: de geplande formules</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
+          <summary class="plans-school-sum"><span>Schoolfotografie: de formules</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
           <div class="plans-school-head">
-            <h3>Schoolfotografie <span class="soon"><span class="soon-dot" aria-hidden="true"></span>Binnenkort</span></h3>
-            <p>Scholen, kinderopvang en clubs: klassen, ouderfiches met QR-code, gezinsruimte, online betalen en doorsturen naar het labo. De geplande prijzen bij de lancering van de module:</p>
+            <h3>Schoolfotografie</h3>
+            <p>Scholen, kinderopvang en clubs: klassen, ouderfiches met QR-code, gezinsruimte, online betalen en doorsturen naar het labo. Inbegrepen in Essentieel en Pro (5&nbsp;% van de schoolverkoop), of met een eigen formule:</p>
           </div>
           <div class="plans plans-2">
             <article class="plan">
@@ -970,7 +1006,7 @@
               <p class="plan-for">Je doet alleen schoolfotografie: je betaalt per verkoop.</p>
               <p class="plan-price"><span class="plan-amount">€&nbsp;0</span><span class="plan-per">/ maand</span></p>
               <p class="plan-alt">5&nbsp;% van de schoolverkoop, bankkosten inbegrepen</p>
-              <span class="btn btn-outline btn-soon" aria-disabled="true">Bij de lancering van de module</span>
+              <a class="btn btn-outline" data-signup href="https://admin.holypixx.com/#/inscription?lang=nl" rel="nofollow">Gratis beginnen</a>
               <ul class="ticks">
                 <li>Volledige schoolmodule, zonder abonnement</li>
                 <li>Scholen, klassen, ouderfiches met QR-code</li>
@@ -985,7 +1021,7 @@
               <p class="plan-for">Shoots en schoolfotografie, voor een groot volume.</p>
               <p class="plan-price"><span class="plan-amount" data-studio-amount>€&nbsp;490</span><span class="plan-per">/ jaar</span></p>
               <p class="plan-alt" data-studio-alt>dus €&nbsp;41 per maand, jaarlijkse betaling</p>
-              <span class="btn btn-outline btn-soon" aria-disabled="true">Bij de lancering van de module</span>
+              <a class="btn btn-primary" data-signup href="https://admin.holypixx.com/#/inscription?lang=nl" rel="nofollow">Account aanmaken</a>
               <ul class="ticks">
                 <li>Alles uit Pro: onbeperkt galerijen, adres op jouw naam</li>
                 <li>Schoolverkoop zonder commissie (betaalkosten 2&nbsp;% + €&nbsp;0,30)</li>
@@ -995,7 +1031,7 @@
             </article>
           </div>
         </details>
-        <p class="plans-note">Prijzen incl. btw, zonder verbintenis, op elk moment opzegbaar vanuit je account. Geen commissie op de verkoop van je shoots: enkel de betaalkosten (2&nbsp;% + €&nbsp;0,30 per verkoop) worden ingehouden. Schoolfotografie, bij de lancering van de module: 5&nbsp;% van de schoolverkoop, bankkosten inbegrepen, of zonder commissie met Studio.</p>
+        <p class="plans-note">Prijzen incl. btw, zonder verbintenis, op elk moment opzegbaar vanuit je account. Geen commissie op de verkoop van je shoots: enkel de betaalkosten (2&nbsp;% + €&nbsp;0,30 per verkoop) worden ingehouden. Schoolfotografie: 5&nbsp;% van de schoolverkoop, bankkosten inbegrepen, of zonder commissie met Studio.</p>
       </div>
     </section>
 
@@ -1020,9 +1056,9 @@
           <details><summary>Hoe werkt de afdrukkenwinkel?</summary><p>Je kiest je formaten en bepaalt je marge. De klant bestelt vanuit de galerij, alleen uit de HD-foto's die je geleverd hebt (nooit de proeven), en betaalt online op je Stripe-account; het labo Prodigi drukt af en levert rechtstreeks bij je klant thuis, met tracking, overal in Europa en, als je verzendkosten buiten Europa instelt, ook in de Verenigde Staten, Canada, Australië en Azië.</p></details>
           <details><summary>Mijn klanten spreken Engels of Frans: kan dat?</summary><p>Ja. Elke galerij heeft een eigen taal: Nederlands, Frans of Engels. Je klant ziet de galerij, de e-mails, de winkel, de betaalpagina en de facturen in die taal. Je fotografenomgeving bestaat ook volledig in het Nederlands en het Engels.</p></details>
           <details><summary>Is Holypixx in het Nederlands?</summary><p>Ja. Voor je klanten volledig: kies je bij een galerij ‘Nederlands’, dan zien ze de galerij, de e-mails, de webshop, de betaalpagina en de facturen in het Nederlands. Je hele fotografenomgeving is ook in het Nederlands: galerijen, boekingen, offertes en contracten, klantenfiches, herinneringen en campagnes, verkoop, perskamer, facturatie en instellingen. Alleen de kant-en-klare contractsjablonen zijn in het Frans opgesteld: vertrek van je eigen voorwaarden. Tips en nieuwe functies in het Nederlands? <a class="inline-link" href="#nieuwsbrief">Schrijf je in op de nieuwsbrief</a>.</p></details>
-          <details><summary>Nemen jullie een commissie op mijn verkoop?</summary><p>Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2&nbsp;% + €&nbsp;0,30, wat de bankkaart en de overschrijving naar je rekening kosten. Voor schoolfotografie, bij de lancering: 5&nbsp;% van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio.</p></details>
+          <details><summary>Nemen jullie een commissie op mijn verkoop?</summary><p>Niet op je shoots: op elke online betaling (extra's, afdrukken) worden enkel de betaalkosten ingehouden, 2&nbsp;% + €&nbsp;0,30, wat de bankkaart en de overschrijving naar je rekening kosten. Voor schoolfotografie: 5&nbsp;% van de schoolverkoop, bankkosten inbegrepen, behalve met de formule Studio.</p></details>
           <details><summary>Kan ik een adres op mijn naam krijgen?</summary><p>Ja, met de formule Pro: je galerijen en je portfolio openen op <span class="nowrap">jouw-studio.holypixx.com</span>, met de naam van je studio.</p></details>
-          <details><summary>En schoolfotografie?</summary><p>Er komt heel binnenkort een volledige module: scholen en klassen, ouderfiches met QR-code, gezinsruimte, fotomapjes met een voorbeeld van de foto van het kind, groepsbestelling en doorsturen naar het labo. Gepland: met Essentieel, Pro of de formule School (zonder abonnement), 5&nbsp;% van de schoolverkoop; met Studio (€&nbsp;490 per jaar), zonder commissie.</p></details>
+          <details><summary>En schoolfotografie?</summary><p>Die zit erin, met een volledige module: scholen en klassen, foto's per kind gesorteerd, ouderfiches met QR-code, gezinsruimte, fotomapjes met een voorbeeld van de foto van het kind, online betalen, groepsbestelling en doorsturen naar het labo, aandeel van de school. Met Essentieel, Pro of de formule School (zonder abonnement): 5&nbsp;% van de schoolverkoop; met Studio (€&nbsp;490 per jaar): zonder commissie.</p></details>
           <details><summary>Is er een doorverwijsprogramma?</summary><p>Ja. In het tabblad Abonnement vind je je doorverwijslink. Een collega die zich via die link inschrijft, krijgt −50&nbsp;% op de volgende maand, vanaf de eerste betaling. Jij krijgt een stempel op je doorverwijskaart: drie collega's met een abonnement, één maand gratis, maximaal twee gratis maanden per jaar.</p></details>
           <details><summary>Bestaat er een app?</summary><p>Je fotografenomgeving installeer je op het beginscherm van je telefoon, tablet of computer, zoals een app: een icoon, openen op volledig scherm, zonder appstore. De knop ‘App installeren’ helpt je op weg.</p></details>
           <details><summary>Ik mis een functie: aan wie zeg ik dat?</summary><p>Aan ons, rechtstreeks via het tabblad Nieuw &amp; suggesties in je omgeving. Elke aanvraag wordt gelezen door de oprichtster, zelf ook fotografe; je volgt de status en het antwoord. Elke nieuwigheid wordt er aangekondigd, met de naam van de fotograaf die ze voorstelde.</p></details>

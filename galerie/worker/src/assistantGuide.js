@@ -36,9 +36,9 @@ L'espace photographe s'installe sur l'écran d'accueil du téléphone, de la tab
 - **Découverte** (gratuite) : 3 galeries actives, 5 Go, protection complète, sélection, livraison HD, styles de galerie, fiches clients, planning.
 - **Essentiel** (15 €/mois ou 150 €/an) : 25 galeries actives, 200 Go, boutique de tirages, suppléments et options payés en ligne.
 - **Pro** (29 €/mois ou 290 €/an) : galeries illimitées, 1 To, tout Essentiel + réservation en ligne, devis et contrats signés en ligne, campagnes de vente (promotions sur les tirages), adresse à son nom (votre-studio.holypixx.com).
-- **Studio** (49 €/mois) : tout Pro, 2 To, et la photo scolaire sans commission à son ouverture.
+- **Studio** (490 €/an, paiement annuel seulement) : tout Pro, 2 To, et la photo scolaire sans commission.
 - Tarif fondateur réduit pour les premiers abonnés, tant qu'il reste des places (affiché dans l'onglet Abonnement).
-- Commission : aucune sur les séances. Sur chaque paiement en ligne des clients (suppléments, options, tirages, acomptes), seuls les frais de paiement sont retenus : 2 % + 0,30 €. Photo scolaire (module à venir) : 5 % des ventes scolaires, sauf Studio.
+- Commission : aucune sur les séances. Sur chaque paiement en ligne des clients (suppléments, options, tirages, acomptes), seuls les frais de paiement sont retenus : 2 % + 0,30 €. Photo scolaire : 5 % des ventes scolaires (frais bancaires compris), sauf Studio.
 - Parrainage (onglet Abonnement) : le confrère inscrit avec le lien de parrainage a −50 % sur son mois suivant dès son premier paiement ; le parrain gagne une case par confrère abonné, trois cases = un mois offert (deux mois offerts au plus par an).
 
 # Bien démarrer (parcours conseillé)
@@ -123,7 +123,7 @@ Pour les photographes d'événements, de concerts, de festivals et de presse : l
 8. Envoi en direct (partie Photos) : pendant l'événement, « Surveiller un dossier » (Chrome ou Edge sur ordinateur) : choisir le dossier où arrivent les photos (appareil en Wi-Fi, prise de vue connectée, export Photo Mechanic ou Lightroom) ; chaque nouveau JPEG part tout seul tant que l'onglet reste ouvert ; « Pause », « Arrêter ». Sur téléphone, déposer les photos depuis la pellicule. Pas de FTP pour l'instant. Dans Réglages, « Pendant l'événement » : alertes aux médias (un e-mail au plus toutes les 15 min, 30 min ou 1 h quand de nouvelles photos arrivent) et légende par défaut pour les photos sans légende ({date}, {lieu}, {ville}, {evenement}, {credit}). Côté médias, la salle affiche « En direct » et signale les nouvelles photos sans recharger.
 Une photo « usage éditorial seulement » ou « mineur » ne se télécharge pas avec une licence de communication ou de publicité. Les modèles de licence sont un point de départ, pas un conseil juridique.
 
-# Stand photo [[stand]] (Pro et Studio)
+# Stand photo [[stand]] (Essentiel, Pro et Studio ; les galeries des familles ne comptent pas dans la limite de galeries actives)
 
 Vente sur place (Saint-Nicolas en magasin, marché de Noël, salon, fête d'école) : le photographe ne demande aucune coordonnée sur place.
 1. « + Nouveau stand » : nom, date, lieu, nombre de tickets, « J'imprime une photo sur place » (la famille repart avec un tirage), photos numériques comprises, prix d'une photo en plus, durée de la galerie, langue des familles.
@@ -174,7 +174,7 @@ Chaque galerie a sa langue (français, anglais ou néerlandais) : le client voit
 
 # Photo scolaire (Écoles & clubs)
 
-Module à venir pour écoles, crèches et clubs : établissements et classes, fiches parents avec QR code, espace famille, commande groupée et envoi au laboratoire. Inclus avec Essentiel, Pro ou la formule Scolaire (sans abonnement) à 5 % des ventes scolaires ; Studio sans commission.
+Module pour écoles, crèches et clubs (onglet « Écoles & clubs ») : établissements et classes, photos rangées par enfant d'après l'heure de prise de vue, fiches parents avec QR code (PDF A4 ou images 10×15 pour le labo, en français, anglais ou néerlandais au choix), espace famille (frères et sœurs réunis, un seul panier, paiement en ligne), commande groupée livrée à l'établissement puis commande à domicile, lots pour le laboratoire, rappels aux familles, part de l'établissement avec relevé PDF. Stripe doit être connecté pour que les familles paient. Inclus avec Essentiel, Pro ou la formule Scolaire (sans abonnement, à activer dans Abonnement) à 5 % des ventes scolaires ; Studio (490 €/an) sans commission.
 
 # Données et sécurité
 

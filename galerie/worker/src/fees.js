@@ -40,17 +40,19 @@ export function paymentFeeRule(env, photographer) {
   };
 }
 
-// Ventes du module scolaire : Scolaire, Essentiel et Pro paient la
-// commission scolaire (5 %, frais bancaires compris) à la place des frais de
-// paiement habituels ; Studio, qui l'inclut dans son abonnement annuel, ne
-// paie que la règle ordinaire (2 % + 0,30 €).
+// Ventes du module scolaire : la commission scolaire (5 %, frais bancaires
+// compris) remplace les frais de paiement habituels, quelle que soit la
+// formule (Scolaire, Essentiel, Pro, mais aussi un compte revenu à
+// Découverte ou résilié en pleine campagne : les familles peuvent encore
+// commander, la commission reste due). Seul Studio actif, qui l'inclut dans
+// son abonnement annuel, ne paie que la règle ordinaire (2 % + 0,30 €).
+export const SCHOOL_FEE_PERCENT = 5;
 export function schoolFeeRule(env, photographer) {
   if (photographer && isOwner(env, photographer)) return { percent: 0, fixedCents: 0 };
+  const active = ["active", "trialing", "past_due"].includes(photographer?.plan_status);
+  if (photographer?.plan === "studio" && active) return paymentFeeRule(env, photographer);
   const plan = PLANS[photographer?.plan];
-  if (plan?.schoolFeePercent && ["active", "trialing", "past_due"].includes(photographer.plan_status)) {
-    return { percent: plan.schoolFeePercent, fixedCents: 0 };
-  }
-  return paymentFeeRule(env, photographer);
+  return { percent: (active && plan?.schoolFeePercent) || SCHOOL_FEE_PERCENT, fixedCents: 0 };
 }
 
 // Montant retenu (centimes) sur un paiement de `amountCents`. Jamais plus

@@ -45,8 +45,14 @@ const essentielTrial = schoolFeeRule(env, { email: "d@test.invalid", plan: "esse
 check("ventes scolaires : 5 % pour Scolaire, Essentiel et Pro, règle ordinaire pour Studio, rien pour la propriétaire",
       scolaire.percent === 5 && scolaire.fixedCents === 0 && feeCentsFor(scolaire, 7100) === 355 &&
       proRule.percent === 5 && proRule.fixedCents === 0 && essentielTrial.percent === 5 &&
-      studioRule.percent === 2 && studioRule.fixedCents === 30 && scolaireOff.percent === 2 &&
+      studioRule.percent === 2 && studioRule.fixedCents === 30 && scolaireOff.percent === 5 &&
       schoolFeeRule(env, { email: "proprietaire@test.invalid", plan: "scolaire", plan_status: "active" }).percent === 0);
+
+// Revenu à Découverte ou Studio résilié en pleine campagne : les familles
+// commandent encore, la commission scolaire reste due.
+const freeAfter = schoolFeeRule(env, { email: "e@test.invalid", plan: "free", plan_status: "" });
+const studioOff = schoolFeeRule(env, { email: "f@test.invalid", plan: "studio", plan_status: "canceled" });
+check("formule quittée en pleine campagne : la commission scolaire de 5 % reste appliquée", freeAfter.percent === 5 && freeAfter.fixedCents === 0 && studioOff.percent === 5);
 
 const failed = checks.filter((c) => !c.ok);
 console.log(failed.length ? `\n${failed.length} vérification(s) en échec.` : `\n${checks.length} vérifications, toutes passent.`);

@@ -44,10 +44,11 @@ export const PLANS = {
     schoolFeePercent: 5,
     maxActiveGalleries: 25,
     storageBytes: 200e9,
-    // Vendre : boutique de tirages et suppléments payés en ligne. Campagnes,
-    // réservation et contrats sont réservés à Pro.
-    features: { shop: true, extras: true, campaigns: false, subdomain: false, school: true, booking: false, contracts: false, press: false, stand: false },
-    pitch: "25 galeries actives, la boutique de tirages et les suppléments payés en ligne.",
+    // Vendre : boutique de tirages, suppléments payés en ligne et stand photo
+    // (marchés de Noël, galeries commerciales). Campagnes, réservation et
+    // contrats sont réservés à Pro.
+    features: { shop: true, extras: true, campaigns: false, subdomain: false, school: true, booking: false, contracts: false, press: false, stand: true },
+    pitch: "25 galeries actives, la boutique de tirages, les suppléments payés en ligne et le stand photo.",
   },
   pro: {
     key: "pro",
@@ -214,7 +215,9 @@ export function featureRefusal(feature) {
 
 export async function activeGalleryCount(env, photographerId) {
   const row = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM galleries WHERE photographer_id = ? AND kind = 'client' AND demo = 0 AND (expires_at IS NULL OR expires_at > ?)"
+    // Les galeries des familles d'un stand photo ne comptent pas : un stand de
+    // marché de Noël en crée des dizaines d'un coup (stands.js).
+    "SELECT COUNT(*) AS n FROM galleries WHERE photographer_id = ? AND kind = 'client' AND demo = 0 AND stand_ticket_id = '' AND (expires_at IS NULL OR expires_at > ?)"
   )
     .bind(photographerId, now())
     .first();
