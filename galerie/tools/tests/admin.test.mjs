@@ -121,9 +121,9 @@ check("l'onglet Galeries est actif par défaut, à l'arrivée sur le tableau de 
   const last = await page.locator("#ad-tab-settings").boundingBox();
   check("menu vertical à gauche, une case avec icône par section",
         nav.x === 0 && view.x >= nav.x + nav.width && last.y > first.y && Math.abs(last.x - first.x) < 1 &&
-        // 16 sections (dont « Relances », « Salle de presse » et « Nouveautés & suggestions »), 17 avec « Écoles & clubs » une fois le module ouvert.
+        // 17 sections (dont « Relances », « Salle de presse », « Stand photo » et « Nouveautés & suggestions »), 18 avec « Écoles & clubs » une fois le module ouvert.
         await page.locator("#ad-tabs .ad-tab:not([hidden]) .ad-tab-icon svg").count() === await page.locator("#ad-tabs .ad-tab:not([hidden])").count() &&
-        [16, 17].includes(await page.locator("#ad-tabs .ad-tab:not([hidden])").count()),
+        [17, 18].includes(await page.locator("#ad-tabs .ad-tab:not([hidden])").count()),
         `menu ${nav.width}px, contenu à ${view.x}px`);
 }
 
