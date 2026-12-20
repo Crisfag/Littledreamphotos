@@ -29,6 +29,7 @@ import sharp from "sharp";
 import QRCode from "qrcode";
 import { WorkerClient } from "../lib/client.mjs";
 import { createTestAccount } from "./lib/testAccount.mjs";
+import { execFileSync } from "node:child_process";
 
 const BASE = process.env.ADMIN_BASE || "http://127.0.0.1:4000";
 const API = process.env.GALERIE_API || "http://127.0.0.1:8788";
@@ -37,6 +38,12 @@ const SHOTS = process.env.SHOTS || "";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = join(HERE, "..", "..", "web");
 const PHOTOS = join(HERE, "..", "..", "..", "images", "famille");
+
+const WORKER_DIR = join(HERE, "..", "..", "worker");
+function querySql(sql) {
+  const out = execFileSync("npx", ["wrangler", "d1", "execute", "galerie-protegee", "--local", "--json", "--command", sql], { cwd: WORKER_DIR, stdio: "pipe" }).toString();
+  return JSON.parse(out.slice(out.indexOf("[")))[0].results;
+}
 
 const checks = [];
 function check(label, ok, detail) {
@@ -258,9 +265,17 @@ check("code inconnu : message clair et champ pour le retaper", (await nl.textCon
 
 const essential = await createTestAccount(API, "stand-essentiel", { plan: "essentiel" });
 const eClient = new WorkerClient({ api: API, ...essential });
+const eCreate = await eClient.request("POST", "/api/admin/stands", { title: "Marché de Noël", tickets: 30 });
 const eList = await eClient.request("GET", "/api/admin/stands");
-const eCreate = await eClient.request("POST", "/api/admin/stands", { title: "x" }).catch((err) => err);
-check("formule Essentiel : le stand photo n'est pas inclus (liste vide, création refusée)", eList.enabled === false && /formule Pro/.test(String(eCreate.message)), eCreate.message);
+check("formule Essentiel : le stand photo est inclus", eList.enabled !== false && Boolean(eCreate.id || eCreate.stand), JSON.stringify(eCreate).slice(0, 120));
+const free = await createTestAccount(API, "stand-gratuit", { plan: null });
+const fClient = new WorkerClient({ api: API, ...free });
+const fList = await fClient.request("GET", "/api/admin/stands");
+const fCreate = await fClient.request("POST", "/api/admin/stands", { title: "x" }).catch((err) => err);
+check("formule gratuite : pas de stand (liste vide, création refusée, « à partir de la formule Essentiel »)", fList.enabled === false && /formule Essentiel/.test(String(fCreate.message)), fCreate.message);
+const usage = await client.request("GET", "/api/admin/subscription").catch(() => null);
+const standGalleries = (querySql(`SELECT COUNT(*) AS n FROM galleries g JOIN photographers p ON p.id = g.photographer_id WHERE p.email = '${account.email}' AND g.stand_ticket_id != ''`))[0]?.n || 0;
+check("les galeries des familles ne comptent pas dans la limite de galeries actives", usage && standGalleries > 0 && usage.usage.activeGalleries === 0, `${usage?.usage?.activeGalleries} active(s), ${standGalleries} galerie(s) de stand`);
 
 check("aucune erreur JavaScript", exceptions.length === 0, exceptions.join(" | "));
 await browser.close();

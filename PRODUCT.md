@@ -23,7 +23,7 @@ Protection honnête et traçable plutôt que promesse impossible : photos décou
 ## Operating Context
 
 - Interface photographe (tableau de bord, hébergé séparément) ; page galerie client ; page portfolio ; espace famille scolaire (`/ecole`).
-- Paiements par Stripe Connect sur le compte du photographe ; frais de paiement retenus 2 % + 0,30 € par vente, aucune commission (formule Scolaire : 4,5 % sur les ventes scolaires, frais bancaires compris).
+- Paiements par Stripe Connect sur le compte du photographe ; frais de paiement retenus 2 % + 0,30 € par vente, aucune commission (ventes scolaires : 5 % frais bancaires compris, sauf avec Studio).
 - Tirages de la boutique : laboratoire Prodigi ; photos scolaires : laboratoire BePhoto (Belgique), intégré à son API (clé d'API, une enveloppe par enfant, livraison à domicile, prix confirmé avant impression) ; reste le premier envoi réel avec un compte de test.
 - Inscription et connexion se font sur l'admin (`https://admin.holypixx.com/`, `#/inscription`).
 
@@ -34,7 +34,7 @@ Protection honnête et traçable plutôt que promesse impossible : photos décou
   - Essentiel : 15 €/mois ou 150 €/an ; 25 galeries, 200 Go ; boutique de tirages, suppléments en ligne, réservation en ligne, devis et contrats signés.
   - Pro : 29 €/mois ou 290 €/an ; galeries illimitées, 1 To ; adresse à son nom (votre-studio.holypixx.com), tout inclus.
   - Offre Fondateurs (places limitées, compteur via `GET /api/public/plans`) : Essentiel 12 € et Pro 24 € par mois la première année.
-  - Module scolaire prêt mais fermé (`SCHOOL_LAUNCHED = "0"`) jusqu'au premier envoi réel réussi chez BePhoto. La page d'accueil l'annonce « bientôt » avec les prix prévus. Modèle hybride décidé :
+  - Module scolaire ouvert à tous (`SCHOOL_LAUNCHED = "1"`, décembre 2026), présenté sur la page d'accueil avec ses formules. Modèle hybride décidé :
     - Scolaire : sans abonnement, 5 % des ventes scolaires, frais bancaires compris.
     - Essentiel et Pro : le module inclus, à 5 % des ventes scolaires.
     - Studio : 490 €/an, annuel seulement ; tout Pro + scolaire sans commission ; Fondateurs 440 € la 1re année, 30 places.

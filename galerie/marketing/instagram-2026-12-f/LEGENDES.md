@@ -13,8 +13,7 @@ Pour retoucher un texte : modifiez les listes de `generate.py`, puis
 `python3 generate.py && node build.mjs` (réécrit `slides.template.html`, `source-slides.html` et les PNG).
 Le QR code du ticket (affiche 16) mène vraiment à https://www.holypixx.com.
 
-La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouvert à tous.
-À l'ouverture, retirez `plan="Bientôt"` / `soon=True` dans `generate.py` et relancez.
+Le module scolaire est ouvert à tous (décembre 2026) : plus de badge « Bientôt ».
 
 ## Quand les publier
 
@@ -37,7 +36,7 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 > Studio, mariages, écoles, concerts, stand au marché de Noël… Vous jonglez entre plusieurs outils ? Avec Holypixx, tout est au même endroit :
 >
 > 💛 Studio et mariages : réservation, contrats, galeries protégées, sélection, tirages, bons cadeaux
-> 🎓 Photo scolaire (bientôt) : écoles, crèches, clubs, fiches parents avec QR code, espace famille
+> 🎓 Photo scolaire : écoles, crèches, clubs, fiches parents avec QR code, espace famille
 > 🎤 Presse et événements : concerts, festivals, entreprises, avec embargo et licences pour les médias
 > 🎟️ Stand photo : galeries commerciales, marchés de Noël, Saint-Nicolas, salons. Un ticket QR par famille, une galerie privée pour chacune
 >
@@ -51,7 +50,7 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 
 **Texte alternatif**
 
-« Une seule plateforme. Tous vos métiers. » Quatre photos : une famille dans les herbes hautes (studio et mariages), une petite fille souriante (photo scolaire, bientôt), une scène de concert violette avec « Accès média, embargo 22 h » (presse et événements), une enfant en manteau d'hiver avec un ticket à QR code (stand photo : galeries commerciales, marchés de Noël, Saint-Nicolas, salons). Bouton « Essai gratuit ».
+« Une seule plateforme. Tous vos métiers. » Quatre photos : une famille dans les herbes hautes (studio et mariages), une petite fille souriante (photo scolaire), une scène de concert violette avec « Accès média, embargo 22 h » (presse et événements), une enfant en manteau d'hiver avec un ticket à QR code (stand photo : galeries commerciales, marchés de Noël, Saint-Nicolas, salons). Bouton « Essai gratuit ».
 
 ---
 
@@ -71,7 +70,7 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 > 6️⃣ Votre marque : votre adresse, portfolio, appli, FR/EN/NL, Lumi
 > 7️⃣ Salle de presse : un lien par média, embargo, licences, envoi en direct
 > 8️⃣ Stand photo : tickets QR, tri automatique, une galerie par famille, impression sur place
-> 9️⃣ Photo scolaire (bientôt) : photos rangées par enfant, fiches parents QR, espace famille
+> 9️⃣ Photo scolaire : photos rangées par enfant, fiches parents QR, espace famille
 >
 > Une fonction vous manque ? Proposez-la dans l'onglet Nouveautés & suggestions : la plupart sont en ligne en quelques jours.
 >
@@ -83,7 +82,7 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 
 **Texte alternatif** (Paramètres avancés → Accessibilité)
 
-- 1 : « Tout Holypixx. En 9 catégories. » Neuf tuiles numérotées : réservation et contrats, bons cadeaux, galeries et sélection, vente et tirages, clients et relances, votre marque, salle de presse, stand photo, photo scolaire (bientôt).
+- 1 : « Tout Holypixx. En 9 catégories. » Neuf tuiles numérotées : réservation et contrats, bons cadeaux, galeries et sélection, vente et tirages, clients et relances, votre marque, salle de presse, stand photo, photo scolaire.
 - 2 : Réservation et contrats (formule Pro) : agenda en ligne, six mois de créneaux d'un coup, acompte payé en ligne, devis et contrats sur mesure, catalogues à choisir, chaque séance suivie.
 - 3 : Bons cadeaux (formule Pro) : vendus sur votre mini-site, à votre image, valeur affichée ou cachée, PDF envoyé aussitôt, prévenu à l'ouverture, fiches clients créées.
 - 4 : Galeries et sélection (toutes les formules) : galeries protégées, neuf styles, coups de cœur et annotations, relances automatiques, sélection vers Lightroom, livraison HD suivie.
@@ -91,9 +90,9 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 - 6 : Clients et relances (dès la formule gratuite) : une fiche par client, les dates qui comptent, relances automatiques, droit à l'image, campagnes prêtes (Pro), votre planning.
 - 7 : Votre marque : votre-studio.holypixx.com (Pro), portfolio en ligne, une appli, français, anglais et néerlandais, Lumi votre guide, vos idées réalisées.
 - 8 : Salle de presse (formule Pro) : un lien par destinataire, validation et embargo, licence signée en ligne, votre crédit dans chaque fichier, envoi en direct, tout en un ZIP.
-- 9 : Stand photo (formule Pro) : tickets QR à imprimer, tri automatique, une galerie privée par famille, payé sur place ou en ligne, impression sur place, livraison automatique.
-- 10 : Photo scolaire (bientôt) : photos rangées par enfant, fiches parents avec QR code, espace famille, labo par lots, rappels aux familles, part de l'établissement.
-- 11 : « Essayez tout. Gratuitement. » Les trois formules : Découverte 0 €, Essentiel 15 € par mois, Pro 29 € par mois, l'encart « Une fonction vous manque ? » et le bouton « Créer mon compte gratuit ».
+- 9 : Stand photo (Essentiel et Pro) : tickets QR à imprimer, tri automatique, une galerie privée par famille, payé sur place ou en ligne, impression sur place, livraison automatique.
+- 10 : Photo scolaire (dès 0 € par mois avec la formule Scolaire) : photos rangées par enfant, fiches parents avec QR code, espace famille, labo par lots, rappels aux familles, part de l'établissement.
+- 11 : « Essayez tout. Gratuitement. » Les trois formules : Découverte 0 €, Essentiel 15 € par mois (avec le stand photo), Pro 29 € par mois, l'encart « Une fonction vous manque ? » et le bouton « Créer mon compte gratuit ».
 
 ---
 
@@ -103,7 +102,7 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 
 > Tout ce que fait Holypixx, sur une seule image 👀
 >
-> Réservation, contrats, bons cadeaux, galeries protégées, vente de tirages, relances, salle de presse, stand photo… et bientôt la photo scolaire.
+> Réservation, contrats, bons cadeaux, galeries protégées, vente de tirages, relances, salle de presse, stand photo… et la photo scolaire.
 >
 > Faites une capture et cochez ce que vous utilisez déjà ✅ Le reste vous attend, au même endroit.
 >
@@ -115,4 +114,4 @@ La photo scolaire porte le badge « Bientôt » tant que le module n'est pas ouv
 
 **Texte alternatif**
 
-« Tout ce que fait Holypixx. Au même endroit. » Neuf encadrés avec quatre fonctions chacun : réservation et contrats, bons cadeaux, galeries et sélection, vente et tirages, clients et relances, votre marque, salle de presse, stand photo, photo scolaire (bientôt). En bas : aucune commission sur vos ventes de séances, français, anglais, néerlandais, essai gratuit sans carte bancaire.
+« Tout ce que fait Holypixx. Au même endroit. » Neuf encadrés avec quatre fonctions chacun : réservation et contrats, bons cadeaux, galeries et sélection, vente et tirages, clients et relances, votre marque, salle de presse, stand photo, photo scolaire. En bas : aucune commission sur vos ventes de séances, français, anglais, néerlandais, essai gratuit sans carte bancaire.

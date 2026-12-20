@@ -2388,7 +2388,7 @@
   // Formules en anglais (nom et accroche), d'après leur clé.
   var PLANS_EN = {
     free: ["Free", "To try it: 3 active galleries, full protection, proofing, HD delivery."],
-    essentiel: ["Essentials", "25 active galleries, the print shop and extras paid online."],
+    essentiel: ["Essentials", "25 active galleries, the print shop, extras paid online and the photo stand."],
     pro: ["Pro", "Unlimited galleries, online booking and contracts, sales campaigns, and galleries in your name (your-studio.holypixx.com)."],
     scolaire: ["School", "For photographers who only do school photos: you only pay on what you sell."],
     studio: ["Studio", "Everything in Pro, plus schools, nurseries and clubs, with no commission."],
@@ -3289,10 +3289,12 @@
       L("Protection, sélection, musique et livraison HD", "Protection, proofing, music and HD delivery"),
       (plan.features.shop ? "✓ " : "— ") + L("Boutique de tirages", "Print shop"),
       (plan.features.extras ? "✓ " : "— ") + L("Suppléments payés en ligne, factures", "Extras paid online, invoices"),
+      (plan.features.stand ? "✓ " : "— ") + L("Stand photo (marchés de Noël, galeries commerciales)", "Photo stand (Christmas markets, shopping centres)", "Fotostand (kerstmarkten, winkelcentra)"),
       (plan.features.campaigns ? "✓ " : "— ") + L("Campagnes de vente (promotions, relances)", "Sales campaigns (promotions, reminders)"),
       (plan.features.subdomain ? "✓ " : "— ") + L("Vos galeries à votre nom", "Galleries in your name"),
       (plan.features.booking ? "✓ " : "— ") + L("Réservation en ligne avec acompte", "Online booking with deposit"),
       (plan.features.contracts ? "✓ " : "— ") + L("Devis et contrats signés en ligne", "Quotes and contracts signed online"),
+      (plan.features.press ? "✓ " : "— ") + L("Salle de presse (événements, médias)", "Press room (events, media)", "Perskamer (evenementen, media)"),
       plan.features.school && schoolOpen ? L("✓ Écoles, crèches et clubs", "✓ Schools, nurseries and clubs") + (plan.schoolFeePercent ? L(" (" + String(plan.schoolFeePercent).replace(".", ",") + " % des ventes scolaires)", " (" + plan.schoolFeePercent + "% of school sales)",
         " (" + plan.schoolFeePercent + "% van de schoolverkopen)") : L(", sans commission", ", no commission")) : "",
     ];
@@ -7967,6 +7969,13 @@
   // Fiches parents (une par enfant : portrait, code, QR, date limite), pour
   // toute l'année ou un seul groupe. Le code d'accès est attribué au premier
   // téléchargement, puis ne change plus.
+  document.addEventListener("change", function (e) {
+    var sel = e.target && e.target.closest ? e.target.closest("[data-coupon-lang]") : null;
+    if (!sel) return;
+    sel.closest(".ad-sc-actions").querySelectorAll("[data-coupon-base]").forEach(function (a) {
+      a.setAttribute("href", a.getAttribute("data-coupon-base") + "&lang=" + sel.value);
+    });
+  });
   function couponsSectionHtml(year, group, kind, childCount) {
     var base = "/local/school/years/" + encodeURIComponent(year.id) + "/coupons?" + (group ? "group=" + encodeURIComponent(group.id) + "&" : "");
     // Classe, section, équipe : toutes féminines, « son » devant une voyelle.
@@ -7989,8 +7998,11 @@
       // n'afficherait qu'un échec muet dans le navigateur.
       (childCount
         ? '<div class="ad-sc-actions">' +
-          '<a class="ad-btn ad-btn-primary" href="' + base + 'format=pdf" download>' + L("PDF à imprimer (A4, 4 par feuille)", "PDF to print (A4, 4 per sheet)", "Pdf om af te drukken (A4, 4 per blad)") + "</a>" +
-          '<a class="ad-btn" href="' + base + 'format=lab" download>' + L("Images 10×15 pour le labo (ZIP)", "10×15 images for the lab (ZIP)", "Afbeeldingen 10×15 voor het labo (zip)") + "</a></div>"
+          // Langue des fiches : celle des familles (textes, date, lien du QR code).
+          '<label class="ad-field ad-sc-coupon-lang"><span>' + L("Langue des fiches", "Card language", "Taal van de fiches") + '</span><select data-coupon-lang>' +
+          [["fr", "Français"], ["en", "English"], ["nl", "Nederlands"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === LANG ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+          '<a class="ad-btn ad-btn-primary" data-coupon-base="' + base + 'format=pdf" href="' + base + 'format=pdf&amp;lang=' + LANG + '" download>' + L("PDF à imprimer (A4, 4 par feuille)", "PDF to print (A4, 4 per sheet)", "Pdf om af te drukken (A4, 4 per blad)") + "</a>" +
+          '<a class="ad-btn" data-coupon-base="' + base + 'format=lab" href="' + base + 'format=lab&amp;lang=' + LANG + '" download>' + L("Images 10×15 pour le labo (ZIP)", "10×15 images for the lab (ZIP)", "Afbeeldingen 10×15 voor het labo (zip)") + "</a></div>"
         : '<p class="ad-hint ad-acc-warn">' + L(
           "Les fiches seront prêtes dès que les photos d'au moins une " + g + " auront été importées et regroupées par enfant.",
           "The cards will be ready once the photos of at least one " + g + " have been imported and grouped by child.",
@@ -8028,6 +8040,11 @@
       '<div class="ad-section-header"><h2>' + L("Écoles, crèches et clubs", "Schools, nurseries and clubs", "Scholen, kinderopvang en clubs") + "</h2>" +
       '<button type="button" class="ad-btn ad-btn-primary" id="ad-sc-new">' + L("+ Nouvel établissement", "+ New school or club", "+ Nieuwe school of club") + "</button></div>" +
       '<div id="ad-sc-new-panel" hidden></div>' +
+      // Sans Stripe, les familles ne peuvent pas payer : prévenir avant la campagne.
+      (state.me && !state.me.stripeChargesEnabled
+        ? '<p class="ad-banner ad-banner-muted" id="ad-sc-stripe">' + L("Pour que les familles paient en ligne, connectez d'abord votre compte Stripe.", "For families to pay online, connect your Stripe account first.", "Om gezinnen online te laten betalen, verbind je eerst je Stripe-account.") +
+          ' <button type="button" class="ad-link-btn" id="ad-sc-stripe-go">' + L("Connecter Stripe", "Connect Stripe", "Stripe verbinden") + "</button></p>"
+        : "") +
       (data.schools.length
         ? '<div class="ad-grid">' + cards.join("") + "</div>"
         : '<div class="ad-empty"><h2>' + L("Aucun établissement pour le moment", "No schools, nurseries or clubs yet", "Nog geen scholen, kinderopvang of clubs") + "</h2>" +
@@ -8035,6 +8052,8 @@
             "Add a school, a nursery or a club: you'll then create its classes, rooms or teams for the year.",
             "Voeg een school, kinderopvang of club toe: daarna maak je er de klassen, groepen of teams voor het jaar aan.") + "</p></div>");
 
+    var scStripe = document.getElementById("ad-sc-stripe-go");
+    if (scStripe) scStripe.addEventListener("click", function () { renderBilling(); });
     el.view.querySelectorAll("[data-school]").forEach(function (card) {
       function open() {
         history.pushState(null, "", "#/scolaire/" + encodeURIComponent(card.getAttribute("data-school")));
@@ -15930,7 +15949,7 @@
         "Sinterklaas in de winkel, kerstmarkt, beurs: je fotografeert zonder iets te vragen, elk gezin krijgt een ticket. Het scant het en laat zelf zijn e-mailadres achter; de foto's wachten in een privégalerij.") + "</p></div>" +
       (data.enabled ? '<button type="button" class="ad-btn ad-btn-primary" id="ad-st-add">' + L("+ Nouveau stand", "+ New stand", "+ Nieuwe stand") + "</button>" : "") +
       "</header>" +
-      (!data.enabled ? '<p class="ad-banner ad-banner-muted">' + L("Le stand photo est inclus dans la formule Pro.", "The photo stand is included in the Pro plan.", "De fotostand zit in de formule Pro.") +
+      (!data.enabled ? '<p class="ad-banner ad-banner-muted">' + L("Le stand photo est inclus à partir de la formule Essentiel.", "The photo stand is included from the Essentials plan.", "De fotostand zit in de formules vanaf Essentieel.") +
         ' <button type="button" class="ad-link-btn" id="ad-st-plans">' + L("Voir les formules", "See the plans", "Bekijk de formules") + "</button></p>" : "") +
       (standState.creating ? standFormHtml(null, true) : "") +
       '<section class="ad-st-how"><ol>' +

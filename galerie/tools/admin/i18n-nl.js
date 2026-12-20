@@ -406,6 +406,7 @@ window.HOLYPIXX_NL = {
   "Password changed.": "Wachtwoord gewijzigd.",
   "To try it: 3 active galleries, full protection, proofing, HD delivery.": "Om te proberen: 3 actieve galerijen, volledige beveiliging, selectie door de klant, levering in HD.",
   "25 active galleries, the print shop and extras paid online.": "25 actieve galerijen, de webshop voor afdrukken en extra foto's online betaald.",
+  "25 active galleries, the print shop, extras paid online and the photo stand.": "25 actieve galerijen, de webshop voor afdrukken, extra foto's online betaald en de fotostand.",
   "Unlimited galleries, online booking and contracts, sales campaigns, and galleries in your name (your-studio.holypixx.com).": "Onbeperkt galerijen, online boekingen en contracten, verkoopcampagnes, en galerijen op jouw naam (jouw-studio.holypixx.com).",
   "For photographers who only do school photos: you only pay on what you sell.": "Voor fotografen die alleen schoolfoto's maken: je betaalt enkel op wat je verkoopt.",
   "Everything in Pro, plus schools, nurseries and clubs, with no commission.": "Alles van Pro, plus scholen, kinderdagverblijven en clubs, zonder commissie.",

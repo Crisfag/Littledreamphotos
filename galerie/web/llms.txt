@@ -17,17 +17,18 @@
 - Marque : livraison des fichiers HD, portfolio en ligne avec formulaire de contact, adresse à son nom (votre-studio.holypixx.com, formule Pro), musique d'ambiance.
 - Aide : un « i » sur chaque page avec son mode d'emploi, et Lumi, assistante qui répond aux questions sur Holypixx, à l'écrit ou à voix haute. Onglet « Nouveautés & suggestions » : les nouveautés de la plateforme, datées, et les demandes des photographes, lues par la fondatrice.
 - Appli : l'espace photographe s'installe sur l'écran d'accueil (téléphone, tablette, ordinateur), sans store.
-- Photo scolaire (bientôt) : établissements et classes, fiches parents avec QR code, espace famille (frères et sœurs réunis), pochettes avec aperçu de la photo de l'enfant, paiement en ligne, rappels aux familles, commande groupée et envoi au laboratoire par lots.
+- Stand photo (formules Essentiel et Pro) : pour les ventes sur place (marché de Noël, Saint-Nicolas en galerie commerciale, salon, fête d'école). Tickets numérotés avec QR code imprimés sur des planches A4 ; à l'import, la photo de chaque ticket sépare les séries et chaque famille reçoit sa galerie privée (mêmes protections), ouverte en scannant son ticket où elle laisse son e-mail ; formule payée sur place ou en ligne, photos en plus ; impression sur place en option ; livraison automatique des seules photos choisies. Les galeries des familles ne comptent pas dans la limite de galeries actives.
+- Photo scolaire (Essentiel, Pro, Scolaire ou Studio) : établissements et classes, photos rangées par enfant d'après l'heure de prise de vue, fiches parents avec QR code (en français, anglais ou néerlandais), espace famille (frères et sœurs réunis), pochettes avec aperçu de la photo de l'enfant, paiement en ligne, rappels aux familles, commande groupée et envoi au laboratoire par lots, part de l'établissement calculée avec son relevé PDF.
 
 ## Formules (prix TTC, sans engagement)
 
 - Découverte : gratuit, 3 galeries actives, 5 Go ; protection complète, styles, sélection, livraison HD, fiches clients et relances, portfolio.
-- Essentiel : 15 € par mois ou 150 € par an ; 25 galeries actives, 200 Go, boutique de tirages, suppléments et options payés en ligne, factures, suivi des virements et espèces, tableau de bord des ventes. Essai de 10 jours.
+- Essentiel : 15 € par mois ou 150 € par an ; 25 galeries actives, 200 Go, boutique de tirages, suppléments et options payés en ligne, factures, suivi des virements et espèces, tableau de bord des ventes, stand photo. Essai de 10 jours.
 - Pro : 29 € par mois ou 290 € par an ; galeries illimitées, 1 To, réservation en ligne avec acompte, devis et contrats signés, campagnes e-mail depuis l'adresse du studio, salle de presse, bons cadeaux, adresse à votre nom. Essai de 10 jours.
-- Prévu à l'ouverture du module scolaire :
+- Photo scolaire :
   - Scolaire : sans abonnement, 5 % des ventes scolaires (frais bancaires compris) ; galeries classiques comme Découverte.
   - Studio : 490 € par an (paiement annuel) ; tout Pro, et la photo scolaire sans commission (seulement les frais de paiement).
-  - Essentiel et Pro incluront aussi la photo scolaire, à 5 % des ventes scolaires.
+  - Essentiel et Pro incluent aussi la photo scolaire, à 5 % des ventes scolaires.
 
 ## Pages
 
@@ -45,7 +46,7 @@
 
 ## In English
 
-Holypixx is a protected client gallery platform for professional photographers in Belgium, France, Luxembourg and the Netherlands, fully available in English, French and Dutch (dashboard, galleries, client emails, contracts, invoices). Photographers upload a session; clients get a private link, pick and annotate their favourites, pay for extras online and order prints from the HD photos delivered. Proofs are tiled, densely watermarked with an anti-AI notice in the client's language, and carry an invisible fingerprint that traces a leaked image back to its gallery. Also: online booking with deposit (embeddable in the photographer's own website), signed quotes and contracts, image-rights consent use by use, gift cards, automatic client reminders and email campaigns, a press room for event photographers, a portfolio and a custom web address. Plans: Free (3 galleries), Essentials €15/month, Pro €29/month. English home page: https://www.holypixx.com/en/ · Free photo consent form (image rights, Belgium, Netherlands, France): https://www.holypixx.com/en/image-rights-photographer
+Holypixx is a protected client gallery platform for professional photographers in Belgium, France, Luxembourg and the Netherlands, fully available in English, French and Dutch (dashboard, galleries, client emails, contracts, invoices). Photographers upload a session; clients get a private link, pick and annotate their favourites, pay for extras online and order prints from the HD photos delivered. Proofs are tiled, densely watermarked with an anti-AI notice in the client's language, and carry an invisible fingerprint that traces a leaked image back to its gallery. Also: online booking with deposit (embeddable in the photographer's own website), signed quotes and contracts, image-rights consent use by use, gift cards, automatic client reminders and email campaigns, a press room for event photographers, a photo stand for on-site sales (Christmas markets, shopping centres: one QR ticket and one private gallery per family), a portfolio and a custom web address. Plans: Free (3 galleries), Essentials €15/month, Pro €29/month. English home page: https://www.holypixx.com/en/ · Free photo consent form (image rights, Belgium, Netherlands, France): https://www.holypixx.com/en/image-rights-photographer
 
 ## In het Nederlands
 
