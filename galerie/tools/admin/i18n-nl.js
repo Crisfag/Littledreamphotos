@@ -192,6 +192,8 @@ window.HOLYPIXX_NL = {
   "This feature": "Deze functie",
   "Free": "Gratis",
   "Essentials": "Essentieel",
+  "Country not supported for online payment": "Land niet ondersteund voor online betalen",
+  "Your Stripe account is already active in another country: it can no longer change. Write to us from the News & suggestions tab.": "Je Stripe-account is al actief in een ander land: dat kan niet meer veranderen. Schrijf ons via het tabblad Nieuw & suggesties.",
   "Pro": "Pro",
   "School": "School",
   "Studio": "Studio",

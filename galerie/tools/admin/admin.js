@@ -1109,6 +1109,34 @@
         " per sale (card and transfer to your account). No Holypixx commission on your sales.") + "</p>";
   }
 
+  // Pays du compte Stripe : celui de l'activité et du compte bancaire. Stripe
+  // ne permet plus d'en changer une fois le compte créé ; un compte inachevé
+  // ouvert dans le mauvais pays est recréé par le serveur.
+  var STRIPE_COUNTRIES = [
+    ["BE", "Belgique", "Belgium", "België"], ["FR", "France", "France", "Frankrijk"], ["LU", "Luxembourg", "Luxembourg", "Luxemburg"],
+    ["NL", "Pays-Bas", "Netherlands", "Nederland"], ["DE", "Allemagne", "Germany", "Duitsland"], ["CH", "Suisse", "Switzerland", "Zwitserland"],
+    ["ES", "Espagne", "Spain", "Spanje"], ["IT", "Italie", "Italy", "Italië"], ["PT", "Portugal", "Portugal", "Portugal"],
+    ["AT", "Autriche", "Austria", "Oostenrijk"], ["IE", "Irlande", "Ireland", "Ierland"],
+  ];
+  function stripeCountryGuess(photographer) {
+    var iban = String(photographer.billingIban || "").slice(0, 2).toUpperCase();
+    return STRIPE_COUNTRIES.some(function (c) { return c[0] === iban; }) ? iban : "BE";
+  }
+  function stripeCountryHtml(photographer, incomplete) {
+    var current = stripeCountryGuess(photographer);
+    return '<label class="ad-field ad-stripe-country"><span>' + L("Pays de votre activité", "Country of your business", "Land van je activiteit") + "</span>" +
+      '<select id="ad-stripe-country">' + STRIPE_COUNTRIES.map(function (c) {
+        return '<option value="' + c[0] + '"' + (c[0] === current ? " selected" : "") + ">" + esc(L(c[1], c[2], c[3])) + "</option>";
+      }).join("") + "</select></label>" +
+      '<p class="ad-hint">' + (incomplete
+        ? L("Mauvais pays ? Choisissez le bon puis « Continuer la configuration » : tant que l'inscription Stripe n'est pas terminée, le compte est recréé dans ce pays.",
+          "Wrong country? Pick the right one, then “Continue setup”: as long as the Stripe sign-up isn't finished, the account is recreated in that country.",
+          "Verkeerd land? Kies het juiste en dan ‘Configuratie voortzetten’: zolang de Stripe-inschrijving niet klaar is, wordt de account in dat land opnieuw aangemaakt.")
+        : L("Celui de votre compte bancaire. Stripe ne permet plus d'en changer une fois le compte actif.",
+          "The one of your bank account. Stripe doesn't allow changing it once the account is active.",
+          "Dat van je bankrekening. Stripe laat niet toe het te wijzigen zodra de account actief is.")) + "</p>";
+  }
+
   function stripeStatusHtml(photographer) {
     if (photographer.stripeChargesEnabled) {
       return (
@@ -1123,6 +1151,7 @@
         '<p class="ad-stripe-badge">' + L("Configuration Stripe incomplète", "Stripe setup incomplete") + "</p>" +
         '<p class="ad-hint">' + L("Le compte a été créé, mais Stripe attend encore quelques informations (identité, coordonnées bancaires) avant d'activer les paiements.",
           "The account exists, but Stripe still needs some details (identity, bank account) before enabling payments.") + "</p>" +
+        stripeCountryHtml(photographer, true) +
         '<div class="ad-stripe-actions">' +
         '<button type="button" class="ad-btn ad-btn-primary" id="ad-stripe-connect">' + L("Continuer la configuration", "Continue setup") + "</button>" +
         '<button type="button" class="ad-btn" id="ad-stripe-refresh">' + L("Vérifier le statut", "Check status") + "</button>" +
@@ -1133,6 +1162,7 @@
       '<p class="ad-hint">' + L("Connectez un compte Stripe pour que vos clients puissent régler leurs suppléments en ligne (carte, Apple Pay, PayPal) — l'argent arrive directement chez vous.",
         "Connect a Stripe account so your clients can pay for extras online (card, Apple Pay, PayPal) — the money goes straight to you.") + "</p>" +
       paymentFeeHintHtml(photographer) +
+      stripeCountryHtml(photographer, false) +
       '<button type="button" class="ad-btn ad-btn-primary" id="ad-stripe-connect">' + L("Connecter Stripe", "Connect Stripe") + "</button>"
     );
   }
@@ -1736,17 +1766,25 @@
     });
 
     var connectBtn = document.getElementById("ad-stripe-connect");
+    var countrySelect = document.getElementById("ad-stripe-country");
+    // Compte inachevé : le menu montre le pays réel du compte chez Stripe.
+    if (countrySelect && photographer.stripeConnected && !photographer.stripeChargesEnabled) {
+      api("POST", "/stripe/refresh").then(function (r) {
+        if (r && r.country && countrySelect.querySelector('option[value="' + r.country + '"]')) countrySelect.value = r.country;
+      }).catch(function () { /* le menu garde sa valeur */ });
+    }
     if (connectBtn) {
+      var connectLabel = connectBtn.textContent;
       connectBtn.addEventListener("click", async function () {
         connectBtn.disabled = true;
         connectBtn.textContent = L("Connexion…", "Connecting…");
         try {
-          var result = await api("POST", "/stripe/connect");
+          var result = await api("POST", "/stripe/connect", countrySelect ? { country: countrySelect.value } : {});
           window.location.href = result.url;
         } catch (err) {
           toast(err.message, true);
           connectBtn.disabled = false;
-          connectBtn.textContent = L("Connecter Stripe", "Connect Stripe");
+          connectBtn.textContent = connectLabel;
         }
       });
     }
@@ -2445,6 +2483,8 @@
   // studio.js pour l'adresse, admin-server.mjs pour l'envoi des photos).
   // Stand photo, séance déjà réservée, rendez-vous qui bloquent l'agenda.
   Object.assign(SERVER_EN, {
+    "Pays non pris en charge pour le paiement en ligne": "Country not supported for online payment",
+    "Votre compte Stripe est déjà actif dans un autre pays : il ne peut plus en changer. Écrivez-nous depuis l'onglet Nouveautés & suggestions.": "Your Stripe account is already active in another country: it can no longer change. Write to us from the News & suggestions tab.",
     "Donnez un nom au stand (ex. Saint-Nicolas au Delhaize de Waterloo)": "Give the stand a name (e.g. Santa photos at the Waterloo mall)",
     "Date illisible": "Unreadable date",
     "Nombre de photos comprises invalide": "Invalid number of included photos",

@@ -64,14 +64,15 @@ async function stripeRequest(env, method, path, params, { idempotencyKey = "" } 
 
 // Compte « Express » : Stripe héberge lui-même toute la vérification
 // d'identité et la saisie du RIB — on ne voit jamais ces informations.
-export function createConnectAccount(env, photographer) {
+// Pays proposés au photographe (celui de son activité et de son compte
+// bancaire). Stripe exige le pays à la création d'un compte Express et ne
+// permet plus de le changer ensuite : on le demande avant d'ouvrir Stripe.
+export const CONNECT_COUNTRIES = ["BE", "FR", "LU", "NL", "DE", "CH", "ES", "IT", "PT", "AT", "IE"];
+
+export function createConnectAccount(env, photographer, country = "BE") {
   return stripeRequest(env, "POST", "/accounts", {
     type: "express",
-    // La quasi-totalité des photographes visés aujourd'hui sont en Belgique ;
-    // Stripe exige un pays à la création d'un compte Express et ne permet
-    // pas de le changer ensuite — à revoir le jour où la plateforme accueille
-    // des photographes hors de Belgique.
-    country: "BE",
+    country: CONNECT_COUNTRIES.includes(country) ? country : "BE",
     email: photographer.email,
     capabilities: {
       card_payments: { requested: true },
@@ -91,6 +92,12 @@ export function createAccountLink(env, accountId, { returnUrl, refreshUrl }) {
     refresh_url: refreshUrl,
     type: "account_onboarding",
   });
+}
+
+// Supprime un compte Express de la plateforme (seulement un compte jamais
+// activé : ouvert dans le mauvais pays et abandonné en cours d'inscription).
+export function deleteConnectAccount(env, accountId) {
+  return stripeRequest(env, "DELETE", `/accounts/${encodeURIComponent(accountId)}`);
 }
 
 export function retrieveAccount(env, accountId) {

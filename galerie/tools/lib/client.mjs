@@ -84,8 +84,8 @@ export class WorkerClient {
     return this.request("GET", "/api/auth/me");
   }
 
-  connectStripe(returnUrl, refreshUrl) {
-    return this.request("POST", "/api/admin/stripe/connect", { returnUrl, refreshUrl });
+  connectStripe(returnUrl, refreshUrl, country) {
+    return this.request("POST", "/api/admin/stripe/connect", { returnUrl, refreshUrl, ...(country ? { country } : {}) });
   }
 
   refreshStripeStatus() {

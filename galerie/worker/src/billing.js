@@ -7,7 +7,7 @@ import { standAutoDeliver } from "./stands.js";
 import { handleSubscriptionEvent } from "./subscription.js";
 import { json, fail } from "./http.js";
 import { handlePrintPaymentConfirmed } from "./shop.js";
-import { createConnectAccount, createAccountLink, retrieveAccount, verifyStripeSignature } from "./stripe.js";
+import { createConnectAccount, createAccountLink, retrieveAccount, deleteConnectAccount, verifyStripeSignature, CONNECT_COUNTRIES } from "./stripe.js";
 import { createInvoiceForPayment } from "./invoices.js";
 import { markSchoolOrderPaid } from "./schoolshop.js";
 import { markBookingPaid } from "./booking.js";
@@ -53,10 +53,27 @@ export async function connectStripe(request, env, photographer) {
   const refreshUrl = String(body.refreshUrl || "");
   if (!returnUrl || !refreshUrl) return fail(400, "URL de retour manquante");
 
+  const country = body.country === undefined ? "" : String(body.country).toUpperCase();
+  if (country && !CONNECT_COUNTRIES.includes(country)) return fail(400, "Pays non pris en charge pour le paiement en ligne");
+
   try {
     let accountId = photographer.stripe_account_id;
+    // Compte ouvert dans un autre pays : tant qu'il n'a jamais été activé
+    // (inscription Stripe pas terminée), on le remplace par un compte du bon
+    // pays ; un compte actif, lui, ne change plus de pays.
+    if (accountId && country) {
+      const current = await retrieveAccount(env, accountId).catch(() => null);
+      if (current && current.country && current.country !== country) {
+        if (current.charges_enabled || current.payouts_enabled) {
+          return fail(409, "Votre compte Stripe est déjà actif dans un autre pays : il ne peut plus en changer. Écrivez-nous depuis l'onglet Nouveautés & suggestions.");
+        }
+        await deleteConnectAccount(env, accountId).catch((err) => console.error("Compte Stripe inachevé non supprimé :", err?.message || err));
+        await env.DB.prepare("UPDATE photographers SET stripe_account_id = '', stripe_charges_enabled = 0 WHERE id = ?").bind(photographer.id).run();
+        accountId = null;
+      }
+    }
     if (!accountId) {
-      const account = await createConnectAccount(env, photographer);
+      const account = await createConnectAccount(env, photographer, country || "BE");
       accountId = account.id;
       await env.DB.prepare("UPDATE photographers SET stripe_account_id = ? WHERE id = ?")
         .bind(accountId, photographer.id)
@@ -82,7 +99,7 @@ export async function refreshStripeStatus(request, env, photographer) {
     await env.DB.prepare("UPDATE photographers SET stripe_charges_enabled = ? WHERE id = ?")
       .bind(chargesEnabled ? 1 : 0, photographer.id)
       .run();
-    return json({ connected: true, chargesEnabled });
+    return json({ connected: true, chargesEnabled, country: account.country || "" });
   } catch (err) {
     return stripeFailure(err);
   }

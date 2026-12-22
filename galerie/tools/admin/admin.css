@@ -3407,3 +3407,6 @@ body.ge-open { overflow: hidden; }
 .ad-st-more .ad-field { max-width: 11rem; }
 .ad-st-danger { margin-top: 2rem; }
 @media (max-width: 640px) { .ad-st-group { grid-template-columns: 1fr; } }
+
+/* Pays du compte Stripe (Facturation). */
+.ad-stripe-country { display: grid; max-width: 320px; margin-top: 14px; }

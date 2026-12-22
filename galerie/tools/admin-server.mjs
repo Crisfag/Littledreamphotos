@@ -665,7 +665,9 @@ async function handleApi(req, res, url) {
   if (parts.length === 2 && parts[0] === "stripe" && parts[1] === "connect" && req.method === "POST") {
     const base = `${isSecureRequest(req) ? "https" : "http"}://${req.headers.host}`;
     try {
-      const result = await client.connectStripe(`${base}/#/facturation?stripe=retour`, `${base}/#/facturation?stripe=repriser`);
+      const body = JSON.parse((await readBody(req, 2000)).toString("utf8") || "{}");
+      const country = /^[A-Z]{2}$/.test(String(body.country || "")) ? body.country : "";
+      const result = await client.connectStripe(`${base}/#/facturation?stripe=retour`, `${base}/#/facturation?stripe=repriser`, country);
       return json(res, 200, result);
     } catch (err) {
       return relayError(res, err, "Impossible de démarrer la connexion à Stripe");
