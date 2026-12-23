@@ -680,6 +680,7 @@ async function readDraft(env, photographer, body, today) {
 }
 
 async function listForAdmin(env, photographer) {
+  await ensureBookingDrafts(env, photographer);
   const { results } = await env.DB.prepare(
     "SELECT * FROM client_invoices WHERE photographer_id = ? ORDER BY created_at DESC LIMIT 500"
   ).bind(photographer.id).all();
@@ -720,6 +721,65 @@ async function insertDraft(env, photographer, d, { source = "manual", sourceId =
   return id;
 }
 
+// Séances réservées : chacune a sa facture de base, en brouillon, préparée
+// toute seule (prix de la formule, acompte déjà réglé repris, solde le jour de
+// la séance ; lignes du contrat signé s'il y en a un). Rien ne part au client :
+// le photographe la relit, ajoute une remise ou une ligne, puis l'émet. Tant
+// qu'elle n'est pas émise, rien n'est compté comme « à régler ». Seulement
+// pour les réservations faites à partir de la mise en service (les anciennes
+// se facturent d'un clic, comme avant).
+export const BOOKING_DRAFTS_SINCE = Date.UTC(2026, 11, 23) / 1000;
+const BOOKING_DRAFTS_PAST_DAYS = 90;
+
+export async function ensureBookingDrafts(env, photographer) {
+  if (!hasFeature(env, photographer, "contracts")) return 0;
+  // Séance annulée : son brouillon disparaît (une facture émise, elle, reste).
+  await env.DB.prepare(
+    `DELETE FROM client_invoices WHERE photographer_id = ? AND source = 'booking' AND status = 'draft'
+        AND source_id IN (SELECT id FROM bookings WHERE photographer_id = ? AND status = 'cancelled')`
+  ).bind(photographer.id, photographer.id).run();
+  const { results } = await env.DB.prepare(
+    `SELECT b.id, b.contract_id FROM bookings b
+      WHERE b.photographer_id = ? AND b.status = 'confirmed' AND (b.price_cents > 0 OR b.deposit_cents > 0)
+        AND b.created_at >= ? AND b.starts_at > ?
+        AND NOT EXISTS (SELECT 1 FROM client_invoices i WHERE i.photographer_id = b.photographer_id AND i.source = 'booking' AND i.source_id = b.id AND i.kind = 'invoice')
+      ORDER BY b.starts_at ASC LIMIT 40`
+  ).bind(photographer.id, BOOKING_DRAFTS_SINCE, now() - BOOKING_DRAFTS_PAST_DAYS * 86400).all();
+  const today = dayOf(now());
+  let made = 0;
+  for (const b of results || []) {
+    // Contrat lié pas encore signé : on attend (ses lignes font foi).
+    let prefill = null;
+    if (b.contract_id) {
+      const c = await env.DB.prepare("SELECT status FROM contracts WHERE id = ? AND photographer_id = ?").bind(b.contract_id, photographer.id).first();
+      if (c && !["signed", "paid"].includes(c.status)) continue;
+      if (c) prefill = (await draftFrom(env, photographer, "contract", b.contract_id)).body || null;
+    }
+    if (!prefill) prefill = (await draftFrom(env, photographer, "booking", b.id, { ignoreExisting: true })).body || null;
+    if (!prefill) continue;
+    const { draft } = await readDraft(env, photographer, prefill, today);
+    if (!draft) continue;
+    await insertDraft(env, photographer, draft, { source: "booking", sourceId: b.id });
+    made++;
+  }
+  return made;
+}
+
+// Facture de chaque séance (la plus récente qui n'est pas annulée), pour la
+// carte de la séance : à préparer, à valider, émise, réglée.
+export async function bookingInvoicesOf(env, photographerId) {
+  const { results } = await env.DB.prepare(
+    `SELECT id, status, number, total_cents, schedule, source_id FROM client_invoices
+      WHERE photographer_id = ? AND source = 'booking' AND kind = 'invoice' AND status != 'credited'
+      ORDER BY created_at ASC`
+  ).bind(photographerId).all();
+  const map = new Map();
+  for (const r of results || []) {
+    map.set(r.source_id, { id: r.id, status: r.status, number: r.number || "", totalCents: r.total_cents, paidCents: paidCents(parseJson(r.schedule, [])) });
+  }
+  return map;
+}
+
 // Émission : numéro dans la série du photographe, coordonnées figées.
 async function issue(env, photographer, row) {
   const number = await nextInvoiceNumber(env, photographer.id);
@@ -742,7 +802,15 @@ async function sendToClient(env, photographer, row) {
 }
 
 // Brouillon prérempli depuis un contrat, une réservation ou un bon cadeau.
-async function draftFrom(env, photographer, kind, id) {
+// Une séance qui a déjà sa facture (brouillon ou émise) la rouvre au lieu
+// d'en créer une seconde.
+async function draftFrom(env, photographer, kind, id, { ignoreExisting = false } = {}) {
+  if (kind === "booking" && !ignoreExisting) {
+    const existing = await env.DB.prepare(
+      "SELECT id FROM client_invoices WHERE photographer_id = ? AND source = 'booking' AND source_id = ? AND kind = 'invoice' AND status != 'credited' ORDER BY created_at DESC LIMIT 1"
+    ).bind(photographer.id, id).first();
+    if (existing) return { existingId: existing.id };
+  }
   const today = dayOf(now());
   const hasVat = Boolean(photographer.billing_vat_number);
   const rate = hasVat ? 21 : 0;
@@ -820,7 +888,8 @@ export async function handleClientInvoicesAdmin(request, env, photographer, part
 
   // Préremplir depuis un contrat, une réservation ou un bon cadeau.
   if (parts[0] === "from" && parts[1] && parts[2] && parts.length === 3 && method === "GET") {
-    const { body: prefill, error } = await draftFrom(env, photographer, parts[1], decodeURIComponent(parts[2]));
+    const { body: prefill, error, existingId } = await draftFrom(env, photographer, parts[1], decodeURIComponent(parts[2]));
+    if (existingId) return json({ existingId });
     if (error) return fail(404, error);
     return json({ prefill: { ...prefill, source: parts[1], sourceId: decodeURIComponent(parts[2]) } });
   }

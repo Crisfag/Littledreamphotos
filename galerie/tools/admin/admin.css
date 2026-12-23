@@ -3410,3 +3410,9 @@ body.ge-open { overflow: hidden; }
 
 /* Pays du compte Stripe (Facturation). */
 .ad-stripe-country { display: grid; max-width: 320px; margin-top: 14px; }
+
+/* Remise sur une facture (éditeur de facture). */
+.ad-ci-discount { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 5rem auto; gap: .5rem .7rem; align-items: end; margin-top: .7rem; padding: .8rem; border-radius: 12px; background: var(--mist, #f6f6f9); }
+.ad-ci-discount .ad-hint { grid-column: 1 / -1; margin: 0; }
+.ad-bk-invoice-draft { font-weight: 600; }
+@media (max-width: 640px) { .ad-ci-discount { grid-template-columns: 1fr 1fr; } }
