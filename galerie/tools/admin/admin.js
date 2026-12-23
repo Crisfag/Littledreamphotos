@@ -1311,7 +1311,7 @@
     credit: ["Note de crédit", "ad-badge-comment"],
   };
   // editing : facture en cours de rédaction (null : formulaire fermé).
-  var ciState = { data: null, editing: null, prefill: null };
+  var ciState = { data: null, editing: null, prefill: null, openId: "" };
 
   function ciDay(day) {
     return day ? new Date(day + "T12:00:00Z").toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
@@ -1329,7 +1329,9 @@
   async function openInvoiceFrom(kind, id) {
     try {
       var res = await api("GET", "/client-invoices/from/" + kind + "/" + encodeURIComponent(id));
-      ciState.prefill = res.prefill;
+      // La séance a déjà sa facture (brouillon à valider, ou émise) : on la rouvre.
+      if (res.existingId) ciState.openId = res.existingId;
+      else ciState.prefill = res.prefill;
       renderBilling();
     } catch (err) {
       toast(err.message, true);
@@ -1348,6 +1350,15 @@
     if (ciState.prefill) {
       ciState.editing = Object.assign({ id: "" }, ciState.prefill);
       ciState.prefill = null;
+    }
+    if (ciState.openId) {
+      var open = (ciState.data.invoices || []).filter(function (x) { return x.id === ciState.openId; })[0];
+      ciState.openId = "";
+      if (open && open.status === "draft") {
+        ciState.editing = Object.assign({}, open, { clientName: open.client.name, clientEmail: open.client.email, clientAddress: open.client.address, clientVat: open.client.vat });
+      } else if (open) {
+        toast(L("Cette séance est déjà facturée : facture n° ", "This session is already invoiced: invoice no. ", "Deze shoot is al gefactureerd: factuur nr. ") + (open.number || "") + ".");
+      }
     }
     paintClientInvoices();
     if (ciState.editing) document.getElementById("ad-ci-editor").scrollIntoView({ block: "start" });
@@ -1422,7 +1433,16 @@
       '<label class="ad-field"><span>Objet <em>(facultatif)</em></span><input name="title" maxlength="160" placeholder="ex. Séance famille du 12 décembre" value="' + esc(f.title || "") + '" /></label>' +
       '<div class="ad-field"><span>Lignes <em>(description · quantité · prix unitaire TTC · TVA)</em></span><div id="ad-ci-lines" class="ad-ci-lines">' +
       (f.lines && f.lines.length ? f.lines : [{ description: "", quantity: 1, unitCents: 0, vatRate: data.hasVat ? 21 : 0 }]).map(function (l) { return ciLineRowHtml(l, data); }).join("") + "</div>" +
-      '<button type="button" class="ad-link-btn" id="ad-ci-add-line">+ Ajouter une ligne</button></div>' +
+      '<button type="button" class="ad-link-btn" id="ad-ci-add-line">+ Ajouter une ligne</button> · ' +
+      '<button type="button" class="ad-link-btn" id="ad-ci-discount-toggle">' + L("+ Appliquer une remise", "+ Apply a discount", "+ Korting toepassen") + "</button>" +
+      '<div class="ad-ci-discount" id="ad-ci-discount" hidden>' +
+      '<label class="ad-field"><span>' + L("Libellé", "Label", "Omschrijving") + '</span><input id="ad-ci-discount-label" maxlength="120" value="' + esc(L("Remise", "Discount", "Korting")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Remise", "Discount", "Korting") + '</span><input id="ad-ci-discount-value" inputmode="decimal" placeholder="10" /></label>' +
+      '<label class="ad-field"><span>' + L("En", "As", "In") + '</span><select id="ad-ci-discount-unit"><option value="percent">%</option><option value="euros">€</option></select></label>' +
+      '<button type="button" class="ad-btn ad-btn-small" id="ad-ci-discount-apply">' + L("Ajouter la remise", "Add the discount", "Korting toevoegen") + "</button>" +
+      '<p class="ad-hint">' + L("Une ligne négative est ajoutée ; le solde à régler est recalculé. La facture reste un brouillon tant que vous ne l'émettez pas.",
+        "A negative line is added; the balance due is recalculated. The invoice stays a draft until you issue it.",
+        "Er wordt een negatieve regel toegevoegd; het te betalen saldo wordt herberekend. De factuur blijft een ontwerp tot je ze uitreikt.") + "</p></div></div>" +
       (data.hasVat ? "" : '<p class="ad-hint">Sans numéro de TVA (Paramètres), vous êtes au régime de la franchise : pas de TVA, et la mention légale est imprimée sur la facture.</p>') +
       '<p class="ad-ct-total" id="ad-ci-totals">—</p>' +
       '<fieldset class="ad-ci-pay"><legend>Paiement</legend>' +
@@ -1479,11 +1499,15 @@
     form.querySelectorAll(".ad-ci-line").forEach(function (row) {
       var description = row.querySelector(".ad-ci-desc").value.trim();
       var qty = Number(row.querySelector(".ad-ci-qty").value.replace(",", "."));
-      var unit = bookingCents(row.querySelector(".ad-ci-unit").value);
+      // Prix négatif autorisé : c'est une remise (« -30 » ou « −30 »).
+      var rawUnit = String(row.querySelector(".ad-ci-unit").value || "").trim();
+      var negative = /^[-−]/.test(rawUnit);
+      var unit = bookingCents(rawUnit.replace(/^[-−]\s*/, ""));
+      if (negative) unit = -unit;
       if (!description && !row.querySelector(".ad-ci-unit").value.trim()) return;
       if (!problem && !description) problem = "Décrivez chaque ligne.";
       if (!problem && !(qty > 0)) problem = "Quantité invalide : « " + description + " ».";
-      if (!problem && isNaN(unit)) problem = "Prix illisible : « " + description + " » (écrivez par exemple 120 ou 120,50).";
+      if (!problem && isNaN(unit)) problem = "Prix illisible : « " + description + " » (écrivez par exemple 120, 120,50 ou -30 pour une remise).";
       lines.push({ description: description, quantity: qty, unitCents: unit, vatRate: Number(row.querySelector(".ad-ci-vat").value) });
     });
     var schedule = [];
@@ -1631,6 +1655,50 @@
         refresh();
       });
     });
+    // Le solde suit les lignes : quand le total change (remise, ligne en
+    // plus), la dernière échéance non réglée absorbe la différence.
+    var lastTotal = ciRefreshTotals(form);
+    var syncBalance = function () {
+      var total = ciRefreshTotals(form);
+      if (total === lastTotal) return;
+      lastTotal = total;
+      if (form.querySelector('[name="payMode"]:checked').value !== "schedule") return;
+      var rows = Array.prototype.slice.call(steps.querySelectorAll(".ad-ci-step"));
+      var open = rows.filter(function (r) { return !r.querySelector("[data-paid-at]"); });
+      if (!open.length) return;
+      var target = open[open.length - 1];
+      var others = rows.filter(function (r) { return r !== target; }).reduce(function (n, r) {
+        var v = Math.round(parseFloat(String(r.querySelector(".ad-ci-step-amount").value).replace(",", ".")) * 100);
+        return n + (isNaN(v) ? 0 : v);
+      }, 0);
+      target.querySelector(".ad-ci-step-amount").value = bookingEurosInput(Math.max(0, total - others));
+      ciRefreshTotals(form);
+    };
+    lines.addEventListener("input", syncBalance);
+    lines.addEventListener("change", syncBalance);
+    document.getElementById("ad-ci-discount-toggle").addEventListener("click", function () {
+      var panel = document.getElementById("ad-ci-discount");
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) document.getElementById("ad-ci-discount-value").focus();
+    });
+    document.getElementById("ad-ci-discount-apply").addEventListener("click", function () {
+      var raw = parseFloat(String(document.getElementById("ad-ci-discount-value").value).replace(",", "."));
+      var unit = document.getElementById("ad-ci-discount-unit").value;
+      var read = ciReadForm(form);
+      var positive = read.body.lines.filter(function (l) { return !isNaN(l.unitCents) && l.unitCents > 0; });
+      var base = positive.reduce(function (n, l) { return n + Math.round(l.quantity * l.unitCents); }, 0);
+      if (!(raw > 0) || (unit === "percent" && raw > 100)) { toast(L("Indiquez une remise valable (en % ou en €).", "Enter a valid discount (in % or €).", "Geef een geldige korting op (in % of €)."), true); return; }
+      var cents = unit === "percent" ? Math.round(base * raw / 100) : Math.round(raw * 100);
+      if (!(cents > 0) || cents >= base) { toast(L("La remise doit rester inférieure au total.", "The discount must stay below the total.", "De korting moet kleiner blijven dan het totaal."), true); return; }
+      var label = document.getElementById("ad-ci-discount-label").value.trim() || L("Remise", "Discount", "Korting");
+      if (unit === "percent") label += " (" + String(raw).replace(".", ",") + " %)";
+      var rate = positive.length ? positive[0].vatRate : (data.hasVat ? 21 : 0);
+      lines.insertAdjacentHTML("beforeend", ciLineRowHtml({ description: label, quantity: 1, unitCents: -cents, vatRate: rate }, data));
+      document.getElementById("ad-ci-discount").hidden = true;
+      document.getElementById("ad-ci-discount-value").value = "";
+      syncBalance();
+      toast(L("Remise ajoutée : ", "Discount added: ", "Korting toegevoegd: ") + "−" + formatEuros(cents) + ".");
+    });
     document.getElementById("ad-ci-add-line").addEventListener("click", function () {
       lines.insertAdjacentHTML("beforeend", ciLineRowHtml({ quantity: 1, vatRate: data.hasVat ? 21 : 0 }, data));
       lines.lastElementChild.querySelector(".ad-ci-desc").focus();
@@ -1639,7 +1707,7 @@
       var btn = e.target.closest("[data-ci-remove-line]");
       if (!btn) return;
       if (lines.children.length > 1) btn.closest(".ad-ci-line").remove();
-      refresh();
+      syncBalance();
     });
     form.querySelectorAll('[name="payMode"]').forEach(function (radio) {
       radio.addEventListener("change", function () {
@@ -11498,6 +11566,22 @@
     return "";
   }
 
+  // Facture de la séance : préparée en brouillon (à valider, remise possible),
+  // puis émise. Le montant facturé peut différer du prix réservé.
+  function sessionInvoiceHtml(b) {
+    var inv = b.invoice;
+    var btn = function (label, cls) {
+      return '<button type="button" class="ad-link-btn' + (cls ? " " + cls : "") + '" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">' + label + "</button>";
+    };
+    if (!inv) return btn(L("Facturer", "Invoice", "Factureren"));
+    if (inv.status === "draft") {
+      return btn(L("Facture à valider · ", "Invoice to confirm · ", "Factuur te bevestigen · ") + esc(formatEuros(inv.totalCents)), "ad-bk-invoice-draft");
+    }
+    var rest = inv.totalCents - inv.paidCents;
+    return '<a class="ad-link-btn" href="#/facturation">' + L("Facture n° ", "Invoice no. ", "Factuur nr. ") + esc(inv.number) + " · " + esc(formatEuros(inv.totalCents)) +
+      (inv.status === "paid" || rest <= 0 ? L(" · réglée", " · paid", " · betaald") : L(" · reste ", " · ", " · nog ") + esc(formatEuros(rest)) + L("", " left", "")) + "</a>";
+  }
+
   function sessionCardHtml(b, data, actionable) {
     var status = BOOKING_STATUS[b.status] || [b.status, ""];
     return '<li class="ad-bk-session" data-booking="' + esc(b.id) + '">' +
@@ -11514,8 +11598,7 @@
       (b.clientPhone ? '<a class="ad-acc-sub" href="tel:' + esc(b.clientPhone.replace(/\s/g, "")) + '">' + esc(b.clientPhone) + "</a>" : "") +
       (b.message ? '<span class="ad-bk-message">' + L("« " + esc(b.message) + " »", "“" + esc(b.message) + "”", "“" + esc(b.message) + "”") + "</span>" : "") + "</div>" +
       '<div class="ad-bk-session-side"><span class="ad-badge ' + status[1] + '">' + esc(bookingStatusLabel(b.status)) + "</span>" +
-      '<span class="ad-bk-session-more">' + (b.status === "confirmed" && (b.priceCents || b.depositCents)
-        ? '<button type="button" class="ad-link-btn" data-invoice-from="booking" data-invoice-id="' + esc(b.id) + '">' + L("Facturer", "Invoice", "Factureren") + "</button>" : "") +
+      '<span class="ad-bk-session-more">' + (b.status === "confirmed" && (b.priceCents || b.depositCents || b.invoice) ? sessionInvoiceHtml(b) : "") +
       (actionable && b.status !== "cancelled" ? '<button type="button" class="ad-link-btn ad-link-danger" data-bk-cancel="' + esc(b.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>" : "") +
       "</span></div></div>" +
       (bookingState.clientFor === b.id ? bookingClientFormHtml(b) : "") +

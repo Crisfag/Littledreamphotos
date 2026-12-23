@@ -150,7 +150,7 @@ Agenda des séances réservées, contrats datés, et tâches calculées (sélect
 
 # Facturation [[facturation]]
 
-Connexion Stripe (« Connecter Stripe ») pour les paiements en ligne ; factures clients (numérotées, avec échéancier possible : acompte, solde), devis payés, factures préparées depuis une réservation, un contrat ou un bon cadeau (« Facturer ») ; suppléments en attente de règlement (virement, espèces) ; historique des factures d'abonnement Holypixx. Coordonnées fiscales dans Paramètres.
+Connexion Stripe (« Connecter Stripe ») pour les paiements en ligne ; factures clients (numérotées, avec échéancier possible : acompte, solde), devis payés, factures préparées depuis une réservation, un contrat ou un bon cadeau (« Facturer ») ; chaque séance réservée a sa facture de base en brouillon, jamais envoyée seule : la photographe la relit, peut « Appliquer une remise » (en % ou en €, le solde est recalculé) ou ajouter une ligne, puis l'émet ; tant qu'elle n'est pas émise, rien n'est compté à régler, et la carte de la séance dans Réservations affiche « Facture à valider » puis le numéro et le reste à régler ; suppléments en attente de règlement (virement, espèces) ; historique des factures d'abonnement Holypixx. Coordonnées fiscales dans Paramètres.
 
 # Portfolio, le mini-site [[portfolio]]
 

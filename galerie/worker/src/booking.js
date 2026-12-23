@@ -45,6 +45,7 @@ import {
   prepItems,
 } from "./notify.js";
 import { ensureClientRecord } from "./clients.js";
+import { ensureBookingDrafts, bookingInvoicesOf } from "./clientinvoices.js";
 import { createContractForBooking, remindContract, contractTemplatesOf, termsOf, CONTRACT_REMIND_EVERY } from "./contracts.js";
 import { handleCatalogAdmin, catalogsForAdmin, catalogIdList, ownedCatalogIds, catalogToken, catalogUrl, readPicks } from "./catalogs.js";
 
@@ -1308,6 +1309,9 @@ function bookingAdminOut(b, extra) {
 
 async function bookingForAdmin(env, photographer) {
   await expireHolds(env, photographer.id);
+  // Facture de base de chaque séance réservée (brouillon, jamais envoyé seul).
+  await ensureBookingDrafts(env, photographer).catch((err) => console.error("Brouillons de facture des séances :", err));
+  const invoicesByBooking = await bookingInvoicesOf(env, photographer.id).catch(() => new Map());
   const ts = now();
   const [{ results: offers }, { results: slots }, { results: bookings }, portfolio, { results: templates }, { results: contractRows }, { results: galleryRows }] = await Promise.all([
     env.DB.prepare("SELECT * FROM booking_offers WHERE photographer_id = ? ORDER BY position ASC, created_at ASC").bind(photographer.id).all(),
@@ -1376,7 +1380,7 @@ async function bookingForAdmin(env, photographer) {
       privateEmail: s.private_email || "",
       privateUrl: s.private_token ? privateSlotUrl(env, photographer, portfolio, s.private_token) : "",
     })),
-    bookings: (bookings || []).reverse().map((b) => bookingAdminOut(b, followUpOf(b))),
+    bookings: (bookings || []).reverse().map((b) => ({ ...bookingAdminOut(b, followUpOf(b)), invoice: invoicesByBooking.get(b.id) || null })),
     contractsEnabled: hasFeature(env, photographer, "contracts"),
     // Modèles de contrat : choix du contrat envoyé, et celui de chaque formule.
     contractTemplates: (await contractTemplatesOf(env, photographer.id)).map((t) => ({ id: t.id, name: t.name, depositPercent: t.depositPercent, terms: t.terms })),

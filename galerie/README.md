@@ -1400,6 +1400,19 @@ lendemain, puis une semaine après — une fois par étape, jamais un rappel
 facture. L'acompte d'un contrat signé mais pas réglé est rappelé à 3 puis
 8 jours (`contracts.deposit_reminded`).
 
+
+**Facture de chaque séance réservée.** Toute séance confirmée avec un prix
+(réservée en ligne ou ajoutée à la main, depuis le 23 décembre 2026) reçoit
+sa facture de base **en brouillon** : prix de la formule (ou lignes du contrat
+signé), acompte déjà réglé repris, solde le jour de la séance. Rien ne part
+au client et rien n'est compté « à encaisser » tant qu'elle n'est pas émise.
+Avant de l'émettre, le photographe la modifie : « + Appliquer une remise »
+(en % ou en €, ligne négative ; le solde est recalculé), ligne en plus, autre
+échéancier. La carte de la séance (Réservations) suit la facture : « Facturer »,
+« Facture à valider · 300 € », puis « Facture n° … · 270 € · reste 180 € ».
+« Facturer » rouvre la facture existante (jamais de second brouillon) ; une
+séance annulée perd son brouillon. `ensureBookingDrafts` et
+`bookingInvoicesOf` (`worker/src/clientinvoices.js`).
 ### Fiches clients : tags et prospects
 
 Chaque fiche peut porter des **tags** (12 au plus : « mariage », « salon
