@@ -22,8 +22,10 @@ import { normalizeSubdomain } from "./studio.js";
 import { sendPortfolioContact } from "./notify.js";
 import { hasFeature } from "./subscription.js";
 import { storageRefusal } from "./storage.js";
+import { signToken, verifyToken } from "./auth.js";
+import { normalizeSite, storedSite, publicSite, siteLimits, readPrice } from "./minisite.js";
 
-export const MAX_PORTFOLIO_PHOTOS = 40;
+export const MAX_PORTFOLIO_PHOTOS = 150;
 export const MAX_PORTFOLIO_PHOTO_BYTES = 4 * 1024 * 1024;
 export const MAX_SERVICES = 8;
 // Messages conservés un an, puis effacés (voir purgeOldPortfolioMessages).
@@ -218,7 +220,12 @@ export function canonicalPortfolioUrl(env, row) {
   return urls.studio || urls.site;
 }
 
-function publicOut(row, photos, url = "") {
+// Mise en page enregistrée, relue (photos existantes, limites de la formule).
+function siteOf(env, row, photos) {
+  return storedSite(row, photos.map((p) => p.id), siteLimits(env, row));
+}
+
+function publicOut(env, row, photos, url = "") {
   return {
     handle: row.handle,
     url,
@@ -235,6 +242,8 @@ function publicOut(row, photos, url = "") {
     },
     contact: Boolean(row.contact_enabled),
     photos: photos.map((p) => ({ id: p.id, width: p.width, height: p.height })),
+    site: publicSite(siteOf(env, row, photos)),
+    studio: Boolean(portfolioUrls(env, row, row.handle).studio),
   };
 }
 
@@ -243,11 +252,19 @@ function publicOut(row, photos, url = "") {
 export async function handlePortfolioPublic(request, env, path) {
   const parts = path.split("/").filter(Boolean); // api, portfolio, handle, …
   const handle = decodeURIComponent(parts[2] || "");
+  // Aperçu de l'éditeur (portfolio pas encore publié) : photos lues avec un
+  // jeton signé remis à l'espace photographe.
+  if (handle === "_preview" && parts.length === 5 && parts[3] === "photo" && request.method === "GET") {
+    const url = new URL(request.url);
+    const token = await verifyToken(env.TOKEN_SECRET, url.searchParams.get("t") || "");
+    if (!token || token.k !== "pfprev" || !token.p || !(token.exp > now())) return fail(403, "Aperçu expiré");
+    return servePhoto(env, token.p, decodeURIComponent(parts[4]), "private, max-age=600");
+  }
   const row = await publishedPortfolioByHandle(env, handle);
   if (!row) return fail(404, "Portfolio introuvable");
 
   if (parts.length === 3 && request.method === "GET") {
-    return json(publicOut(row, await photosOf(env, row.photographer_id), canonicalPortfolioUrl(env, row)));
+    return json(publicOut(env, row, await photosOf(env, row.photographer_id), canonicalPortfolioUrl(env, row)));
   }
   if (parts.length === 5 && parts[3] === "photo" && request.method === "GET") {
     return servePhoto(env, row.photographer_id, decodeURIComponent(parts[4]), "public, max-age=86400");
@@ -366,6 +383,12 @@ async function portfolioForAdmin(env, photographer) {
     urls: portfolioUrls(env, photographer, row?.handle || ""),
     maxPhotos: MAX_PORTFOLIO_PHOTOS,
     photos: photos.map((p) => ({ id: p.id, width: p.width, height: p.height, bytes: p.bytes })),
+    site: siteOf(env, { ...photographer, ...(row || {}) }, photos),
+    siteLimits: siteLimits(env, photographer),
+    preview: {
+      origin: (env.PUBLIC_SITE_ORIGIN || "https://www.holypixx.com").replace(/\/+$/, ""),
+      token: await signToken(env.TOKEN_SECRET, { p: photographer.id, k: "pfprev", exp: now() + 12 * 3600 }),
+    },
     messages: (messages || []).map((m) => ({
       id: m.id,
       name: m.name,
@@ -438,6 +461,21 @@ async function savePortfolio(request, env, photographer) {
     // L'index unique tranche en cas de course entre deux comptes.
     return fail(409, "Cette adresse est déjà prise par un autre studio");
   }
+  return portfolioForAdmin(env, photographer);
+}
+
+// PUT /api/admin/portfolio/site — corps : { site }.
+async function saveSite(request, env, photographer) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") return fail(400, "Requête invalide");
+  const row = await portfolioRow(env, photographer.id);
+  if (!row) return fail(409, "Enregistrez d'abord l'adresse de votre portfolio (Présentation)");
+  const photos = await photosOf(env, photographer.id);
+  const { site, error } = normalizeSite(body.site, { photoIds: photos.map((p) => p.id), limits: siteLimits(env, photographer) });
+  if (error) return fail(400, error);
+  await env.DB.prepare("UPDATE portfolios SET site = ?, updated_at = ? WHERE photographer_id = ?")
+    .bind(JSON.stringify(site), now(), photographer.id)
+    .run();
   return portfolioForAdmin(env, photographer);
 }
 
@@ -520,6 +558,7 @@ export async function handlePortfolioAdmin(request, env, photographerId, parts, 
   const method = request.method;
   if (parts.length === 3 && method === "GET") return portfolioForAdmin(env, photographer);
   if (parts.length === 3 && method === "PUT") return savePortfolio(request, env, photographer);
+  if (parts.length === 4 && parts[3] === "site" && method === "PUT") return saveSite(request, env, photographer);
   if (parts.length === 4 && parts[3] === "photos" && method === "PUT") return addPhoto(request, env, photographer, url);
   if (parts.length === 4 && parts[3] === "order" && method === "POST") return reorderPhotos(request, env, photographer);
   if (parts.length === 5 && parts[3] === "photos" && method === "GET") return servePhoto(env, photographer.id, decodeURIComponent(parts[4]), "private, max-age=300");
@@ -542,34 +581,86 @@ export async function deletePortfolioFiles(env, photographerId) {
 // balises sont écrites dans la page par le serveur (studio.js) : les moteurs
 // et les aperçus de liens (WhatsApp, Facebook, Messenger…) les lisent sans
 // exécuter JavaScript. `apiOrigin` : origine qui sert les photos.
-export async function portfolioSeo(env, handle, apiOrigin) {
+// Adresse d'une page de catégorie : « julie.holypixx.com/maternite » sous
+// l'adresse du studio, « …/portfolio.html?s=julie&c=maternite » sinon.
+export function categoryUrl(canonical, slug) {
+  if (!slug) return canonical;
+  return canonical.includes("?") ? `${canonical}&c=${encodeURIComponent(slug)}` : `${canonical.replace(/\/?$/, "/")}${encodeURIComponent(slug)}`;
+}
+
+// Catégories visibles d'un portfolio publié (sitemap du studio).
+export async function publishedCategories(env, handle) {
+  const row = await publishedPortfolioByHandle(env, handle);
+  if (!row) return [];
+  return publicSite(siteOf(env, row, await photosOf(env, row.photographer_id))).categories.map((c) => c.slug);
+}
+
+export async function portfolioSeo(env, handle, apiOrigin, categorySlug = "") {
   const row = await publishedPortfolioByHandle(env, handle);
   if (!row) return null;
   const photos = await photosOf(env, row.photographer_id);
-  const canonical = canonicalPortfolioUrl(env, row);
+  const site = publicSite(siteOf(env, row, photos));
+  const home = canonicalPortfolioUrl(env, row);
   const name = displayName(row);
-  const title = name + (row.city ? ` — Photographe à ${row.city}` : " — Photographe");
-  const description = clip(row.headline || row.bio || `Portfolio de ${name}, photographe${row.city ? " à " + row.city : ""}.`, 300);
-  const photoUrl = (p) => `${apiOrigin}/api/portfolio/${encodeURIComponent(row.handle)}/photo/${encodeURIComponent(p.id)}`;
-  const cover = photos[0] || null;
-  const services = parseJson(row.services || "[]", []);
+  const photoUrl = (id) => `${apiOrigin}/api/portfolio/${encodeURIComponent(row.handle)}/photo/${encodeURIComponent(id)}`;
+  const photoById = new Map(photos.map((p) => [p.id, p]));
   const sameAs = [row.instagram ? `https://www.instagram.com/${row.instagram}/` : "", row.website || ""].filter(Boolean);
+  const studioRef = { "@type": "ProfessionalService", "@id": `${home}#studio`, name, url: home };
+
+  const category = categorySlug ? site.categories.find((c) => c.slug === categorySlug) : null;
+  if (categorySlug && !category) return null;
+  if (category) {
+    const canonical = categoryUrl(home, category.slug);
+    const title = `${category.title} — ${name}${row.city ? `, photographe à ${row.city}` : ""}`;
+    const description = clip(category.intro || category.cardText || `${category.title} : forfaits et tarifs de ${name}, photographe${row.city ? " à " + row.city : ""}.`, 300);
+    const coverId = category.coverId || category.photoIds[0] || photos[0]?.id || "";
+    const cover = photoById.get(coverId);
+    const offers = category.packages.map((p) => {
+      const price = readPrice(p.price);
+      return {
+        "@type": "Offer",
+        name: p.name || category.title,
+        ...(price.amount !== null ? { price: (price.amount / 100).toFixed(2), priceCurrency: "EUR" } : {}),
+        ...(p.items.length ? { description: clip(p.items.filter((i) => i.included).map((i) => i.text).join(", "), 300) } : {}),
+      };
+    });
+    const data = {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      "@id": `${canonical}#service`,
+      name: category.title,
+      url: canonical,
+      description,
+      provider: studioRef,
+      ...(row.city ? { areaServed: row.city } : {}),
+      ...(cover ? { image: photoUrl(cover.id) } : {}),
+      ...(offers.length ? { offers } : {}),
+    };
+    return { title, description, canonical, image: cover ? { url: photoUrl(cover.id), width: cover.width, height: cover.height } : null, data, name };
+  }
+
+  const title = name + (row.city ? ` — Photographe à ${row.city}` : " — Photographe");
+  const description = clip(row.headline || site.hero.text || row.bio || site.about.text || `Portfolio de ${name}, photographe${row.city ? " à " + row.city : ""}.`, 300);
+  const coverId = site.hero.photoIds[0] || photos[0]?.id || "";
+  const cover = photoById.get(coverId) || null;
+  const services = parseJson(row.services || "[]", []);
+  const catalog = site.categories.length
+    ? site.categories.map((c) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: c.title, url: categoryUrl(home, c.slug) } }))
+    : services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s } }));
   const data = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    "@id": `${canonical}#studio`,
+    "@id": `${home}#studio`,
     name,
-    url: canonical,
+    url: home,
     description,
-    ...(photos.length ? { image: photos.slice(0, 3).map(photoUrl) } : {}),
+    ...(photos.length ? { image: [cover, ...photos.filter((p) => p !== cover)].filter(Boolean).slice(0, 3).map((p) => photoUrl(p.id)) } : {}),
     ...(row.city ? { address: { "@type": "PostalAddress", addressLocality: row.city }, areaServed: row.city } : {}),
     ...(row.phone ? { telephone: row.phone } : {}),
     ...(sameAs.length ? { sameAs } : {}),
-    ...(services.length
-      ? { hasOfferCatalog: { "@type": "OfferCatalog", name: "Prestations", itemListElement: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s } })) } }
-      : {}),
+    ...(catalog.length ? { hasOfferCatalog: { "@type": "OfferCatalog", name: "Prestations", itemListElement: catalog } } : {}),
   };
-  return { title, description, canonical, image: cover ? { url: photoUrl(cover), width: cover.width, height: cover.height } : null, data, name };
+  return { title, description, canonical: home, image: cover ? { url: photoUrl(cover.id), width: cover.width, height: cover.height } : null, data, name };
 }
 
 function escapeAttr(value) {

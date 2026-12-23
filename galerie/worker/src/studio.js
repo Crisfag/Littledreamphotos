@@ -13,7 +13,7 @@
 import { hasFeature } from "./subscription.js";
 import { json, fail } from "./http.js";
 import { handleGiftPublic } from "./giftcards.js";
-import { portfolioSeo, injectPortfolioSeo } from "./portfolio.js";
+import { portfolioSeo, injectPortfolioSeo, publishedCategories } from "./portfolio.js";
 
 export const RESERVED_SUBDOMAINS = new Set([
   "www", "api", "admin", "app", "mail", "smtp", "imap", "pop", "ftp", "ns1", "ns2",
@@ -109,7 +109,7 @@ function studioNotFound() {
 // dans la page est remplacée par l'hôte courant, sans schéma (« //julie.… ») :
 // la page appelle alors son API sur sa propre origine, en https dès que la
 // page l'est — aucun appel cross-origin, aucun contenu mixte.
-async function servePage(request, env, url, { entry = PAGE_FILES[url.pathname], handle = "" } = {}) {
+async function servePage(request, env, url, { entry = PAGE_FILES[url.pathname], handle = "", category = "" } = {}) {
   if (!entry || request.method !== "GET") return fail(404, "Page inconnue");
   const origin = (env.PUBLIC_SITE_ORIGIN || "").replace(/\/+$/, "");
   if (!origin) return fail(503, "PUBLIC_SITE_ORIGIN n'est pas configuré");
@@ -132,7 +132,7 @@ async function servePage(request, env, url, { entry = PAGE_FILES[url.pathname], 
   // de lien, données structurées).
   if (handle) {
     body = body.replace(/handle:\s*"[^"]*"/, `handle: ${JSON.stringify(handle)}`);
-    const seo = entry === PORTFOLIO_PAGE ? await portfolioSeo(env, handle, `https://${url.host}`).catch(() => null) : null;
+    const seo = entry === PORTFOLIO_PAGE ? await portfolioSeo(env, handle, `https://${url.host}`, category).catch(() => null) : null;
     if (seo) body = injectPortfolioSeo(body, seo);
   }
   const headers = {
@@ -166,6 +166,14 @@ export async function handleStudioHost(request, env, url, subdomain, path) {
     if (url.pathname === "/" && !url.searchParams.get("g")) {
       const handle = await publishedHandle(env, studio.id);
       if (handle) return servePage(request, env, url, { entry: PORTFOLIO_PAGE, handle });
+    }
+    // Page d'une catégorie du mini-site (julie.holypixx.com/maternite).
+    const slug = /^\/([a-z0-9][a-z0-9-]{0,39})$/.exec(url.pathname);
+    if (slug && !PAGE_FILES[url.pathname]) {
+      const handle = await publishedHandle(env, studio.id);
+      if (handle && (await publishedCategories(env, handle)).includes(slug[1])) {
+        return servePage(request, env, url, { entry: PORTFOLIO_PAGE, handle, category: slug[1] });
+      }
     }
     return servePage(request, env, url);
   }
@@ -201,8 +209,11 @@ async function studioCrawlFile(env, studio, url) {
   }
   if (!row) return fail(404, "Aucun plan du site");
   const lastmod = row.updated_at ? `\n    <lastmod>${new Date(row.updated_at * 1000).toISOString().slice(0, 10)}</lastmod>` : "";
+  // La racine, puis chaque page de catégorie du mini-site.
+  const pages = ["", ...(await publishedCategories(env, row.handle).catch(() => []))];
+  const urls = pages.map((slug) => `  <url>\n    <loc>${origin}/${slug}</loc>${lastmod}\n  </url>`).join("\n");
   return text(
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${origin}/</loc>${lastmod}\n  </url>\n</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
     "application/xml; charset=utf-8"
   );
 }

@@ -392,6 +392,11 @@
     [/^(\d+) fichiers maximum par galerie$/, function (m) { return m[1] + " files maximum per gallery"; }],
     [/^Erreur HTTP (\d+)$/, function (m) { return "HTTP error " + m[1]; }],
     [/^Votre rendez-vous « (.+) » occupe déjà cette heure-là dans le Planning\.$/, function (m) { return "Your appointment “" + m[1] + "” already takes up this time in the Planning."; }],
+    [/^La formule Découverte permet (\d+) catégories\./, function (m) { return "The Free plan allows " + m[1] + " categories. Upgrade to Essentials to add more (Subscription tab)."; }],
+    [/^(\d+) catégories au plus$/, function (m) { return m[1] + " categories at most"; }],
+    [/^Adresse de page manquante pour « (.+) »$/, function (m) { return "Page address missing for “" + m[1] + "”"; }],
+    [/^L'adresse « (.+) » est réservée : choisissez-en une autre pour « (.+) »$/, function (m) { return "The address “" + m[1] + "” is reserved: choose another one for “" + m[2] + "”"; }],
+    [/^Deux catégories ont la même adresse « (.+) »$/, function (m) { return "Two categories have the same address “" + m[1] + "”"; }],
   ];
   // Mêmes messages, en néerlandais (même ordre que SERVER_EN_PATTERNS).
   var PLAN_LABELS_FR_NL = { "Découverte": "Ontdekken", "Essentiel": "Essentieel", "Pro": "Pro", "Scolaire": "School", "Studio": "Studio", "payante": "betalende" };
@@ -404,6 +409,11 @@
     function (m) { return "Maximaal " + m[1] + " bestanden per galerij"; },
     function (m) { return "HTTP-fout " + m[1]; },
     function (m) { return "Je afspraak ‘" + m[1] + "’ neemt dit uur al in beslag in de Planning."; },
+    function (m) { return "De formule Ontdekken laat " + m[1] + " categorieën toe. Kies Essentieel om er meer toe te voegen (tabblad Abonnement)."; },
+    function (m) { return "Maximaal " + m[1] + " categorieën"; },
+    function (m) { return "Paginaadres ontbreekt voor “" + m[1] + "”"; },
+    function (m) { return "Het adres “" + m[1] + "” is gereserveerd: kies een ander voor “" + m[2] + "”"; },
+    function (m) { return "Twee categorieën hebben hetzelfde adres “" + m[1] + "”"; },
   ];
   function serverText(message) {
     if (LANG === "fr" || !message) return message;
@@ -2580,7 +2590,10 @@
     "Choisissez l'adresse de votre portfolio": "Choose your portfolio address",
     "Compte Instagram invalide (ex. @votre.studio)": "Invalid Instagram account (e.g. @your.studio)",
     "8 prestations au plus": "8 services at most",
-    "40 photos au plus dans le portfolio": "40 photos at most in the portfolio",
+    "150 photos au plus dans le portfolio": "150 photos at most in the portfolio",
+    "Mise en page invalide": "Invalid layout",
+    "Enregistrez d'abord l'adresse de votre portfolio (Présentation)": "First save your portfolio address (About you)",
+    "Aperçu expiré": "Preview expired",
     "Format d'image inattendu": "Unexpected image format",
     "Formulaire illisible": "Unreadable form",
     "Image trop lourde": "Image too large",
@@ -2602,7 +2615,10 @@
     "Choose your portfolio address": "Kies het adres van je portfolio",
     "Invalid Instagram account (e.g. @your.studio)": "Ongeldig Instagram-account (bv. @jouw.studio)",
     "8 services at most": "Maximaal 8 diensten",
-    "40 photos at most in the portfolio": "Maximaal 40 foto's in het portfolio",
+    "150 photos at most in the portfolio": "Maximaal 150 foto's in het portfolio",
+    "Invalid layout": "Ongeldige opmaak",
+    "First save your portfolio address (About you)": "Sla eerst het adres van je portfolio op (Voorstelling)",
+    "Preview expired": "Voorbeeld verlopen",
     "Unexpected image format": "Onverwacht afbeeldingsformaat",
     "Unreadable form": "Onleesbaar formulier",
     "Image too large": "Afbeelding te groot",
@@ -2625,6 +2641,33 @@
       '<button type="button" class="ad-btn ad-btn-small" data-move="1" aria-label="' + L("Reculer la photo " + n, "Move photo " + n + " back", "Foto " + n + " naar achteren") + '"' + (index === count - 1 ? " disabled" : "") + ">→</button>" +
       '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-remove aria-label="' + L("Retirer la photo " + n, "Remove photo " + n, "Foto " + n + " verwijderen") + '">' + L("Retirer", "Remove", "Verwijderen") + "</button>" +
       "</div></li>";
+  }
+
+  // Mise en page du site : résumé et bouton vers l'éditeur (site-editor.js).
+  function portfolioSiteCard(data) {
+    var cats = (data.site && data.site.categories) || [];
+    var limits = data.siteLimits || { maxCategories: 2, free: true };
+    var summary = cats.length
+      ? L(cats.length + " catégorie" + (cats.length > 1 ? "s" : "") + " : ", cats.length + " categor" + (cats.length > 1 ? "ies" : "y") + ": ", cats.length + " categorie" + (cats.length > 1 ? "ën" : "") + ": ") +
+        cats.map(function (c) { return c.title; }).join(", ")
+      : L("Couleurs, polices, couverture, catégories de séances avec leurs tarifs et leurs photos, avis de clients…",
+        "Colours, fonts, cover, session categories with their prices and photos, client reviews…",
+        "Kleuren, lettertypes, omslag, categorieën van shoots met hun tarieven en foto's, reviews van klanten…");
+    return '<section class="ad-pf-site"><div><h3>' + L("Mise en page du site", "Website layout", "Opmaak van de website") + "</h3>" +
+      '<p class="ad-hint">' + esc(summary) + "</p>" +
+      (limits.free ? '<p class="ad-hint">' + L("Formule Découverte : 2 catégories et la mention « Site créé avec Holypixx ». Illimité à partir d'Essentiel.",
+        "Free plan: 2 categories and the “Website made with Holypixx” mention. Unlimited from Essentials.",
+        "Formule Ontdekking: 2 categorieën en de vermelding “Website gemaakt met Holypixx”. Onbeperkt vanaf Essentieel.") + "</p>" : "") +
+      (!data.exists ? '<p class="ad-hint">' + L("Enregistrez d'abord l'adresse de votre portfolio (Présentation, plus bas).", "First save your portfolio address (About you, below).", "Sla eerst het adres van je portfolio op (Voorstelling, hieronder).") + "</p>" : "") +
+      '</div><button type="button" class="ad-btn ad-btn-primary" id="ad-pf-design"' + (data.exists ? "" : " disabled") + ">" + L("Personnaliser mon site", "Customise my website", "Mijn website aanpassen") + "</button></section>";
+  }
+
+  function openSiteEditor(data) {
+    if (!window.HolypixxSiteEditor) return toast(L("L'éditeur n'a pas pu se charger. Rechargez la page.", "The editor could not load. Reload the page.", "De editor kon niet laden. Laad de pagina opnieuw."), true);
+    window.HolypixxSiteEditor.open({
+      L: L, lang: LANG, request: api, toast: toast, data: data,
+      onClose: function () { if (location.hash === "#/portfolio") renderPortfolio(true); },
+    });
   }
 
   function portfolioMessageHtml(m) {
@@ -2671,14 +2714,14 @@
       (data.urls.studio
         ? L(" — avec la formule Pro, il s'affiche aussi à l'adresse de votre studio.", " — with the Pro plan, it also shows at your studio address.", " — met de formule Pro verschijnt hij ook op het adres van je studio.")
         : ".") + "</p>" +
-      "</div></header>" + status +
+      "</div></header>" + status + portfolioSiteCard(data) +
 
       '<section><div class="ad-section-header"><h3>' + L("Photos", "Photos", "Foto's") + ' <span class="ad-hint" id="ad-pf-count">' + photos.length + " / " + data.maxPhotos + "</span></h3>" +
       '<label class="ad-btn ad-btn-primary ad-pf-upload"' + (photos.length >= data.maxPhotos ? " hidden" : "") + ">" + L("Ajouter des photos", "Add photos", "Foto's toevoegen") +
       '<input type="file" id="ad-pf-files" accept="image/jpeg,image/png,image/webp" multiple hidden /></label></div>' +
-      '<p class="ad-hint">' + L("La première photo sert de couverture. Elles sont réduites à 2000 px et débarrassées de leurs données EXIF (appareil, lieu) avant d'être publiées.",
-        "The first photo is the cover. Photos are resized to 2000 px and stripped of their EXIF data (camera, location) before being published.",
-        "De eerste foto is de omslag. De foto's worden verkleind tot 2000 px en ontdaan van hun EXIF-gegevens (camera, locatie) voordat ze gepubliceerd worden.") + "</p>" +
+      '<p class="ad-hint">' + L("Toutes les photos de votre site : couverture, catégories, présentation et travaux se choisissent parmi elles dans l'éditeur. Sans autre choix, la première sert de couverture. Elles sont réduites à 2000 px et débarrassées de leurs données EXIF (appareil, lieu) avant d'être publiées.",
+        "All the photos of your website: the cover, categories, about section and work grid are picked from them in the editor. Without another choice, the first one is the cover. Photos are resized to 2000 px and stripped of their EXIF data (camera, location) before being published.",
+        "Alle foto's van je website: omslag, categorieën, voorstelling en werk kies je er in de editor uit. Zonder andere keuze is de eerste de omslag. De foto's worden verkleind tot 2000 px en ontdaan van hun EXIF-gegevens (camera, locatie) voordat ze gepubliceerd worden.") + "</p>" +
       '<p class="ad-hint" id="ad-pf-progress" hidden></p>' +
       (photos.length ? '<ol class="ad-pf-photos" id="ad-pf-photos">' + photos.map(function (p, i) { return portfolioPhotoTile(p, i, photos.length); }).join("") + "</ol>"
         : '<p class="ad-hint">' + L("Aucune photo pour l'instant : ajoutez entre 10 et 30 images qui vous ressemblent.", "No photos yet: add 10 to 30 images that show who you are.", "Nog geen foto's: voeg 10 tot 30 beelden toe die bij je passen.") + "</p>") +
@@ -2696,7 +2739,7 @@
       '<label class="ad-field"><span>' + L("Téléphone <em>(facultatif, affiché)</em>", "Phone <em>(optional, shown)</em>", "Telefoon <em>(optioneel, zichtbaar)</em>") + '</span><input type="tel" name="phone" value="' + esc(data.phone) + '" maxlength="30" /></label>' +
       "</div>" +
       '<label class="ad-field"><span>' + L("À propos", "About", "Over mij") + '</span><textarea name="bio" rows="6" maxlength="2000" placeholder="' + esc(L("Qui vous êtes, votre façon de travailler…", "Who you are, how you work…", "Wie je bent, hoe je werkt…")) + '">' + esc(data.bio) + "</textarea></label>" +
-      '<label class="ad-field"><span>' + L("Prestations <em>(une par ligne, 8 au plus)</em>", "Services <em>(one per line, 8 at most)</em>", "Diensten <em>(één per regel, maximaal 8)</em>") + '</span><textarea name="services" rows="4" placeholder="' +
+      '<label class="ad-field"><span>' + L("Prestations <em>(une par ligne, 8 au plus ; remplacées par vos catégories dès que vous en créez)</em>", "Services <em>(one per line, 8 at most; replaced by your categories once you create some)</em>", "Diensten <em>(één per regel, maximaal 8; vervangen door je categorieën zodra je er maakt)</em>") + '</span><textarea name="services" rows="4" placeholder="' +
       L("Mariages&#10;Séances famille&#10;Portraits", "Weddings&#10;Family sessions&#10;Portraits", "Huwelijken&#10;Gezinsshoots&#10;Portretten") + '">' + esc(data.services.join("\n")) + "</textarea></label>" +
       '<div class="ad-field-row">' +
       '<label class="ad-field"><span>' + L("Instagram <em>(facultatif)</em>", "Instagram <em>(optional)</em>", "Instagram <em>(optioneel)</em>") + '</span><input type="text" name="instagram" value="' + esc(data.instagram ? "@" + data.instagram : "") + '" placeholder="' + esc(L("@votre.studio", "@your.studio", "@jouw.studio")) + '" /></label>' +
@@ -2720,6 +2763,8 @@
   }
 
   function wirePortfolio(data) {
+    var design = document.getElementById("ad-pf-design");
+    if (design) design.addEventListener("click", function () { openSiteEditor(data); });
     var form = document.getElementById("ad-pf-form");
     form.addEventListener("submit", async function (event) {
       event.preventDefault();

@@ -38,50 +38,108 @@
   </div>
 
   <div id="pf-page" hidden>
+    <a class="pf-skip" href="#pf-content">Aller au contenu</a>
     <header class="pf-top">
       <div class="pf-wrap pf-top-inner">
         <a class="pf-brand" id="pf-brand" href="#pf-hero"></a>
-        <nav class="pf-nav" aria-label="Sections">
-          <a href="#travaux">Travaux</a>
-          <a href="#apropos" id="pf-nav-about">À propos</a>
-          <a href="#reserver" id="pf-nav-booking" hidden>Réserver</a>
-          <a href="#offrir" id="pf-nav-gift" hidden>Offrir</a>
-          <a href="#contact" class="pf-nav-cta" id="pf-nav-contact">Me contacter</a>
+        <button type="button" class="pf-menu-btn" id="pf-menu-btn" aria-expanded="false" aria-controls="pf-nav">
+          <span class="pf-menu-icon" aria-hidden="true"></span><span class="pf-sr">Menu</span>
+        </button>
+        <nav class="pf-nav" id="pf-nav" aria-label="Sections">
+          <a href="#prestations" id="pf-nav-categories" data-section="categories" hidden>Prestations</a>
+          <a href="#travaux" id="pf-nav-works" data-section="works">Travaux</a>
+          <a href="#apropos" id="pf-nav-about" data-section="about">À propos</a>
+          <a href="#avis" id="pf-nav-reviews" data-section="testimonials" hidden>Avis</a>
+          <a href="#reserver" id="pf-nav-booking" data-section="booking" hidden>Réserver</a>
+          <a href="#offrir" id="pf-nav-gift" data-section="gift" hidden>Offrir</a>
+          <a href="#contact" class="pf-nav-cta" id="pf-nav-contact" data-section="contact">Me contacter</a>
         </nav>
       </div>
     </header>
 
     <section class="pf-hero" id="pf-hero">
-      <img class="pf-hero-img" id="pf-hero-img" alt="" draggable="false" />
+      <div class="pf-hero-slides" id="pf-hero-slides">
+        <img class="pf-hero-img pf-hero-on" id="pf-hero-img" alt="" draggable="false" fetchpriority="high" />
+      </div>
       <div class="pf-hero-shade" aria-hidden="true"></div>
-      <div class="pf-wrap pf-hero-text">
+      <div class="pf-wrap pf-hero-text" id="pf-hero-text">
         <p class="pf-eyebrow" id="pf-city" hidden></p>
         <h1 id="pf-studio"></h1>
         <p class="pf-headline" id="pf-headline" hidden></p>
-        <a class="pf-btn" href="#contact" id="pf-hero-cta">Me contacter</a>
+        <div class="pf-hero-ctas">
+          <a class="pf-btn" href="#contact" id="pf-hero-cta">Me contacter</a>
+          <a class="pf-btn pf-btn-glass" href="#travaux" id="pf-hero-cta2" hidden></a>
+        </div>
       </div>
     </section>
 
-    <main>
-      <section class="pf-section pf-wrap" id="travaux" aria-labelledby="pf-works-title">
+    <!-- Page d'une catégorie (?c=… ou /maternite sous l'adresse du studio). -->
+    <article class="pf-cat" id="pf-cat" hidden>
+      <header class="pf-cat-hero" id="pf-cat-hero">
+        <img class="pf-cat-cover" id="pf-cat-cover" alt="" draggable="false" />
+        <div class="pf-hero-shade" aria-hidden="true"></div>
+        <div class="pf-wrap pf-cat-hero-text">
+          <a class="pf-cat-back" id="pf-cat-back" href="#prestations">← Toutes les prestations</a>
+          <p class="pf-eyebrow" id="pf-cat-eyebrow" hidden></p>
+          <h1 id="pf-cat-title"></h1>
+        </div>
+      </header>
+      <div class="pf-wrap pf-cat-body">
+        <div class="pf-cat-intro" id="pf-cat-intro" hidden></div>
+        <div class="pf-grid pf-cat-grid" id="pf-cat-grid" hidden></div>
+        <section class="pf-packages-wrap" id="pf-cat-packages-wrap" aria-labelledby="pf-cat-packages-title" hidden>
+          <p class="pf-kicker" id="pf-cat-packages-kicker">Tarifs</p>
+          <h2 id="pf-cat-packages-title">Les forfaits</h2>
+          <div class="pf-packages" id="pf-cat-packages"></div>
+        </section>
+        <section class="pf-options-wrap" id="pf-cat-options-wrap" aria-labelledby="pf-cat-options-title" hidden>
+          <h3 id="pf-cat-options-title">Options en supplément</h3>
+          <ul class="pf-options" id="pf-cat-options"></ul>
+        </section>
+        <p class="pf-cat-note" id="pf-cat-note" hidden></p>
+      </div>
+      <nav class="pf-wrap pf-cat-more" id="pf-cat-more" aria-labelledby="pf-cat-more-title" hidden>
+        <h2 id="pf-cat-more-title">Découvrir aussi</h2>
+        <div class="pf-cards pf-cards-small" id="pf-cat-more-cards"></div>
+      </nav>
+    </article>
+
+    <main id="pf-content">
+      <section class="pf-section pf-wrap pf-categories" id="prestations" data-section="categories" aria-labelledby="pf-categories-title" hidden>
+        <div class="pf-section-head">
+          <p class="pf-kicker" id="pf-categories-eyebrow" hidden></p>
+          <h2 id="pf-categories-title">Mes prestations</h2>
+          <p class="pf-section-lede" id="pf-categories-text" hidden></p>
+        </div>
+        <div class="pf-cards" id="pf-cards"></div>
+      </section>
+
+      <section class="pf-section pf-wrap" id="travaux" data-section="works" aria-labelledby="pf-works-title">
         <h2 id="pf-works-title">Travaux</h2>
         <div class="pf-grid" id="pf-grid"></div>
       </section>
 
-      <section class="pf-section pf-about" id="apropos" aria-labelledby="pf-about-title" hidden>
-        <div class="pf-wrap pf-about-inner">
+      <section class="pf-section pf-about" id="apropos" data-section="about" aria-labelledby="pf-about-title" hidden>
+        <div class="pf-wrap pf-about-inner" id="pf-about-inner">
+          <figure class="pf-about-photo" id="pf-about-photo" hidden><img id="pf-about-img" alt="" draggable="false" loading="lazy" /></figure>
           <div class="pf-about-text">
+            <p class="pf-kicker" id="pf-about-eyebrow" hidden></p>
             <h2 id="pf-about-title">À propos</h2>
             <div id="pf-bio"></div>
-          </div>
-          <div class="pf-services" id="pf-services-wrap" hidden>
-            <h3>Prestations</h3>
-            <ul id="pf-services"></ul>
+            <div class="pf-services" id="pf-services-wrap" hidden>
+              <h3>Prestations</h3>
+              <ul id="pf-services"></ul>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="pf-section pf-wrap pf-booking" id="reserver" aria-labelledby="pf-booking-title" hidden>
+      <section class="pf-section pf-wrap pf-reviews" id="avis" data-section="testimonials" aria-labelledby="pf-reviews-title" hidden>
+        <h2 id="pf-reviews-title">Ils m'ont fait confiance</h2>
+        <ul class="pf-reviews-list" id="pf-reviews"></ul>
+      </section>
+
+      <section class="pf-section pf-wrap pf-booking" id="reserver" data-section="booking" aria-labelledby="pf-booking-title" hidden>
         <h2 id="pf-booking-title">Réserver une séance</h2>
         <p class="pf-bk-private" id="pf-bk-private" role="status" hidden></p>
         <div class="pf-bk-result" id="pf-bk-result" role="status" hidden></div>
@@ -130,7 +188,7 @@
           </form>
         </div>
       </section>
-      <section class="pf-section pf-wrap pf-gift" id="offrir" aria-labelledby="pf-gift-title" hidden>
+      <section class="pf-section pf-wrap pf-gift" id="offrir" data-section="gift" aria-labelledby="pf-gift-title" hidden>
         <h2 id="pf-gift-title">Offrir une séance</h2>
         <p class="pf-gift-lede" id="pf-gift-lede">Un bon cadeau à imprimer ou à envoyer : la personne qui le reçoit découvre sa séance en scannant le QR code.</p>
         <div class="pf-bk-result" id="pf-gift-result" role="status" hidden></div>
@@ -180,7 +238,7 @@
           <button type="submit" class="pf-btn" id="pf-gift-submit">Offrir ce bon</button>
         </form>
       </section>
-      <section class="pf-section pf-wrap pf-contact" id="contact" aria-labelledby="pf-contact-title" hidden>
+      <section class="pf-section pf-wrap pf-contact" id="contact" data-section="contact" aria-labelledby="pf-contact-title" hidden>
         <div class="pf-contact-intro">
           <h2 id="pf-contact-title">Me contacter</h2>
           <p id="pf-contact-lede">Un projet, une date, une question ? Écrivez-moi, je vous réponds rapidement.</p>
@@ -230,12 +288,19 @@
 
     <footer class="pf-foot">
       <div class="pf-wrap pf-foot-inner">
-        <p>© <span id="pf-year"></span> <span id="pf-foot-name"></span></p>
-        <p class="pf-foot-links">
-          <a href="https://www.holypixx.com/" target="_blank" rel="noopener">Portfolio et galeries propulsés par Holypixx</a>
-          <a href="https://www.holypixx.com/mentions-legales" target="_blank" rel="noopener">Mentions légales</a>
-          <a href="https://www.holypixx.com/confidentialite" target="_blank" rel="noopener">Confidentialité</a>
-        </p>
+        <div class="pf-foot-main">
+          <p class="pf-foot-brand" id="pf-foot-brand"></p>
+          <p class="pf-foot-text" id="pf-foot-text" hidden></p>
+          <ul class="pf-foot-social" id="pf-foot-social"></ul>
+        </div>
+        <div class="pf-foot-side">
+          <p>© <span id="pf-year"></span> <span id="pf-foot-name"></span></p>
+          <p class="pf-foot-links">
+            <a href="https://www.holypixx.com/mentions-legales" target="_blank" rel="noopener">Mentions légales</a>
+            <a href="https://www.holypixx.com/confidentialite" target="_blank" rel="noopener">Confidentialité</a>
+          </p>
+          <p class="pf-credit" id="pf-credit"><a href="https://www.holypixx.com/" target="_blank" rel="noopener">Site créé avec Holypixx</a></p>
+        </div>
       </div>
     </footer>
   </div>
