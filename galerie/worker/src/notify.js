@@ -2363,7 +2363,6 @@ export async function sendFavoritesPrint(env, params) {
 /* ---------- Suggestions des photographes (feedback.js) ---------- */
 
 const FEEDBACK_KIND_LABELS = { idea: "Nouvelle fonction", improvement: "Amélioration", problem: "Un souci", other: "Autre" };
-const FEEDBACK_STATUS_LABELS = { new: "Reçue", considering: "À l'étude", planned: "Prévue", done: "Faite", declined: "Pas pour l'instant" };
 
 export function buildFeedbackOwnerEmail({ studioName, photographerEmail, kind, title, body, adminUrl }) {
   const kindLabel = FEEDBACK_KIND_LABELS[kind] || "Suggestion";
@@ -2379,17 +2378,73 @@ export function buildFeedbackOwnerEmail({ studioName, photographerEmail, kind, t
   return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
 }
 
-export function buildFeedbackReplyEmail({ name, title, status, reply, adminUrl }) {
-  const subject = `Holypixx : réponse à votre suggestion « ${title} »`;
-  const statusLabel = FEEDBACK_STATUS_LABELS[status] || "";
+// Réponse de la propriétaire à une suggestion, et suggestion réalisée : dans
+// la langue de l'espace du photographe (fr, en, nl).
+const FEEDBACK_STATUS_I18N = {
+  fr: { new: "Reçue", considering: "À l'étude", planned: "Prévue", done: "Faite", declined: "Pas pour l'instant" },
+  en: { new: "Received", considering: "Under review", planned: "Planned", done: "Done", declined: "Not for now" },
+  nl: { new: "Ontvangen", considering: "Wordt bekeken", planned: "Gepland", done: "Klaar", declined: "Nu niet" },
+};
+function feedbackLang(lang) {
+  return lang === "en" || lang === "nl" ? lang : "fr";
+}
+function feedbackFirstName(name) {
+  return name ? escapeHtml(String(name).split(/\s+/)[0]) : "";
+}
+const quoteBox = (text) => `<div style="margin:0 0 14px;padding:14px 16px;background:${CREAM};border-radius:10px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${escapeHtml(text)}</div>`;
+
+export function buildFeedbackReplyEmail({ name, title, status, reply, adminUrl, lang }) {
+  const l = feedbackLang(lang);
+  const statusLabel = FEEDBACK_STATUS_I18N[l][status] || "";
+  const first = feedbackFirstName(name);
+  const t = {
+    fr: { subject: `Holypixx : réponse à votre suggestion « ${title} »`, hi: first ? `Merci ${first} pour votre suggestion` : "Merci pour votre suggestion",
+          line: (s) => `Votre demande « ${escapeHtml(title)} »${s ? ` est maintenant : <strong>${escapeHtml(s)}</strong>` : ""}.`,
+          lineText: (s) => `Votre suggestion « ${title} »${s ? ` : ${s}` : ""}.`, button: "Voir mes suggestions" },
+    en: { subject: `Holypixx: reply to your suggestion “${title}”`, hi: first ? `Thank you ${first} for your suggestion` : "Thank you for your suggestion",
+          line: (s) => `Your request “${escapeHtml(title)}”${s ? ` is now: <strong>${escapeHtml(s)}</strong>` : ""}.`,
+          lineText: (s) => `Your suggestion “${title}”${s ? `: ${s}` : ""}.`, button: "See my suggestions" },
+    nl: { subject: `Holypixx: antwoord op je suggestie ‘${title}’`, hi: first ? `Bedankt ${first} voor je suggestie` : "Bedankt voor je suggestie",
+          line: (s) => `Je vraag ‘${escapeHtml(title)}’${s ? ` is nu: <strong>${escapeHtml(s)}</strong>` : ""}.`,
+          lineText: (s) => `Je suggestie ‘${title}’${s ? `: ${s}` : ""}.`, button: "Mijn suggesties bekijken" },
+  }[l];
   const bodyHtml =
     eyebrow("Holypixx") +
-    heading(name ? `Merci ${escapeHtml(String(name).split(/\s+/)[0])} pour votre suggestion` : "Merci pour votre suggestion") +
-    paragraph(`Votre demande « ${escapeHtml(title)} »${statusLabel ? ` est maintenant : <strong>${escapeHtml(statusLabel)}</strong>` : ""}.`) +
-    `<div style="margin:0 0 14px;padding:14px 16px;background:${CREAM};border-radius:10px;font-family:${SANS};font-size:15px;line-height:1.6;color:${CHARCOAL};white-space:pre-wrap;">${escapeHtml(reply)}</div>` +
-    (adminUrl ? emailButton(adminUrl, "Voir mes suggestions") : "");
-  const text = [`Votre suggestion « ${title} »${statusLabel ? ` : ${statusLabel}` : ""}.`, "", reply, adminUrl ? `\nVoir mes suggestions : ${adminUrl}` : ""].join("\n");
-  return { subject, html: emailShell({ preheader: subject, bodyHtml }), text };
+    heading(t.hi) +
+    paragraph(t.line(statusLabel)) +
+    quoteBox(reply) +
+    (adminUrl ? emailButton(adminUrl, t.button) : "");
+  const text = [t.lineText(statusLabel), "", reply, adminUrl ? `\n${t.button} : ${adminUrl}` : ""].join("\n");
+  return { subject: t.subject, html: emailShell({ preheader: t.subject, bodyHtml, lang: l }), text };
+}
+
+// Suggestion passée à « Faite » (sans nouvelle réponse au même moment).
+export function buildFeedbackDoneEmail({ name, title, adminUrl, lang }) {
+  const l = feedbackLang(lang);
+  const first = feedbackFirstName(name);
+  const t = {
+    fr: { subject: `Holypixx : votre suggestion « ${title} » est réalisée 🎉`, eyebrow: "Suggestion réalisée",
+          hi: first ? `Bonne nouvelle, ${first} !` : "Bonne nouvelle !",
+          body: `Votre suggestion « ${escapeHtml(title)} » est maintenant <strong>réalisée</strong> et disponible dans votre espace Holypixx. Merci de nous aider à améliorer l'outil.`,
+          more: "Une autre idée ? Proposez-la dans l'onglet Nouveautés &amp; suggestions : chaque demande est lue.", button: "Voir mes suggestions" },
+    en: { subject: `Holypixx: your suggestion “${title}” is done 🎉`, eyebrow: "Suggestion done",
+          hi: first ? `Good news, ${first}!` : "Good news!",
+          body: `Your suggestion “${escapeHtml(title)}” is now <strong>done</strong> and available in your Holypixx dashboard. Thank you for helping us improve the tool.`,
+          more: "Another idea? Suggest it in the News &amp; suggestions tab: every request is read.", button: "See my suggestions" },
+    nl: { subject: `Holypixx: je suggestie ‘${title}’ is gerealiseerd 🎉`, eyebrow: "Suggestie gerealiseerd",
+          hi: first ? `Goed nieuws, ${first}!` : "Goed nieuws!",
+          body: `Je suggestie ‘${escapeHtml(title)}’ is nu <strong>gerealiseerd</strong> en beschikbaar in je Holypixx-omgeving. Bedankt om ons te helpen de tool te verbeteren.`,
+          more: "Nog een idee? Stel het voor in het tabblad Nieuw &amp; suggesties: elke vraag wordt gelezen.", button: "Mijn suggesties bekijken" },
+  }[l];
+  const bodyHtml =
+    eyebrow(t.eyebrow) +
+    heading(t.hi) +
+    paragraph(t.body) +
+    paragraph(t.more) +
+    (adminUrl ? emailButton(adminUrl, t.button) : "");
+  const strip = (h) => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
+  const text = [strip(t.hi), "", strip(t.body), "", strip(t.more), adminUrl ? `\n${t.button} : ${adminUrl}` : ""].join("\n");
+  return { subject: t.subject, html: emailShell({ preheader: t.subject, bodyHtml, lang: l }), text };
 }
 
 export async function sendFeedbackToOwner(env, params) {
@@ -2398,6 +2453,10 @@ export async function sendFeedbackToOwner(env, params) {
 
 export async function sendFeedbackReply(env, params) {
   await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildFeedbackReplyEmail(params) });
+}
+
+export async function sendFeedbackDone(env, params) {
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildFeedbackDoneEmail(params) });
 }
 
 export async function sendPortfolioContact(env, params) {

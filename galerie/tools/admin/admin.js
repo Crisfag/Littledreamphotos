@@ -4850,7 +4850,7 @@
         var reply = form.elements.reply.value.trim();
         try {
           var next = await api("POST", "/owner/feedback/" + encodeURIComponent(id), { status: form.elements.status.value, reply: reply });
-          toast(reply && reply !== before ? "Réponse envoyée par e-mail." : "Statut enregistré.");
+          toast(next.emailed === "reply" ? "Réponse envoyée par e-mail." : next.emailed === "done" ? "Statut enregistré : la photographe est prévenue par e-mail que sa suggestion est réalisée." : "Statut enregistré.");
           repaint(next);
         } catch (err) {
           toast(err.message, true);

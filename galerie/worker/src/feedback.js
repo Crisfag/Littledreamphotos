@@ -13,7 +13,7 @@
 import { json, fail } from "./http.js";
 import { randomBytes, b64url } from "./auth.js";
 import { cleanLine, cleanText, displayName } from "./portfolio.js";
-import { sendFeedbackToOwner, sendFeedbackReply } from "./notify.js";
+import { sendFeedbackToOwner, sendFeedbackReply, sendFeedbackDone } from "./notify.js";
 import { newsFor, markNewsSeen } from "./changelog.js";
 
 export const FEEDBACK_KINDS = ["idea", "improvement", "problem", "other"];
@@ -133,17 +133,23 @@ export async function updateFeedbackAsOwner(request, env, id) {
     `UPDATE feedback SET status = ?, reply = ?, replied_at = ?, reply_seen = ?, updated_at = ? WHERE id = ?`
   ).bind(status, reply, newReply ? ts : row.replied_at, newReply ? 0 : row.reply_seen, ts, id).run();
   // Une nouvelle réponse part aussi par e-mail (le photographe la retrouve
-  // dans son onglet Suggestions).
+  // dans son onglet Suggestions) ; une suggestion qui passe à « Faite » sans
+  // nouvelle réponse a son propre e-mail. Dans la langue de son espace.
+  const mail = {
+    to: row.photographer_email,
+    replyTo: env.OWNER_EMAIL || "",
+    name: displayName(row),
+    title: row.title,
+    lang: row.ui_language,
+    adminUrl: env.ADMIN_URL ? `${String(env.ADMIN_URL).replace(/\/$/, "")}/#/suggestions` : "",
+  };
+  let emailed = "";
   if (newReply && body.notify !== false) {
-    await sendFeedbackReply(env, {
-      to: row.photographer_email,
-      replyTo: env.OWNER_EMAIL || "",
-      name: displayName(row),
-      title: row.title,
-      status,
-      reply,
-      adminUrl: env.ADMIN_URL ? `${String(env.ADMIN_URL).replace(/\/$/, "")}/#/suggestions` : "",
-    }).catch((err) => console.error("Suggestion : e-mail de réponse impossible :", err));
+    await sendFeedbackReply(env, { ...mail, status, reply }).catch((err) => console.error("Suggestion : e-mail de réponse impossible :", err));
+    emailed = "reply";
+  } else if (status === "done" && row.status !== "done" && body.notify !== false) {
+    await sendFeedbackDone(env, mail).catch((err) => console.error("Suggestion : e-mail « réalisée » impossible :", err));
+    emailed = "done";
   }
-  return json(await feedbackForOwner(env));
+  return json({ ...(await feedbackForOwner(env)), emailed });
 }

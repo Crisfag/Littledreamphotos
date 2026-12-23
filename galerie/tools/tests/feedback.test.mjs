@@ -145,6 +145,12 @@ try {
   await phone.click("#ad-install-modal [data-close-modal]");
   check("« J'ai compris » ferme la fenêtre", await phone.isHidden("#ad-install-modal"));
 
+  /* ---------- Passée à « Faite » : e-mail « suggestion réalisée » ---------- */
+
+  const doneOnce = await owner.request("POST", `/api/owner/feedback/${encodeURIComponent(saved.id)}`, { status: "done" });
+  const doneTwice = await owner.request("POST", `/api/owner/feedback/${encodeURIComponent(saved.id)}`, { status: "done" });
+  check("passée à « Faite » sans nouvelle réponse : e-mail « réalisée », une seule fois", doneOnce.emailed === "done" && doneTwice.emailed === "" &&
+        doneOnce.items.find((i) => i.id === saved.id)?.status === "done", `${doneOnce.emailed} / ${doneTwice.emailed}`);
   check("aucune erreur JavaScript", exceptions.length === 0, exceptions.join(" | "));
 } finally {
   await browser.close();
