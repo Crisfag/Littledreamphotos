@@ -237,6 +237,74 @@
           <p class="pf-error" id="pf-gift-error" role="alert" hidden></p>
           <button type="submit" class="pf-btn" id="pf-gift-submit">Offrir ce bon</button>
         </form>
+
+        <!-- Cagnotte : les proches participent, le total devient un bon (pools.js). -->
+        <div class="pf-pool" id="pf-pool" hidden>
+          <div class="pf-pool-intro">
+            <p class="pf-kicker">Cagnotte</p>
+            <h3>Faites-vous offrir votre séance à plusieurs</h3>
+            <p>Ouvrez une cagnotte : famille et amis participent du montant qu'ils veulent, et le total devient un bon cadeau pour la séance. Idéal pour une naissance, un anniversaire ou un mariage.</p>
+            <button type="button" class="pf-btn pf-btn-ghost" id="pf-pool-start" aria-expanded="false" aria-controls="pf-pool-form">Ouvrir une cagnotte</button>
+          </div>
+          <form class="pf-form pf-pool-form" id="pf-pool-form" novalidate hidden>
+            <div class="pf-row">
+              <label class="pf-field">
+                <span>Pour qui ?</span>
+                <input type="text" name="forName" maxlength="80" required placeholder="Léa et bébé" />
+              </label>
+              <label class="pf-field">
+                <span>Son e-mail <em>(facultatif)</em></span>
+                <input type="email" name="forEmail" maxlength="200" placeholder="Pour lui envoyer le bon à la fin" />
+              </label>
+            </div>
+            <div class="pf-row">
+              <label class="pf-field">
+                <span>Votre nom</span>
+                <input type="text" name="organizerName" maxlength="80" autocomplete="name" required />
+              </label>
+              <label class="pf-field">
+                <span>Votre e-mail</span>
+                <input type="email" name="organizerEmail" maxlength="200" autocomplete="email" required />
+              </label>
+            </div>
+            <div class="pf-row">
+              <label class="pf-field">
+                <span>La séance</span>
+                <select name="offer" id="pf-pool-offer"></select>
+              </label>
+              <label class="pf-field" id="pf-pool-tier-field" hidden>
+                <span>Le forfait</span>
+                <select name="tier" id="pf-pool-tier"></select>
+              </label>
+            </div>
+            <div class="pf-row">
+              <label class="pf-field">
+                <span>Objectif (€) <em>(facultatif)</em></span>
+                <input type="text" name="goal" inputmode="decimal" autocomplete="off" />
+              </label>
+              <label class="pf-field">
+                <span>Jusqu'au</span>
+                <input type="date" name="deadline" required />
+              </label>
+            </div>
+            <label class="pf-field">
+              <span>Un mot pour les proches <em>(facultatif)</em></span>
+              <textarea name="message" rows="3" maxlength="400" placeholder="Bébé arrive au printemps : aidez-nous à garder un souvenir de ses premiers jours !"></textarea>
+            </label>
+            <label class="pf-check"><input type="checkbox" name="surprise" /> <span>C'est une surprise : la personne n'est prévenue de rien, et le bon cadeau m'est envoyé à la fin.</span></label>
+            <label class="pf-trap" aria-hidden="true">Site web <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+            <p class="pf-error" id="pf-pool-error" role="alert" hidden></p>
+            <button type="submit" class="pf-btn" id="pf-pool-submit">Ouvrir la cagnotte</button>
+            <p class="pf-privacy">Vous recevez par e-mail le lien à partager et votre lien privé pour la suivre et la clôturer.</p>
+          </form>
+          <div class="pf-pool-result" id="pf-pool-result" role="status" hidden>
+            <h3>Votre cagnotte est ouverte !</h3>
+            <p>Partagez ce lien avec la famille et les amis :</p>
+            <div class="pf-pool-share"><input type="text" id="pf-pool-link" readonly aria-label="Lien de la cagnotte" /><button type="button" class="pf-btn pf-btn-ghost" id="pf-pool-copy">Copier</button></div>
+            <p class="pf-privacy">Votre lien privé (suivre, clôturer) vient de partir par e-mail.</p>
+            <a class="pf-btn" id="pf-pool-view" href="#">Voir la cagnotte</a>
+          </div>
+        </div>
       </section>
       <section class="pf-section pf-wrap pf-contact" id="contact" data-section="contact" aria-labelledby="pf-contact-title" hidden>
         <div class="pf-contact-intro">

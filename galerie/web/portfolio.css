@@ -496,3 +496,17 @@ body[data-buttons="square"] .pf-btn { letter-spacing: .12em; text-transform: upp
 /* ---------- Aperçu de l'éditeur ---------- */
 
 .pf-preview-slot { padding: 2.2rem 1.4rem; border: 1.5px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; background: color-mix(in srgb, var(--card) 60%, transparent); }
+
+/* ---------- Cagnotte (sous « Offrir une séance ») ---------- */
+
+.pf-pool { margin-top: clamp(40px, 6vw, 64px); max-width: 720px; padding: clamp(22px, 4vw, 32px); border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.pf-pool-intro h3 { font-size: clamp(1.5rem, 3.5vw, 1.9rem); margin-bottom: .6rem; }
+.pf-pool-intro p { color: var(--muted); }
+.pf-pool-intro .pf-btn { margin-top: 1.2rem; }
+.pf-pool-form { margin-top: 1.6rem; }
+.pf-field select { width: 100%; font: 300 1rem var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .72rem .9rem; }
+.pf-field input[type=date] { min-height: 48px; }
+.pf-pool-result { margin-top: 1.4rem; display: grid; gap: .7rem; }
+.pf-pool-result .pf-btn { justify-self: start; }
+.pf-pool-share { display: flex; gap: .5rem; }
+.pf-pool-share input { flex: 1; min-width: 0; font: 300 .95rem var(--sans); border: 1px solid var(--line); border-radius: 10px; padding: .6rem .8rem; background: var(--ivory); color: var(--ink); }

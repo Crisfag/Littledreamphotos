@@ -2636,3 +2636,144 @@ export async function sendOfflinePaymentRequest(env, params) {
 export async function sendOfflinePaymentInstructions(env, params) {
   await sendEmail(env, { to: params.to, ...buildOfflinePaymentInstructionsEmail(params), ...(params.photographerEmail ? { replyTo: params.photographerEmail } : {}) });
 }
+
+/* ---------- Cagnottes de séance (pools.js) ---------- */
+
+// Ligne d'avancement : « 180,00 € récoltés sur 290,00 € · 4 participations ».
+function poolProgress(p, lang) {
+  const count = p.count || 0;
+  const people = pick(lang, `${count} participation${count > 1 ? "s" : ""}`, `${count} contribution${count === 1 ? "" : "s"}`, `${count} bijdrage${count === 1 ? "" : "n"}`);
+  return p.goal
+    ? pick(lang, `${p.raised} récoltés sur ${p.goal} · ${people}`, `${p.raised} raised of ${p.goal} · ${people}`, `${p.raised} ingezameld van ${p.goal} · ${people}`)
+    : pick(lang, `${p.raised} récoltés · ${people}`, `${p.raised} raised · ${people}`, `${p.raised} ingezameld · ${people}`);
+}
+
+function poolTitle(p, lang) {
+  return p.offerTitle
+    ? pick(lang, `${p.offerTitle} pour ${p.forName}`, `${p.offerTitle} for ${p.forName}`, `${p.offerTitle} voor ${p.forName}`)
+    : pick(lang, `Une séance photo pour ${p.forName}`, `A photo session for ${p.forName}`, `Een fotoshoot voor ${p.forName}`);
+}
+
+// À l'organisateur : la cagnotte est ouverte, le lien à partager et son lien privé.
+export function buildPoolOpenedEmail(p) {
+  const lang = clientLang(p);
+  const title = poolTitle(p, lang);
+  const subject = pick(lang, `Votre cagnotte est ouverte : ${title}`, `Your gift pool is open: ${title}`, `Je pot is geopend: ${title}`);
+  const bodyHtml =
+    eyebrow(p.studioName || "Holypixx") +
+    heading(pick(lang, "Votre cagnotte est ouverte", "Your gift pool is open", "Je pot is geopend")) +
+    paragraph(pick(lang,
+      `Partagez ce lien avec la famille et les amis : chacun participe du montant qu'il veut, en ligne, jusqu'au ${escapeHtml(p.deadline)}.`,
+      `Share this link with family and friends: everyone gives what they like, online, until ${escapeHtml(p.deadline)}.`,
+      `Deel deze link met familie en vrienden: iedereen geeft wat hij wil, online, tot ${escapeHtml(p.deadline)}.`)) +
+    paragraph(`<strong>${escapeHtml(title)}</strong>${p.goal ? "<br>" + escapeHtml(pick(lang, "Objectif : ", "Goal: ", "Doel: ") + p.goal) : ""}<br><a href="${escapeHtml(p.pageUrl)}" style="color:${ROSE_DEEP};">${escapeHtml(p.pageUrl)}</a>`) +
+    emailButton(p.pageUrl, pick(lang, "Voir la cagnotte", "See the gift pool", "Bekijk de pot")) +
+    paragraph(pick(lang,
+      `Votre lien privé, pour suivre les participations et clôturer la cagnotte quand vous voulez : <a href="${escapeHtml(p.manageUrl)}" style="color:${ROSE_DEEP};">gérer ma cagnotte</a>. Ne le partagez pas.`,
+      `Your private link, to follow contributions and close the pool whenever you like: <a href="${escapeHtml(p.manageUrl)}" style="color:${ROSE_DEEP};">manage my gift pool</a>. Don't share it.`,
+      `Je privélink, om de bijdragen te volgen en de pot te sluiten wanneer je wilt: <a href="${escapeHtml(p.manageUrl)}" style="color:${ROSE_DEEP};">mijn pot beheren</a>. Deel hem niet.`), { small: true }) +
+    paragraph(pick(lang,
+      "À la clôture, le montant récolté devient un bon cadeau, valable pour la séance chez le studio.",
+      "When it closes, the amount raised becomes a gift card for the session with the studio.",
+      "Bij het sluiten wordt het ingezamelde bedrag een cadeaubon voor de shoot bij de studio."), { small: true });
+  const text = [
+    pick(lang, "Votre cagnotte est ouverte.", "Your gift pool is open.", "Je pot is geopend."),
+    title,
+    "",
+    `${pick(lang, "À partager :", "To share:", "Om te delen:")} ${p.pageUrl}`,
+    `${pick(lang, "Votre lien privé :", "Your private link:", "Je privélink:")} ${p.manageUrl}`,
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
+}
+
+// Au participant : merci, et son reçu.
+export function buildPoolReceiptEmail(p) {
+  const lang = clientLang(p);
+  const title = poolTitle(p, lang);
+  const subject = pick(lang, `Merci pour votre participation — ${title}`, `Thank you for your contribution — ${title}`, `Bedankt voor je bijdrage — ${title}`);
+  const bodyHtml =
+    eyebrow(p.studioName || "Holypixx") +
+    heading(pick(lang, `Merci, ${escapeHtml(p.name)} !`, `Thank you, ${escapeHtml(p.name)}!`, `Bedankt, ${escapeHtml(p.name)}!`)) +
+    paragraph(pick(lang,
+      `Votre participation de <strong>${escapeHtml(p.amount)}</strong> à la cagnotte « ${escapeHtml(title)} » est bien reçue.`,
+      `Your contribution of <strong>${escapeHtml(p.amount)}</strong> to the gift pool “${escapeHtml(title)}” has been received.`,
+      `Je bijdrage van <strong>${escapeHtml(p.amount)}</strong> aan de pot “${escapeHtml(title)}” is goed ontvangen.`)) +
+    paragraph(escapeHtml(poolProgress(p, lang))) +
+    emailButton(p.pageUrl, pick(lang, "Voir la cagnotte", "See the gift pool", "Bekijk de pot")) +
+    paragraph(pick(lang,
+      `Paiement reçu par ${escapeHtml(p.studioName)}. Le montant récolté deviendra un bon cadeau pour la séance.`,
+      `Payment received by ${escapeHtml(p.studioName)}. The amount raised will become a gift card for the session.`,
+      `Betaling ontvangen door ${escapeHtml(p.studioName)}. Het ingezamelde bedrag wordt een cadeaubon voor de shoot.`), { small: true });
+  const text = [
+    pick(lang, `Merci ! Votre participation de ${p.amount} est bien reçue.`, `Thank you! Your contribution of ${p.amount} has been received.`, `Bedankt! Je bijdrage van ${p.amount} is goed ontvangen.`),
+    title,
+    poolProgress(p, lang),
+    "",
+    p.pageUrl,
+  ].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
+}
+
+// À l'organisateur : une nouvelle participation (et l'objectif atteint).
+export function buildPoolContributionEmail(p) {
+  const lang = clientLang(p);
+  const title = poolTitle(p, lang);
+  const subject = p.goalReached
+    ? pick(lang, `Objectif atteint ! ${title}`, `Goal reached! ${title}`, `Doel bereikt! ${title}`)
+    : pick(lang, `${p.name} a participé à la cagnotte`, `${p.name} contributed to the gift pool`, `${p.name} droeg bij aan de pot`);
+  const bodyHtml =
+    eyebrow(p.studioName || "Holypixx") +
+    heading(p.goalReached
+      ? pick(lang, "L'objectif est atteint !", "The goal has been reached!", "Het doel is bereikt!")
+      : pick(lang, `${escapeHtml(p.name)} a participé`, `${escapeHtml(p.name)} contributed`, `${escapeHtml(p.name)} droeg bij`)) +
+    paragraph(`<strong>${escapeHtml(title)}</strong><br>${escapeHtml(poolProgress(p, lang))}`) +
+    (p.message ? giftMessageHtml(p.message, lang) : "") +
+    (p.goalReached ? paragraph(pick(lang,
+      "Vous pouvez clôturer la cagnotte dès maintenant : le montant devient aussitôt un bon cadeau. Sinon, elle reste ouverte jusqu'à sa date de fin.",
+      "You can close the gift pool now: the amount becomes a gift card straight away. Otherwise it stays open until its end date.",
+      "Je kunt de pot nu sluiten: het bedrag wordt meteen een cadeaubon. Anders blijft hij open tot de einddatum.")) : "") +
+    emailButton(p.manageUrl, pick(lang, "Gérer ma cagnotte", "Manage my gift pool", "Mijn pot beheren"));
+  const text = [subject, title, poolProgress(p, lang), "", p.manageUrl].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
+}
+
+// Au photographe : cagnotte ouverte par un client, ou clôturée.
+export function buildPoolStudioEmail(p) {
+  const lang = clientLang(p);
+  const title = poolTitle(p, lang);
+  const subject = p.closed
+    ? pick(lang, `Cagnotte clôturée : ${p.raised} pour ${p.forName}`, `Gift pool closed: ${p.raised} for ${p.forName}`, `Pot gesloten: ${p.raised} voor ${p.forName}`)
+    : pick(lang, `Nouvelle cagnotte : ${title}`, `New gift pool: ${title}`, `Nieuwe pot: ${title}`);
+  const bodyHtml =
+    eyebrow(pick(lang, "Cagnotte", "Gift pool", "Pot")) +
+    heading(p.closed
+      ? pick(lang, "Une cagnotte est clôturée", "A gift pool has closed", "Een pot is gesloten")
+      : pick(lang, "Un client a ouvert une cagnotte", "A client opened a gift pool", "Een klant opende een pot")) +
+    paragraph(`<strong>${escapeHtml(title)}</strong><br>${escapeHtml(poolProgress(p, lang))}` +
+      (p.organizerName || p.organizerEmail ? `<br>${escapeHtml(pick(lang, "Ouverte par ", "Opened by ", "Geopend door "))}${escapeHtml(p.organizerName || "")}${p.organizerEmail ? ` &lt;${escapeHtml(p.organizerEmail)}&gt;` : ""}` : "")) +
+    paragraph(p.closed
+      ? pick(lang,
+        `Le montant est devenu le bon cadeau <strong>${escapeHtml(p.code || "")}</strong>. Il se réserve avec son code ; à la séance, il est déduit de la facture.`,
+        `The amount has become gift card <strong>${escapeHtml(p.code || "")}</strong>. It is booked with its code; at the session, it is deducted from the invoice.`,
+        `Het bedrag is cadeaubon <strong>${escapeHtml(p.code || "")}</strong> geworden. Hij wordt geboekt met de code; bij de shoot wordt hij van de factuur afgetrokken.`)
+      : pick(lang,
+        "Les participations arrivent sur votre compte Stripe. Vous pouvez la suivre ou la clôturer dans Bons cadeaux.",
+        "Contributions arrive in your Stripe account. You can follow it or close it under Gift cards.",
+        "De bijdragen komen op je Stripe-rekening. Je kunt de pot volgen of sluiten bij Cadeaubonnen.")) +
+    (p.adminUrl ? emailButton(p.adminUrl, pick(lang, "Voir mes cagnottes", "See my gift pools", "Bekijk mijn potten")) : "");
+  const text = [subject, title, poolProgress(p, lang), p.adminUrl || ""].join("\n");
+  return { subject, html: emailShell({ preheader: subject, bodyHtml, lang }), text };
+}
+
+export async function sendPoolOpened(env, params) {
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildPoolOpenedEmail(params) });
+}
+export async function sendPoolReceipt(env, params) {
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildPoolReceiptEmail(params) });
+}
+export async function sendPoolContribution(env, params) {
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildPoolContributionEmail(params) });
+}
+export async function sendPoolStudio(env, params) {
+  await sendEmail(env, { to: params.to, replyTo: params.replyTo, ...buildPoolStudioEmail(params) });
+}

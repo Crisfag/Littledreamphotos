@@ -14470,7 +14470,7 @@
     var other = GIFT_STATUS_EN[status];
     return other ? L(fr, other[0], other[1]) : fr;
   }
-  var giftState = { data: null, manualOpen: false, bookingFor: "", designFor: "" };
+  var giftState = { data: null, manualOpen: false, bookingFor: "", designFor: "", poolOpen: false };
 
   function giftWhatText(c) {
     var what = c.offerTitle || L("Séance au choix", "Session of their choice", "Shoot naar keuze");
@@ -14493,7 +14493,7 @@
     if (c.status === "valid" || c.status === "expired") actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-gift-cancel="' + esc(c.id) + '">' + L("Annuler", "Cancel", "Annuleren") + "</button>";
     return "<tr>" +
       '<td><strong class="ad-gift-code">' + esc(c.code) + "</strong><br>" + '<span class="ad-hint">' +
-      esc(c.source === "manual" ? L("Émis à la main", "Issued by hand", "Met de hand uitgegeven") : L("Vendu en ligne", "Sold online", "Online verkocht")) + " · " + esc(formatDate(c.paidAt || c.createdAt)) + "</span></td>" +
+      esc(c.source === "manual" ? L("Émis à la main", "Issued by hand", "Met de hand uitgegeven") : c.source === "pool" ? L("Cagnotte", "Gift pool", "Pot") : L("Vendu en ligne", "Sold online", "Online verkocht")) + " · " + esc(formatDate(c.paidAt || c.createdAt)) + "</span></td>" +
       "<td><strong>" + esc(c.toName) + '</strong><br><span class="ad-hint">' + L("de ", "from ", "van ") + esc(c.fromName) + "</span>" +
       (c.buyerEmail ? '<br><a class="ad-acc-sub" href="mailto:' + esc(c.buyerEmail) + '">' + esc(c.buyerEmail) + "</a>" : "") + "</td>" +
       "<td>" + esc(giftWhatText(c)) + (c.redeemedNote ? '<br><span class="ad-hint">' + esc(c.redeemedNote) + "</span>" : "") + "</td>" +
@@ -14765,6 +14765,7 @@
             "The sessions offered are your active session types (Bookings tab), with their packages; the client can also give a free amount. The payment goes to your Stripe account, with the same fees as deposits.",
             "De aangeboden shoots zijn je actieve soorten shoots (tabblad Boekingen), met hun pakketten; de klant kan ook een vrij bedrag schenken. De betaling komt op je Stripe-account, met dezelfde kosten als de voorschotten.") + "</p>" +
           "</form></section>" +
+          poolsSectionHtml(data) +
           giftDesignsHtml(data) +
           '<section id="ad-gift-list"><div class="ad-section-header"><h3>' + L("Bons à utiliser (", "Cards to use (", "Te gebruiken bonnen (") + open.length + ")</h3>" +
           '<button type="button" class="ad-btn ad-btn-ghost" id="ad-gift-manual-toggle">' + (giftState.manualOpen ? L("Fermer", "Close", "Sluiten") : L("+ Émettre un bon à la main", "+ Issue a card by hand", "+ Een bon met de hand uitgeven")) + "</button></div>" +
@@ -14778,6 +14779,205 @@
           "</section>"
         : "");
     bindGiftCards(data);
+  }
+
+  /* ---------- Cagnottes de séance (worker/src/pools.js) ---------- */
+  // Un bon cadeau que les proches remplissent à plusieurs : ouvert ici ou par
+  // un client depuis le mini-site ; à la clôture, le total devient un bon.
+
+  Object.assign(SERVER_EN, {
+    "Indiquez pour qui est la cagnotte": "Enter who the gift pool is for",
+    "Adresse e-mail de la personne gâtée invalide": "Invalid recipient email address",
+    "Adresse e-mail de l'organisateur invalide": "Invalid organiser email address",
+    "Objectif invalide": "Invalid goal",
+    "Date de fin invalide": "Invalid end date",
+    "La date de fin doit être dans le futur": "The end date must be in the future",
+    "Une cagnotte dure un an au plus": "A gift pool lasts one year at most",
+    "Cagnotte introuvable": "Gift pool not found",
+    "Cette cagnotte est déjà clôturée": "This gift pool is already closed",
+    "Cette cagnotte est clôturée": "This gift pool is closed",
+    "Des proches ont déjà participé : clôturez la cagnotte pour en faire un bon cadeau": "Loved ones have already contributed: close the gift pool to turn it into a gift card",
+    "200 cagnottes ouvertes au plus": "200 open gift pools at most",
+    "Cette séance est entièrement réglée par le bon cadeau": "This session is fully paid by the gift card",
+  });
+  Object.assign(NL, {
+    "Enter who the gift pool is for": "Vul in voor wie de pot is",
+    "Invalid recipient email address": "Ongeldig e-mailadres van de ontvanger",
+    "Invalid organiser email address": "Ongeldig e-mailadres van de organisator",
+    "Invalid goal": "Ongeldig doel",
+    "Invalid end date": "Ongeldige einddatum",
+    "The end date must be in the future": "De einddatum moet in de toekomst liggen",
+    "A gift pool lasts one year at most": "Een pot duurt maximaal een jaar",
+    "Gift pool not found": "Pot niet gevonden",
+    "This gift pool is already closed": "Deze pot is al gesloten",
+    "This gift pool is closed": "Deze pot is gesloten",
+    "Loved ones have already contributed: close the gift pool to turn it into a gift card": "Er hebben al dierbaren bijgedragen: sluit de pot om er een cadeaubon van te maken",
+    "200 open gift pools at most": "Maximaal 200 open potten",
+    "This session is fully paid by the gift card": "Deze shoot is volledig betaald met de cadeaubon",
+  });
+
+  function poolTitleText(p) {
+    return p.offerTitle
+      ? L(p.offerTitle + " pour " + p.forName, p.offerTitle + " for " + p.forName, p.offerTitle + " voor " + p.forName)
+      : L("Séance pour " + p.forName, "Session for " + p.forName, "Shoot voor " + p.forName);
+  }
+
+  function poolCardHtml(p) {
+    var pct = p.goalCents ? Math.min(100, Math.round((p.raisedCents / p.goalCents) * 100)) : 0;
+    var open = p.status === "open";
+    var meta = [
+      p.count + " " + L(p.count > 1 ? "participations" : "participation", p.count === 1 ? "contribution" : "contributions", p.count === 1 ? "bijdrage" : "bijdragen"),
+      open ? L("jusqu'au ", "until ", "tot ") + formatDate(p.deadline) : p.closedAt ? L("clôturée le ", "closed on ", "gesloten op ") + formatDate(p.closedAt) : "",
+      p.organizerName || p.organizerEmail ? L("ouverte par ", "opened by ", "geopend door ") + (p.organizerName || p.organizerEmail) : "",
+    ].filter(Boolean).join(" · ");
+    var badges = (p.source === "client" ? '<span class="ad-badge">' + L("Ouverte par un client", "Opened by a client", "Geopend door een klant") + "</span> " : "") +
+      (p.surprise ? '<span class="ad-badge">' + L("Surprise", "Surprise", "Verrassing") + "</span> " : "") +
+      (p.status === "closing" ? '<span class="ad-badge">' + L("Se clôture cette nuit", "Closes tonight", "Sluit vannacht") + "</span> " : "") +
+      (p.giftCard ? '<span class="ad-badge ad-badge-validated">' + L("Bon ", "Card ", "Bon ") + esc(p.giftCard.code) + "</span> " : "") +
+      (p.status === "cancelled" ? '<span class="ad-badge">' + L("Fermée sans participation", "Closed without contributions", "Gesloten zonder bijdragen") + "</span> " : "");
+    var actions = '<a class="ad-btn ad-btn-small ad-btn-ghost" href="' + esc(p.pageUrl) + '" target="_blank" rel="noopener">' + L("Voir la page", "View the page", "Pagina bekijken") + "</a>";
+    if (open || p.status === "closing") {
+      actions += '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" data-pool-copy="' + esc(p.pageUrl) + '">' + L("Copier le lien", "Copy the link", "Link kopiëren") + "</button>";
+      actions += p.count
+        ? '<button type="button" class="ad-btn ad-btn-small" data-pool-close="' + esc(p.id) + '">' + L("Clôturer et créer le bon", "Close and create the card", "Sluiten en de bon maken") + "</button>"
+        : '<button type="button" class="ad-btn ad-btn-small ad-btn-danger" data-pool-cancel="' + esc(p.id) + '">' + L("Supprimer", "Delete", "Verwijderen") + "</button>";
+    }
+    return '<li class="ad-pool">' +
+      '<div class="ad-pool-head"><div><strong>' + esc(poolTitleText(p)) + "</strong>" + (badges ? '<div class="ad-pool-badges">' + badges + "</div>" : "") + "</div>" +
+      '<div class="ad-pool-amount"><strong>' + formatEuros(p.raisedCents) + "</strong>" + (p.goalCents ? '<span class="ad-hint">' + L(" sur ", " of ", " van ") + formatEuros(p.goalCents) + "</span>" : "") + "</div></div>" +
+      (p.goalCents ? '<div class="ad-pool-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(L("Objectif", "Goal", "Doel")) + '"><i style="width:' + pct + '%"></i></div>' : "") +
+      '<p class="ad-hint">' + esc(meta) + "</p>" +
+      (p.contributions.length ? '<details class="ad-pool-list"><summary>' + L("Participations", "Contributions", "Bijdragen") + "</summary><ul>" + p.contributions.map(function (c) {
+        return "<li><strong>" + esc(c.name) + "</strong> · " + formatEuros(c.amountCents) + ' <span class="ad-hint">' + esc(c.email) + " · " + esc(formatDate(c.paidAt)) + "</span>" + (c.message ? '<br><em>« ' + esc(c.message) + " »</em>" : "") + "</li>";
+      }).join("") + "</ul></details>" : "") +
+      '<div class="ad-row-actions">' + actions + "</div></li>";
+  }
+
+  function poolFormHtml(data) {
+    return '<form id="ad-pool-form" class="ad-gift-manual">' +
+      '<p class="ad-hint">' + L("Pour qui, quelle séance, jusqu'à quand. Vous recevez le lien à partager ; si vous indiquez l'e-mail de l'organisateur (un proche, ou la cliente elle-même), il le reçoit aussi, avec son lien pour suivre et clôturer.",
+        "Who it's for, which session, until when. You get the link to share; if you enter the organiser's email (a loved one, or the client herself), they get it too, with their link to follow and close it.",
+        "Voor wie, welke shoot, tot wanneer. Je krijgt de link om te delen; als je het e-mailadres van de organisator invult (een dierbare, of de klant zelf), krijgt die hem ook, met een link om te volgen en te sluiten.") + "</p>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Pour qui", "Who for", "Voor wie") + '</span><input type="text" name="forName" maxlength="80" required placeholder="' + esc(L("Léa et bébé", "Lea and baby", "Lea en baby")) + '" /></label>' +
+      '<label class="ad-field"><span>' + L("Son e-mail <em>(facultatif)</em>", "Their email <em>(optional)</em>", "Haar of zijn e-mail <em>(optioneel)</em>") + '</span><input type="email" name="forEmail" maxlength="200" /></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Organisateur <em>(facultatif)</em>", "Organiser <em>(optional)</em>", "Organisator <em>(optioneel)</em>") + '</span><input type="text" name="organizerName" maxlength="80" /></label>' +
+      '<label class="ad-field"><span>' + L("Son e-mail <em>(facultatif)</em>", "Their email <em>(optional)</em>", "Haar of zijn e-mail <em>(optioneel)</em>") + '</span><input type="email" name="organizerEmail" maxlength="200" /></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Séance", "Session", "Shoot") + '</span><select name="offerId">' + giftOfferOptions(data.offers) + "</select></label>" +
+      '<label class="ad-field" id="ad-pool-tier-field" hidden><span>' + L("Forfait", "Package", "Pakket") + '</span><select name="tier"></select></label>' +
+      "</div>" +
+      '<div class="ad-field-row">' +
+      '<label class="ad-field"><span>' + L("Objectif (€) <em>(facultatif)</em>", "Goal (€) <em>(optional)</em>", "Doel (€) <em>(optioneel)</em>") + '</span><input type="text" name="goal" inputmode="decimal" /></label>' +
+      '<label class="ad-field"><span>' + L("Jusqu'au", "Until", "Tot") + '</span><input type="date" name="deadline" required value="' + esc(data.defaultDeadline || "") + '" /></label>' +
+      "</div>" +
+      '<label class="ad-field"><span>' + L("Un mot pour les proches <em>(facultatif)</em>", "A word for loved ones <em>(optional)</em>", "Een woordje voor de dierbaren <em>(optioneel)</em>") + '</span><textarea name="message" rows="2" maxlength="400"></textarea></label>' +
+      '<label class="ad-check"><input type="checkbox" name="surprise" /> ' + L("Surprise : la personne gâtée n'est pas prévenue ; le bon part à l'organisateur à la clôture",
+        "Surprise: the recipient isn't told; the card goes to the organiser when it closes",
+        "Verrassing: de ontvanger weet van niets; de bon gaat bij het sluiten naar de organisator") + "</label>" +
+      '<button type="submit" class="ad-btn">' + L("Ouvrir la cagnotte", "Open the gift pool", "De pot openen") + "</button></form>";
+  }
+
+  function poolsSectionHtml(data) {
+    var pools = data.pools || [];
+    var open = pools.filter(function (p) { return p.status === "open" || p.status === "closing"; });
+    var done = pools.filter(function (p) { return p.status !== "open" && p.status !== "closing"; });
+    return '<section id="ad-pools"><div class="ad-section-header"><h3>' + L("Cagnottes", "Gift pools", "Potten") + (open.length ? " (" + open.length + ")" : "") + "</h3>" +
+      '<button type="button" class="ad-btn ad-btn-ghost" id="ad-pool-toggle">' + (giftState.poolOpen ? L("Fermer", "Close", "Sluiten") : L("+ Ouvrir une cagnotte", "+ Open a gift pool", "+ Een pot openen")) + "</button></div>" +
+      '<p class="ad-hint">' + L("Les proches participent du montant qu'ils veulent sur une page à partager ; à la date de fin (ou quand vous la clôturez), le total devient un bon cadeau. La personne réserve avec son code, et le montant est déduit de la facture de la séance. Vos clients peuvent aussi en ouvrir une depuis votre mini-site, sous « Offrir une séance ».",
+        "Loved ones give what they like on a page to share; on the end date (or when you close it), the total becomes a gift card. The person books with its code, and the amount is deducted from the session invoice. Your clients can also open one from your mini-site, under “Give a session”.",
+        "Dierbaren geven wat ze willen op een pagina om te delen; op de einddatum (of als jij hem sluit) wordt het totaal een cadeaubon. De persoon boekt met de code, en het bedrag wordt van de factuur van de shoot afgetrokken. Je klanten kunnen er ook een openen via je minisite, onder “Een shoot cadeau doen”.") + "</p>" +
+      (giftState.poolOpen ? poolFormHtml(data) : "") +
+      (open.length ? '<ul class="ad-pools">' + open.map(poolCardHtml).join("") + "</ul>" : '<p class="ad-hint">' + L("Aucune cagnotte en cours.", "No gift pools in progress.", "Geen lopende potten.") + "</p>") +
+      (done.length ? '<details class="ad-advanced"><summary>' + L("Cagnottes clôturées (", "Closed gift pools (", "Gesloten potten (") + done.length + ")</summary><ul class=\"ad-pools\">" + done.map(poolCardHtml).join("") + "</ul></details>" : "") +
+      "</section>";
+  }
+
+  function bindPools(data) {
+    var toggle = document.getElementById("ad-pool-toggle");
+    if (toggle) toggle.addEventListener("click", function () {
+      giftState.poolOpen = !giftState.poolOpen;
+      paintGiftCards(giftState.data);
+      var first = document.querySelector('#ad-pool-form [name="forName"]');
+      if (first) first.focus();
+    });
+    var form = document.getElementById("ad-pool-form");
+    if (form) {
+      var f = form.elements;
+      var sync = function () {
+        var offer = data.offers.find(function (o) { return o.id === f.offerId.value; });
+        var tiers = offer ? offer.tiers : [];
+        document.getElementById("ad-pool-tier-field").hidden = !tiers.length;
+        f.tier.innerHTML = tiers.map(function (t, i) {
+          return '<option value="' + i + '">' + esc(bookingPhotos(t.photos) + (t.label ? " (" + t.label + ")" : "") + " · " + formatEuros(t.priceCents)) + "</option>";
+        }).join("");
+        var price = tiers.length ? tiers[Number(f.tier.value) || 0].priceCents : offer ? offer.priceCents : 0;
+        f.goal.value = price ? bookingEurosInput(price) : "";
+      };
+      f.offerId.addEventListener("change", sync);
+      f.tier.addEventListener("change", function () {
+        var offer = data.offers.find(function (o) { return o.id === f.offerId.value; });
+        if (offer && offer.tiers[Number(f.tier.value)]) f.goal.value = bookingEurosInput(offer.tiers[Number(f.tier.value)].priceCents);
+      });
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var offer = data.offers.find(function (o) { return o.id === f.offerId.value; });
+        var submit = form.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        try {
+          await api("POST", "/giftcards/pools", {
+            forName: f.forName.value, forEmail: f.forEmail.value, organizerName: f.organizerName.value, organizerEmail: f.organizerEmail.value,
+            offerId: f.offerId.value, tier: offer && offer.tiers.length ? Number(f.tier.value) : undefined,
+            goal: f.goal.value.trim(), deadline: f.deadline.value, message: f.message.value, surprise: f.surprise.checked,
+          });
+          giftState.poolOpen = false;
+          toast(L("Cagnotte ouverte : copiez son lien pour le partager.", "Gift pool opened: copy its link to share it.", "Pot geopend: kopieer de link om hem te delen."));
+          await renderGiftCards(true);
+        } catch (err) {
+          toast(err.message, true);
+          submit.disabled = false;
+        }
+      });
+    }
+    el.view.querySelectorAll("[data-pool-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var url = btn.getAttribute("data-pool-copy");
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
+          toast(L("Lien copié.", "Link copied.", "Link gekopieerd."));
+        }, function () { window.prompt(L("Lien de la cagnotte :", "Gift pool link:", "Link van de pot:"), url); });
+      });
+    });
+    el.view.querySelectorAll("[data-pool-close]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        if (!confirm(L("Clôturer la cagnotte ? Plus personne ne pourra participer, et le total devient un bon cadeau envoyé par e-mail.",
+          "Close the gift pool? Nobody will be able to contribute any more, and the total becomes a gift card sent by email.",
+          "De pot sluiten? Niemand kan dan nog bijdragen, en het totaal wordt een cadeaubon die per e-mail verstuurd wordt."))) return;
+        btn.disabled = true;
+        try {
+          await api("POST", "/giftcards/pools/" + encodeURIComponent(btn.getAttribute("data-pool-close")) + "/close", {});
+          toast(L("Cagnotte clôturée : le bon cadeau est créé.", "Gift pool closed: the gift card has been created.", "Pot gesloten: de cadeaubon is gemaakt."));
+          await renderGiftCards(true);
+        } catch (err) {
+          toast(err.message, true);
+          btn.disabled = false;
+        }
+      });
+    });
+    el.view.querySelectorAll("[data-pool-cancel]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        if (!confirm(L("Supprimer cette cagnotte ? Personne n'y a encore participé.", "Delete this gift pool? Nobody has contributed yet.", "Deze pot verwijderen? Er heeft nog niemand bijgedragen."))) return;
+        try {
+          await api("POST", "/giftcards/pools/" + encodeURIComponent(btn.getAttribute("data-pool-cancel")) + "/cancel", {});
+          toast(L("Cagnotte supprimée.", "Gift pool deleted.", "Pot verwijderd."));
+          await renderGiftCards(true);
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    });
   }
 
   function giftManualFormHtml(data) {
@@ -14883,6 +15083,7 @@
       });
     }
     bindGiftDesigns(data);
+    bindPools(data);
     el.view.querySelectorAll("[data-gift-book]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         giftState.bookingFor = btn.getAttribute("data-gift-book");
