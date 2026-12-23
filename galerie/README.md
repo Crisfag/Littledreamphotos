@@ -339,8 +339,12 @@ statique).
     - aperçu de lien avec la première photo ;
     - données structurées `ProfessionalService` : ville, téléphone, Instagram,
       site, prestations.
+  - Chaque page de catégorie du mini-site a son adresse
+    (`julie.holypixx.com/maternite`) et ses balises : titre « Catégorie —
+    Studio », description, image de la carte, données structurées `Service`
+    avec une `Offer` par forfait (prix quand c'est un nombre).
   - Chaque studio a aussi son `robots.txt` et son `sitemap.xml`. Le plan ne
-    liste la racine que si un portfolio y est publié.
+    liste la racine et ses catégories que si un portfolio y est publié.
   - Sur `www…/portfolio.html?s=…`, la page ajoute l'adresse de référence
     (celle du studio en formule Pro) et les données structurées. Un
     portfolio absent passe en `noindex`.
@@ -974,9 +978,35 @@ formules, à l'adresse `www.holypixx.com/portfolio.html?s=<adresse>` — et, en
 formule Pro, directement à la racine de son sous-domaine
 (`julie.holypixx.com`, les liens de galerie `?g=…` y fonctionnant toujours).
 
-- **Photos** (40 au plus) : réduites à 2000 px et converties en WebP par le
-  serveur d'administration, **sans aucune métadonnée** (appareil, lieu GPS) ;
-  la première sert de couverture, l'ordre se change avec les flèches.
+- **Photos** (150 au plus, dans la limite du stockage) : réduites à 2000 px et
+  converties en WebP par le serveur d'administration, **sans aucune
+  métadonnée** (appareil, lieu GPS) ; c'est la photothèque du site, où
+  l'éditeur puise couverture, cartes, catégories et travaux.
+- **Mise en page du site** (« Personnaliser mon site », `tools/admin/site-editor.js`) :
+  réglages à gauche, vrai site à droite en direct (ordinateur ou téléphone).
+  - Style : palettes prêtes, 5 couleurs, polices des titres et du texte
+    (celles des galeries), forme des boutons, langue des libellés (FR, EN, NL).
+  - Couverture : 1 à 6 photos (diaporama en fondu), surtitre, titre, texte,
+    deux boutons avec leur destination.
+  - Catégories (Grossesse, Naissance…, à partir d'un modèle ou d'une page
+    vide) : carte sur l'accueil avec sa photo et « Dès … € », page à elle
+    (`?c=maternite`, ou `/maternite` sous l'adresse du studio) avec
+    présentation, photos, forfaits (prix, « à partir de », badge, mise en
+    avant, éléments compris ✓ ou barrés ✕, bouton Réserver ou Contact),
+    options en supplément et note. Une catégorie se masque (brouillon).
+  - Sections : ordre de l'accueil, présentation avec photo, travaux (choix
+    des photos), avis de clients, textes du contact, pied de page.
+  - `**gras**` est rendu dans les textes longs.
+  - Formules : Découverte = 2 catégories et mention « Site créé avec
+    Holypixx » imposée ; Essentiel et au-delà = catégories illimitées (16)
+    et mention retirable ; Pro = en plus l'adresse du studio.
+  - Le document est enregistré dans `portfolios.site` (JSON), relu par
+    `worker/src/minisite.js` (longueurs, couleurs, polices connues, photos
+    existantes, adresses uniques et non réservées). Vide : la mise en page
+    par défaut reprend l'accroche, la ville et la présentation.
+  - L'aperçu est `portfolio.html?preview=1` sur le site principal, rempli par
+    `postMessage` (origines de l'espace photographe seulement) ; ses photos
+    passent par `/api/portfolio/_preview/photo/…?t=` (jeton signé, 12 h).
 - **Présentation** : adresse (mêmes règles qu'un sous-domaine, unique sur la
   plateforme), accroche, ville, à propos, prestations (une par ligne),
   téléphone, Instagram et site web (facultatifs), formulaire de contact
@@ -987,9 +1017,10 @@ formule Pro, directement à la racine de son sous-domaine
   piège écarte les robots ; 3 messages par heure au plus depuis une même
   adresse, 50 par jour au plus par photographe.
 
-La page publique (`web/portfolio.html`) : couverture plein écran, travaux en
-mosaïque, visionneuse (flèches, Échap, glisser au doigt), à propos et
-prestations, contact. Le portfolio, ses photos et ses messages figurent dans
+La page publique (`web/portfolio.html`) : couverture plein écran (ou
+diaporama), cartes des catégories, travaux en mosaïque, visionneuse
+(flèches, Échap, glisser au doigt), à propos, avis, réservation, bons
+cadeaux, contact, dans l'ordre choisi ; menu repliable sur téléphone. Le portfolio, ses photos et ses messages figurent dans
 l'export RGPD et disparaissent avec le compte.
 
 #### Formule offerte

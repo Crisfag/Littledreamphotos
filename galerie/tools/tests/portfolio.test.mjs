@@ -98,7 +98,7 @@ check("impossible de publier un portfolio sans photo", (await page.textContent("
 await page.setInputFiles("#ad-pf-files", PHOTOS);
 await page.waitForFunction(() => document.querySelectorAll(".ad-pf-photo").length === 3, null, { timeout: 60000 });
 check("trois photos ajoutées, la première marquée comme couverture",
-      (await page.textContent("#ad-pf-count")).trim() === "3 / 40" && (await page.locator(".ad-pf-photo").first().locator(".ad-pf-cover").count()) === 1);
+      (await page.textContent("#ad-pf-count")).trim() === "3 / 150" && (await page.locator(".ad-pf-photo").first().locator(".ad-pf-cover").count()) === 1);
 
 let admin = await client.request("GET", "/api/admin/portfolio");
 const firstUpload = admin.photos[0];

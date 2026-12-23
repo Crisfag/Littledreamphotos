@@ -1330,6 +1330,11 @@ async function handleApi(req, res, url) {
         const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
         return json(res, 200, await client.request("POST", `${base}/order`, { ids: body.ids }));
       }
+      // PUT /local/portfolio/site — mise en page du mini-site (éditeur).
+      if (parts.length === 2 && parts[1] === "site" && req.method === "PUT") {
+        const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+        return json(res, 200, await client.request("PUT", `${base}/site`, { site: body.site }));
+      }
       // POST /local/portfolio/photos (multipart, une photo par requête) :
       // redressée selon l'EXIF, réduite à 2000 px, convertie en WebP. sharp
       // ne recopie aucune métadonnée (EXIF, GPS, appareil) sans le lui demander.

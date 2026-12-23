@@ -705,7 +705,9 @@ CREATE TABLE IF NOT EXISTS portfolios (
   -- Réservation en ligne : page de réservation seule (reserver.html, même
   -- sans mini-site publié) et/ou section « Réserver » du mini-site.
   booking_page    INTEGER NOT NULL DEFAULT 0,
-  booking_on_site INTEGER NOT NULL DEFAULT 1
+  booking_on_site INTEGER NOT NULL DEFAULT 1,
+  -- Mise en page du mini-site (minisite.js) : document JSON, vide = défaut.
+  site            TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS portfolio_photos (
