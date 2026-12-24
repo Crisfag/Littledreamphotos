@@ -836,6 +836,22 @@ async function draftFrom(env, photographer, kind, id, { ignoreExisting = false }
     if (!price) return { error: "Cette séance n'a pas de prix" };
     const desc = `${b.offer_title}${b.photos ? ` (${b.photos} photos)` : ""} — ${new Date(b.starts_at * 1000).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: ZONE })}`;
     const sessionDay = dayOf(b.starts_at);
+    // Réservée avec un bon cadeau (ou une cagnotte) : sa valeur est déduite,
+    // le client règle la différence.
+    const gift = b.gift_card_id ? await env.DB.prepare("SELECT code, amount_cents, source FROM gift_cards WHERE id = ? AND photographer_id = ?").bind(b.gift_card_id, photographer.id).first() : null;
+    if (gift && gift.amount_cents > 0) {
+      const giftCents = Math.min(gift.amount_cents, price);
+      const rest = price - giftCents;
+      if (rest <= 0) return { error: "Cette séance est entièrement réglée par le bon cadeau" };
+      const label = `${gift.source === "pool" ? "Cagnotte" : "Bon cadeau"} ${gift.code.slice(0, 4)}-${gift.code.slice(4)} déduit`;
+      return {
+        body: {
+          clientName: b.client_name, clientEmail: b.client_email, title: b.offer_title,
+          lines: [{ description: desc, quantity: 1, unitCents: price, vatRate: rate }, { description: label, quantity: 1, unitCents: -giftCents, vatRate: rate }],
+          schedule: [{ label: "Solde", dueDate: sessionDay < today ? today : sessionDay, amountCents: rest }],
+        },
+      };
+    }
     const schedule = b.deposit_cents > 0 && b.paid_at && b.deposit_cents < price
       ? [
         { label: "Acompte", dueDate: dayOf(b.created_at), amountCents: b.deposit_cents, paidAt: b.paid_at, method: "online", carried: true },

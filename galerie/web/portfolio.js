@@ -160,6 +160,30 @@
     "Pour garder un souvenir de ces premiers jours…": ["To remember these first days…", "Om deze eerste dagen nooit te vergeten…"],
     "Pour lui envoyer directement": ["To send it to them directly", "Om hem rechtstreeks te versturen"],
     "ex. 14 juin 2027": ["e.g. 14 June 2027", "bv. 14 juni 2027"],
+    "Cagnotte": ["Gift pool", "Pot"],
+    "Faites-vous offrir votre séance à plusieurs": ["Let loved ones chip in for your session", "Laat je shoot samen cadeau doen"],
+    "Ouvrez une cagnotte : famille et amis participent du montant qu'ils veulent, et le total devient un bon cadeau pour la séance. Idéal pour une naissance, un anniversaire ou un mariage.": ["Open a gift pool: family and friends give what they like, and the total becomes a gift card for the session. Perfect for a birth, a birthday or a wedding.", "Open een pot: familie en vrienden geven wat ze willen, en het totaal wordt een cadeaubon voor de shoot. Ideaal voor een geboorte, een verjaardag of een huwelijk."],
+    "Ouvrir une cagnotte": ["Open a gift pool", "Een pot openen"],
+    "Pour qui ?": ["Who is it for?", "Voor wie?"],
+    "Léa et bébé": ["Lea and baby", "Lea en baby"],
+    "Son e-mail": ["Their email", "Haar of zijn e-mail"],
+    "Pour lui envoyer le bon à la fin": ["To send them the gift card at the end", "Om de bon op het einde te sturen"],
+    "Votre nom": ["Your name", "Jouw naam"],
+    "La séance": ["The session", "De shoot"],
+    "Le forfait": ["The package", "Het pakket"],
+    "Objectif (€)": ["Goal (€)", "Doel (€)"],
+    "Jusqu'au": ["Until", "Tot"],
+    "Un mot pour les proches": ["A word for loved ones", "Een woordje voor je dierbaren"],
+    "Bébé arrive au printemps : aidez-nous à garder un souvenir de ses premiers jours !": ["Baby arrives in spring: help us keep a memory of those first days!", "Baby komt in de lente: help ons de eerste dagen te bewaren!"],
+    "C'est une surprise : la personne n'est prévenue de rien, et le bon cadeau m'est envoyé à la fin.": ["It's a surprise: the person isn't told anything, and the gift card is sent to me at the end.", "Het is een verrassing: de persoon weet van niets, en de cadeaubon wordt op het einde naar mij gestuurd."],
+    "Ouvrir la cagnotte": ["Open the gift pool", "De pot openen"],
+    "Vous recevez par e-mail le lien à partager et votre lien privé pour la suivre et la clôturer.": ["You receive by email the link to share and your private link to follow and close it.", "Je krijgt per e-mail de link om te delen en je privélink om de pot te volgen en te sluiten."],
+    "Votre cagnotte est ouverte !": ["Your gift pool is open!", "Je pot is geopend!"],
+    "Partagez ce lien avec la famille et les amis :": ["Share this link with family and friends:", "Deel deze link met familie en vrienden:"],
+    "Lien de la cagnotte": ["Gift pool link", "Link van de pot"],
+    "Copier": ["Copy", "Kopiëren"],
+    "Votre lien privé (suivre, clôturer) vient de partir par e-mail.": ["Your private link (follow, close) has just been emailed to you.", "Je privélink (volgen, sluiten) is net per e-mail verstuurd."],
+    "Voir la cagnotte": ["See the gift pool", "Bekijk de pot"],
   };
 
   /* ---------- Thème : couleurs et polices ---------- */
@@ -1035,6 +1059,7 @@
       "De bon is " + settings.validityMonths + " maanden geldig vanaf de aankoop. Je krijgt hem meteen per e-mail, als pdf om af te drukken.") +
       (settings.terms ? " " + settings.terms : "");
     chooseGiftOffer(settings.offers[0] || null, list.firstChild);
+    if (settings.pools) renderPoolForm(settings);
     giftOpen = true;
     $("pf-nav-gift").hidden = false;
     render();
@@ -1163,6 +1188,116 @@
       submit.disabled = false;
       submit.textContent = label;
     }
+  });
+
+  /* ---------- Cagnotte : ouverte par un client (pools.js) ---------- */
+
+  function renderPoolForm(settings) {
+    var form = $("pf-pool-form");
+    var offer = $("pf-pool-offer");
+    var tier = $("pf-pool-tier");
+    offer.textContent = "";
+    settings.offers.forEach(function (o, i) {
+      var opt = el("option", "", o.title);
+      opt.value = String(i);
+      offer.appendChild(opt);
+    });
+    var free = el("option", "", T("Une séance au choix", "A session of their choice", "Een shoot naar keuze"));
+    free.value = "";
+    offer.appendChild(free);
+    function chosen() { return offer.value === "" ? null : settings.offers[Number(offer.value)]; }
+    function suggest() {
+      var o = chosen();
+      var tiers = o ? o.tiers || [] : [];
+      $("pf-pool-tier-field").hidden = !tiers.length;
+      if (tiers.length && tier.options.length !== tiers.length) {
+        tier.textContent = "";
+        tiers.forEach(function (t, i) {
+          var opt = el("option", "", photosText(t.photos) + " — " + euros(t.priceCents));
+          opt.value = String(i);
+          tier.appendChild(opt);
+        });
+      }
+      var price = o ? (tiers.length ? tiers[Number(tier.value) || 0].priceCents : o.priceCents) : 0;
+      form.elements.goal.value = price ? amountInput(price) : "";
+    }
+    offer.onchange = function () { tier.textContent = ""; suggest(); };
+    tier.onchange = suggest;
+    suggest();
+    form.elements.deadline.value = settings.defaultDeadline || "";
+    form.elements.deadline.min = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    $("pf-pool").hidden = false;
+  }
+
+  $("pf-pool-start").addEventListener("click", function () {
+    var form = $("pf-pool-form");
+    form.hidden = !form.hidden;
+    $("pf-pool-start").setAttribute("aria-expanded", String(!form.hidden));
+    if (!form.hidden) form.elements.forName.focus();
+  });
+
+  $("pf-pool-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var form = e.currentTarget;
+    var error = $("pf-pool-error");
+    if (PREVIEW) {
+      error.textContent = T("Aperçu : la cagnotte s'ouvre depuis le site publié.", "Preview: the gift pool opens from the published site.", "Voorbeeld: de pot opent vanaf de gepubliceerde site.");
+      error.hidden = false;
+      return;
+    }
+    var o = $("pf-pool-offer").value === "" ? null : gift.settings.offers[Number($("pf-pool-offer").value)];
+    var fields = {
+      forName: form.elements.forName.value.trim(),
+      forEmail: form.elements.forEmail.value.trim(),
+      organizerName: form.elements.organizerName.value.trim(),
+      organizerEmail: form.elements.organizerEmail.value.trim(),
+      offerId: o ? o.id : "",
+      tier: o && o.tiers && o.tiers.length ? Number($("pf-pool-tier").value) || 0 : undefined,
+      goal: form.elements.goal.value.trim(),
+      deadline: form.elements.deadline.value,
+      message: form.elements.message.value.trim(),
+      surprise: form.elements.surprise.checked,
+      website: form.elements.website.value,
+      lang: LANG === "fr" ? undefined : LANG,
+    };
+    var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    var problem = !fields.forName ? T("Indiquez pour qui est la cagnotte.", "Enter who the gift pool is for.", "Vul in voor wie de pot is.")
+      : fields.forEmail && !emailRe.test(fields.forEmail) ? T("L'e-mail de la personne gâtée semble incomplet.", "The recipient's email looks incomplete.", "Het e-mailadres van de gelukkige lijkt onvolledig.")
+      : !fields.organizerName ? T("Indiquez votre nom.", "Enter your name.", "Vul je naam in.")
+      : !emailRe.test(fields.organizerEmail) ? T("Indiquez votre adresse e-mail : le lien de la cagnotte vous y sera envoyé.", "Enter your email address: the gift pool link will be sent there.", "Vul je e-mailadres in: de link van de pot wordt daarheen gestuurd.")
+      : fields.goal && isNaN(parseAmount(fields.goal)) ? T("Indiquez l'objectif en euros, par exemple 290.", "Enter the goal in euros, for example 290.", "Vul het doel in euro in, bijvoorbeeld 290.")
+      : !fields.deadline ? T("Choisissez la date de fin.", "Choose the end date.", "Kies de einddatum.")
+      : "";
+    if (problem) { error.textContent = problem; error.hidden = false; return; }
+    error.hidden = true;
+    var submit = $("pf-pool-submit");
+    var label = submit.textContent;
+    submit.disabled = true;
+    submit.textContent = T("Un instant…", "One moment…", "Even geduld…");
+    try {
+      var res = await fetch(giftApi("/pool"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(fields) });
+      var body = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(body.error || T("La cagnotte n'a pas pu être ouverte.", "The gift pool could not be opened.", "De pot kon niet worden geopend."));
+      form.hidden = true;
+      $("pf-pool-start").hidden = true;
+      $("pf-pool-link").value = body.pageUrl;
+      $("pf-pool-view").href = body.manageUrl;
+      $("pf-pool-result").hidden = false;
+      $("pf-pool-result").scrollIntoView({ block: "center" });
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = label;
+    }
+  });
+
+  $("pf-pool-copy").addEventListener("click", function () {
+    var input = $("pf-pool-link");
+    input.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(input.value).catch(function () {});
+    $("pf-pool-copy").textContent = T("Copié", "Copied", "Gekopieerd");
   });
 
   /* ---------- Aperçu de l'éditeur (espace photographe) ---------- */

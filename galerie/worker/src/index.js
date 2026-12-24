@@ -29,6 +29,7 @@ import { handleBookingPublic, runBookingReminders } from "./booking.js";
 import { handleCatalogPublic } from "./catalogs.js";
 import { runSessionGalleries } from "./sessiongallery.js";
 import { handleGiftShop, handleGiftPublic, purgeAbandonedGiftCards, redeemGiftCardsAfterSessions, serveGiftFont } from "./giftcards.js";
+import { handlePoolPublic, runPoolMaintenance } from "./pools.js";
 import { handleInvoicePublic, runPaymentReminders } from "./clientinvoices.js";
 import { handleContractPublic } from "./contracts.js";
 import { runClientReminders } from "./clients.js";
@@ -153,6 +154,9 @@ export default {
       } else if (path.startsWith("/api/giftfonts/") && request.method === "GET") {
         // Polices des bons cadeaux personnalisés (page du bon, éditeur).
         return serveGiftFont(path);
+      } else if (path.startsWith("/api/pool/")) {
+        // Cagnotte de séance : page publique, participation, clôture.
+        response = await handlePoolPublic(request, env, path);
       } else if (path.startsWith("/api/gift/")) {
         // Page privée d'un bon cadeau (son code), PDF, image de la séance.
         response = await handleGiftPublic(request, env, path);
@@ -297,6 +301,12 @@ export default {
     ctx.waitUntil(
       purgeAbandonedGiftCards(env).catch((err) => {
         console.error("Bons cadeaux : purge des achats abandonnés impossible :", err && err.stack ? err.stack : err);
+      })
+    );
+    // Cagnottes arrivées à leur date de fin : clôturées (le total devient un bon).
+    ctx.waitUntil(
+      runPoolMaintenance(env).catch((err) => {
+        console.error("Cagnottes : passe quotidienne impossible :", err && err.stack ? err.stack : err);
       })
     );
     // Bons cadeaux dont la séance a eu lieu : marqués utilisés.

@@ -13,6 +13,7 @@ import { markSchoolOrderPaid } from "./schoolshop.js";
 import { markBookingPaid } from "./booking.js";
 import { markContractPaid } from "./contracts.js";
 import { markGiftCardPaid } from "./giftcards.js";
+import { markPoolContributionPaid } from "./pools.js";
 import { markInvoicePaid } from "./clientinvoices.js";
 import { sendInvoiceEmail } from "./notify.js";
 import { languageOf } from "./i18n.js";
@@ -201,6 +202,11 @@ export async function handleStripeWebhook(request, env) {
     // Bon cadeau acheté sur le mini-site (giftcards.js).
     if (session?.metadata?.kind === "giftcard") {
       await markGiftCardPaid(env, session);
+      return json({ received: true });
+    }
+    // Participation à une cagnotte de séance (pools.js).
+    if (session?.metadata?.kind === "giftpool") {
+      await markPoolContributionPaid(env, session);
       return json({ received: true });
     }
     // Acompte d'un contrat signé en ligne (contracts.js).

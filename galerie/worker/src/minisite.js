@@ -37,7 +37,7 @@ const LANGS = ["fr", "en", "nl"];
 // Adresses déjà prises sous le domaine d'un studio (studio.js) ou réservées.
 const RESERVED_SLUGS = new Set([
   "api", "reserver", "galerie", "bon-cadeau", "portfolio", "robots", "sitemap", "index", "contrat", "facture",
-  "presse", "stand", "ecole", "catalogue", "admin", "www", "static", "assets",
+  "presse", "stand", "ecole", "catalogue", "admin", "www", "static", "assets", "cagnotte",
 ]);
 
 const HEX = /^#[0-9a-f]{6}$/i;

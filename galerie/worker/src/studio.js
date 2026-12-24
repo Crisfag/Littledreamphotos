@@ -14,6 +14,7 @@ import { hasFeature } from "./subscription.js";
 import { json, fail } from "./http.js";
 import { handleGiftPublic } from "./giftcards.js";
 import { portfolioSeo, injectPortfolioSeo, publishedCategories } from "./portfolio.js";
+import { handlePoolPublic } from "./pools.js";
 
 export const RESERVED_SUBDOMAINS = new Set([
   "www", "api", "admin", "app", "mail", "smtp", "imap", "pop", "ftp", "ns1", "ns2",
@@ -74,6 +75,11 @@ const PAGE_FILES = {
   "/bon-cadeau.html": { file: "bon-cadeau.html", type: "text/html; charset=utf-8" },
   "/bon-cadeau.css": { file: "bon-cadeau.css", type: "text/css; charset=utf-8" },
   "/bon-cadeau.js": { file: "bon-cadeau.js", type: "text/javascript; charset=utf-8" },
+  "/cagnotte": { file: "cagnotte.html", type: "text/html; charset=utf-8" },
+  "/cagnotte.html": { file: "cagnotte.html", type: "text/html; charset=utf-8" },
+  "/cagnotte.css": { file: "cagnotte.css", type: "text/css; charset=utf-8" },
+  "/cagnotte.js": { file: "cagnotte.js", type: "text/javascript; charset=utf-8" },
+  "/client-i18n.js": { file: "client-i18n.js", type: "text/javascript; charset=utf-8" },
 };
 const PORTFOLIO_PAGE = { file: "portfolio.html", type: "text/html; charset=utf-8" };
 const BOOKING_PAGE = { file: "reserver.html", type: "text/html; charset=utf-8" };
@@ -140,7 +146,7 @@ async function servePage(request, env, url, { entry = PAGE_FILES[url.pathname], 
     "cache-control": isHtml ? "no-store" : "public, max-age=300",
   };
   // Une galerie client ou un bon cadeau n'est jamais indexé, même si son lien circule.
-  if (entry.file === "galerie.html" || entry.file === "bon-cadeau.html") headers["x-robots-tag"] = "noindex, nofollow, noarchive, noimageindex";
+  if (entry.file === "galerie.html" || entry.file === "bon-cadeau.html" || entry.file === "cagnotte.html") headers["x-robots-tag"] = "noindex, nofollow, noarchive, noimageindex";
   return new Response(body, { headers });
 }
 
@@ -186,6 +192,8 @@ export async function handleStudioHost(request, env, url, subdomain, path) {
   }
   // Un bon cadeau d'un autre studio n'existe pas sous cette adresse.
   if (parts[1] === "gift" && parts[2]) return handleGiftPublic(request, env, path, { studioId: studio.id });
+  // Une cagnotte d'un autre studio non plus.
+  if (parts[1] === "pool" && parts[2]) return handlePoolPublic(request, env, path, { studioId: studio.id });
   if (parts[1] === "gallery" && parts[2]) {
     const gallery = await env.DB.prepare("SELECT photographer_id FROM galleries WHERE slug = ?")
       .bind(parts[2])

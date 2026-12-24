@@ -34,6 +34,7 @@ import { sendGiftCardToBuyer, sendGiftCardToRecipient, sendGiftCardSoldNotice, s
 import { ensureClientRecord } from "./clients.js";
 import { languageForClient } from "./mailing.js";
 import { pick } from "./i18n.js";
+import { openPoolFromSite, handlePoolAdmin, poolsForAdmin, defaultDeadlineDay } from "./pools.js";
 import {
   normalizeDesign, parseDesign, designImageIds, buildDesignedPdf, renderDesignSvg, fontsForEditor, fontBytes, layoutText,
   isDesignImage, isJpeg, IMAGE_ID_RE, GIFT_FIELDS,
@@ -107,11 +108,11 @@ export function durationText(minutes) {
   return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
 }
 
-function stripeReady(photographer) {
+export function stripeReady(photographer) {
   return Boolean(photographer?.stripe_account_id && photographer?.stripe_charges_enabled);
 }
 
-async function photographerById(env, id) {
+export async function photographerById(env, id) {
   return env.DB.prepare("SELECT * FROM photographers WHERE id = ?").bind(id).first();
 }
 
@@ -119,7 +120,7 @@ async function photographerById(env, id) {
 
 const VALUE_DISPLAYS = ["show", "hide", "buyer"];
 
-async function settingsOf(env, photographerId) {
+export async function settingsOf(env, photographerId) {
   const row = await env.DB.prepare("SELECT * FROM gift_settings WHERE photographer_id = ?").bind(photographerId).first();
   return {
     enabled: Boolean(row?.enabled),
@@ -131,7 +132,7 @@ async function settingsOf(env, photographerId) {
   };
 }
 
-async function offersOf(env, photographerId) {
+export async function offersOf(env, photographerId) {
   const { results } = await env.DB.prepare(
     "SELECT * FROM booking_offers WHERE photographer_id = ? AND active = 1 ORDER BY position ASC, created_at ASC"
   ).bind(photographerId).all();
@@ -400,7 +401,7 @@ async function designsOf(env, photographerId) {
 
 // Le modèle choisi (ou celui par défaut) recopié dans le bon à son émission :
 // modifier le modèle ensuite ne change pas les bons déjà envoyés.
-async function designSnapshot(env, photographerId, designId) {
+export async function designSnapshot(env, photographerId, designId) {
   const row = designId === undefined
     ? await env.DB.prepare("SELECT doc FROM gift_designs WHERE photographer_id = ? AND is_default = 1").bind(photographerId).first()
     : designId ? await env.DB.prepare("SELECT doc FROM gift_designs WHERE photographer_id = ? AND id = ?").bind(photographerId, String(designId)).first() : null;
@@ -534,7 +535,7 @@ function cardForPdf(env, card, photographer, portfolio) {
   };
 }
 
-async function portfolioOf(env, photographerId) {
+export async function portfolioOf(env, photographerId) {
   return env.DB.prepare("SELECT * FROM portfolios WHERE photographer_id = ?").bind(photographerId).first();
 }
 
@@ -601,7 +602,7 @@ function designOfCard(env, card, photographer, portfolio, origin) {
   return { orientation: doc.orientation, svg };
 }
 
-async function ipHashOf(request, env) {
+export async function ipHashOf(request, env) {
   return hashIp(request.headers.get("CF-Connecting-IP") || "", env.TOKEN_SECRET);
 }
 
@@ -737,7 +738,7 @@ export function giftNoteFor(card, lang = "fr") {
 }
 
 // Montant dans la langue du client : « 180,00 € », « €180.00 », « € 180,00 ».
-function moneyOf(cents, lang) {
+export function moneyOf(cents, lang) {
   const n = (Number(cents) || 0) / 100;
   if (lang === "en") return "€" + n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (lang === "nl") return "€ " + n.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -796,11 +797,16 @@ export async function handleGiftShop(request, env, path) {
       terms: settings.terms,
       // L'acheteur peut choisir de ne pas indiquer le montant sur le bon.
       valueChoice: settings.valueDisplay === "buyer",
+      // Ouvrir une cagnotte depuis le mini-site (pools.js).
+      pools: true,
+      defaultDeadline: defaultDeadlineDay(),
       offers: (await offersOf(env, photographer.id)).map(({ imageId, ...o }) => ({ ...o, hasImage: Boolean(imageId) })),
     });
   }
   if (!open) return fail(404, "Les bons cadeaux ne sont pas proposés par ce studio.");
   if (parts[3] === "buy" && parts.length === 4 && request.method === "POST") return buy(request, env, photographer, settings);
+  // Un client ouvre une cagnotte pour une séance (pools.js).
+  if (parts[3] === "pool" && parts.length === 4 && request.method === "POST") return openPoolFromSite(request, env, photographer);
   if (parts[3] === "order" && parts[4] && parts.length === 5 && request.method === "GET") {
     const url = new URL(request.url);
     return orderStatus(env, photographer, decodeURIComponent(parts[4]), url.searchParams.get("session_id") || "");
@@ -849,7 +855,7 @@ export async function readGiftFields(env, photographerId, body, { minCents }) {
 }
 
 // Crée la ligne du bon ; le code est unique sur toute la plateforme.
-async function insertCard(env, photographerId, f, extra) {
+export async function insertCard(env, photographerId, f, extra) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = newId("gft");
     const code = newGiftCode();
@@ -873,7 +879,7 @@ async function insertCard(env, photographerId, f, extra) {
   throw new Error("Impossible d'attribuer un code de bon cadeau");
 }
 
-function returnUrl(base, params) {
+export function returnUrl(base, params) {
   const url = new URL(base);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   return url.toString().replace(encodeURIComponent("{CHECKOUT_SESSION_ID}"), "{CHECKOUT_SESSION_ID}");
@@ -973,7 +979,7 @@ export async function markGiftCardPaid(env, session) {
 
 // Envoie le bon (PDF joint) à l'acheteur, au bénéficiaire s'il a une
 // adresse, et prévient le photographe d'une vente en ligne.
-async function deliverCard(env, id, { notifyPhotographer = false } = {}) {
+export async function deliverCard(env, id, { notifyPhotographer = false } = {}) {
   const card = await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ?").bind(id).first();
   const photographer = await photographerById(env, card.photographer_id);
   const portfolio = await portfolioOf(env, card.photographer_id);
@@ -1103,6 +1109,9 @@ async function giftsForAdmin(env, photographer) {
     offers: (await offersOf(env, photographer.id)).map(({ imageId, ...o }) => o),
     designs: await designsOf(env, photographer.id),
     cards,
+    // Cagnottes de séance (pools.js) et date de fin proposée.
+    pools: await poolsForAdmin(env, photographer),
+    defaultDeadline: defaultDeadlineDay(),
     totals: {
       sold: cards.filter((c) => c.status !== "cancelled").length,
       soldCents: sum(cards.filter((c) => c.status !== "cancelled")),
@@ -1116,7 +1125,7 @@ async function giftsForAdmin(env, photographer) {
 export async function handleGiftAdmin(request, env, photographer, parts) {
   const method = request.method;
   if (!parts.length && method === "GET") return json(await giftsForAdmin(env, photographer));
-  const id = parts[0] && !["settings", "manual", "designs"].includes(parts[0]) ? decodeURIComponent(parts[0]) : "";
+  const id = parts[0] && !["settings", "manual", "designs", "pools"].includes(parts[0]) ? decodeURIComponent(parts[0]) : "";
   if (id && parts[1] === "pdf" && parts.length === 2 && method === "GET") {
     const card = await env.DB.prepare("SELECT * FROM gift_cards WHERE id = ? AND photographer_id = ? AND status != 'pending'").bind(id, photographer.id).first();
     if (!card) return fail(404, "Bon cadeau introuvable");
@@ -1126,6 +1135,7 @@ export async function handleGiftAdmin(request, env, photographer, parts) {
   const body = method === "POST" ? await request.json().catch(() => ({})) : {};
   const ts = now();
   if (parts[0] === "designs") return handleDesigns(request, env, photographer, parts, body);
+  if (parts[0] === "pools") return handlePoolAdmin(request, env, photographer, parts, body);
 
   if (parts[0] === "settings" && parts.length === 1 && method === "POST") {
     const current = await settingsOf(env, photographer.id);

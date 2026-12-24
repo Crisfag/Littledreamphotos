@@ -1398,6 +1398,46 @@ npm run deploy
 
 (`npm install` une fois : le Worker utilise désormais `qrcode` et `@pdf-lib/fontkit`.)
 
+
+### Cagnottes de séance
+
+Un bon cadeau que les proches remplissent à plusieurs (`worker/src/pools.js`,
+formule Pro comme les bons cadeaux). Une cagnotte s'ouvre :
+
+- par le photographe, dans l'onglet **Bons cadeaux** (section Cagnottes) ;
+- ou par un client sur le mini-site, sous « Offrir une séance » (« Faites-vous
+  offrir votre séance à plusieurs ») : l'e-mail de l'organisateur est alors
+  obligatoire, 4 ouvertures par heure au plus depuis une même adresse, et le
+  photographe est prévenu.
+
+On y indique pour qui, la séance et son forfait (ou une séance au choix), un
+objectif (le prix du forfait par défaut, facultatif), une date de fin (30
+jours proposés, un an au plus), un mot, et le mode **surprise**.
+
+La page publique (`web/cagnotte.html?t=…`, jamais indexée, sur l'adresse du
+studio quand il en a une) montre la séance, la jauge, la date de fin et les
+mots des proches. « Participer » : montant libre (10 € au moins, montants
+proposés), nom affiché, e-mail pour le reçu, petit mot, montant masquable ;
+paiement Stripe vers le compte du photographe, aux frais des bons cadeaux
+(webhook `metadata.kind = "giftpool"`, ou relecture au retour). Le
+participant reçoit son reçu ; l'organisateur est prévenu de chaque
+participation, et une fois quand l'objectif est atteint. Son lien privé
+(`&k=…`, reçu par e-mail) affiche le lien à partager et « Clôturer ».
+
+À la clôture (organisateur, photographe, ou passe quotidienne à la date de
+fin), le total devient un bon cadeau `source = 'pool'` au nom de la personne
+gâtée (séance et forfait recopiés, « de la part de » l'organisateur, mot
+suivi des prénoms des participants), envoyé à l'organisateur et à la
+personne gâtée, ou à l'organisateur seul en mode surprise. Une participation
+confirmée juste après la clôture s'ajoute au bon ; une cagnotte sans
+participation se ferme sans bon. Participants, organisateur et personne
+gâtée ont leur fiche client.
+
+La personne réserve avec le code du bon, comme pour tout bon cadeau. Sur la
+**facture de séance** (brouillon automatique), un bon ou une cagnotte est
+déduit en ligne négative (« Cagnotte ABCD-2345 déduit ») et le client règle
+le solde ; une séance entièrement couverte n'a pas de facture à préparer.
+
 ### Factures libres, échéanciers et relances de paiement
 
 Dans l'onglet **Facturation** (formule Pro, comme les devis et contrats),

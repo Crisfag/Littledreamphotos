@@ -20,7 +20,7 @@
     ["greatvibes", "Great Vibes"], ["parisienne", "Parisienne"],
   ];
   var RESERVED = ["api", "reserver", "galerie", "bon-cadeau", "portfolio", "robots", "sitemap", "index", "contrat", "facture",
-    "presse", "stand", "ecole", "catalogue", "admin", "www", "static", "assets"];
+    "presse", "stand", "ecole", "catalogue", "admin", "www", "static", "assets", "cagnotte"];
   var SECTION_KEYS = ["categories", "about", "works", "testimonials", "booking", "gift", "contact"];
 
   function esc(s) {
