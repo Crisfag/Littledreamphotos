@@ -91,6 +91,7 @@
     account: document.getElementById("ad-current-account"),
     tabs: document.getElementById("ad-tabs"),
     tabOwner: document.getElementById("ad-tab-owner"),
+    tabJarvis: document.getElementById("ad-tab-jarvis"),
     tabSchool: document.getElementById("ad-tab-school"),
   };
 
@@ -556,6 +557,7 @@
       else if (tab === "subscription") renderSubscription();
       else if (tab === "settings") renderSettings();
       else if (tab === "owner") renderOwner();
+      else if (tab === "jarvis") renderJarvis();
       else if (tab === "feedback") renderFeedback();
       else if (tab === "school") renderSchool();
     });
@@ -651,6 +653,11 @@
     state.isOwner = Boolean(photographer.isOwner);
     state.me = photographer;
     if (el.tabOwner) el.tabOwner.hidden = !state.isOwner;
+    // Jarvis : l'onglet apparaît quand il est ouvert à ce compte.
+    if (el.tabJarvis) {
+      el.tabJarvis.hidden = true;
+      api("GET", "/jarvis").then(function (r) { el.tabJarvis.hidden = !(r && r.enabled); jarvisState.remaining = r && r.remaining; }).catch(function () {});
+    }
     if (el.tabSchool) el.tabSchool.hidden = !photographer.schoolTab;
     if (typeof lumi !== "undefined") lumi.start(photographer);
   }
@@ -17672,6 +17679,7 @@
     else if (location.hash === "#/parametres") renderSettings(true);
     else if (location.hash === "#/boutique") renderShop(true);
     else if (location.hash === "#/proprietaire") renderOwner(true);
+    else if (location.hash === "#/jarvis") renderJarvis(true);
     else if (location.hash === "#/suggestions") renderFeedback(true);
     else if (location.hash.indexOf("#/scolaire") === 0) renderSchool(true);
     else renderList(true);
@@ -17684,6 +17692,335 @@
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-invoice-from]");
     if (btn) openInvoiceFrom(btn.getAttribute("data-invoice-from"), btn.getAttribute("data-invoice-id"));
+  });
+
+  /* ---------- Jarvis, l'assistant personnel du studio (worker/src/jarvis.js) ---------- */
+  // Il lit les vraies données du compte et propose des actions, confirmées
+  // ici une par une. La conversation complète (celle qu'attend l'API, avec
+  // les appels d'outils) est gardée dans le navigateur et renvoyée entière à
+  // chaque question ; l'affichage en garde sa propre version, plus simple.
+
+  var JARVIS_STORE = "holypixx-jarvis";
+  var jarvisState = { messages: [], view: [], pending: null, busy: false, remaining: null, speak: false, rec: null };
+
+  function jarvisLoad() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(JARVIS_STORE) || "null");
+      if (saved && Array.isArray(saved.messages) && Array.isArray(saved.view)) {
+        jarvisState.messages = saved.messages;
+        jarvisState.view = saved.view;
+        jarvisState.pending = saved.pending || null;
+      }
+      jarvisState.speak = localStorage.getItem(JARVIS_STORE + "-voix") === "1";
+    } catch (err) { /* rien */ }
+  }
+  function jarvisSave() {
+    try { localStorage.setItem(JARVIS_STORE, JSON.stringify({ messages: jarvisState.messages, view: jarvisState.view, pending: jarvisState.pending })); } catch (err) { /* plein : la conversation vit le temps de l'onglet */ }
+  }
+
+  var JARVIS_TOOL_LABELS = {
+    lire_planning: ["Planning", "Planning", "Planning"], lire_reservations: ["Réservations", "Bookings", "Boekingen"],
+    lire_clients: ["Clients", "Clients", "Klanten"], lire_fiche_client: ["Fiche client", "Client record", "Klantenfiche"],
+    lire_galeries: ["Galeries", "Galleries", "Galerijen"], lire_ventes: ["Ventes", "Sales", "Verkoop"],
+    lire_factures: ["Factures", "Invoices", "Facturen"], lire_contrats: ["Contrats", "Contracts", "Contracten"],
+    lire_bons_cadeaux: ["Bons cadeaux", "Gift cards", "Cadeaubonnen"], lire_statistiques: ["Statistiques", "Statistics", "Statistieken"],
+    plateforme_chiffres: ["Chiffres de la plateforme", "Platform figures", "Cijfers van het platform"],
+    plateforme_photographes: ["Photographes", "Photographers", "Fotografen"], plateforme_suggestions: ["Suggestions", "Suggestions", "Suggesties"],
+    ajouter_tache: ["Tâche ajoutée", "Task added", "Taak toegevoegd"], terminer_tache: ["Tâche terminée", "Task completed", "Taak afgerond"],
+    repondre_suggestion: ["Suggestion mise à jour", "Suggestion updated", "Suggestie bijgewerkt"],
+  };
+  function jarvisToolLabel(name) {
+    var t = JARVIS_TOOL_LABELS[name];
+    return t ? L(t[0], t[1], t[2]) : name;
+  }
+
+  function jarvisInline(text) {
+    return esc(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+  function jarvisRender(text) {
+    var out = [];
+    var list = null;
+    String(text || "").split(/\r?\n/).forEach(function (line) {
+      var bullet = /^\s*[-•*]\s+(.*)$/.exec(line);
+      var number = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+      var title = /^\s*#{1,4}\s+(.*)$/.exec(line);
+      if (bullet || number) {
+        var kind = bullet ? "ul" : "ol";
+        if (!list || list.kind !== kind) { if (list) out.push(list.html + "</" + list.kind + ">"); list = { kind: kind, html: "<" + kind + ">" }; }
+        list.html += "<li>" + jarvisInline((bullet || number)[1]) + "</li>";
+        return;
+      }
+      if (list) { out.push(list.html + "</" + list.kind + ">"); list = null; }
+      if (title) out.push("<h4>" + jarvisInline(title[1]) + "</h4>");
+      else if (line.trim()) out.push("<p>" + jarvisInline(line.trim()) + "</p>");
+    });
+    if (list) out.push(list.html + "</" + list.kind + ">");
+    return out.join("");
+  }
+
+  function jarvisQuick() {
+    var list = [
+      ["brief", L("Mon briefing du jour", "My daily briefing", "Mijn briefing van vandaag"), L("Fais-moi mon briefing du jour.", "Give me my daily briefing.", "Geef me mijn briefing van vandaag.")],
+      ["week", L("Ma semaine", "My week", "Mijn week"), L("Qu'est-ce qui m'attend cette semaine ?", "What's ahead of me this week?", "Wat staat me deze week te wachten?")],
+      ["relances", L("Qui relancer ?", "Who to follow up?", "Wie opvolgen?"), L("Qui dois-je relancer (paiements, sélections, clients) ?", "Who should I follow up with (payments, selections, clients)?", "Wie moet ik opvolgen (betalingen, selecties, klanten)?")],
+      ["ventes", L("Mes ventes", "My sales", "Mijn verkoop"), L("Comment vont mes ventes ce mois-ci par rapport aux précédents ?", "How are my sales this month compared with previous months?", "Hoe gaat mijn verkoop deze maand in vergelijking met vorige maanden?")],
+    ];
+    if (state.isOwner) list.push(["plateforme", L("Holypixx aujourd'hui", "Holypixx today", "Holypixx vandaag"), L("Comment va Holypixx : inscriptions, abonnés, suggestions en attente ?", "How is Holypixx doing: sign-ups, subscribers, pending suggestions?", "Hoe gaat het met Holypixx: inschrijvingen, abonnees, openstaande suggesties?")]);
+    return list;
+  }
+
+  function jarvisFirstName() {
+    var me = state.me || {};
+    return String(me.firstName || me.studioName || "").split(/\s+/)[0] || "";
+  }
+
+  async function renderJarvis(skipHash) {
+    if (!skipHash && location.hash !== "#/jarvis") history.pushState(null, "", "#/jarvis");
+    setActiveTab("jarvis");
+    jarvisLoad();
+    var hour = new Date().getHours();
+    var hello = hour < 12 ? L("Bonjour", "Good morning", "Goedemorgen") : hour < 18 ? L("Bon après-midi", "Good afternoon", "Goedemiddag") : L("Bonsoir", "Good evening", "Goedenavond");
+    var name = jarvisFirstName();
+    el.view.innerHTML =
+      '<div class="jv">' +
+      '<header class="jv-head"><div class="jv-orb" id="jv-orb" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '<div class="jv-hello"><h2>' + esc(hello + (name ? ", " + name : "")) + "</h2>" +
+      '<p class="ad-hint">' + L("Je lis votre planning, vos réservations, vos clients, vos ventes et vos factures pour vous dire où vous en êtes. Rien ne bouge sans votre accord.",
+        "I read your planning, bookings, clients, sales and invoices to tell you where you stand. Nothing changes without your OK.",
+        "Ik lees je planning, boekingen, klanten, verkoop en facturen om je te zeggen waar je staat. Niets verandert zonder jouw akkoord.") + "</p></div>" +
+      '<div class="jv-head-actions"><button type="button" class="ad-btn ad-btn-small ad-btn-ghost" id="jv-voice" aria-pressed="' + jarvisState.speak + '">' +
+      (jarvisState.speak ? L("Voix : activée", "Voice: on", "Stem: aan") : L("Voix : coupée", "Voice: off", "Stem: uit")) + "</button>" +
+      '<button type="button" class="ad-btn ad-btn-small ad-btn-ghost" id="jv-new">' + L("Nouvelle conversation", "New conversation", "Nieuw gesprek") + "</button></div></header>" +
+      '<div class="jv-quick" id="jv-quick">' + jarvisQuick().map(function (q) {
+        return '<button type="button" class="jv-chip' + (q[0] === "brief" ? " jv-chip-main" : "") + '" data-jv-ask="' + esc(q[2]) + '">' + esc(q[1]) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="jv-log" id="jv-log" aria-live="polite"></div>' +
+      '<form class="jv-form" id="jv-form"><textarea id="jv-input" rows="1" maxlength="4000" placeholder="' + esc(L("Demandez-moi ce que vous voulez sur votre studio…", "Ask me anything about your studio…", "Vraag me wat je wilt over je studio…")) + '" aria-label="' + esc(L("Votre question", "Your question", "Je vraag")) + '"></textarea>' +
+      '<button type="button" class="jv-mic" id="jv-mic" aria-pressed="false" aria-label="' + esc(L("Parler à Jarvis", "Talk to Jarvis", "Praat met Jarvis")) + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' +
+      '<button type="submit" class="ad-btn ad-btn-primary" id="jv-send">' + L("Envoyer", "Send", "Versturen") + "</button></form>" +
+      '<p class="jv-foot ad-hint" id="jv-foot"></p>' +
+      "</div>";
+    jarvisPaint();
+    jarvisWire();
+  }
+
+  function jarvisPaint() {
+    var log = document.getElementById("jv-log");
+    if (!log) return;
+    log.innerHTML = jarvisState.view.map(function (m, i) {
+      if (m.role === "user") return '<div class="jv-msg jv-user"><p>' + esc(m.text) + "</p></div>";
+      return '<div class="jv-msg jv-bot' + (m.error ? " jv-error" : "") + '">' +
+        (m.activity && m.activity.length ? '<p class="jv-activity">' + L("Consulté : ", "Checked: ", "Bekeken: ") + m.activity.map(function (a) { return '<span>' + esc(jarvisToolLabel(a)) + "</span>"; }).join("") + "</p>" : "") +
+        (m.text ? jarvisRender(m.text) : "") +
+        (m.text && !m.error ? '<button type="button" class="jv-play" data-jv-play="' + i + '" aria-label="' + esc(L("Écouter", "Listen", "Beluisteren")) + '">▶</button>' : "") +
+        "</div>";
+    }).join("") +
+      (jarvisState.pending ? '<div class="jv-pending" role="group" aria-label="' + esc(L("Actions à confirmer", "Actions to confirm", "Acties om te bevestigen")) + '">' +
+        '<p class="jv-pending-title">' + L("Je propose :", "I suggest:", "Ik stel voor:") + "</p>" +
+        jarvisState.pending.map(function (a) {
+          return '<div class="jv-action"><p>' + esc(a.summary) + "</p>" +
+            '<label class="ad-check"><input type="checkbox" data-jv-approve="' + esc(a.id) + '" checked /> ' + L("D'accord", "OK", "Akkoord") + "</label></div>";
+        }).join("") +
+        '<div class="jv-pending-buttons"><button type="button" class="ad-btn ad-btn-primary" id="jv-confirm">' + L("Confirmer", "Confirm", "Bevestigen") + "</button>" +
+        '<button type="button" class="ad-btn ad-btn-ghost" id="jv-refuse">' + L("Refuser", "Decline", "Weigeren") + "</button></div></div>" : "") +
+      (jarvisState.busy ? '<div class="jv-msg jv-bot jv-thinking"><span class="lumi-typing" aria-label="' + esc(L("Jarvis réfléchit", "Jarvis is thinking", "Jarvis denkt na")) + '"><i></i><i></i><i></i></span></div>' : "");
+    log.scrollTop = log.scrollHeight;
+    var empty = !jarvisState.view.length;
+    document.getElementById("jv-quick").classList.toggle("jv-quick-empty", empty);
+    var orb = document.getElementById("jv-orb");
+    if (orb) orb.classList.toggle("is-busy", jarvisState.busy);
+    var foot = document.getElementById("jv-foot");
+    if (foot) foot.textContent = jarvisState.remaining != null ? L(jarvisState.remaining + " questions restantes aujourd'hui", jarvisState.remaining + " questions left today", "Nog " + jarvisState.remaining + " vragen vandaag") : "";
+    var send = document.getElementById("jv-send");
+    if (send) send.disabled = jarvisState.busy || Boolean(jarvisState.pending);
+  }
+
+  async function jarvisCall(body) {
+    var waiting = jarvisState.pending;
+    jarvisState.busy = true;
+    jarvisPaint();
+    try {
+      var r = await api("POST", "/jarvis", Object.assign({ messages: jarvisState.messages }, body));
+      jarvisState.messages = r.messages || jarvisState.messages;
+      jarvisState.pending = r.pending && r.pending.length ? r.pending : null;
+      if (r.reply || (r.activity && r.activity.length)) jarvisState.view.push({ role: "assistant", text: r.reply || "", activity: r.activity || [] });
+      if (jarvisState.remaining != null && !body.decisions) jarvisState.remaining = Math.max(0, jarvisState.remaining - 1);
+      jarvisSave();
+      if (jarvisState.speak && r.reply && !jarvisState.pending) jarvisSpeak(r.reply);
+    } catch (err) {
+      jarvisState.view.push({ role: "assistant", text: err.message, error: true });
+      // L'action attend toujours sa réponse : la carte revient.
+      if (body.decisions) jarvisState.pending = waiting || jarvisState.lastPending || null;
+      jarvisSave();
+    } finally {
+      jarvisState.busy = false;
+      jarvisPaint();
+    }
+  }
+
+  function jarvisAsk(text) {
+    text = String(text || "").trim();
+    if (!text || jarvisState.busy || jarvisState.pending) return;
+    jarvisState.view.push({ role: "user", text: text });
+    jarvisCall({ text: text });
+  }
+
+  function jarvisWire() {
+    var form = document.getElementById("jv-form");
+    var input = document.getElementById("jv-input");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = input.value;
+      input.value = "";
+      input.style.height = "";
+      jarvisAsk(text);
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    });
+    input.addEventListener("input", function () { input.style.height = ""; input.style.height = Math.min(input.scrollHeight, 180) + "px"; });
+    el.view.querySelectorAll("[data-jv-ask]").forEach(function (b) {
+      b.addEventListener("click", function () { jarvisAsk(b.getAttribute("data-jv-ask")); });
+    });
+    document.getElementById("jv-new").addEventListener("click", function () {
+      if (jarvisState.busy) return;
+      jarvisState.messages = [];
+      jarvisState.view = [];
+      jarvisState.pending = null;
+      jarvisSave();
+      jarvisPaint();
+      input.focus();
+    });
+    document.getElementById("jv-voice").addEventListener("click", function (e) {
+      jarvisState.speak = !jarvisState.speak;
+      try { localStorage.setItem(JARVIS_STORE + "-voix", jarvisState.speak ? "1" : "0"); } catch (err) { /* rien */ }
+      e.currentTarget.setAttribute("aria-pressed", String(jarvisState.speak));
+      e.currentTarget.textContent = jarvisState.speak ? L("Voix : activée", "Voice: on", "Stem: aan") : L("Voix : coupée", "Voice: off", "Stem: uit");
+      if (!jarvisState.speak) jarvisStopSpeaking();
+    });
+    document.getElementById("jv-log").addEventListener("click", function (e) {
+      var play = e.target.closest("[data-jv-play]");
+      if (play) { var m = jarvisState.view[Number(play.getAttribute("data-jv-play"))]; if (m) jarvisSpeak(m.text); return; }
+      if (e.target.closest("#jv-confirm") || e.target.closest("#jv-refuse")) {
+        var refuse = Boolean(e.target.closest("#jv-refuse"));
+        var decisions = {};
+        (jarvisState.pending || []).forEach(function (a) {
+          var box = document.querySelector('[data-jv-approve="' + a.id + '"]');
+          decisions[a.id] = !refuse && Boolean(box && box.checked);
+        });
+        jarvisState.view.push({ role: "user", text: refuse ? L("Non merci.", "No thanks.", "Nee, dank je.") : L("C'est d'accord.", "Go ahead.", "Akkoord.") });
+        jarvisState.lastPending = jarvisState.pending;
+        jarvisState.pending = null;
+        jarvisCall({ decisions: decisions });
+      }
+    });
+    jarvisWireMic(input);
+    if (!jarvisState.view.length) input.focus();
+  }
+
+  /* Voix : la même que Lumi (Workers AI), sinon celle du navigateur. */
+  var jarvisAudio = null;
+  function jarvisStopSpeaking() {
+    if (jarvisAudio) { try { jarvisAudio.pause(); } catch (err) { /* rien */ } }
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (err) { /* rien */ } }
+  }
+  function jarvisPlain(text) {
+    return String(text).replace(/\*\*/g, "").replace(/^\s*#{1,4}\s+/gm, "").replace(/^\s*[-•*]\s+/gm, "").trim();
+  }
+  async function jarvisSpeak(text) {
+    jarvisStopSpeaking();
+    try {
+      if (LANG === "nl") throw new Error("voix du navigateur");
+      var res = await fetch("/local/assistant/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text }) });
+      if (!res.ok || (res.headers.get("content-type") || "").indexOf("audio") !== 0) throw new Error("voix indisponible");
+      var url = URL.createObjectURL(await res.blob());
+      jarvisAudio = jarvisAudio || new Audio();
+      jarvisAudio.src = url;
+      await jarvisAudio.play();
+    } catch (err) {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      var u = new SpeechSynthesisUtterance(jarvisPlain(text));
+      u.lang = LANG === "en" ? "en-GB" : LANG === "nl" ? "nl-BE" : "fr-FR";
+      window.speechSynthesis.speak(u);
+    }
+  }
+  function jarvisWireMic(input) {
+    var mic = document.getElementById("jv-mic");
+    var can = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    if (!can) { mic.hidden = true; return; }
+    var rec = { recorder: null, chunks: [], stream: null, timer: null };
+    function set(on) {
+      mic.classList.toggle("is-recording", on);
+      mic.setAttribute("aria-pressed", String(on));
+      input.placeholder = on ? L("Je vous écoute…", "I'm listening…", "Ik luister…") : L("Demandez-moi ce que vous voulez sur votre studio…", "Ask me anything about your studio…", "Vraag me wat je wilt over je studio…");
+    }
+    function stop() {
+      clearTimeout(rec.timer);
+      if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
+      if (rec.stream) rec.stream.getTracks().forEach(function (t) { t.stop(); });
+      set(false);
+    }
+    mic.addEventListener("click", async function () {
+      if (rec.recorder && rec.recorder.state === "recording") { stop(); return; }
+      if (jarvisState.busy) return;
+      jarvisStopSpeaking();
+      try {
+        rec.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      } catch (err) {
+        toast(L("Je n'ai pas accès au micro : autorisez-le dans votre navigateur.", "I can't access the microphone: allow it in your browser.", "Ik heb geen toegang tot de microfoon: sta die toe in je browser."), true);
+        return;
+      }
+      var types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      var mime = types.filter(function (t) { return window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(t); })[0] || "";
+      rec.chunks = [];
+      rec.recorder = mime ? new MediaRecorder(rec.stream, { mimeType: mime }) : new MediaRecorder(rec.stream);
+      rec.recorder.ondataavailable = function (e) { if (e.data && e.data.size) rec.chunks.push(e.data); };
+      rec.recorder.onstop = async function () {
+        var type = (rec.recorder && rec.recorder.mimeType) || "audio/webm";
+        var blob = new Blob(rec.chunks, { type: type });
+        rec.recorder = null;
+        if (blob.size < 800) return;
+        mic.disabled = true;
+        try {
+          var res = await fetch("/local/assistant/listen", { method: "POST", headers: { "content-type": type.split(";")[0] }, body: blob });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) throw new Error(serverText(data.error) || L("Je n'ai pas pu vous écouter.", "I couldn't listen to you.", "Ik kon je niet beluisteren."));
+          // Une question posée à voix haute reçoit sa réponse à voix haute.
+          if (!jarvisState.speak) { jarvisState.speak = true; var vb = document.getElementById("jv-voice"); if (vb) { vb.setAttribute("aria-pressed", "true"); vb.textContent = L("Voix : activée", "Voice: on", "Stem: aan"); } }
+          jarvisAsk(data.text);
+        } catch (err) {
+          toast(err.message, true);
+        } finally {
+          mic.disabled = false;
+        }
+      };
+      rec.recorder.start();
+      set(true);
+      rec.timer = setTimeout(stop, 60000);
+    });
+  }
+
+  Object.assign(SERVER_EN, {
+    "Jarvis n'est pas disponible": "Jarvis is not available",
+    "Conversation invalide": "Invalid conversation",
+    "Conversation trop longue : commencez-en une nouvelle (bouton « Nouvelle conversation »).": "Conversation too long: start a new one (“New conversation” button).",
+    "Écrivez votre question": "Write your question",
+    "Confirmez ou refusez d'abord l'action proposée": "First confirm or decline the suggested action",
+    "Aucune action en attente": "No action waiting",
+    "Jarvis est très demandé en ce moment : réessayez dans un instant.": "Jarvis is very busy right now: try again in a moment.",
+    "Jarvis n'a pas pu répondre. Réessayez dans un instant.": "Jarvis couldn't answer. Try again in a moment.",
+    "150 questions aujourd'hui : Jarvis se repose jusqu'à demain.": "150 questions today: Jarvis is resting until tomorrow.",
+  });
+  Object.assign(NL, {
+    "Jarvis is not available": "Jarvis is niet beschikbaar",
+    "Invalid conversation": "Ongeldig gesprek",
+    "Conversation too long: start a new one (“New conversation” button).": "Gesprek te lang: begin een nieuw (knop “Nieuw gesprek”).",
+    "Write your question": "Schrijf je vraag",
+    "First confirm or decline the suggested action": "Bevestig of weiger eerst de voorgestelde actie",
+    "No action waiting": "Geen actie in afwachting",
+    "Jarvis is very busy right now: try again in a moment.": "Jarvis is nu erg druk: probeer het zo meteen opnieuw.",
+    "Jarvis couldn't answer. Try again in a moment.": "Jarvis kon niet antwoorden. Probeer het zo meteen opnieuw.",
+    "150 questions today: Jarvis is resting until tomorrow.": "150 vragen vandaag: Jarvis rust tot morgen.",
   });
 
   /* ---------- Lumi, l'assistante : questions sur Holypixx ---------- */
@@ -18663,7 +19000,7 @@
     if (h.indexOf("#/scolaire") === 0) return "school";
     if (h.indexOf("#/presse") === 0) return "press";
     if (h.indexOf("#/stand") === 0) return "stands";
-    if (h === "#/proprietaire") return "";
+    if (h === "#/proprietaire" || h === "#/jarvis") return "";
     return "galleries";
   }
   function helpText(pair) { return LANG === "fr" ? pair[0] : T(pair[1], pair[0]); }
