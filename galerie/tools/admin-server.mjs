@@ -1210,6 +1210,18 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // /local/jarvis — Jarvis, l'assistant personnel (lectures et actions
+  // confirmées) : relais JSON vers /api/admin/jarvis. La conversation reste
+  // dans le navigateur et revient entière à chaque question.
+  if (parts[0] === "jarvis" && parts.length === 1 && ["GET", "POST"].includes(req.method)) {
+    try {
+      const body = req.method === "POST" ? JSON.parse((await readBody(req, 600000)).toString("utf8") || "{}") : undefined;
+      return json(res, 200, await client.request(req.method, "/api/admin/jarvis", body));
+    } catch (err) {
+      return relayError(res, err, "Jarvis n'a pas pu répondre");
+    }
+  }
+
   // /local/feedback… — suggestions envoyées au propriétaire de la plateforme
   // (les siennes, envoi, réponses lues) : relais JSON vers /api/admin/feedback….
   if (parts[0] === "feedback" && ["GET", "POST"].includes(req.method)) {

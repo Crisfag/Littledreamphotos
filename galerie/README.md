@@ -1709,6 +1709,40 @@ cd worker
 npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-11-suggestions.sql
 ```
 
+### Jarvis, l'assistant personnel du studio
+
+Onglet **Jarvis** (`#/jarvis`, `worker/src/jarvis.js`), ouvert pour l'instant
+à la fondatrice (`OWNER_EMAIL`) ; la variable `JARVIS_FOR_ALL = "1"`
+l'ouvrira à tous les photographes. Clé : le secret `ANTHROPIC_API_KEY` déjà
+utilisé par Lumi. Modèle : `JARVIS_MODEL` (`claude-opus-5-6` par défaut,
+qui demande la conservation des données à 30 jours chez Anthropic ; sinon
+`claude-opus-5-5`), effort `medium`, repli automatique en cas de refus.
+
+- **Ce qu'il lit**, par les routes de l'espace photographe elles-mêmes
+  (même session, mêmes droits) : planning, réservations, clients et fiche
+  d'un client, galeries, ventes, factures, contrats, bons cadeaux et
+  cagnottes, statistiques ; pour la fondatrice, les chiffres de la
+  plateforme, les photographes inscrits et les suggestions.
+- **Ce qu'il fait**, toujours après confirmation à l'écran (carte « Je
+  propose… », Confirmer / Refuser) : ajouter une tâche ou un rendez-vous au
+  planning, terminer une tâche ; pour la fondatrice, changer le statut d'une
+  suggestion et y répondre (la photographe reçoit la réponse par e-mail).
+  Il n'envoie rien aux clients et ne touche ni aux galeries, ni aux
+  factures, ni aux réservations.
+- **Boucle** : Messages API avec outils, boucle manuelle (8 tours au plus par
+  question). Les lectures s'exécutent aussitôt ; dès qu'un appel est une
+  action, la boucle s'arrête et renvoie la conversation au navigateur avec
+  l'action à confirmer ; la décision revient avec la conversation, et tous
+  les appels du message reçoivent leur résultat dans un seul message.
+- **Conversation** : gardée dans le navigateur (`localStorage`) et renvoyée
+  entière, jamais réécrite (les blocs de réflexion du modèle sont liés à la
+  conversation) ; au-delà de ~450 Ko, « Nouvelle conversation ».
+- Briefing du jour et questions rapides d'un clic ; voix de Lumi (micro et
+  lecture à voix haute, Workers AI, voix du navigateur en secours) ; 150
+  questions par jour (`assistant_usage`, jour `AAAA-MM-JJ#jarvis`).
+- Tests : `worker/tests/jarvis.test.mjs` (faux Claude, vraie base),
+  `tools/tests/jarvis-ui.test.mjs` (écran, réponses simulées).
+
 ### Récap des nouveautés par e-mail
 
 Chaque photographe inscrit, quelle que soit sa formule, reçoit un e-mail avec
