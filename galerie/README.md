@@ -1711,9 +1711,12 @@ npx wrangler d1 execute galerie-protegee --remote --file=migrations/2026-11-sugg
 
 ### Jarvis, l'assistant personnel du studio
 
-Onglet **Jarvis** (`#/jarvis`, `worker/src/jarvis.js`), ouvert pour l'instant
-à la fondatrice (`OWNER_EMAIL`) ; la variable `JARVIS_FOR_ALL = "1"`
-l'ouvrira à tous les photographes. Clé : le secret `ANTHROPIC_API_KEY` déjà
+Onglet **Jarvis** (`#/jarvis`, `worker/src/jarvis.js`), inclus dans les
+formules Pro et Studio (fonction `assistant` de `subscription.js`) et
+toujours ouvert à la fondatrice (`OWNER_EMAIL`). Ailleurs, l'onglet présente
+Jarvis et mène à l'abonnement (la route répond `upgrade: true`, et 402 à une
+question). La variable `JARVIS_PAUSED = "1"` le coupe à tous les
+photographes sauf la fondatrice (coût, incident). Clé : le secret `ANTHROPIC_API_KEY` déjà
 utilisé par Lumi. Modèle : `JARVIS_MODEL` (`claude-opus-5-6` par défaut,
 qui demande la conservation des données à 30 jours chez Anthropic ; sinon
 `claude-opus-5-5`), effort `medium`, repli automatique en cas de refus.
@@ -1738,8 +1741,10 @@ qui demande la conservation des données à 30 jours chez Anthropic ; sinon
   entière, jamais réécrite (les blocs de réflexion du modèle sont liés à la
   conversation) ; au-delà de ~450 Ko, « Nouvelle conversation ».
 - Briefing du jour et questions rapides d'un clic ; voix de Lumi (micro et
-  lecture à voix haute, Workers AI, voix du navigateur en secours) ; 150
-  questions par jour (`assistant_usage`, jour `AAAA-MM-JJ#jarvis`).
+  lecture à voix haute, Workers AI, voix du navigateur en secours) ; 20
+  questions par jour par photographe, 150 pour la fondatrice
+  (`assistant_usage`, jour `AAAA-MM-JJ#jarvis`). Les outils « plateforme »
+  et la réponse aux suggestions ne sont donnés qu'à la fondatrice.
 - Tests : `worker/tests/jarvis.test.mjs` (faux Claude, vraie base),
   `tools/tests/jarvis-ui.test.mjs` (écran, réponses simulées).
 

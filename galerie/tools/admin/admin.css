@@ -3584,3 +3584,13 @@ body.ge-open { overflow: hidden; }
 .jv-foot { text-align: center; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .jv-orb i, .jv-mic.is-recording { animation: none; } }
 @media (max-width: 640px) { .jv-msg { max-width: 100%; } .jv-action { flex-direction: column; align-items: flex-start; } }
+
+/* Jarvis hors formule Pro : présentation et lien vers l'abonnement. */
+.jv-upsell { min-height: 0; }
+.jv-points { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+@media (max-width: 620px) { .jv-points { grid-template-columns: 1fr; } }
+.jv-points li { display: grid; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); line-height: 1.5; }
+.jv-points strong { font-size: .98rem; }
+.jv-points span { color: var(--ink-2); font-size: .92rem; }
+.jv-upsell-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; padding: 1rem 1.1rem; border-radius: 14px; border: 1.5px solid var(--accent); background: var(--accent-soft); }
+.jv-upsell-cta p { margin: 0; font-weight: 600; }

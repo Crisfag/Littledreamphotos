@@ -35,7 +35,7 @@ L'espace photographe s'installe sur l'écran d'accueil du téléphone, de la tab
 
 - **Découverte** (gratuite) : 3 galeries actives, 5 Go, protection complète, sélection, livraison HD, styles de galerie, fiches clients, planning.
 - **Essentiel** (15 €/mois ou 150 €/an) : 25 galeries actives, 200 Go, boutique de tirages, suppléments et options payés en ligne.
-- **Pro** (29 €/mois ou 290 €/an) : galeries illimitées, 1 To, tout Essentiel + réservation en ligne, devis et contrats signés en ligne, campagnes de vente (promotions sur les tirages), adresse à son nom (votre-studio.holypixx.com).
+- **Pro** (29 €/mois ou 290 €/an) : galeries illimitées, 1 To, tout Essentiel + réservation en ligne, devis et contrats signés en ligne, campagnes de vente (promotions sur les tirages), adresse à son nom (votre-studio.holypixx.com), Jarvis l'assistant personnel (20 questions par jour).
 - **Studio** (490 €/an, paiement annuel seulement) : tout Pro, 2 To, et la photo scolaire sans commission.
 - Tarif fondateur réduit pour les premiers abonnés, tant qu'il reste des places (affiché dans l'onglet Abonnement).
 - Commission : aucune sur les séances. Sur chaque paiement en ligne des clients (suppléments, options, tirages, acomptes), seuls les frais de paiement sont retenus : 2 % + 0,30 €. Photo scolaire : 5 % des ventes scolaires (frais bancaires compris), sauf Studio.
@@ -109,6 +109,14 @@ En haut de l'onglet, « À faire » résume ce qui attend ; « Séances à final
 - « Conditions par défaut de vos contrats » : le texte de base, repris quand aucun modèle n'est choisi.
 - Valeur : signature électronique simple au sens du règlement européen eIDAS ; Holypixx garde la preuve (nom saisi, date, empreinte du document). Les conditions proposées sont un modèle à adapter, pas un conseil juridique.
 - « Facturer » sur un contrat signé prépare la facture.
+
+# Jarvis, l'assistant personnel [[jarvis]] (Pro et Studio)
+
+- Onglet Jarvis, en tête du menu. Jarvis répond aux questions sur le studio lui-même, avec les vraies données du compte : planning, réservations, clients, galeries, ventes, factures, contrats, bons cadeaux et cagnottes, statistiques. Exemples : « Fais-moi mon briefing du jour », « Qui dois-je relancer ? », « Comment vont mes ventes ce mois-ci ? ».
+- Il peut proposer d'ajouter une tâche ou un rendez-vous au Planning, ou de terminer une tâche : rien ne se fait sans « Confirmer ». Il n'envoie rien aux clients et ne modifie ni galeries, ni factures, ni réservations.
+- Au clavier ou au micro, réponse lue à voix haute si « Voix » est activée. 20 questions par jour. La conversation reste dans le navigateur ; « Nouvelle conversation » repart de zéro.
+- Différence avec moi (Lumi) : je réponds aux questions sur le fonctionnement d'Holypixx ; Jarvis répond sur les données du studio.
+- En Découverte ou Essentiel, l'onglet présente Jarvis et mène à l'abonnement.
 
 # Salle de presse [[presse]] (Pro et Studio)
 

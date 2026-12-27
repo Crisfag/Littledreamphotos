@@ -2,7 +2,8 @@
 // Claude qui joue un scénario : lecture du planning par les vraies routes
 // de l'espace photographe, réponse ; action proposée (tâche au planning),
 // mise en attente, confirmation puis exécution ; refus ; question bloquée tant
-// qu'une action attend ; accès réservé à la fondatrice ; conversation
+// qu'une action attend ; formule Pro (20 questions par jour, sans les outils
+// de la plateforme), présentation de la formule ailleurs ; conversation
 // renvoyée telle quelle (aucune réécriture de l'historique).
 //
 //   node tests/jarvis.test.mjs
@@ -38,6 +39,8 @@ db.prepare(`INSERT INTO photographers (id, email, password_hash, password_salt, 
             VALUES ('ph', 'cris@x.be', 'x', 'x', ?, 'Little Dream', 'Cris', 'pro', 'active')`).run(t);
 db.prepare(`INSERT INTO photographers (id, email, password_hash, password_salt, created_at, studio_name, plan, plan_status)
             VALUES ('ph2', 'autre@x.be', 'x', 'x', ?, 'Autre', 'pro', 'active')`).run(t);
+db.prepare(`INSERT INTO photographers (id, email, password_hash, password_salt, created_at, studio_name, plan, plan_status)
+            VALUES ('ph3', 'essentiel@x.be', 'x', 'x', ?, 'Essentiel', 'essentiel', 'active')`).run(t);
 const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 db.prepare("INSERT INTO planning_items (id, photographer_id, title, date, time, note, client_email, duration_min, starts_at, done_at, created_at) VALUES ('pli_rdv1', 'ph', 'Repérage au parc', ?, '10:00', '', '', 60, NULL, NULL, ?)").run(tomorrow, t);
 
@@ -70,9 +73,17 @@ async function jarvis(body, sub = "ph", method = "POST") {
 let r = await jarvis(null, "ph", "GET");
 check("fondatrice : Jarvis disponible, avec son quota du jour", r.body.enabled === true && r.body.remaining === 150);
 r = await jarvis(null, "ph2", "GET");
-check("autre photographe : pas encore ouvert", r.body.enabled === false);
-r = await jarvis({ text: "Bonjour" }, "ph2");
-check("autre photographe : la question est refusée", r.status === 404);
+check("photographe en formule Pro : Jarvis ouvert, 20 questions par jour", r.body.enabled === true && r.body.remaining === 20 && r.body.limit === 20);
+r = await jarvis(null, "ph3", "GET");
+check("formule Essentiel : pas ouvert, l'onglet présente la formule Pro", r.body.enabled === false && r.body.upgrade === true);
+r = await jarvis({ text: "Bonjour" }, "ph3");
+check("formule Essentiel : la question est refusée avec la formule qui l'inclut", r.status === 402 && /formule Pro/.test(r.body.error));
+env.JARVIS_PAUSED = "1";
+r = await jarvis(null, "ph2", "GET");
+const paused = r.body.enabled === false && !r.body.upgrade;
+r = await jarvis(null, "ph", "GET");
+check("JARVIS_PAUSED coupe Jarvis aux photographes, pas à la fondatrice", paused && r.body.enabled === true);
+delete env.JARVIS_PAUSED;
 
 /* ---------- Lecture du planning, puis réponse ---------- */
 
@@ -139,7 +150,21 @@ r = await jarvis({ messages: [], text: "Question hors sujet" });
 check("refus du modèle : message poli, sans erreur", r.status === 200 && r.body.reply.length > 0);
 db.prepare("UPDATE assistant_usage SET count = 150 WHERE photographer_id = 'ph'").run();
 r = await jarvis({ messages: [], text: "Encore une ?" });
-check("150 questions par jour au plus", r.status === 429);
+check("fondatrice : 150 questions par jour au plus", r.status === 429 && /^150 questions/.test(r.body.error));
+
+/* ---------- Photographe en formule Pro ---------- */
+
+script = [{ content: [{ type: "text", text: "Rien de prévu demain." }], stop_reason: "end_turn" }];
+r = await jarvis({ messages: [], text: "Qu'est-ce qui m'attend demain ?" }, "ph2");
+const proCall = requests.at(-1);
+check("photographe Pro : réponse, sans les outils de la plateforme ni la mention de la fondatrice",
+      r.status === 200 && proCall.tools.some((x) => x.name === "lire_planning") && proCall.tools.some((x) => x.name === "ajouter_tache") &&
+      !proCall.tools.some((x) => /^plateforme_|repondre_suggestion/.test(x.name)) && !/fondatrice/.test(JSON.stringify(proCall.system)));
+r = await jarvis(null, "ph2", "GET");
+check("photographe Pro : la question est décomptée", r.body.remaining === 19);
+db.prepare("UPDATE assistant_usage SET count = 20 WHERE photographer_id = 'ph2'").run();
+r = await jarvis({ messages: [], text: "Encore une ?" }, "ph2");
+check("photographe Pro : 20 questions par jour au plus", r.status === 429 && /^20 questions/.test(r.body.error));
 
 const failed = checks.filter((c) => !c.ok);
 console.log(failed.length ? `\n${failed.length} vérification(s) en échec.` : `\n${checks.length} vérifications, toutes passent.`);
