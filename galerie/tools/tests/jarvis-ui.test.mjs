@@ -3,7 +3,8 @@
 // compte, briefing d'un clic, réponse mise en forme avec les données
 // consultées, carte d'action à confirmer (la conversation complète repart
 // avec la décision), refus, conversation gardée au rechargement, nouvelle
-// conversation, affichage sur téléphone. Autonome.
+// conversation, affichage sur téléphone ; hors formule Pro, présentation de
+// Jarvis et lien vers l'abonnement (avec la ligne Jarvis des formules). Autonome.
 //
 //   npm run dev:local                      (depuis worker/)
 //   node admin-server.mjs                  (depuis tools/, GALERIE_API=http://127.0.0.1:8788)
@@ -27,12 +28,13 @@ const account = await createTestAccount(API, "jarvis");
 const browser = await chromium.launch({ ...(EXECUTABLE ? { executablePath: EXECUTABLE } : {}) });
 const exceptions = [];
 const posts = [];
+let jarvisGet = { enabled: true, remaining: 150, limit: 150 };
 
 async function open(page) {
   page.on("pageerror", (err) => exceptions.push(String(err)));
   await page.route("**/local/jarvis", async (route) => {
     const req = route.request();
-    if (req.method() === "GET") return route.fulfill({ json: { enabled: true, remaining: 150, limit: 150 } });
+    if (req.method() === "GET") return route.fulfill({ json: jarvisGet });
     const body = req.postDataJSON();
     posts.push(body);
     const history = body.messages || [];
@@ -108,6 +110,21 @@ try {
   await phone.waitForSelector(".jv-bot", { timeout: 5000 });
   check("sur téléphone, l'écran tient dans la largeur", await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   if (SHOTS) await phone.screenshot({ path: `${SHOTS}/jarvis-telephone.png` });
+
+  // Hors formule Pro : l'onglet présente Jarvis et mène à l'abonnement.
+  jarvisGet = { enabled: false, upgrade: true };
+  const free = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await open(free);
+  await free.waitForSelector("#ad-tab-jarvis:not([hidden])", { timeout: 5000 });
+  await free.click("#ad-tab-jarvis");
+  await free.waitForSelector(".jv-upsell", { timeout: 5000 });
+  check("hors formule Pro : présentation de Jarvis, sans champ de question",
+        (await free.locator(".jv-points li").count()) === 4 && !(await free.locator("#jv-input").count()) && (await free.textContent(".jv-upsell-cta")).includes("formule Pro"));
+  if (SHOTS) await free.screenshot({ path: `${SHOTS}/jarvis-formule-pro.png` });
+  await free.click("#jv-upgrade");
+  await free.waitForSelector(".ad-plan-features", { timeout: 10000 });
+  check("« Voir la formule Pro » mène à l'abonnement, où Jarvis figure dans les formules",
+        (await free.evaluate(() => location.hash)).startsWith("#/abonnement") && (await free.locator(".ad-plan-features li", { hasText: "Jarvis" }).count()) >= 1);
 
   check("aucune exception JavaScript", exceptions.length === 0, exceptions.join(" | "));
 } finally {

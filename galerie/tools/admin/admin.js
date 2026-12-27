@@ -372,6 +372,7 @@
     "La réservation en ligne": "Online booking",
     "Les devis et contrats signés en ligne": "Quotes and contracts signed online",
     "La salle de presse": "The press room",
+    "Jarvis, l'assistant personnel": "Jarvis, the personal assistant",
     "Le stand photo": "The photo stand",
     "Cette fonctionnalité": "This feature",
   };
@@ -398,6 +399,7 @@
     [/^Adresse de page manquante pour « (.+) »$/, function (m) { return "Page address missing for “" + m[1] + "”"; }],
     [/^L'adresse « (.+) » est réservée : choisissez-en une autre pour « (.+) »$/, function (m) { return "The address “" + m[1] + "” is reserved: choose another one for “" + m[2] + "”"; }],
     [/^Deux catégories ont la même adresse « (.+) »$/, function (m) { return "Two categories have the same address “" + m[1] + "”"; }],
+    [/^(\d+) questions aujourd'hui : Jarvis se repose jusqu'à demain\.$/, function (m) { return m[1] + " questions today: Jarvis is resting until tomorrow."; }],
   ];
   // Mêmes messages, en néerlandais (même ordre que SERVER_EN_PATTERNS).
   var PLAN_LABELS_FR_NL = { "Découverte": "Ontdekken", "Essentiel": "Essentieel", "Pro": "Pro", "Scolaire": "School", "Studio": "Studio", "payante": "betalende" };
@@ -415,6 +417,7 @@
     function (m) { return "Paginaadres ontbreekt voor “" + m[1] + "”"; },
     function (m) { return "Het adres “" + m[1] + "” is gereserveerd: kies een ander voor “" + m[2] + "”"; },
     function (m) { return "Twee categorieën hebben hetzelfde adres “" + m[1] + "”"; },
+    function (m) { return m[1] + " vragen vandaag: Jarvis rust tot morgen."; },
   ];
   function serverText(message) {
     if (LANG === "fr" || !message) return message;
@@ -656,7 +659,12 @@
     // Jarvis : l'onglet apparaît quand il est ouvert à ce compte.
     if (el.tabJarvis) {
       el.tabJarvis.hidden = true;
-      api("GET", "/jarvis").then(function (r) { el.tabJarvis.hidden = !(r && r.enabled); jarvisState.remaining = r && r.remaining; }).catch(function () {});
+      // Hors formule Pro (upgrade), l'onglet présente Jarvis et la formule qui l'inclut.
+      api("GET", "/jarvis").then(function (r) {
+        el.tabJarvis.hidden = !(r && (r.enabled || r.upgrade));
+        jarvisState.enabled = Boolean(r && r.enabled);
+        jarvisState.remaining = r && r.remaining;
+      }).catch(function () {});
     }
     if (el.tabSchool) el.tabSchool.hidden = !photographer.schoolTab;
     if (typeof lumi !== "undefined") lumi.start(photographer);
@@ -3455,6 +3463,7 @@
       (plan.features.booking ? "✓ " : "— ") + L("Réservation en ligne avec acompte", "Online booking with deposit"),
       (plan.features.contracts ? "✓ " : "— ") + L("Devis et contrats signés en ligne", "Quotes and contracts signed online"),
       (plan.features.press ? "✓ " : "— ") + L("Salle de presse (événements, médias)", "Press room (events, media)", "Perskamer (evenementen, media)"),
+      (plan.features.assistant ? "✓ " : "— ") + L("Jarvis, l'assistant personnel (20 questions par jour)", "Jarvis, the personal assistant (20 questions a day)", "Jarvis, de persoonlijke assistent (20 vragen per dag)"),
       plan.features.school && schoolOpen ? L("✓ Écoles, crèches et clubs", "✓ Schools, nurseries and clubs") + (plan.schoolFeePercent ? L(" (" + String(plan.schoolFeePercent).replace(".", ",") + " % des ventes scolaires)", " (" + plan.schoolFeePercent + "% of school sales)",
         " (" + plan.schoolFeePercent + "% van de schoolverkopen)") : L(", sans commission", ", no commission")) : "",
     ];
@@ -4982,7 +4991,7 @@
   // Nouveautés : publier, modifier, retirer (onglet Suggestions des photographes).
   var NEWS_LINKS = [["", "Aucun"], ["#/", "Galeries"], ["#/planning", "Planning"], ["#/clients", "Clients"], ["#/relances", "Relances"], ["#/reservations", "Réservations"],
     ["#/contrats", "Devis & contrats"], ["#/ventes", "Ventes"], ["#/statistiques", "Statistiques"], ["#/facturation", "Facturation"], ["#/boutique", "Boutique"],
-    ["#/portfolio", "Portfolio"], ["#/bons-cadeaux", "Bons cadeaux"], ["#/abonnement", "Abonnement"], ["#/parametres", "Paramètres"], ["#/presse", "Salle de presse"], ["#/stand", "Stand photo"], ["#/suggestions", "Nouveautés & suggestions"]];
+    ["#/portfolio", "Portfolio"], ["#/bons-cadeaux", "Bons cadeaux"], ["#/abonnement", "Abonnement"], ["#/parametres", "Paramètres"], ["#/presse", "Salle de presse"], ["#/stand", "Stand photo"], ["#/jarvis", "Jarvis"], ["#/suggestions", "Nouveautés & suggestions"]];
   var newsEditing = "";
 
   function ownerNewsHtml(data, feedback) {
@@ -17701,7 +17710,7 @@
   // chaque question ; l'affichage en garde sa propre version, plus simple.
 
   var JARVIS_STORE = "holypixx-jarvis";
-  var jarvisState = { messages: [], view: [], pending: null, busy: false, remaining: null, speak: false, rec: null };
+  var jarvisState = { enabled: null, messages: [], view: [], pending: null, busy: false, remaining: null, speak: false, rec: null };
 
   function jarvisLoad() {
     try {
@@ -17777,6 +17786,13 @@
   async function renderJarvis(skipHash) {
     if (!skipHash && location.hash !== "#/jarvis") history.pushState(null, "", "#/jarvis");
     setActiveTab("jarvis");
+    if (jarvisState.enabled !== true) {
+      // Première visite (lien direct) ou compte hors formule Pro.
+      var info = await api("GET", "/jarvis").catch(function () { return null; });
+      jarvisState.enabled = Boolean(info && info.enabled);
+      if (info && info.enabled) jarvisState.remaining = info.remaining;
+      if (!jarvisState.enabled) { renderJarvisUpsell(Boolean(info && info.upgrade)); return; }
+    }
     jarvisLoad();
     var hour = new Date().getHours();
     var hello = hour < 12 ? L("Bonjour", "Good morning", "Goedemorgen") : hour < 18 ? L("Bon après-midi", "Good afternoon", "Goedemiddag") : L("Bonsoir", "Good evening", "Goedenavond");
@@ -17802,6 +17818,28 @@
       "</div>";
     jarvisPaint();
     jarvisWire();
+  }
+
+  function renderJarvisUpsell(upgrade) {
+    var points = [
+      [L("Votre briefing du jour", "Your daily briefing", "Je briefing van vandaag"), L("Séances, factures en attente, sélections à relancer : l'essentiel en une phrase, chaque matin.", "Sessions, unpaid invoices, selections to chase: the essentials in a sentence, every morning.", "Shoots, openstaande facturen, selecties om op te volgen: het belangrijkste in één zin, elke ochtend.")],
+      [L("Vos vraies données", "Your real data", "Je echte gegevens"), L("Jarvis lit votre planning, vos réservations, vos clients, vos ventes et vos factures avant de répondre.", "Jarvis reads your planning, bookings, clients, sales and invoices before answering.", "Jarvis leest je planning, boekingen, klanten, verkoop en facturen voor het antwoordt.")],
+      [L("Rien sans votre accord", "Nothing without your OK", "Niets zonder jouw akkoord"), L("Une tâche à ajouter, un rendez-vous à noter : Jarvis propose, vous confirmez d'un clic.", "A task to add, an appointment to note: Jarvis suggests, you confirm in one click.", "Een taak toevoegen, een afspraak noteren: Jarvis stelt voor, jij bevestigt met één klik.")],
+      [L("À l'écrit ou à voix haute", "Typed or spoken", "Getypt of gesproken"), L("Posez vos questions au clavier ou au micro, et écoutez la réponse.", "Ask with the keyboard or the microphone, and listen to the answer.", "Stel je vragen met het toetsenbord of de microfoon, en luister naar het antwoord.")],
+    ];
+    el.view.innerHTML =
+      '<div class="jv jv-upsell">' +
+      '<header class="jv-head"><div class="jv-orb" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '<div class="jv-hello"><h2>' + L("Jarvis, votre assistant personnel", "Jarvis, your personal assistant", "Jarvis, je persoonlijke assistent") + "</h2>" +
+      '<p class="ad-hint">' + L("Demandez où en est votre studio, qui relancer, comment vont vos ventes : Jarvis répond avec vos chiffres.",
+        "Ask where your studio stands, who to follow up, how your sales are doing: Jarvis answers with your figures.",
+        "Vraag waar je studio staat, wie je moet opvolgen, hoe je verkoop gaat: Jarvis antwoordt met jouw cijfers.") + "</p></div></header>" +
+      '<ul class="jv-points">' + points.map(function (pt) { return "<li><strong>" + esc(pt[0]) + "</strong><span>" + esc(pt[1]) + "</span></li>"; }).join("") + "</ul>" +
+      (upgrade
+        ? '<div class="jv-upsell-cta"><p>' + L("Inclus dans la formule Pro, avec 20 questions par jour.", "Included in the Pro plan, with 20 questions a day.", "Inbegrepen in de formule Pro, met 20 vragen per dag.") + "</p>" +
+          '<a class="ad-btn ad-btn-primary" id="jv-upgrade" href="#/abonnement">' + L("Voir la formule Pro", "See the Pro plan", "Bekijk de formule Pro") + "</a></div>"
+        : '<p class="ad-banner ad-banner-muted">' + L("Jarvis n'est pas disponible pour le moment.", "Jarvis is not available right now.", "Jarvis is momenteel niet beschikbaar.") + "</p>") +
+      "</div>";
   }
 
   function jarvisPaint() {
@@ -18009,7 +18047,6 @@
     "Aucune action en attente": "No action waiting",
     "Jarvis est très demandé en ce moment : réessayez dans un instant.": "Jarvis is very busy right now: try again in a moment.",
     "Jarvis n'a pas pu répondre. Réessayez dans un instant.": "Jarvis couldn't answer. Try again in a moment.",
-    "150 questions aujourd'hui : Jarvis se repose jusqu'à demain.": "150 questions today: Jarvis is resting until tomorrow.",
   });
   Object.assign(NL, {
     "Jarvis is not available": "Jarvis is niet beschikbaar",
@@ -18020,7 +18057,7 @@
     "No action waiting": "Geen actie in afwachting",
     "Jarvis is very busy right now: try again in a moment.": "Jarvis is nu erg druk: probeer het zo meteen opnieuw.",
     "Jarvis couldn't answer. Try again in a moment.": "Jarvis kon niet antwoorden. Probeer het zo meteen opnieuw.",
-    "150 questions today: Jarvis is resting until tomorrow.": "150 vragen vandaag: Jarvis rust tot morgen.",
+    "Jarvis, the personal assistant": "Jarvis, de persoonlijke assistent",
   });
 
   /* ---------- Lumi, l'assistante : questions sur Holypixx ---------- */
@@ -18046,7 +18083,7 @@
       statistiques: ["insights", "Statistiques"], facturation: ["billing", "Facturation"], boutique: ["shop", "Boutique"],
       portfolio: ["portfolio", "Portfolio"], "bons-cadeaux": ["giftcards", "Bons cadeaux"], abonnement: ["subscription", "Abonnement"],
       parametres: ["settings", "Paramètres"], suggestions: ["feedback", "Nouveautés & suggestions"], presse: ["press", "Salle de presse"],
-      stand: ["stands", "Stand photo"],
+      stand: ["stands", "Stand photo"], jarvis: ["jarvis", "Jarvis"],
     };
     function suggestions() {
       return [

@@ -17,18 +17,21 @@
 // liés à la conversation). Les lectures passent par les routes de l'espace
 // photographe elles-mêmes (mêmes droits, même session).
 //
-// Ouvert à la fondatrice (OWNER_EMAIL) ; JARVIS_FOR_ALL = "1" l'ouvrira aux
-// photographes. Modèle : JARVIS_MODEL (claude-opus-5-6 par défaut).
+// Inclus dans la formule Pro (et Studio), 20 questions par jour ; la
+// fondatrice (OWNER_EMAIL) en a 150 et des outils sur toute la plateforme.
+// JARVIS_PAUSED = "1" le ferme aux photographes (la fondatrice le garde).
+// Modèle : JARVIS_MODEL (claude-opus-5-6 par défaut).
 
 import Anthropic from "@anthropic-ai/sdk";
 import { json, fail } from "./http.js";
-import { isOwner, planFor } from "./subscription.js";
+import { isOwner, planFor, hasFeature } from "./subscription.js";
 import { displayName } from "./portfolio.js";
 import { handleAdmin } from "./admin.js";
 import { handleOwner } from "./owner.js";
 
 export const DEFAULT_JARVIS_MODEL = "claude-opus-5-6";
-export const JARVIS_DAILY_LIMIT = 150;
+export const JARVIS_DAILY_LIMIT = 20;
+export const JARVIS_OWNER_DAILY_LIMIT = 150;
 const MAX_LOOP = 8;
 const MAX_TEXT = 4000;
 const MAX_HISTORY_BYTES = 450000;
@@ -47,7 +50,13 @@ function dayText(value) {
 }
 
 export function jarvisAllowed(env, photographer) {
-  return Boolean(env.ANTHROPIC_API_KEY) && (isOwner(env, photographer) || env.JARVIS_FOR_ALL === "1");
+  if (!env.ANTHROPIC_API_KEY) return false;
+  if (isOwner(env, photographer)) return true;
+  return env.JARVIS_PAUSED !== "1" && hasFeature(env, photographer, "assistant");
+}
+
+export function jarvisLimit(env, photographer) {
+  return isOwner(env, photographer) ? JARVIS_OWNER_DAILY_LIMIT : JARVIS_DAILY_LIMIT;
 }
 
 /* ---------- Outils ---------- */
@@ -195,7 +204,7 @@ function textOf(content) {
 
 /* ---------- Consignes ---------- */
 
-const JARVIS_SYSTEM = `Tu es Jarvis, l'assistant personnel d'une photographe professionnelle qui utilise Holypixx (galeries clients, réservations, contrats, factures, bons cadeaux, mini-site). Tu l'aides à piloter son studio au quotidien : ce qui l'attend, ce qui est en retard, ce qui rapporte, qui relancer, quoi faire ensuite.
+const JARVIS_SYSTEM = `Tu es Jarvis, l'assistant personnel d'un studio photo professionnel qui utilise Holypixx (galeries clients, réservations, contrats, factures, bons cadeaux, mini-site). Tu aides la personne qui le dirige à piloter son studio au quotidien : ce qui l'attend, ce qui est en retard, ce qui rapporte, qui relancer, quoi faire ensuite.
 
 Comment travailler :
 - Appuie-toi sur les outils pour lire ses vraies données avant de répondre ; n'invente jamais un chiffre, un nom ou une date. Si une donnée manque, dis-le.
@@ -213,7 +222,7 @@ async function contextBlock(env, photographer, owner) {
     "# Contexte",
     `- Nous sommes le ${today}, il est ${time} (heure de Bruxelles).`,
     `- Studio : ${displayName(photographer)} ; formule ${planFor(env, photographer).label}.`,
-    owner ? "- Elle est aussi la fondatrice d'Holypixx : les outils « plateforme_… » et « repondre_suggestion » concernent toute la plateforme." : "",
+    owner ? "- Cette personne est aussi la fondatrice d'Holypixx : les outils « plateforme_… » et « repondre_suggestion » concernent toute la plateforme." : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -223,13 +232,21 @@ export async function handleJarvisAdmin(request, env, ctx, photographer) {
   if (!photographer) return fail(401, "Session invalide");
   const owner = isOwner(env, photographer);
   const day = new Date().toISOString().slice(0, 10) + "#jarvis";
+  const limit = jarvisLimit(env, photographer);
   if (request.method === "GET") {
-    if (!jarvisAllowed(env, photographer)) return json({ enabled: false });
+    if (!jarvisAllowed(env, photographer)) {
+      // Hors formule Pro : l'onglet présente Jarvis et la formule qui l'inclut.
+      return json({ enabled: false, upgrade: Boolean(env.ANTHROPIC_API_KEY) && env.JARVIS_PAUSED !== "1" && !hasFeature(env, photographer, "assistant") });
+    }
     const row = await env.DB.prepare("SELECT count FROM assistant_usage WHERE photographer_id = ? AND day = ?").bind(photographer.id, day).first();
-    return json({ enabled: true, remaining: Math.max(0, JARVIS_DAILY_LIMIT - (row?.count || 0)), limit: JARVIS_DAILY_LIMIT });
+    return json({ enabled: true, remaining: Math.max(0, limit - (row?.count || 0)), limit });
   }
   if (request.method !== "POST") return fail(405, "Méthode non autorisée");
-  if (!jarvisAllowed(env, photographer)) return fail(404, "Jarvis n'est pas disponible");
+  if (!jarvisAllowed(env, photographer)) {
+    return env.ANTHROPIC_API_KEY && env.JARVIS_PAUSED !== "1" && !hasFeature(env, photographer, "assistant")
+      ? fail(402, "Jarvis, l'assistant personnel est inclus à partir de la formule Pro (onglet Abonnement).")
+      : fail(404, "Jarvis n'est pas disponible");
+  }
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return fail(400, "Requête invalide");
@@ -255,8 +272,8 @@ export async function handleJarvisAdmin(request, env, ctx, photographer) {
       `INSERT INTO assistant_usage (photographer_id, day, count) VALUES (?, ?, 1)
        ON CONFLICT(photographer_id, day) DO UPDATE SET count = count + 1 WHERE count < ?
        RETURNING count`
-    ).bind(photographer.id, day, JARVIS_DAILY_LIMIT).first();
-    if (!claim) return fail(429, `${JARVIS_DAILY_LIMIT} questions aujourd'hui : Jarvis se repose jusqu'à demain.`);
+    ).bind(photographer.id, day, limit).first();
+    if (!claim) return fail(429, `${limit} questions aujourd'hui : Jarvis se repose jusqu'à demain.`);
     messages.push({ role: "user", content: text });
   }
 
