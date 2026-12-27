@@ -104,6 +104,8 @@
           "Réservation en ligne jusqu'à six mois à l'avance, agenda intégrable au site du photographe (WordPress, Wix, Squarespace), contrat retouché pour chaque client et signé en ligne",
           "Catalogues de robes, accessoires et décors joints aux infos de séance : le client coche ses préférences ; suivi de chaque séance dans le planning et galerie créée après la séance",
           "Bons cadeaux vendus sur le mini-site, mis en page dans un éditeur, valeur affichée ou non, séance réservée avec le bon",
+          "Cagnotte de séance : famille et amis participent en ligne, le total devient un bon cadeau déduit de la facture de la séance",
+          "Jarvis, assistant personnel (formule Pro) : répond avec les vraies données du studio (planning, réservations, clients, ventes, factures), briefing du jour, clients à relancer, tâche ajoutée au planning après confirmation, à l'écrit ou à voix haute",
           "Photos découpées en tuiles, impossibles à télécharger pendant la sélection",
           "Filigrane dense et empreinte invisible propre à chaque galerie",
           "Alerte e-mail en cas de capture d'écran",
@@ -327,6 +329,14 @@
       },
       {
         "@type": "Question",
+        "name": "Qu'est-ce que Jarvis ?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "C'est votre assistant personnel, inclus dans les formules Pro et Studio. Il lit votre planning, vos réservations, vos clients, vos ventes et vos factures, et répond à vos questions avec vos chiffres : votre briefing du jour, qui relancer, comment vont vos ventes. Il peut proposer d'ajouter une tâche à votre planning, mais rien ne se fait sans votre confirmation, et il n'écrit jamais à vos clients. 20 questions par jour, à l'écrit ou à voix haute."
+        }
+      },
+      {
+        "@type": "Question",
         "name": "Où sont hébergées les photos ?",
         "acceptedAnswer": {
           "@type": "Answer",
@@ -372,6 +382,7 @@
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5.5h16l-6 7.2v5.3l-4 2v-7.3L4 5.5Z"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6h2.2a3.7 3.7 0 0 0 3.7-3.7C20.5 6.6 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.6" cy="7.6" r="1.1"/><circle cx="15" cy="7.8" r="1.1"/></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.6 5.2 7.2 4.7 7.2 6.7c0 1.5 2.5 1.8 4.8 1.8s4.8-.3 4.8-1.8c0-2-3.4-1.5-4.8 1.8"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M8.5 20.5h7"/></symbol>
     <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 0 2-2h13a2 2 0 0 0 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 0-2 2h-13a2 2 0 0 0-2-2v-2a2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 6v2M14.5 11v2M14.5 16v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -478,7 +489,7 @@
       </div>
 
       <div class="wrap">
-        <ul class="caps" aria-label="En bref"><li><a href="#seance"><svg class="ico"><use href="#i-calendar"/></svg>Réservation en ligne</a></li><li><a href="#seance"><svg class="ico"><use href="#i-sign"/></svg>Contrats signés</a></li><li><a href="#cadeaux"><svg class="ico"><use href="#i-gift"/></svg>Bons cadeaux</a></li><li><a href="#protection"><svg class="ico"><use href="#i-shield"/></svg>Galeries protégées</a></li><li><a href="#styles"><svg class="ico"><use href="#i-palette"/></svg>Neuf styles de galerie</a></li><li><a href="#selection"><svg class="ico"><use href="#i-pin"/></svg>Sélection annotée</a></li><li><a href="#vente"><svg class="ico"><use href="#i-cart"/></svg>Suppléments et tirages</a></li><li><a href="#clients"><svg class="ico"><use href="#i-users"/></svg>Fiches clients et relances</a></li><li><a href="#presse"><svg class="ico"><use href="#i-mic"/></svg>Salle de presse</a></li><li><a href="#marque"><svg class="ico"><use href="#i-globe"/></svg>Portfolio à votre nom</a></li></ul>
+        <ul class="caps" aria-label="En bref"><li><a href="#seance"><svg class="ico"><use href="#i-calendar"/></svg>Réservation en ligne</a></li><li><a href="#seance"><svg class="ico"><use href="#i-sign"/></svg>Contrats signés</a></li><li><a href="#cadeaux"><svg class="ico"><use href="#i-gift"/></svg>Bons cadeaux</a></li><li><a href="#protection"><svg class="ico"><use href="#i-shield"/></svg>Galeries protégées</a></li><li><a href="#styles"><svg class="ico"><use href="#i-palette"/></svg>Neuf styles de galerie</a></li><li><a href="#selection"><svg class="ico"><use href="#i-pin"/></svg>Sélection annotée</a></li><li><a href="#vente"><svg class="ico"><use href="#i-cart"/></svg>Suppléments et tirages</a></li><li><a href="#clients"><svg class="ico"><use href="#i-users"/></svg>Fiches clients et relances</a></li><li><a href="#presse"><svg class="ico"><use href="#i-mic"/></svg>Salle de presse</a></li><li><a href="#marque"><svg class="ico"><use href="#i-globe"/></svg>Portfolio à votre nom</a></li><li><a href="#jarvis"><svg class="ico"><use href="#i-spark"/></svg>Jarvis, l'assistant</a></li></ul>
       </div>
     </section>
 
@@ -490,7 +501,7 @@
           <p class="chapter-lede">De la réservation à la dernière photo livrée, chaque étape a sa place. Choisissez un thème&nbsp;: l'essentiel tient en un écran.</p>
         </div>
         <div class="xp" id="xp">
-          <nav class="xp-rail" role="tablist" aria-label="Fonctionnalités" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Avant la séance</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Réservation et contrats</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Bons cadeaux</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">La galerie</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Sélection</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Styles de galerie</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Vente et tirages</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Toute l'année</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Clients et relances</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Votre marque</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Pour aller plus loin</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Salle de presse</span></a><a class="xp-tab" id="xp-tab-stand" href="#stand" role="tab" aria-controls="stand" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg><span>Stand photo</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Photo scolaire</span></a></div></nav>
+          <nav class="xp-rail" role="tablist" aria-label="Fonctionnalités" aria-orientation="vertical"><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Avant la séance</span><a class="xp-tab" id="xp-tab-seance" href="#seance" role="tab" aria-controls="seance" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span>Réservation et contrats</span></a><a class="xp-tab" id="xp-tab-cadeaux" href="#cadeaux" role="tab" aria-controls="cadeaux" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>Bons cadeaux</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">La galerie</span><a class="xp-tab" id="xp-tab-selection" href="#selection" role="tab" aria-controls="selection" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Sélection</span></a><a class="xp-tab" id="xp-tab-styles" href="#styles" role="tab" aria-controls="styles" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Styles de galerie</span></a><a class="xp-tab" id="xp-tab-vente" href="#vente" role="tab" aria-controls="vente" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>Vente et tirages</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Toute l'année</span><a class="xp-tab" id="xp-tab-clients" href="#clients" role="tab" aria-controls="clients" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Clients et relances</span></a><a class="xp-tab" id="xp-tab-marque" href="#marque" role="tab" aria-controls="marque" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span>Votre marque</span></a><a class="xp-tab" id="xp-tab-jarvis" href="#jarvis" role="tab" aria-controls="jarvis" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg><span>Jarvis</span><span class="xp-badge">Nouveau</span></a></div><div class="xp-group" role="presentation"><span class="xp-group-name" aria-hidden="true">Pour aller plus loin</span><a class="xp-tab" id="xp-tab-presse" href="#presse" role="tab" aria-controls="presse" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>Salle de presse</span></a><a class="xp-tab" id="xp-tab-stand" href="#stand" role="tab" aria-controls="stand" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg><span>Stand photo</span></a><a class="xp-tab" id="xp-tab-scolaire" href="#scolaire" role="tab" aria-controls="scolaire" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><span>Photo scolaire</span></a></div></nav>
           <div class="xp-panels">
           <article class="xp-panel on" id="seance" role="tabpanel" aria-labelledby="xp-tab-seance" tabindex="-1">
             <div class="xp-copy">
@@ -540,7 +551,7 @@
             <div class="xp-copy">
               <h3>Vos séances, offertes en cadeau.</h3>
               <p class="xp-lede">Vos clients achètent un bon sur votre mini-site et le reçoivent aussitôt, à votre image. La suite se fait toute seule.</p>
-              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une séance ou un montant</b> payé en ligne sur votre compte, PDF envoyé tout de suite</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Votre mise en page</b> photo, logo, polices et couleurs dans un éditeur simple, modèles enregistrés</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>La valeur, affichée ou cachée</b> à votre choix, ou à celui de la personne qui offre</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Prévenu quand le bon est ouvert</b> puis réservé en ligne sans acompte, ou à la date que vous notez</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Utilisé après la séance</b> et l'acheteur comme la bénéficiaire ont leur fiche client</span></li></ul>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une séance ou un montant</b> payé en ligne sur votre compte, PDF envoyé tout de suite</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Votre mise en page</b> photo, logo, polices et couleurs dans un éditeur simple, modèles enregistrés</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>La valeur, affichée ou cachée</b> à votre choix, ou à celui de la personne qui offre</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Prévenu quand le bon est ouvert</b> puis réservé en ligne sans acompte, ou à la date que vous notez</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Utilisé après la séance</b> et l'acheteur comme la bénéficiaire ont leur fiche client</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une cagnotte à plusieurs</b> famille et amis participent en ligne, le total devient un bon cadeau</span></li></ul>
               <p class="xp-meta"><span class="tagline">Formule Pro</span></p>
             </div>
             <div class="xp-visual xp-v-cadeaux">
@@ -725,7 +736,7 @@
             <div class="xp-copy">
               <h3>Votre nom, du premier lien à la dernière photo.</h3>
               <p class="xp-lede">Galeries, portfolio et page de réservation à votre adresse, et votre espace dans votre poche.</p>
-              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une adresse à votre nom</b> votre-studio.holypixx.com, avec la formule Pro</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Votre portfolio en ligne</b> vos photos, vos prestations, un formulaire de contact</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une appli sur l'écran d'accueil</b> iPhone, Android ou ordinateur, sans store</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>En français, anglais et néerlandais</b> pour vous, et pour chacun de vos clients</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Lumi et vos suggestions</b> une guide qui répond à toute heure, une fondatrice qui lit vos idées</span></li></ul>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une adresse à votre nom</b> votre-studio.holypixx.com, avec la formule Pro</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Votre mini-site à votre image</b> une page par catégorie, vos tarifs, les avis de vos clients</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Une appli sur l'écran d'accueil</b> iPhone, Android ou ordinateur, sans store</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>En français, anglais et néerlandais</b> pour vous, et pour chacun de vos clients</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Lumi et vos suggestions</b> une guide qui répond à toute heure, une fondatrice qui lit vos idées</span></li></ul>
               
             </div>
             <div class="xp-visual xp-v-marque">
@@ -747,6 +758,34 @@
                   <span class="phone-notif-icon"><svg viewBox="0 0 32 32"><path d="M10 8v16M22 8v16M10 16h12"/></svg></span>
                   <span><b>Acompte reçu</b><em>Camille Dubois · <span class="num">30,00 €</span></em></span>
                 </div></div>
+            </div>
+          </article>
+          <article class="xp-panel" id="jarvis" role="tabpanel" aria-labelledby="xp-tab-jarvis" tabindex="-1">
+            <div class="xp-copy">
+              <h3>Jarvis connaît votre studio. Demandez-lui.</h3>
+              <p class="xp-lede">Votre assistant personnel lit votre planning, vos clients, vos ventes et vos factures, puis vous répond en une phrase.</p>
+              <ul class="xp-list"><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Votre briefing du jour</b> séances, factures en attente, sélections à relancer</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Des réponses avec vos chiffres</b> ventes du mois, clients à relancer, bons cadeaux à utiliser</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Rien sans votre accord</b> il propose une tâche au planning, vous confirmez d'un clic</span></li><li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>À l'écrit ou à voix haute</b> au clavier ou au micro, sur ordinateur et téléphone</span></li></ul>
+              <p class="xp-meta"><span class="tagline">Formule Pro · 20 questions par jour</span></p>
+            </div>
+            <div class="xp-visual xp-v-jarvis">
+              <figure class="window jvh" aria-label="Jarvis répond au briefing du jour dans l'espace photographe Holypixx">
+                <div class="jvh-head"><span class="jvh-orb" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Bonjour, Camille</b><em>Jarvis · votre assistant personnel</em></span></div>
+                <div class="jvh-log">
+                  <p class="jvh-user">Fais-moi mon briefing du jour.</p>
+                  <div class="jvh-bot">
+                    <p class="jvh-seen">Consulté : <span>Planning</span><span>Factures</span><span>Galeries</span></p>
+                    <p><b>Aujourd'hui</b></p>
+                    <ul><li>10&nbsp;h : séance naissance de Léa, au studio</li><li>2 factures en attente : <b>380&nbsp;€</b></li><li>La sélection des Martin attend depuis 5 jours</li></ul>
+                    <p>Priorité : relancer la facture de Tom.</p>
+                  </div>
+                </div>
+                <div class="jvh-input" aria-hidden="true"><span>Demandez-moi ce que vous voulez…</span><span class="jvh-mic"><svg class="ico ico-xs"><use href="#i-mic"/></svg></span></div>
+              </figure>
+              <div class="prep-note jvh-note" aria-hidden="true">
+                <span class="note-ico"><svg class="ico"><use href="#i-calendar"/></svg></span>
+                <span><strong>Je propose : rappeler Léa vendredi à 14&nbsp;h</strong><em>Ajouter au planning ?</em></span>
+                <span class="jvh-ok">Confirmer</span>
+              </div>
             </div>
           </article>
           <article class="xp-panel" id="presse" role="tabpanel" aria-labelledby="xp-tab-presse" tabindex="-1">
@@ -1055,6 +1094,7 @@
           <details><summary>Existe-t-il une application ?</summary><p>Votre espace photographe s'installe sur l'écran d'accueil de votre téléphone, de votre tablette ou de votre ordinateur, comme une appli&nbsp;: une icône, une ouverture en plein écran, sans passer par un store. Le bouton «&nbsp;Installer l'appli&nbsp;» vous guide.</p></details>
           <details><summary>Une fonction me manque : à qui le dire ?</summary><p>À nous, directement depuis l'onglet Nouveautés &amp; suggestions de votre espace. Chaque demande est lue par la fondatrice, photographe elle aussi&nbsp;; vous suivez son statut et sa réponse. Chaque nouveauté y est annoncée, avec le nom du photographe qui l'a suggérée.</p></details>
           <details><summary>Y a-t-il de l'aide dans l'outil ?</summary><p>Oui. Chaque page a son petit «&nbsp;i&nbsp;» qui en explique le fonctionnement, et Lumi, votre guide, répond à vos questions à toute heure, à l'écrit ou à voix haute, avec un bouton pour ouvrir le bon écran.</p></details>
+          <details><summary>Qu'est-ce que Jarvis ?</summary><p>C'est votre assistant personnel, inclus dans les formules Pro et Studio. Il lit votre planning, vos réservations, vos clients, vos ventes et vos factures, et répond à vos questions avec vos chiffres : votre briefing du jour, qui relancer, comment vont vos ventes. Il peut proposer d'ajouter une tâche à votre planning, mais rien ne se fait sans votre confirmation, et il n'écrit jamais à vos clients. 20 questions par jour, à l'écrit ou à voix haute.</p></details>
           <details><summary>Où sont hébergées les photos ?</summary><p>Sur l'infrastructure Cloudflare (stockage R2 et base D1). Les mots de passe ne sont jamais stockés en clair et chaque compte est strictement cloisonné.</p></details>
         </div>
       </div>
