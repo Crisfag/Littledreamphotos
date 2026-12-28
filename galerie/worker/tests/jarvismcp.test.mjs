@@ -14,7 +14,9 @@ function check(label, ok, detail) {
   console.log(`${ok ? "✓" : "✗"} ${label}${detail !== undefined ? "  — " + detail : ""}`);
 }
 
-const env = { AUTH_SECRET: "a", TOKEN_SECRET: "b", JARVIS_MCP_TOKEN: "jeton-secret-123", META_PAGE_TOKEN: "EAApage" };
+const aiCalls = [];
+const env = { AUTH_SECRET: "a", TOKEN_SECRET: "b", JARVIS_MCP_TOKEN: "jeton-secret-123", META_PAGE_TOKEN: "EAApage",
+  AI: { async run(model, input) { aiCalls.push({ model, input }); return /whisper/.test(model) ? { text: " Fais-moi mon briefing. " } : { audio: "SUQzBAAAAAAA" }; } } };
 const calls = [];
 let pageWithoutIg = false;
 globalThis.fetch = async (url) => {
@@ -75,7 +77,7 @@ r = await mcp({ jsonrpc: "2.0", method: "notifications/initialized" });
 check("notification : 202 sans corps", r.status === 202 && r.body === null);
 r = await mcp({ jsonrpc: "2.0", id: 3, method: "tools/list" });
 const names = r.body.result.tools.map((t) => t.name);
-check("cinq outils, tous en lecture seule", names.length === 5 && r.body.result.tools.every((t) => t.annotations.readOnlyHint === true) && names.includes("ld_instagram_compte"));
+check("sept outils (cinq Meta, deux vocaux), tous en lecture seule", names.length === 7 && r.body.result.tools.every((t) => t.annotations.readOnlyHint === true) && names.includes("ld_instagram_compte"));
 r = await mcp({ jsonrpc: "2.0", id: 4, method: "inconnu" });
 check("méthode inconnue : erreur JSON-RPC", r.body.error.code === -32601);
 
@@ -118,6 +120,20 @@ env.META_PAGE_TOKEN = saved;
 
 r = await mcp([{ jsonrpc: "2.0", id: 11, method: "ping" }, { jsonrpc: "2.0", method: "notifications/initialized" }, { jsonrpc: "2.0", id: 12, method: "tools/list" }]);
 check("lot JSON-RPC : une réponse par requête, rien pour la notification", Array.isArray(r.body) && r.body.length === 2 && r.body[0].id === 11);
+
+/* ---------- Voix ---------- */
+r = await call("jarvis_transcrire", { audio: "A".repeat(4000), langue: "fr" });
+check("transcription : Whisper en français, texte nettoyé", r.body.result.structuredContent.texte === "Fais-moi mon briefing." && aiCalls[0].model.includes("whisper") && aiCalls[0].input.language === "fr");
+r = await call("jarvis_transcrire", { audio: "AAA" });
+check("enregistrement trop court : message clair", r.body.result.isError === true && /rien entendu/.test(r.body.result.content[0].text));
+r = await call("jarvis_transcrire", { audio: "A".repeat(1_500_000) });
+check("enregistrement trop long : refusé", r.body.result.isError === true && /trop long/.test(r.body.result.content[0].text));
+r = await call("jarvis_voix", { texte: "**Bonjour** Cris, voici ton briefing." });
+check("voix : MP3 en base64, texte sans Markdown", r.body.result.structuredContent.audio === "SUQzBAAAAAAA" && aiCalls.at(-1).input.prompt === "Bonjour Cris, voici ton briefing.");
+const savedTok = env.META_PAGE_TOKEN; delete env.META_PAGE_TOKEN;
+r = await call("jarvis_voix", { texte: "Test" });
+check("la voix marche même sans jeton Meta", !r.body.result.isError);
+env.META_PAGE_TOKEN = savedTok;
 
 const failed = checks.filter((c) => !c.ok);
 console.log(failed.length ? `\n${failed.length} vérification(s) en échec.` : `\n${checks.length} vérifications, toutes passent.`);
