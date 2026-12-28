@@ -3,6 +3,9 @@
 // fondatrice (un artefact Claude qui l'appelle comme un connecteur claude.ai).
 //
 // Lecture seule : aucun outil ne publie, ne commente ni ne dépense.
+// Deux outils vocaux en plus pour l'appli (Workers AI, comme Lumi) :
+// transcription d'un enregistrement (Whisper) et voix française (MeloTTS),
+// pour la fenêtre d'appli où le micro et la voix de Claude manquent.
 //
 // Adresse : POST /mcp/<JARVIS_MCP_TOKEN> (protocole MCP « Streamable HTTP »,
 // réponses JSON, sans session). Le jeton dans l'adresse tient lieu de mot de
@@ -16,7 +19,11 @@
 // Meta retire régulièrement des métriques : chaque métrique est demandée à
 // part, et une métrique refusée renvoie son erreur sans bloquer les autres.
 
+import { LISTEN_MODEL, SPEAK_MODEL } from "./assistant.js";
+
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const MAX_AUDIO_B64 = 1_400_000; // ~1 Mo d'audio : environ une minute
+const VOICE_TOOLS = new Set(["jarvis_transcrire", "jarvis_voix"]);
 const DAY = 86400;
 
 const IG_METRICS = ["reach", "views", "profile_views", "accounts_engaged", "total_interactions", "likes", "comments", "shares", "saves", "follows_and_unfollows"];
@@ -49,7 +56,17 @@ const TOOLS = [
     description: "Dernières publications de la Page Facebook Little Dream : date, texte, lien, réactions, commentaires, partages.",
     inputSchema: { type: "object", properties: { nombre: { type: "integer", description: "Nombre de publications (1 à 12, 8 par défaut)." } } },
   },
-].map((t) => ({ ...t, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true } }));
+  {
+    name: "jarvis_transcrire",
+    description: "Transcrit en texte un court enregistrement vocal (Whisper). Réservé à l'appli Jarvis.",
+    inputSchema: { type: "object", properties: { audio: { type: "string", description: "Enregistrement en base64 (webm, ogg, mp4 ou wav), une minute au plus." }, langue: { type: "string", description: "fr (par défaut), en ou nl." } }, required: ["audio"] },
+  },
+  {
+    name: "jarvis_voix",
+    description: "Lit un court texte avec une voix française et renvoie l'audio MP3 en base64 (MeloTTS). Réservé à l'appli Jarvis.",
+    inputSchema: { type: "object", properties: { texte: { type: "string", description: "Texte à lire, 600 caractères au plus." } }, required: ["texte"] },
+  },
+].map((t) => ({ ...t, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: !VOICE_TOOLS.has(t.name) } }));
 
 function safeEqual(a, b) {
   a = String(a || ""); b = String(b || "");
@@ -113,7 +130,29 @@ async function metricSet(get, node, metrics, range, extra) {
 
 const dateOf = (s) => new Date(s * 1000).toISOString().slice(0, 10);
 
+async function runVoice(name, args, env) {
+  if (!env.AI || typeof env.AI.run !== "function") throw new Error("La voix n'est pas disponible sur le worker (Workers AI).");
+  if (name === "jarvis_transcrire") {
+    const audio = String(args.audio || "").replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+    if (audio.length < 1000) throw new Error("Je n'ai rien entendu : parle un peu plus longtemps.");
+    if (audio.length > MAX_AUDIO_B64) throw new Error("Message trop long : une minute au plus.");
+    if (!/^[A-Za-z0-9+/]+=*$/.test(audio)) throw new Error("Audio illisible.");
+    const language = ["en", "nl"].includes(args.langue) ? args.langue : "fr";
+    const result = await env.AI.run(LISTEN_MODEL, { audio, language, task: "transcribe", vad_filter: true });
+    const text = String(result?.text || "").trim();
+    if (!text) throw new Error("Je n'ai pas compris : réessaie.");
+    return { texte: text.slice(0, 4000) };
+  }
+  const text = String(args.texte || "").replace(/[*#_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, 600);
+  if (!text) throw new Error("Rien à lire.");
+  const result = await env.AI.run(SPEAK_MODEL, { prompt: text, lang: "fr" });
+  const audio = typeof result?.audio === "string" ? result.audio : "";
+  if (!audio) throw new Error("Voix indisponible pour l'instant.");
+  return { mime: "audio/mpeg", audio };
+}
+
 async function runTool(name, args, env) {
+  if (VOICE_TOOLS.has(name)) return runVoice(name, args, env);
   const get = graph(env);
   if (name === "ld_verifier_connexion") {
     const { page, ig } = await accounts(get);
@@ -210,12 +249,12 @@ async function handleMessage(msg, env) {
   if (method === "tools/call") {
     const tool = TOOLS.find((t) => t.name === params.name);
     if (!tool) return rpcError(id, -32602, "Outil inconnu : " + params.name);
-    if (!env.META_PAGE_TOKEN) return rpcResult(id, { isError: true, content: [{ type: "text", text: "Le jeton Meta (META_PAGE_TOKEN) n'est pas configuré sur le worker." }] });
+    if (!env.META_PAGE_TOKEN && !VOICE_TOOLS.has(tool.name)) return rpcResult(id, { isError: true, content: [{ type: "text", text: "Le jeton Meta (META_PAGE_TOKEN) n'est pas configuré sur le worker." }] });
     try {
       const data = await runTool(tool.name, params.arguments || {}, env);
       return rpcResult(id, { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data });
     } catch (err) {
-      return rpcResult(id, { isError: true, content: [{ type: "text", text: "Meta : " + err.message }] });
+      return rpcResult(id, { isError: true, content: [{ type: "text", text: (VOICE_TOOLS.has(tool.name) ? "" : "Meta : ") + err.message }] });
     }
   }
   return rpcError(id, -32601, "Méthode inconnue : " + method);
