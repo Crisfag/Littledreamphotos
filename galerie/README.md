@@ -1748,6 +1748,26 @@ qui demande la conservation des données à 30 jours chez Anthropic ; sinon
 - Tests : `worker/tests/jarvis.test.mjs` (faux Claude, vraie base),
   `tools/tests/jarvis-ui.test.mjs` (écran, réponses simulées).
 
+### Connecteur privé « Little Dream Stats » (appli Jarvis de la fondatrice)
+
+`worker/src/jarvismcp.js`, à l'adresse `POST /mcp/<JARVIS_MCP_TOKEN>` : un
+petit serveur MCP (« Streamable HTTP », réponses JSON, sans session) que
+l'appli Jarvis personnelle de la fondatrice (un artefact Claude) appelle comme
+un connecteur claude.ai. Il lit, **en lecture seule**, les statistiques de la
+Page Facebook et du compte Instagram de Little Dream dans l'API Graph de Meta :
+`ld_verifier_connexion`, `ld_instagram_compte` (période et période
+précédente), `ld_instagram_publications`, `ld_facebook_page`,
+`ld_facebook_publications`. Chaque métrique est demandée à part : si Meta en
+retire une, elle renvoie son erreur sans bloquer les autres.
+
+- Secrets : `JARVIS_MCP_TOKEN` (longue chaîne aléatoire, sert d'adresse : sans
+  elle, 404) et `META_PAGE_TOKEN` (jeton de Page longue durée, Page reliée au
+  compte Instagram professionnel). Variable facultative `META_GRAPH_VERSION`
+  (`v25.0` par défaut).
+- Dans claude.ai : connecteur personnalisé nommé exactement « Little Dream
+  Stats », adresse `https://galerie-protegee.littledreamphotos-be.workers.dev/mcp/<JARVIS_MCP_TOKEN>`.
+- Test : `worker/tests/jarvismcp.test.mjs` (fausse API Graph).
+
 ### Récap des nouveautés par e-mail
 
 Chaque photographe inscrit, quelle que soit sa formule, reçoit un e-mail avec

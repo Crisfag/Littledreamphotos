@@ -47,6 +47,7 @@ import { shopState } from "./shop.js";
 import { studioSubdomainOf, handleStudioHost } from "./studio.js";
 import { handlePrintAsset, handleProdigiCallback } from "./shop.js";
 import { json, fail } from "./http.js";
+import { handleJarvisMcp } from "./jarvismcp.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -101,6 +102,9 @@ export default {
 
       if (path === "/" || path === "/health") {
         response = json({ ok: true, service: "galerie-protegee" });
+      } else if (path.startsWith("/mcp/")) {
+        // Connecteur privé de l'appli Jarvis (statistiques Meta de Little Dream).
+        response = await handleJarvisMcp(request, env, path);
       } else if (path.startsWith("/api/auth/")) {
         response = await handleAuth(request, env, ctx, path);
       } else if (path.startsWith("/api/admin/")) {
