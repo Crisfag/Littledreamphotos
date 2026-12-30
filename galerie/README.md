@@ -1760,10 +1760,26 @@ précédente), `ld_instagram_publications`, `ld_facebook_page`,
 `ld_facebook_publications`. Chaque métrique est demandée à part : si Meta en
 retire une, elle renvoie son erreur sans bloquer les autres.
 
+Il sert aussi les comptes Instagram de **Holypixx** et **Yuniid** (paramètre
+`marque`) : `ig_compte` et `ig_publications` (lecture), puis la publication,
+que l'appli ne lance qu'après la confirmation de la fondatrice :
+`jarvis_televerser_image` (un JPEG en base64, 1 Mo de base64 au plus, rangé
+dans R2 sous `jarvis-media/`, servi par `GET /jarvis-media/<id>.jpg` pour que
+Meta le récupère) puis `ig_publier` (une image ou un carrousel de 2 à 10,
+seulement des adresses `jarvis-media` du worker ; images effacées de R2 après
+publication). Little Dream reste en lecture seule : toute publication pour
+elle est refusée. Voix : `jarvis_transcrire` (Whisper) et `jarvis_voix`
+(MeloTTS), via Workers AI.
+
 - Secrets : `JARVIS_MCP_TOKEN` (longue chaîne aléatoire, sert d'adresse : sans
   elle, 404) et `META_PAGE_TOKEN` (jeton de Page longue durée, Page reliée au
   compte Instagram professionnel). Variable facultative `META_GRAPH_VERSION`
   (`v25.0` par défaut).
+- Pour Holypixx et Yuniid : `META_PAGE_TOKEN_HOLYPIXX` et
+  `META_PAGE_TOKEN_YUNIID`, jetons de leur propre Page Facebook reliée à leur
+  compte Instagram professionnel, avec en plus la permission
+  `instagram_content_publish`. Sans jeton, l'outil répond que la marque n'est
+  pas encore branchée.
 - Dans claude.ai : connecteur personnalisé nommé exactement « Little Dream
   Stats », adresse `https://galerie-protegee.littledreamphotos-be.workers.dev/mcp/<JARVIS_MCP_TOKEN>`.
 - Test : `worker/tests/jarvismcp.test.mjs` (fausse API Graph).

@@ -15,17 +15,30 @@ function check(label, ok, detail) {
 }
 
 const aiCalls = [];
-const env = { AUTH_SECRET: "a", TOKEN_SECRET: "b", JARVIS_MCP_TOKEN: "jeton-secret-123", META_PAGE_TOKEN: "EAApage",
+const r2 = new Map();
+const TILES = { async put(k, v, o) { r2.set(k, { v, o }); }, async get(k) { const x = r2.get(k); return x ? { body: x.v } : null; }, async delete(k) { r2.delete(k); } };
+const igPosts = [];
+const env = { AUTH_SECRET: "a", TOKEN_SECRET: "b", JARVIS_MCP_TOKEN: "jeton-secret-123", META_PAGE_TOKEN: "EAApage", META_PAGE_TOKEN_HOLYPIXX: "EAAholy", TILES, PUBLIC_API_ORIGIN: "https://galerie-protegee.example.workers.dev",
   AI: { async run(model, input) { aiCalls.push({ model, input }); return /whisper/.test(model) ? { text: " Fais-moi mon briefing. " } : { audio: "SUQzBAAAAAAA" }; } } };
 const calls = [];
 let pageWithoutIg = false;
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, init = {}) => {
   const u = new URL(String(url));
+  if (init.method === "POST") for (const [k, v] of new URLSearchParams(String(init.body))) u.searchParams.set(k, v);
   if (u.hostname !== "graph.facebook.com") throw new Error("Appel inattendu : " + url);
   calls.push(u);
   const path = u.pathname.replace(/^\/v\d+\.\d+\//, "");
   const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   const bad = (message, code) => new Response(JSON.stringify({ error: { message, code } }), { status: 400 });
+  if (u.searchParams.get("access_token") === "EAAholy") {
+    if (path === "me") return ok({ id: "pageH", name: "Holypixx", instagram_business_account: { id: "igH", username: "holypixx.app", followers_count: 812, media_count: 40 } });
+    if (path === "igH/insights") return ok({ data: [{ name: u.searchParams.get("metric"), total_value: { value: 77 } }] });
+    if (path === "igH/media" && init.method === "POST") { igPosts.push(Object.fromEntries(u.searchParams)); return ok({ id: "c" + igPosts.length }); }
+    if (/^c\d+$/.test(path)) return ok({ status_code: "FINISHED", id: path });
+    if (path === "igH/media_publish") { igPosts.push({ publish: u.searchParams.get("creation_id") }); return ok({ id: "media99" }); }
+    if (path === "media99") return ok({ permalink: "https://instagram.com/p/holy" });
+    return bad("Unknown path " + path, 803);
+  }
   if (u.searchParams.get("access_token") !== "EAApage") return bad("Invalid OAuth access token", 190);
   if (path === "me") return ok({ id: "page1", name: "Little Dream Photography", followers_count: 1520, instagram_business_account: pageWithoutIg ? undefined : { id: "ig1", username: "little_dream_photography", followers_count: 2310, media_count: 412 } });
   if (path === "ig1/insights") {
@@ -77,7 +90,8 @@ r = await mcp({ jsonrpc: "2.0", method: "notifications/initialized" });
 check("notification : 202 sans corps", r.status === 202 && r.body === null);
 r = await mcp({ jsonrpc: "2.0", id: 3, method: "tools/list" });
 const names = r.body.result.tools.map((t) => t.name);
-check("sept outils (cinq Meta, deux vocaux), tous en lecture seule", names.length === 7 && r.body.result.tools.every((t) => t.annotations.readOnlyHint === true) && names.includes("ld_instagram_compte"));
+const writers = r.body.result.tools.filter((t) => t.annotations.readOnlyHint === false).map((t) => t.name).sort().join();
+check("onze outils, seuls le dépôt d'image et la publication écrivent", names.length === 11 && writers === "ig_publier,jarvis_televerser_image" && names.includes("ld_instagram_compte"));
 r = await mcp({ jsonrpc: "2.0", id: 4, method: "inconnu" });
 check("méthode inconnue : erreur JSON-RPC", r.body.error.code === -32601);
 
@@ -134,6 +148,34 @@ const savedTok = env.META_PAGE_TOKEN; delete env.META_PAGE_TOKEN;
 r = await call("jarvis_voix", { texte: "Test" });
 check("la voix marche même sans jeton Meta", !r.body.result.isError);
 env.META_PAGE_TOKEN = savedTok;
+
+/* ---------- Holypixx et Yuniid ---------- */
+r = await call("ig_compte", { marque: "holypixx", jours: 7 });
+check("stats Instagram Holypixx avec son propre jeton", r.body.result.structuredContent.marque === "holypixx" && r.body.result.structuredContent.periode.chiffres.reach === 77 && r.body.result.structuredContent.compte === "holypixx.app");
+r = await call("ig_compte", { marque: "yuniid" });
+check("Yuniid sans jeton : message clair", r.body.result.isError && /META_PAGE_TOKEN_YUNIID/.test(r.body.result.content[0].text));
+r = await call("ig_publier", { marque: "littledream", images: ["x"], legende: "x" });
+check("Little Dream : publication refusée par le serveur", r.body.result.isError && /lecture seule/.test(r.body.result.content[0].text));
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...new Array(400).fill(7)]).toString("base64");
+r = await call("jarvis_televerser_image", { image: Buffer.from("PNGdata".repeat(60)).toString("base64") });
+check("dépôt : autre chose qu'un JPEG refusé", r.body.result.isError && /JPEG/.test(r.body.result.content[0].text));
+r = await call("jarvis_televerser_image", { image: jpeg });
+const url1 = r.body.result.structuredContent.url;
+check("dépôt : JPEG gardé dans R2, adresse publique aléatoire", /^https:\/\/galerie-protegee\.example\.workers\.dev\/jarvis-media\/[a-f0-9]{32}\.jpg$/.test(url1) && r2.size === 1);
+const mediaRes = await worker.fetch(new Request(url1), env, { waitUntil() {} });
+check("l'image est servie à Instagram (JPEG)", mediaRes.status === 200 && mediaRes.headers.get("content-type") === "image/jpeg");
+const missing = await worker.fetch(new Request("https://galerie-protegee.example.workers.dev/jarvis-media/" + "0".repeat(32) + ".jpg"), env, { waitUntil() {} });
+check("image inconnue : 404", missing.status === 404);
+r = await call("ig_publier", { marque: "holypixx", images: ["https://ailleurs.example/photo.jpg"], legende: "x" });
+check("publication : image venue d'ailleurs refusée", r.body.result.isError && /déposées/.test(r.body.result.content[0].text));
+r = await call("ig_publier", { marque: "holypixx", images: [url1], legende: "Nouveau : Jarvis ✨" });
+const pub = r.body.result.structuredContent;
+check("publication d'une image : conteneur, publication, lien, image effacée", pub.publie && pub.lien === "https://instagram.com/p/holy" && igPosts[0].image_url === url1 && igPosts[0].caption === "Nouveau : Jarvis ✨" && igPosts[1].publish === "c1" && r2.size === 0);
+igPosts.length = 0;
+const u2 = (await call("jarvis_televerser_image", { image: jpeg })).body.result.structuredContent.url;
+const u3 = (await call("jarvis_televerser_image", { image: jpeg })).body.result.structuredContent.url;
+r = await call("ig_publier", { marque: "holypixx", images: [u2, u3], legende: "Carrousel" });
+check("carrousel : deux éléments, conteneur CAROUSEL avec la légende, publié", r.body.result.structuredContent.publie && igPosts[0].is_carousel_item === "true" && igPosts[1].is_carousel_item === "true" && igPosts[2].media_type === "CAROUSEL" && igPosts[2].children === "c1,c2" && igPosts[2].caption === "Carrousel" && igPosts[3].publish === "c3");
 
 const failed = checks.filter((c) => !c.ok);
 console.log(failed.length ? `\n${failed.length} vérification(s) en échec.` : `\n${checks.length} vérifications, toutes passent.`);
